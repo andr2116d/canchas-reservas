@@ -11,6 +11,10 @@ import {
   type VistaDeMiReserva,
 } from '../../aplicacion/consultar-mi-reserva.use-case';
 import {
+  ListarMisReservasUseCase,
+  type MisReservas,
+} from '../../aplicacion/listar-mis-reservas.use-case';
+import {
   type ReservaSeparada,
   ReservarTurnoUseCase,
 } from '../../aplicacion/reservar-turno.use-case';
@@ -18,9 +22,13 @@ import {
   type ResumenDeReserva,
   ResumirReservaUseCase,
 } from '../../aplicacion/resumir-reserva.use-case';
-import { ResumenDeReservaDto, SepararTurnoDto } from './reserva.dto';
+import {
+  MisReservasDto,
+  ResumenDeReservaDto,
+  SepararTurnoDto,
+} from './reserva.dto';
 
-/** El jugador separa un turno del mapa y ve la reserva que separó. */
+/** El jugador separa un turno del mapa y ve sus reservas. */
 @Controller('reservas')
 @RequerirPermiso('reservas:separar')
 export class ReservasController {
@@ -28,7 +36,16 @@ export class ReservasController {
     private readonly resumir: ResumirReservaUseCase,
     private readonly reservar: ReservarTurnoUseCase,
     private readonly consultar: ConsultarMiReservaUseCase,
+    private readonly listar: ListarMisReservasUseCase,
   ) {}
+
+  @Get()
+  misReservas(
+    @Query() consulta: MisReservasDto,
+    @SesionDeLaSolicitud() sesion: SesionValida,
+  ): Promise<MisReservas> {
+    return this.listar.ejecutar(sesion.usuarioId, consulta);
+  }
 
   @Get('resumen')
   resumen(
