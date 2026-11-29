@@ -43,7 +43,7 @@ describe('calcularCompensacion', () => {
     });
   });
 
-  it('con menos de 1 hora retiene el anticipo, pero devuelve lo pagado por encima de él', () => {
+  it('con menos de 1 hora retiene el anticipo, pero devuelve en dinero lo pagado por encima de él', () => {
     const resultado = calcularCompensacion(regla, {
       anticipo: soles('50'),
       pagado: soles('100'),
@@ -52,12 +52,22 @@ describe('calcularCompensacion', () => {
 
     expect(resultado).toMatchObject({
       porcentaje: 0,
-      formas: [],
+      formas: ['DINERO'],
       devolucionDelAnticipo: '0.00',
       retenido: '50.00',
       excedente: '50.00',
       totalADevolver: '50.00',
     });
+  });
+
+  it('si retiene el anticipo y no se pagó de más, no hay nada que devolver', () => {
+    const resultado = calcularCompensacion(regla, {
+      anticipo: soles('50'),
+      pagado: soles('50'),
+      minutosDeAnticipacion: 30,
+    });
+
+    expect(resultado).toMatchObject({ formas: [], totalADevolver: '0.00' });
   });
 
   it('no calcula si lo pagado es menor que el anticipo o la reserva ya empezó', () => {

@@ -24,6 +24,18 @@ export interface Compensacion {
 }
 
 /**
+ * Con algo por devolver, el dinero siempre está disponible; el crédito, solo si el rango
+ * lo ofrece y devuelve parte del anticipo (lo pagado de más no se convierte en crédito).
+ */
+function formasDeDevolver(
+  { porcentaje, ofreceCredito }: { porcentaje: number; ofreceCredito: boolean },
+  centimosADevolver: number,
+): FormaDeDevolucion[] {
+  if (centimosADevolver === 0) return [];
+  return porcentaje > 0 && ofreceCredito ? ['DINERO', 'CREDITO'] : ['DINERO'];
+}
+
+/**
  * Lo que recibe el jugador al cancelar: el porcentaje del rango se aplica al
  * anticipo (redondeado a céntimos) y lo pagado por encima del anticipo se devuelve.
  */
@@ -45,12 +57,7 @@ export function calcularCompensacion(
   const rango = regla.rangoPara(datos.minutosDeAnticipacion);
   const devolucion = Math.round((anticipo * rango.porcentaje) / 100);
   const excedente = datos.pagado.centimos - anticipo;
-  const formas: FormaDeDevolucion[] =
-    rango.porcentaje === 0
-      ? []
-      : rango.ofreceCredito
-        ? ['DINERO', 'CREDITO']
-        : ['DINERO'];
+  const formas = formasDeDevolver(rango, devolucion + excedente);
   const soles = (centimos: number) => Monto.desdeCentimos(centimos).enSoles();
   return {
     desdeHoras: rango.desdeHoras,
