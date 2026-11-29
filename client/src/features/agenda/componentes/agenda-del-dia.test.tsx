@@ -93,13 +93,15 @@ describe("AgendaDelDia", () => {
     expect(fila).toHaveTextContent("Cargo de material rechazado · Pendiente · S/ 45.00");
   });
 
-  it("ofrece el check-in solo cuando el server incluye esa acción", async () => {
+  it("ofrece cada proceso que ya existe solo cuando el server incluye su acción", async () => {
     mostrar(agendaDePrueba({ turnos: [turnoDePrueba(), turnoDePrueba({ codigo: "EXP000", estado: "EXPIRADA", acciones: [] })] }));
 
     const filas = await turnos();
 
     expect(within(filas[0]).getByRole("link", { name: "Hacer check-in" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/check-in");
-    for (const fila of filas) expect(within(fila).queryByRole("link", { name: /ausente|cancelar|reubicar|finalizar/i })).not.toBeInTheDocument();
+    expect(within(filas[0]).getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/cancelacion");
+    expect(within(filas[1]).queryByRole("link", { name: "Cancelar" })).not.toBeInTheDocument();
+    for (const fila of filas) expect(within(fila).queryByRole("link", { name: /ausente|reubicar|finalizar/i })).not.toBeInTheDocument();
     expect(within(filas[1]).queryByRole("link", { name: "Hacer check-in" })).not.toBeInTheDocument();
   });
 

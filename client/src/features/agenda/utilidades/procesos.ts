@@ -20,6 +20,7 @@ export const PROCESOS_DE_LA_AGENDA: Partial<Record<AccionDeLaAgenda, ProcesoDeLa
   FINALIZAR: { texto: "Finalizar turno", ruta: enLaReserva("finalizacion") },
   MARCAR_AUSENTE: { texto: "Marcar ausente", ruta: enLaReserva("ausencia") },
   CORREGIR_AUSENCIA: { texto: "Corregir ausencia", ruta: enLaReserva("ausencia") },
+  CANCELAR: { texto: "Cancelar", ruta: enLaReserva("cancelacion") },
 };
 
 /** El panel de una ruta de la agenda, como `/administracion/agenda` o `/recepcion`. */
