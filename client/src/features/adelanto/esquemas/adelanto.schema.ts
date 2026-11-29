@@ -11,6 +11,3 @@ const reglaDelPorcentaje: Regla = (valor) => {
 export const esquemaDelAdelanto = z.object({ porcentaje: campoCon(reglaDelPorcentaje) });
 
 export type DatosDelAdelanto = z.infer<typeof esquemaDelAdelanto>;
-
-/** Solo dígitos, hasta 3: lo demás se descarta al escribir o pegar. */
-export const filtrarPorcentaje = (valor: string): string => valor.replace(/\D/g, "").slice(0, 3);

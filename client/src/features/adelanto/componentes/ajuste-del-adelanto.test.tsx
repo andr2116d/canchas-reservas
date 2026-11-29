@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarAdelanto } from "../servicios/adelanto.api";
 import type { AdelantoConsultado } from "../servicios/adelanto";
-import { TarjetaDelAdelanto } from "./tarjeta-del-adelanto";
+import { AjusteDelAdelanto } from "./ajuste-del-adelanto";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -13,13 +13,14 @@ const VIGENTE = { porcentaje: 50, guardadaEn: "2026-11-24T15:10:00.000Z", guarda
 const ANTERIOR = { porcentaje: 40, guardadaEn: "2026-11-23T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultado: Partial<AdelantoConsultado> = {}) {
-  render(<TarjetaDelAdelanto consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], propuesta: 50, ...consultado }} />);
+  render(<AjusteDelAdelanto consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], propuesta: 50, ...consultado }} />);
 }
 
-const campo = () => screen.getByLabelText(/^Porcentaje del precio del turno/);
+const campo = () => screen.getByLabelText(/^Porcentaje del precio/);
+const reparto = () => screen.getByText("En un turno de S/ 100").closest("figure");
 const guardar = () => screen.getByRole("button", { name: "Guardar adelanto" });
 
-describe("TarjetaDelAdelanto", () => {
+describe("AjusteDelAdelanto", () => {
   beforeEach(() => vi.resetAllMocks());
 
   it("muestra el adelanto vigente, quién lo guardó y desde cuándo", () => {
@@ -28,14 +29,14 @@ describe("TarjetaDelAdelanto", () => {
     expect(screen.getByRole("heading", { name: "Adelanto mínimo" })).toBeInTheDocument();
     expect(campo()).toHaveValue("50");
     expect(screen.getByText(/Vigente desde/)).toHaveTextContent("por Valeria León");
-    expect(screen.getByText("Por cada S/ 100 del turno se pagan S/ 50 para separarlo.")).toBeInTheDocument();
+    expect(reparto()).toHaveTextContent(/S\/ 50 al separar\s*S\/ 50 en el local/);
   });
 
   it("sin adelanto guardado propone el valor del server y avisa que falta guardarlo", () => {
     mostrar({ vigente: undefined, historial: [], propuesta: 50 });
 
     expect(campo()).toHaveValue("50");
-    expect(screen.getByText("Todavía no hay adelanto guardado: guárdalo para que los turnos muestren cuánto se paga al separar.")).toBeInTheDocument();
+    expect(screen.getByText("Sin guardar: los turnos muestran «Adelanto por definir».")).toBeInTheDocument();
   });
 
   it("solo deja escribir números y actualiza el ejemplo", async () => {
@@ -48,7 +49,24 @@ describe("TarjetaDelAdelanto", () => {
     expect(campo()).toHaveValue("359");
     await usuario.clear(campo());
     await usuario.type(campo(), "30");
-    expect(screen.getByText("Por cada S/ 100 del turno se pagan S/ 30 para separarlo.")).toBeInTheDocument();
+    expect(reparto()).toHaveTextContent(/S\/ 30 al separar\s*S\/ 70 en el local/);
+  });
+
+  it("con el 100 % no queda nada para pagar en el local", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.clear(campo());
+    await usuario.type(campo(), "100");
+
+    expect(reparto()).toHaveTextContent("S/ 100 al separar");
+    expect(reparto()).not.toHaveTextContent("en el local");
+  });
+
+  it("muestra la unidad dentro del campo", () => {
+    mostrar();
+
+    expect(campo().parentElement).toHaveTextContent("%");
   });
 
   it("no guarda un porcentaje fuera de 1 a 100 y dice por qué", async () => {
@@ -73,7 +91,7 @@ describe("TarjetaDelAdelanto", () => {
     await usuario.click(guardar());
 
     expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "40" });
-    expect(await screen.findByRole("status")).toHaveTextContent("Adelanto guardado. Rige para las reservas nuevas; las reservas ya hechas no cambian.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Adelanto guardado. Rige para las reservas nuevas; las ya hechas no cambian.");
     expect(navegar.refresh).toHaveBeenCalled();
   });
 

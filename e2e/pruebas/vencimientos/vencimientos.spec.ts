@@ -32,7 +32,7 @@ async function esperarExpirada(codigo: string) {
   await expect.poll(async () => (await datosDeReserva(codigo)).estado, { timeout: UN_MINUTO_Y_MEDIO, intervals: [2_000] }).toBe("expirada");
 }
 
-const tarjetaDelPlazo = (pagina: Page) => pagina.getByRole("region", { name: "Plazo para pagar el adelanto" });
+const tarjetaDelPlazo = (pagina: Page) => pagina.getByRole("region", { name: "Plazo para pagar" });
 
 test.beforeAll(async ({ browser }, informacion) => {
   canchas = await prepararElLocal(browser);

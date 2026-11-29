@@ -12,7 +12,7 @@ async function abrirTarifas(pagina: Page) {
 }
 
 const tarjeta = (pagina: Page) => pagina.getByRole("region", { name: "Adelanto mínimo" });
-const porcentaje = (pagina: Page) => tarjeta(pagina).getByLabel(/^Porcentaje del precio del turno/);
+const porcentaje = (pagina: Page) => tarjeta(pagina).getByLabel(/^Porcentaje del precio/);
 
 test.describe("en escritorio", () => {
   test.skip(({ isMobile }) => isMobile, "El adelanto es único: lo guarda un solo proyecto.");
@@ -22,10 +22,10 @@ test.describe("en escritorio", () => {
     const nuevo = (await porcentaje(page).inputValue()) === "45" ? "35" : "45";
 
     await porcentaje(page).fill(nuevo);
-    await expect(tarjeta(page).getByText(`Por cada S/ 100 del turno se pagan S/ ${nuevo} para separarlo.`)).toBeVisible();
+    await expect(tarjeta(page).getByText("En un turno de S/ 100").locator("..")).toContainText(`S/ ${nuevo} al separar`);
     await tarjeta(page).getByRole("button", { name: "Guardar adelanto" }).click();
 
-    await expect(tarjeta(page).getByRole("status")).toContainText("las reservas ya hechas no cambian");
+    await expect(tarjeta(page).getByRole("status")).toContainText("las ya hechas no cambian");
     await page.reload();
     await page.getByRole("tab", { name: "Tarifas" }).click();
     await expect(porcentaje(page)).toHaveValue(nuevo);

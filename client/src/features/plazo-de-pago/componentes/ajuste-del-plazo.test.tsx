@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarPlazo } from "../servicios/plazo-de-pago.api";
 import type { PlazoConsultado } from "../servicios/plazo-de-pago";
-import { TarjetaDelPlazo } from "./tarjeta-del-plazo";
+import { AjusteDelPlazo } from "./ajuste-del-plazo";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -13,22 +13,22 @@ const VIGENTE = { minutos: 30, guardadaEn: "2026-11-28T15:10:00.000Z", guardadaP
 const ANTERIOR = { minutos: 20, guardadaEn: "2026-11-27T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultado: Partial<PlazoConsultado> = {}) {
-  render(<TarjetaDelPlazo consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], porDefecto: 15, ...consultado }} />);
+  render(<AjusteDelPlazo consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], porDefecto: 15, ...consultado }} />);
 }
 
 const campo = () => screen.getByLabelText(/^Minutos para pagar/);
 const guardar = () => screen.getByRole("button", { name: "Guardar plazo" });
 
-describe("TarjetaDelPlazo", () => {
+describe("AjusteDelPlazo", () => {
   beforeEach(() => vi.resetAllMocks());
 
   it("muestra el plazo vigente, quién lo guardó y cuánto queda guardado un turno", () => {
     mostrar();
 
-    expect(screen.getByRole("heading", { name: "Plazo para pagar el adelanto" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Plazo para pagar" })).toBeInTheDocument();
     expect(campo()).toHaveValue("30");
     expect(screen.getByText(/Vigente desde/)).toHaveTextContent("por Valeria León");
-    expect(screen.getByText("Un turno separado queda guardado 30 minutos, o hasta que empiece si es antes.")).toBeInTheDocument();
+    expect(screen.getByText(/El turno espera el pago/)).toHaveTextContent("El turno espera el pago 30 minutos, o hasta que empiece si es antes.");
   });
 
   it("sin plazo guardado dice que rigen 15 minutos por defecto", () => {
@@ -46,10 +46,10 @@ describe("TarjetaDelPlazo", () => {
     await usuario.type(campo(), "9a0m");
 
     expect(campo()).toHaveValue("90");
-    expect(screen.getByText("Un turno separado queda guardado 1 h 30 min, o hasta que empiece si es antes.")).toBeInTheDocument();
+    expect(screen.getByText(/El turno espera el pago/)).toHaveTextContent("1 h 30 min");
     await usuario.clear(campo());
     await usuario.type(campo(), "1440");
-    expect(screen.getByText("Un turno separado queda guardado 24 h, o hasta que empiece si es antes.")).toBeInTheDocument();
+    expect(screen.getByText(/El turno espera el pago/)).toHaveTextContent("24 h,");
   });
 
   it("no guarda minutos fuera de 1 a 1440 y dice por qué", async () => {
