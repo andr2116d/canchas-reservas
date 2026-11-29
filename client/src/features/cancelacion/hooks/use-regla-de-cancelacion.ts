@@ -5,13 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-server";
+import { useAvisar } from "@/compartido/ui/avisos-flotantes";
+import { type MensajesDeGuardado, mensajeDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
 import { useReglaEnEdicion } from "../componentes/proveedor-de-la-regla";
 import { type DatosDeLaRegla, esquemaDeLaRegla } from "../esquemas/regla.schema";
 import { guardarRegla } from "../servicios/cancelacion.api";
 import type { ReglaConsultada } from "../servicios/cancelacion";
 import { posicionDelRango, rangoNuevo, rangosDelFormulario } from "../utilidades/datos-de-la-regla";
 
-export type AvisoDeGuardado = "guardada" | "sin-cambios";
+const MENSAJES: MensajesDeGuardado = {
+  guardado: "Regla guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.",
+  sinCambios: "No había cambios: la regla sigue igual.",
+};
 
 /** Comparte con el simulador los rangos en edición, solo si su formato es válido. */
 function usePublicarRangos(valores: DatosDeLaRegla) {
@@ -26,7 +31,7 @@ function usePublicarRangos(valores: DatosDeLaRegla) {
 /** Edita la regla de cancelación: agrega, quita y ordena rangos, y la guarda. */
 export function useReglaDeCancelacion(consultada: ReglaConsultada) {
   const router = useRouter();
-  const [aviso, setAviso] = useState<AvisoDeGuardado>();
+  const avisar = useAvisar();
   const [errorGeneral, setErrorGeneral] = useState<string>();
   const formulario = useForm<DatosDeLaRegla>({
     resolver: zodResolver(esquemaDeLaRegla),
@@ -37,11 +42,10 @@ export function useReglaDeCancelacion(consultada: ReglaConsultada) {
   usePublicarRangos(useWatch({ control: formulario.control }) as DatosDeLaRegla);
 
   const enviar = formulario.handleSubmit(async (datos) => {
-    setAviso(undefined);
     setErrorGeneral(undefined);
     const resultado = await guardarRegla(datos);
     if (resultado.tipo === "guardada") {
-      setAviso(resultado.cambio ? "guardada" : "sin-cambios");
+      avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
       router.refresh();
     } else {
       setErrorGeneral(atenderRechazo(formulario, resultado));
@@ -58,7 +62,6 @@ export function useReglaDeCancelacion(consultada: ReglaConsultada) {
     },
     quitar: remove,
     enviar,
-    aviso,
     errorGeneral,
   };
 }

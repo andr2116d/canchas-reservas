@@ -5,6 +5,7 @@ import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soport
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
 import { separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // Cambia el plazo para pagar, que es del local entero: corre en orden, después de las reservas.
 test.describe.configure({ mode: "serial" });
@@ -61,7 +62,7 @@ test("administración define el plazo en minutos de 1 a 1440 y lo que no cumple 
   expect((await rechazo.json()).errores.minutos).toBe("Usa un número entero de minutos, de 1 a 1440.");
   await campo.fill("30");
   await tarjetaDelPlazo(pagina).getByRole("button", { name: "Guardar plazo" }).click();
-  await expect(tarjetaDelPlazo(pagina).getByRole("status")).toHaveText("Plazo guardado. Rige para las reservas nuevas; las ya separadas vencen a su hora.");
+  await expect(avisoFlotante(pagina, "Plazo guardado. Rige para las reservas nuevas; las ya separadas vencen a su hora.")).toBeVisible();
   await pagina.close();
 });
 
@@ -73,7 +74,7 @@ test("cada guardado es una versión que entra al historial, y guardar lo mismo n
 
   await tarjetaDelPlazo(pagina).getByRole("button", { name: "Guardar plazo" }).click();
 
-  await expect(tarjetaDelPlazo(pagina).getByRole("status")).toHaveText("No había cambios: el plazo sigue igual.");
+  await expect(avisoFlotante(pagina, "No había cambios: el plazo sigue igual.")).toBeVisible();
   await expect(tarjetaDelPlazo(pagina).getByText(/Vigente desde .* por Valeria León Paredes/)).toBeVisible();
   await pagina.goto("/administracion/historial?categoria=PLAZO_DE_PAGO");
   await expect(pagina.getByText(/(definió|cambió) el plazo para pagar el adelanto/)).toHaveCount(1);

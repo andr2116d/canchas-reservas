@@ -11,7 +11,6 @@ interface FormularioDeAjusteProps<T extends FieldValues> {
   enviar: (evento?: FormEvent) => Promise<void>;
   /** Texto del botón, como «Guardar plazo». */
   textoDelBoton: string;
-  aviso?: string;
   errorGeneral?: string;
   /** Al lado del botón, como desde cuándo rige. */
   vigencia?: ReactNode;
@@ -39,8 +38,8 @@ export function AjusteConTitulo({ id, titulo, descripcion, children }: AjusteCon
   );
 }
 
-/** Formulario de un ajuste del local: sus campos, el error general y el botón al pie con el aviso. */
-export function FormularioDeAjuste<T extends FieldValues>({ formulario, enviar, textoDelBoton, aviso, errorGeneral, vigencia, children }: FormularioDeAjusteProps<T>) {
+/** Formulario de un ajuste del local: sus campos, el error general y el botón al pie con la vigencia. */
+export function FormularioDeAjuste<T extends FieldValues>({ formulario, enviar, textoDelBoton, errorGeneral, vigencia, children }: FormularioDeAjusteProps<T>) {
   const { isSubmitting } = formulario.formState;
   return (
     <FormProvider {...formulario}>
@@ -52,7 +51,6 @@ export function FormularioDeAjuste<T extends FieldValues>({ formulario, enviar, 
             <TextoDeEnvio enviando={isSubmitting} texto={textoDelBoton} textoAlEnviar="Guardando…" />
           </button>
           <div className="min-w-0 flex-1 basis-48">{vigencia}</div>
-          {aviso && <p role="status" className="basis-full text-sm font-semibold text-botella">{aviso}</p>}
         </div>
       </form>
     </FormProvider>

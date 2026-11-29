@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarAdelanto } from "../servicios/adelanto.api";
 import type { AdelantoConsultado } from "../servicios/adelanto";
 import { AjusteDelAdelanto } from "./ajuste-del-adelanto";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -13,7 +14,7 @@ const VIGENTE = { porcentaje: 50, guardadaEn: "2026-11-24T15:10:00.000Z", guarda
 const ANTERIOR = { porcentaje: 40, guardadaEn: "2026-11-23T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultado: Partial<AdelantoConsultado> = {}) {
-  render(<AjusteDelAdelanto consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], propuesta: 50, ...consultado }} />);
+  render(<AjusteDelAdelanto consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], propuesta: 50, ...consultado }} />, { wrapper: ProveedorDeAvisos });
 }
 
 const campo = () => screen.getByLabelText(/^Porcentaje del precio/);

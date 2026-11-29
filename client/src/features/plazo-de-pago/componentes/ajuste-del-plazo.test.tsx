@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarPlazo } from "../servicios/plazo-de-pago.api";
 import type { PlazoConsultado } from "../servicios/plazo-de-pago";
 import { AjusteDelPlazo } from "./ajuste-del-plazo";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -13,7 +14,7 @@ const VIGENTE = { minutos: 30, guardadaEn: "2026-11-28T15:10:00.000Z", guardadaP
 const ANTERIOR = { minutos: 20, guardadaEn: "2026-11-27T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultado: Partial<PlazoConsultado> = {}) {
-  render(<AjusteDelPlazo consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], porDefecto: 15, ...consultado }} />);
+  render(<AjusteDelPlazo consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], porDefecto: 15, ...consultado }} />, { wrapper: ProveedorDeAvisos });
 }
 
 const campo = () => screen.getByLabelText(/^Minutos para pagar/);

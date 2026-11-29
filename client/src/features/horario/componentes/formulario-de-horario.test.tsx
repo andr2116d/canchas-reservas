@@ -5,6 +5,7 @@ import { ProveedorDelBorrador } from "@/compartido/horario/borrador";
 import type { HorarioConsultado } from "@/compartido/horario/horario";
 import { guardarHorario } from "../servicios/horario.api";
 import { FormularioDeHorario } from "./formulario-de-horario";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -28,6 +29,7 @@ function mostrar(consultado = conHorario()) {
     <ProveedorDelBorrador>
       <FormularioDeHorario consultado={consultado} />
     </ProveedorDelBorrador>,
+    { wrapper: ProveedorDeAvisos },
   );
 }
 
@@ -105,7 +107,7 @@ describe("FormularioDeHorario", () => {
     const { dias } = vi.mocked(guardarHorario).mock.calls[0][0];
     expect(dias[0]).toEqual({ dia: "LUNES", abierto: false });
     expect(dias[5]).toEqual({ dia: "SABADO", abierto: true, abre: "08:00", cierra: "22:00", inicioDeLaNoche: "17:00" });
-    expect(await screen.findByRole("status")).toHaveTextContent("las reservas ya hechas no cambian");
+    expect(await screen.findByRole("status")).toHaveTextContent("Horario guardado. Rige para las reservas nuevas; las ya hechas no cambian.");
     expect(navegar.refresh).toHaveBeenCalled();
   });
 

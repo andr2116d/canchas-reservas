@@ -5,23 +5,19 @@ import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { TarjetaDeRegla } from "@/compartido/ui/tarjeta-de-regla";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
-import { type AvisoDeGuardado, useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
+import { useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
 import type { ReglaConsultada } from "../servicios/cancelacion";
 import { FilaDelRango } from "./fila-del-rango";
 import { HistorialDeLaRegla } from "./historial-de-la-regla";
 import { LineaDeTiempo } from "./linea-de-tiempo";
 import { useReglaEnEdicion } from "./proveedor-de-la-regla";
 
-const AVISOS: Record<AvisoDeGuardado, string> = {
-  guardada: "Regla guardada. Rige para las reservas nuevas; las reservas ya hechas conservan la suya.",
-  "sin-cambios": "No había cambios: la regla sigue igual.",
-};
 const MAXIMO_DE_RANGOS = 10;
 
 
 /** Regla de cancelación: rangos de anticipación con lo que devuelve cada uno. */
 export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada }) {
-  const { formulario, rangos, agregar, quitar, enviar, aviso, errorGeneral } = useReglaDeCancelacion(consultada);
+  const { formulario, rangos, agregar, quitar, enviar, errorGeneral } = useReglaDeCancelacion(consultada);
   const { aviso: reglaDeFondo } = useReglaEnEdicion();
   const { isSubmitting, errors } = formulario.formState;
   const alerta = errorGeneral ?? errors.rangos?.message ?? errors.rangos?.root?.message ?? reglaDeFondo;
@@ -48,12 +44,9 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
           )}
           <p className="max-w-[62ch] text-xs text-grava">Si un rango devuelve algo, el jugador siempre puede pedir su dinero; el crédito es una opción más.</p>
           {alerta && <p role="alert" className="w-fit rounded-xl bg-error-fondo px-4 py-2.5 text-sm font-semibold text-error">{alerta}</p>}
-          <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={BOTON_PRINCIPAL}>
-              <TextoDeEnvio enviando={isSubmitting} texto="Guardar regla" textoAlEnviar="Guardando…" />
-            </button>
-            {aviso && <p role="status" className="max-w-[46ch] text-sm font-semibold text-botella">{AVISOS[aviso]}</p>}
-          </div>
+          <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
+            <TextoDeEnvio enviando={isSubmitting} texto="Guardar regla" textoAlEnviar="Guardando…" />
+          </button>
         </form>
       </FormProvider>
       <HistorialDeLaRegla anteriores={consultada.historial.slice(1)} />

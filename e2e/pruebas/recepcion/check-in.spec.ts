@@ -6,6 +6,7 @@ import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
 import { altaPorRecepcion, campo, cobrosDeReserva, type CobroDePrueba, datosDelCheckIn, type EstadoParaCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -96,7 +97,7 @@ test("2. administración versiona la ventana y recepción oculta la acción fuer
     await tarjeta.getByLabel(/^Antes del inicio/).fill("0");
     await tarjeta.getByLabel(/^Después del inicio/).fill("0");
     await tarjeta.getByRole("button", { name: "Guardar ventana" }).click();
-    await expect(tarjeta.getByRole("status")).toHaveText("Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.");
+    await expect(avisoFlotante(admin, "Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.")).toBeVisible();
     await tarjeta.getByText(/Ventanas anteriores/).click();
     await expect(tarjeta.getByText("120 min antes · 120 min después", { exact: true }).first()).toBeVisible();
     const { codigo } = await prepararReserva();

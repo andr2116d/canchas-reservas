@@ -11,5 +11,9 @@ export function useAdelanto({ vigente, propuesta }: AdelantoConsultado) {
     esquema: esquemaDelAdelanto,
     valoresIniciales: { porcentaje: String(vigente?.porcentaje ?? propuesta) },
     guardar: guardarAdelanto,
+    mensajes: {
+      guardado: "Adelanto guardado. Rige para las reservas nuevas; las ya hechas no cambian.",
+      sinCambios: "No había cambios: el adelanto sigue igual.",
+    },
   });
 }

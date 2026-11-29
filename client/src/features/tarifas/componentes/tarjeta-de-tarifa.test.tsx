@@ -8,6 +8,7 @@ import { LUNES_DE_PRUEBA, simulacionDePrueba } from "../../../../test/compartido
 import { guardarTarifa } from "../servicios/tarifas.api";
 import type { TarifaDelTipo } from "../servicios/tarifas";
 import { TarjetaDeTarifa } from "./tarjeta-de-tarifa";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -39,6 +40,7 @@ function mostrar(cambios: Partial<TarifaDelTipo> = {}) {
       <ConHorario />
       <TarjetaDeTarifa tarifa={tarifa} />
     </ProveedorDelBorrador>,
+    { wrapper: ProveedorDeAvisos },
   );
 }
 
@@ -121,7 +123,7 @@ describe("TarjetaDeTarifa", () => {
       duracionDelTurno: "3",
       ofreceTurnoCorto: true,
     });
-    expect(await screen.findByRole("status")).toHaveTextContent("las reservas ya hechas mantienen su precio");
+    expect(await screen.findByRole("status")).toHaveTextContent("Tarifa guardada. Rige para las reservas nuevas; las ya hechas mantienen su precio.");
     await waitFor(() => expect(navegar.refresh).toHaveBeenCalled());
   });
 

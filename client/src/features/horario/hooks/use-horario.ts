@@ -7,11 +7,16 @@ import { useForm, useWatch } from "react-hook-form";
 import { useBorrador } from "@/compartido/horario/borrador";
 import type { HorarioConsultado } from "@/compartido/horario/horario";
 import { marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
+import { useAvisar } from "@/compartido/ui/avisos-flotantes";
+import { type MensajesDeGuardado, mensajeDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
 import { type DatosDelFormularioDeHorario, esquemaDeHorario } from "../esquemas/horario.schema";
 import { guardarHorario, type ReservaFueraDeHorario } from "../servicios/horario.api";
 import { datosParaGuardar, ubicarErrores, valoresDelFormulario } from "../utilidades/datos-del-horario";
 
-export type AvisoDeGuardado = "guardado" | "sin-cambios";
+const MENSAJES: MensajesDeGuardado = {
+  guardado: "Horario guardado. Rige para las reservas nuevas; las ya hechas no cambian.",
+  sinCambios: "No había cambios: el horario sigue igual.",
+};
 
 /** Comparte con la vista previa el horario que se está editando, solo si es válido. */
 function usePublicarHorario(valores: DatosDelFormularioDeHorario) {
@@ -29,7 +34,7 @@ function usePublicarHorario(valores: DatosDelFormularioDeHorario) {
  */
 export function useHorario(consultado: HorarioConsultado) {
   const router = useRouter();
-  const [aviso, setAviso] = useState<AvisoDeGuardado>();
+  const avisar = useAvisar();
   const [errorGeneral, setErrorGeneral] = useState<string>();
   // Lo que se quiso guardar y las reservas que deja fuera, mientras se decide.
   const [porConfirmar, setPorConfirmar] = useState<{ valores: DatosDelFormularioDeHorario; reservas: readonly ReservaFueraDeHorario[] }>();
@@ -42,12 +47,11 @@ export function useHorario(consultado: HorarioConsultado) {
   usePublicarHorario(useWatch({ control: formulario.control }) as DatosDelFormularioDeHorario);
 
   async function guardar(valores: DatosDelFormularioDeHorario, confirmar: boolean) {
-    setAviso(undefined);
     setErrorGeneral(undefined);
     const resultado = await guardarHorario(datosParaGuardar(valores), confirmar);
     setPorConfirmar(resultado.tipo === "reservas-fuera" ? { valores, reservas: resultado.reservas } : undefined);
     if (resultado.tipo === "guardado") {
-      setAviso(resultado.cambio ? "guardado" : "sin-cambios");
+      avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
       router.refresh();
     } else if (resultado.tipo === "datos-rechazados") {
       marcarErroresDelServer(formulario, ubicarErrores(resultado.errores, valores));
@@ -65,5 +69,5 @@ export function useHorario(consultado: HorarioConsultado) {
   }
 
   const reservasFuera = porConfirmar?.reservas;
-  return { formulario, enviar, aviso, errorGeneral, reservasFuera, confirmando, guardarIgual, revisar: () => setPorConfirmar(undefined) };
+  return { formulario, enviar, errorGeneral, reservasFuera, confirmando, guardarIgual, revisar: () => setPorConfirmar(undefined) };
 }
