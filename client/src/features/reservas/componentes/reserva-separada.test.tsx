@@ -44,4 +44,13 @@ describe("ReservaSeparada", () => {
 
     expect(screen.getByRole("heading", { name: "La reserva venció" })).toBeInTheDocument();
   });
+
+  it("una reserva ausente dice que lo pagado no se devuelve y ofrece el Libro de Reclamaciones", () => {
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "AUSENTE", venceEn: null })} />);
+
+    expect(screen.getByRole("heading", { name: "Marcamos tu reserva como ausente" })).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado no se devuelve y no se cobra nada más/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Libro de Reclamaciones/ })).toHaveAttribute("href", "/libro-de-reclamaciones");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  });
 });

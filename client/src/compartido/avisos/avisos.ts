@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "../api/enviar-json";
 import type { Rol } from "../sesion/destino-de-sesion";
 
-export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA";
+export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE";
 
 export interface Aviso {
   id: number;
@@ -39,6 +39,8 @@ const RESERVAS_DEL_ROL: Record<Rol, string> = {
 export function describirAviso({ tipo, referencia }: Pick<Aviso, "tipo" | "referencia">, rol: Rol): { titulo: string; enlace: string } {
   if (tipo === "NUEVA_RESERVA") return { titulo: `Nueva reserva ${referencia}`, enlace: RESERVAS_DEL_ROL[rol] };
   if (tipo === "RESERVA_VENCIDA") return { titulo: `Tu reserva ${referencia} venció`, enlace: `/inicio/mis-reservas/${referencia}` };
+  // Si no está de acuerdo, el aviso lo lleva al Libro de Reclamaciones.
+  if (tipo === "RESERVA_AUSENTE") return { titulo: `Marcamos tu reserva ${referencia} como ausente. Si no estás de acuerdo, déjanos tu reclamo`, enlace: "/libro-de-reclamaciones" };
   if (tipo === "NUEVO_RECLAMO") return { titulo: `Nueva hoja de reclamación ${referencia}`, enlace: `/administracion/reclamos/${referencia}` };
   return { titulo: `Respondimos tu hoja ${referencia}`, enlace: `/inicio/reclamos/${referencia}` };
 }

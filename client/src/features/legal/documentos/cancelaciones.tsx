@@ -26,6 +26,20 @@ function TablaDeLaRegla({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
   );
 }
 
+/** Lo pagado de más vuelve al cancelar; si no se presenta, no se devuelve nada (antes de pagar, Ley 29571). */
+const SI_PAGASTE_DE_MAS_O_NO_LLEGAS: ApartadoLegal[] = [
+  {
+    id: "excedente",
+    titulo: "¿Y si pagué el total?",
+    contenido: <p>Lo que pagaste por encima del adelanto se devuelve siempre, canceles cuando canceles. La regla solo se aplica al adelanto.</p>,
+  },
+  {
+    id: "ausencia",
+    titulo: "¿Y si no me presento?",
+    contenido: <p>Si no te presentas, no se devuelve lo pagado: ni el adelanto ni lo que hayas pagado por encima. El saldo del turno no se cobra. Si no vas a llegar, cancela antes del inicio del turno.</p>,
+  },
+];
+
 /** Política de reservas, cancelación y devoluciones, armada con la regla que guardó administración (marco legal §9). */
 export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<ClubPublico, "cancelacion" | "adelanto">): ApartadoLegal[] {
   return [
@@ -45,11 +59,7 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
         </>
       ),
     },
-    {
-      id: "excedente",
-      titulo: "¿Y si pagué el total?",
-      contenido: <p>Lo que pagaste por encima del adelanto se devuelve siempre, canceles cuando canceles. La regla solo se aplica al adelanto.</p>,
-    },
+    ...SI_PAGASTE_DE_MAS_O_NO_LLEGAS,
     {
       id: "credito",
       titulo: "¿Me devuelven dinero o crédito?",
