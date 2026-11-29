@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type EstadoDeLaConexion, escucharCambios } from "./avisos-de-cambios";
+import { type AvisosDeCambios, type EstadoDeLaConexion, escucharCambios } from "./avisos-de-cambios";
+
+/** Cómo enterarse de que algo cambió; devuelve cómo dejar de escuchar. */
+export type EscucharCambios = (oyentes: AvisosDeCambios) => () => void;
 
 /** Entre dos consultas por avisos pasa al menos esto, para no caer en un bucle. */
 const ESPERA_MINIMA_MS = 1000;
@@ -51,10 +54,13 @@ function useConsulta<T>(pedir: (senal: AbortSignal) => Promise<ResultadoEnVivo<T
 }
 
 /**
- * Una consulta que se actualiza sola: al empezar y cada vez que cambia `pedir`, cuando el
- * server avisa un cambio (una vez por segundo como máximo) y cuando llega `proximoCambio`.
+ * Una consulta que se actualiza sola: al empezar y cada vez que cambia `pedir`, cuando el server
+ * avisa un cambio por `escuchar` (una vez por segundo como máximo) y cuando llega `proximoCambio`.
  */
-export function useConsultaEnVivo<T extends ConProximoCambio>(pedir: (senal: AbortSignal) => Promise<ResultadoEnVivo<T>>) {
+export function useConsultaEnVivo<T extends ConProximoCambio>(
+  pedir: (senal: AbortSignal) => Promise<ResultadoEnVivo<T>>,
+  escuchar: EscucharCambios = escucharCambios,
+) {
   const { valor, cargando, error, consultar, ultimaConsulta } = useConsulta(pedir);
   const [conexion, setConexion] = useState<EstadoDeLaConexion>("conectado");
   const consultarActual = useRef(consultar);
@@ -74,12 +80,12 @@ export function useConsultaEnVivo<T extends ConProximoCambio>(pedir: (senal: Abo
         void consultarActual.current();
       }, Math.max(falta, 0));
     };
-    const dejarDeEscuchar = escucharCambios({ alCambiar: consultarSinRepetir, alCambiarConexion: setConexion });
+    const dejarDeEscuchar = escuchar({ alCambiar: consultarSinRepetir, alCambiarConexion: setConexion });
     return () => {
       dejarDeEscuchar();
       clearTimeout(pendiente.current);
     };
-  }, [ultimaConsulta]);
+  }, [ultimaConsulta, escuchar]);
 
   useEffect(() => {
     const espera = valor && esperaHastaElCambio(valor);
