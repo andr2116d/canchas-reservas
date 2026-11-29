@@ -27,7 +27,7 @@ describe('Cancelar una reserva: a la vez', () => {
 
     const respuestas = await Promise.all(Array.from({ length: 5 }, confirmar));
 
-    expect(respuestas.map((r) => r.status).sort()).toEqual([
+    expect(respuestas.map((r) => r.status).sort((a, b) => a - b)).toEqual([
       200, 409, 409, 409, 409,
     ]);
     expect(
