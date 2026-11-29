@@ -17,6 +17,7 @@ import {
   cuentasDeLaAusencia,
   pagadoPorElTurno,
   saldoDeLaReserva,
+  seCobraElSaldo,
 } from '../dominio/cuentas-de-la-reserva';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
@@ -57,7 +58,8 @@ export interface VistaDeMiReserva {
     fecha: Date;
   }[];
   pagado: string;
-  saldo: string;
+  /** Vacío si ya no se cobra: la reserva se canceló, venció o el titular no se presentó. */
+  saldo: string | null;
   cargoPorMaterial: {
     total: string;
     estado: EstadoDelCargo;
@@ -168,7 +170,9 @@ function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
       fecha: registradoEn,
     })),
     pagado: pagado.enSoles(),
-    saldo: saldoDeLaReserva(reserva.precio, pagado).enSoles(),
+    saldo: seCobraElSaldo(estado)
+      ? saldoDeLaReserva(reserva.precio, pagado).enSoles()
+      : null,
     cargoPorMaterial: elCargo(reserva.cargoPorMaterial),
     ausencia: ausencia && {
       retenido: ausencia.retenido.enSoles(),

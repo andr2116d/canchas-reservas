@@ -276,4 +276,14 @@ describe('Consultar la reserva propia', () => {
       (await consultar.ejecutar(JUGADOR, '7K3Q9X')).cancelacion,
     ).toBeNull();
   });
+
+  it.each(['CANCELADA', 'EXPIRADA', 'AUSENTE'] as const)(
+    'una reserva %s no tiene saldo que cobrar',
+    async (estado) => {
+      const { consultar, guardada } = await conUnaReservaSeparada();
+      guardada.estado = estado;
+
+      expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).saldo).toBeNull();
+    },
+  );
 });
