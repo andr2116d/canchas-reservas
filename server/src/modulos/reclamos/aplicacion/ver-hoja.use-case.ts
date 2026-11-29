@@ -14,6 +14,9 @@ const SIN_DATOS: Proveedor = { razonSocial: null, ruc: null, direccion: null };
 /** Los datos del proveedor con que se registró la hoja y si hoy son otros. */
 export type ProveedorDeLaHoja = Proveedor & { cambioDespues: boolean };
 
+/** La hoja para atenderla, con el proveedor de su fecha. */
+export type HojaEnAtencion = HojaParaAtender & { proveedor: ProveedorDeLaHoja };
+
 /**
  * Una hoja completa para administración, con los datos del proveedor de su fecha: si cambiaron
  * después, la hoja no se altera y lo dice. Solo lee: abrirla es otra acción.
@@ -25,9 +28,7 @@ export class VerHojaUseCase {
     private readonly proveedor: DatosDelProveedor,
   ) {}
 
-  async ejecutar(
-    numero: string,
-  ): Promise<HojaParaAtender & { proveedor: ProveedorDeLaHoja }> {
+  async ejecutar(numero: string): Promise<HojaEnAtencion> {
     const hoja = await buscarHoja(this.hojas, numero);
     const [cambios, proveedor] = await Promise.all([
       this.hojas.cambiosDe(hoja),
