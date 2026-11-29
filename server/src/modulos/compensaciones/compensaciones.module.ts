@@ -1,7 +1,24 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { AvisosModule } from '../avisos/api-avisos';
+import {
+  ListarMisReservasUseCase,
+  ReservasModule,
+} from '../reservas/api-reservas';
 import { SesionesModule } from '../sesiones/api-sesiones';
+import {
+  ClientesDeRecepcionUseCase,
+  UsuariosModule,
+} from '../usuarios/api-usuarios';
+import {
+  AfectadasPorEmergenciaUseCase,
+  BuscarReservasDelClienteUseCase,
+} from './aplicacion/cancelaciones-por-atender.use-case';
+import {
+  RESERVAS_AFECTADAS,
+  type ReservasAfectadas,
+} from './aplicacion/reservas-afectadas.port';
+import { PrismaReservasAfectadasAdapter } from './infraestructura/persistencia/prisma-reservas-afectadas.adapter';
 import {
   ConsultarCompensacionesUseCase,
   HabilitarCreditoUseCase,
@@ -18,6 +35,7 @@ import {
 } from './dominio/registro-de-compensaciones.repository';
 import { CampanaAvisosDeCompensacionAdapter } from './infraestructura/avisos/campana-avisos-de-compensacion.adapter';
 import {
+  CancelacionesPorAtenderController,
   CompensacionesController,
   MiCreditoController,
 } from './infraestructura/http/compensaciones.controller';
@@ -27,8 +45,12 @@ const ATENCIONES = [RegistrarDevolucionUseCase, HabilitarCreditoUseCase];
 
 /** Lo que pasa después de cancelar: devolver el dinero o habilitar el crédito, y el crédito del jugador. */
 @Module({
-  imports: [SesionesModule, AvisosModule],
-  controllers: [CompensacionesController, MiCreditoController],
+  imports: [SesionesModule, AvisosModule, UsuariosModule, ReservasModule],
+  controllers: [
+    CompensacionesController,
+    CancelacionesPorAtenderController,
+    MiCreditoController,
+  ],
   providers: [
     {
       provide: REGISTRO_DE_COMPENSACIONES,
@@ -43,6 +65,21 @@ const ATENCIONES = [RegistrarDevolucionUseCase, HabilitarCreditoUseCase];
       useFactory: (registro: RegistroDeCompensaciones) =>
         new ConsultarCompensacionesUseCase(registro),
       inject: [REGISTRO_DE_COMPENSACIONES],
+    },
+    { provide: RESERVAS_AFECTADAS, useClass: PrismaReservasAfectadasAdapter },
+    {
+      provide: AfectadasPorEmergenciaUseCase,
+      useFactory: (reservas: ReservasAfectadas, reloj: Reloj) =>
+        new AfectadasPorEmergenciaUseCase(reservas, reloj),
+      inject: [RESERVAS_AFECTADAS, RELOJ],
+    },
+    {
+      provide: BuscarReservasDelClienteUseCase,
+      useFactory: (
+        clientes: ClientesDeRecepcionUseCase,
+        reservas: ListarMisReservasUseCase,
+      ) => new BuscarReservasDelClienteUseCase(clientes, reservas),
+      inject: [ClientesDeRecepcionUseCase, ListarMisReservasUseCase],
     },
     {
       provide: MiCreditoUseCase,
