@@ -37,6 +37,7 @@ describe('Consultar la reserva propia cancelada', () => {
         forma: 'CREDITO',
         importe: '40.00',
         entregado: '0.00',
+        pendiente: '40.00',
         estado: 'PENDIENTE',
       },
     });
@@ -61,6 +62,7 @@ describe('Consultar la reserva propia cancelada', () => {
       forma: 'DINERO',
       importe: '40.00',
       entregado: '15.00',
+      pendiente: '25.00',
       estado: 'PARCIAL',
     });
 

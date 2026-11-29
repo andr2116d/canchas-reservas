@@ -3,6 +3,7 @@ import {
   type EstadoDeCompensacion,
   estadoDeCompensacion,
   type FormaDeCompensacion,
+  porEntregar,
 } from '../../../compartido/dominio/estado-de-compensacion';
 import {
   fechaEnLima,
@@ -83,8 +84,9 @@ export interface VistaDeMiReserva {
     compensacion: {
       forma: FormaDeCompensacion;
       importe: string;
-      /** Lo ya entregado en dinero. */
+      /** Lo ya entregado en dinero y lo que falta entregar. */
       entregado: string;
+      pendiente: string;
       estado: EstadoDeCompensacion;
     } | null;
   } | null;
@@ -205,6 +207,10 @@ function laCancelacion(cancelacion: CancelacionGuardada | null) {
             forma,
             importe: importe.enSoles(),
             entregado: cancelacion.entregado.enSoles(),
+            pendiente: porEntregar({
+              importe,
+              entregado: cancelacion.entregado,
+            }).enSoles(),
             estado: estadoDeCompensacion({ ...cancelacion, forma, importe }),
           }
         : null,
