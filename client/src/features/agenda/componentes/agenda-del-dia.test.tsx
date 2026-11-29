@@ -84,6 +84,15 @@ describe("AgendaDelDia", () => {
     expect(within(fila).getByText("Retiene el turno hasta las 15:15")).toBeInTheDocument();
   });
 
+  it("marca el turno pendiente de cierre con el tiempo que lleva y el cargo de material rechazado", async () => {
+    mostrar(agendaDePrueba({ turnos: [turnoDePrueba({ estado: "EN_JUEGO", minutosPendienteDeCierre: 12, cargoRechazado: "45.00", acciones: [] })] }));
+
+    const [fila] = await turnos();
+
+    expect(fila).toHaveTextContent("Pendiente de cierre · 12 min");
+    expect(fila).toHaveTextContent("Cargo de material rechazado · Pendiente · S/ 45.00");
+  });
+
   it("ofrece el check-in solo cuando el server incluye esa acción", async () => {
     mostrar(agendaDePrueba({ turnos: [turnoDePrueba(), turnoDePrueba({ codigo: "EXP000", estado: "EXPIRADA", acciones: [] })] }));
 
