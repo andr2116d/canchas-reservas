@@ -12,9 +12,12 @@ import {
 
 const salaDe = (usuarioId: number) => `persona-${usuarioId}`;
 
+/** Lo que cambió para la persona: sus avisos o sus reservas. El evento no lleva datos. */
+export type EventoDeLaPersona = 'avisos' | 'reservas';
+
 /**
- * Canal de solo lectura con sesión: cada persona entra a su propia sala y recibe «avisos» cuando
- * tiene uno nuevo, sin datos; el navegador vuelve a pedirlos. Sin sesión válida se desconecta.
+ * Canal de solo lectura con sesión: cada persona entra a su propia sala y recibe «avisos» o
+ * «reservas» cuando algo suyo cambia, sin datos; el navegador vuelve a pedirlos.
  */
 @WebSocketGateway({
   namespace: 'avisos',
@@ -40,12 +43,12 @@ export class AvisosGateway implements OnGatewayConnection {
     await socket.join(salaDe(sesion.usuarioId));
   }
 
-  avisarA(usuarioId: number): void {
-    this.personas?.to(salaDe(usuarioId)).emit('avisos');
+  avisarA(usuarioId: number, evento: EventoDeLaPersona): void {
+    this.personas?.to(salaDe(usuarioId)).emit(evento);
   }
 
-  /** Tras una reconexión con la base: todos vuelven a pedir sus avisos por si se perdió alguno. */
-  avisarATodos(): void {
-    this.personas?.emit('avisos');
+  /** Tras una reconexión con la base: todos vuelven a pedir por si se perdió algún anuncio. */
+  avisarATodos(evento: EventoDeLaPersona): void {
+    this.personas?.emit(evento);
   }
 }
