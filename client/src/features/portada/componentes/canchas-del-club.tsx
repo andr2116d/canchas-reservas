@@ -15,7 +15,7 @@ function FichaDelClub({ cancha }: { cancha: CanchaDelClub }) {
         <PlantaDeCancha tipo={cancha.tipo} tieneIluminacion={cancha.tieneIluminacion} juntoALaPared={cancha.caracteristicas.includes("JUNTO_A_LA_PARED")} className="ficha-del-club__dibujo" />
         <span className="ficha-del-club__tipo">{NOMBRE_DEL_TIPO[cancha.tipo]}</span>
       </div>
-      <div className="flex flex-col gap-2.5 p-5">
+      <div className="flex grow flex-col gap-2.5 p-5">
         <h3 id={`cancha-${cancha.id}`} className="font-titular text-3xl leading-none font-black text-cancha">{cancha.nombre}</h3>
         <p className="text-sm text-grava">{cancha.tieneIluminacion ? "Con luz para jugar de noche" : "Solo con luz natural: se juega de día"}</p>
         {cancha.caracteristicas.length > 0 && (
@@ -24,7 +24,8 @@ function FichaDelClub({ cancha }: { cancha: CanchaDelClub }) {
           </ul>
         )}
         {cancha.nota && <p className="text-sm text-grava">{cancha.nota}</p>}
-        <a href="#turnos" className="mt-1 w-fit font-bold text-botella hover:underline">Ver sus turnos</a>
+        {/* Al pie de la tarjeta: queda a la misma altura que en las vecinas, tengan o no detalles. */}
+        <a href="#turnos" className="mt-auto w-fit pt-1 font-bold text-botella hover:underline">Ver sus turnos</a>
       </div>
     </article>
   );
