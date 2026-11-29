@@ -79,6 +79,8 @@ model Usuario {
   pagosRegistrados                Pago[]
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
   checkInsRegistrados             Reserva[]            @relation("CheckInsRegistrados")
+  ausenciasMarcadas               AusenciaDeReserva[]  @relation("AusenciasMarcadas")
+  ausenciasCorregidas             AusenciaDeReserva[]  @relation("AusenciasCorregidas")
   hojasDeReclamacion              HojaDeReclamacion[]
   hojasRespondidas                HojaDeReclamacion[]  @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
@@ -484,6 +486,7 @@ model Reserva {
   checkInPor           Usuario?           @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
   adicionalesPedidos   AdicionalPedido[]
   pagos                Pago[]
+  ausencias            AusenciaDeReserva[]
 
   @@index([canchaId, inicio])
   @@index([inicio])
@@ -522,6 +525,25 @@ model Pago {
   @@index([reservaId])
   @@index([registradoPorId, registradoEn])
   @@map("pago")
+}
+
+/// Cada vez que el personal marcó que el titular no llegó, y su corrección si fue un error.
+/// Una reserva tiene a lo más una ausencia sin corregir: la regla vive en la migración.
+model AusenciaDeReserva {
+  id                 Int       @id @default(autoincrement())
+  reservaId          Int       @map("reserva_id")
+  marcadaEn          DateTime  @map("marcada_en") @db.Timestamptz(3)
+  marcadaPorId       Int       @map("marcada_por_id")
+  /// Vacío mientras la ausencia sigue vigente.
+  corregidaEn        DateTime? @map("corregida_en") @db.Timestamptz(3)
+  corregidaPorId     Int?      @map("corregida_por_id")
+  motivoDeCorreccion String?   @map("motivo_de_correccion")
+  reserva            Reserva   @relation(fields: [reservaId], references: [id])
+  marcadaPor         Usuario   @relation("AusenciasMarcadas", fields: [marcadaPorId], references: [id])
+  corregidaPor       Usuario?  @relation("AusenciasCorregidas", fields: [corregidaPorId], references: [id], onDelete: Restrict)
+
+  @@index([reservaId])
+  @@map("ausencia_de_reserva")
 }
 
 /// Material que el jugador pidió que le tengan listo. No es un cobro.
@@ -706,6 +728,7 @@ enum TipoDeAviso {
   RECLAMO_RESPONDIDO @map("reclamo_respondido")
   NUEVA_RESERVA      @map("nueva_reserva")
   RESERVA_VENCIDA    @map("reserva_vencida")
+  RESERVA_AUSENTE    @map("reserva_ausente")
 
   @@map("tipo_de_aviso")
 }
