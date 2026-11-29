@@ -21,6 +21,10 @@ export class AgendaController {
     @Query() consulta: ConsultarAgendaDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ): Promise<AgendaDelDia> {
-    return this.consultar.ejecutar(consulta, sesion.rol === 'RECEPCIONISTA');
+    return this.consultar.ejecutar(
+      consulta,
+      sesion.rol === 'RECEPCIONISTA',
+      sesion.rol === 'ADMINISTRADOR',
+    );
   }
 }

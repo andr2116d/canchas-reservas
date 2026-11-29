@@ -2,7 +2,12 @@ import type { EstadoDeReserva } from './reserva.repository';
 
 /** Las operaciones que recepción abre desde la agenda; cada una vive en su propio proceso. */
 export type AccionDeLaAgenda =
-  'CHECK_IN' | 'MARCAR_AUSENTE' | 'FINALIZAR' | 'CANCELAR' | 'REUBICAR';
+  | 'CHECK_IN'
+  | 'MARCAR_AUSENTE'
+  | 'CORREGIR_AUSENCIA'
+  | 'FINALIZAR'
+  | 'CANCELAR'
+  | 'REUBICAR';
 
 // Cada proceso vuelve a comprobar sus propias condiciones (hora, ventana de llegada…).
 const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
@@ -13,7 +18,8 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   EN_JUEGO: ['FINALIZAR'],
   EXPIRADA: [],
   CANCELADA: [],
-  AUSENTE: [],
+  // Solo administración corrige una ausencia marcada por error.
+  AUSENTE: ['CORREGIR_AUSENCIA'],
   FINALIZADA: [],
 };
 

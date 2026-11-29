@@ -20,6 +20,8 @@ export interface ReservaDeLaAgenda {
   fin: Date;
   venceEn: Date | null;
   ventanaDeLlegada?: VentanaDeLlegada | null;
+  /** Administración corrigió una ausencia marcada por error. */
+  ausenciaCorregida?: boolean;
   cancha: CanchaDeLaAgenda;
   precio: Monto;
   adelanto: Monto;
