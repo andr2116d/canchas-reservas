@@ -3,9 +3,13 @@
  * de elección con botones y el alta en vidrio claro. Las animaciones solo
  * corren si el sistema no pide reducir el movimiento.
  */
+/* Cada ficha ocupa cuatro filas de la cuadrícula (dibujo, nombre, datos y acciones) y las comparte
+   con sus vecinas: las acciones quedan a la misma altura aunque una cancha tenga más detalles. */
 .ficha-de-cancha {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.8);
   border-radius: 1.25rem;
@@ -24,7 +28,7 @@
   height: 6.75rem;
 }
 
-.ficha-de-cancha--apagada .planta-de-cancha {
+.ficha-de-cancha--apagada .ficha-de-cancha__planta {
   filter: grayscale(1) opacity(0.55);
 }
 
@@ -38,9 +42,11 @@
   font-weight: 700;
 }
 
-/* En mantenimiento: franjas de obra sobre la cancha, que avanzan despacio. */
+/* El césped sigue a los lados del dibujo cuando la ficha es más ancha que la cancha, como en el
+   celular. En mantenimiento: franjas de obra sobre la cancha, que avanzan despacio. */
 .ficha-de-cancha__planta {
   position: relative;
+  background: #2a6f4a;
 }
 
 .ficha-de-cancha--en-obra {

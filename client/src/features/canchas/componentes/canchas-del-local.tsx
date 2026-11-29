@@ -30,7 +30,7 @@ function GuiaTrasElAlta({ alEntender }: { alEntender: () => void }) {
 function ListaDeCanchas({ canchas, nuevas, hoy }: { canchas: Cancha[]; nuevas: number[]; hoy: string }) {
   if (canchas.length === 0) return <p className="text-sm text-grava">No hay canchas en este grupo.</p>;
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-3.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3.5">
       {canchas.map((cancha) => (
         <FichaDeCancha key={cancha.id} cancha={cancha} nueva={nuevas.includes(cancha.id)} orden={nuevas.indexOf(cancha.id)} hoy={hoy} />
       ))}

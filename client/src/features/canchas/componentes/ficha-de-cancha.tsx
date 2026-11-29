@@ -40,13 +40,13 @@ function DatosDeLaCancha({ cancha, hoy }: { cancha: Cancha; hoy: string }) {
         </span>
       </div>
       {cancha.caracteristicas.length > 0 && (
-        <ul aria-label="Cómo es" className="flex flex-wrap gap-1.5">
+        <ul aria-label="Cómo es" className="flex flex-wrap gap-1">
           {cancha.caracteristicas.map((valor) => (
-            <li key={valor} className="rounded-full bg-tiza px-2.5 py-0.5 text-xs font-semibold text-tinta">{TEXTO_DE_CARACTERISTICA[valor]}</li>
+            <li key={valor} className="rounded-md border border-linea/80 px-1.5 py-px text-xs font-semibold text-grava">{TEXTO_DE_CARACTERISTICA[valor]}</li>
           ))}
         </ul>
       )}
-      {cancha.nota && <p className="text-sm text-grava">{cancha.nota}</p>}
+      {cancha.nota && <p title={cancha.nota} className="line-clamp-2 text-sm text-grava">{cancha.nota}</p>}
       {cancha.proximoMantenimiento && (
         <p className="text-xs text-grava">
           Próximo mantenimiento: <b className="text-tinta">{describirRango(cancha.proximoMantenimiento.inicio, cancha.proximoMantenimiento.fin)}</b>
@@ -70,12 +70,14 @@ export function FichaDeCancha({ cancha, nueva = false, orden = 0, hoy = "" }: Fi
       <div className="ficha-de-cancha__planta">
         <PlantaDeCancha tipo={cancha.tipo} tieneIluminacion={cancha.tieneIluminacion} juntoALaPared={cancha.caracteristicas.includes("JUNTO_A_LA_PARED")} trazar={nueva} />
       </div>
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 id={idDelNombre} className="font-titular text-2xl leading-none font-black break-words text-tinta">{cancha.nombre}</h3>
-          <EstadoDeLaCancha cancha={cancha} />
-        </div>
+      <div className="flex items-start justify-between gap-2 px-4 pt-4">
+        <h3 id={idDelNombre} className="font-titular text-2xl leading-none font-black break-words text-tinta">{cancha.nombre}</h3>
+        <EstadoDeLaCancha cancha={cancha} />
+      </div>
+      <div className="flex flex-col gap-2.5 px-4 pt-3 pb-3">
         <DatosDeLaCancha cancha={cancha} hoy={hoy} />
+      </div>
+      <div className="mx-4 border-t border-linea/70 pt-1.5 pb-3">
         <AccionesDeCancha cancha={cancha} alEditar={() => setEditando(true)} />
       </div>
       <TarjetaFlotante titulo={`Editar ${cancha.nombre}`} abierta={editando} alCerrar={() => setEditando(false)}>
