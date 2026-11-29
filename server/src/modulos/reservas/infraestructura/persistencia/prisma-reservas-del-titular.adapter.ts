@@ -5,7 +5,7 @@ import type {
   ReservaDelTitular,
   ReservasDelTitular,
 } from '../../aplicacion/reservas-del-titular.port';
-import { aMonto } from './monto-de-la-base';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 
 // Un jugador tiene pocas por jugar; el tope solo evita una consulta sin límite.
 const TOPE_DE_PROXIMAS = 100;

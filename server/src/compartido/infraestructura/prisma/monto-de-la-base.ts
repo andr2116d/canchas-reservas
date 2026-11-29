@@ -1,5 +1,5 @@
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
-import type { Prisma } from '../../../../generated/prisma/client';
+import { Monto } from '../../dominio/monto.value-object';
+import type { Prisma } from '../../../generated/prisma/client';
 
 /**
  * Un monto `numeric` de la base, como objeto de valor. Ya se validó al guardarse, así que se

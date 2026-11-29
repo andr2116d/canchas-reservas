@@ -4,7 +4,7 @@ import {
   CONCEPTOS_DEL_TURNO,
   pagadoPorElTurno,
 } from '../../dominio/cuentas-de-la-reserva';
-import { aMonto } from './monto-de-la-base';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 
 /** Solo los pagos del turno de una reserva: el material se cobra aparte. */
 export const PAGOS_DEL_TURNO = {
