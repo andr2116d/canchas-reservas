@@ -258,6 +258,20 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 14px -6px rgb(0 0 0 / 0.45);
 }
 
+/* La marca lleva al inicio del rol: se ilumina un poco al pasar, sin parecer otra sección. */
+.barra-de-vidrio__marca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  transition: opacity 160ms ease;
+}
+
+.barra-de-vidrio__marca:hover {
+  opacity: 0.85;
+}
+
+.barra-de-vidrio__marca:focus-visible,
 .barra-de-vidrio__seccion:focus-visible,
 .barra-de-vidrio__cuenta:focus-visible,
 .barra-de-vidrio__salir:focus-visible {

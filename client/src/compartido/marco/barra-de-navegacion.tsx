@@ -9,7 +9,7 @@ import { useCerrarSesion } from "../sesion/use-cerrar-sesion";
 import { useVigenciaDeSesion } from "../sesion/use-vigencia-de-sesion";
 import { ContadorDeReclamos } from "./contador-de-reclamos";
 import { MenuDeLaCuenta } from "./menu-de-la-cuenta";
-import { esSeccionActual, NOMBRE_DEL_PANEL, SECCIONES_DEL_PANEL } from "./secciones-del-panel";
+import { DESTINO_DE_LA_MARCA, esSeccionActual, NOMBRE_DEL_PANEL, SECCIONES_DEL_PANEL } from "./secciones-del-panel";
 
 function SeccionesDelRol({ rol }: { rol: Rol }) {
   const rutaActual = usePathname();
@@ -35,6 +35,23 @@ function SeccionesDelRol({ rol }: { rol: Rol }) {
   );
 }
 
+/** El monograma y el nombre; con secciones, enlazan al inicio del rol (o a la portada, para el jugador). */
+function MarcaDelPanel({ rol, enlazada }: { rol?: Rol; enlazada: boolean }) {
+  const marca = (
+    <>
+      <MonogramaLaPrevia className="h-9 w-auto" />
+      <span className="font-titular text-xl leading-none font-black text-papel max-sm:sr-only min-[70rem]:group-data-muchas-secciones:sr-only">La Previa</span>
+    </>
+  );
+  if (!rol || !enlazada) return <div className="flex items-center gap-3">{marca}</div>;
+  const destino = DESTINO_DE_LA_MARCA[rol];
+  return (
+    <Link href={destino.ruta} aria-label={`La Previa: ${destino.texto.toLowerCase()}`} title={destino.texto} className="barra-de-vidrio__marca">
+      {marca}
+    </Link>
+  );
+}
+
 /** Con más secciones, la barra pasa a dos filas bajo 1120 px y deja solo íconos en una fila. */
 const MAXIMO_DE_SECCIONES_EN_UNA_FILA = 4;
 
@@ -57,8 +74,7 @@ export function BarraDeNavegacion({ rol, venceEn, conSecciones = true }: BarraDe
     <header className="barra-de-vidrio group" data-muchas-secciones={rol && conSecciones && SECCIONES_DEL_PANEL[rol].length > MAXIMO_DE_SECCIONES_EN_UNA_FILA ? "" : undefined}>
       <div className="barra-de-vidrio__fila">
         <div className="flex items-center gap-3">
-          <MonogramaLaPrevia className="h-9 w-auto" />
-          <span className="font-titular text-xl leading-none font-black text-papel max-sm:sr-only min-[70rem]:group-data-muchas-secciones:sr-only">La Previa</span>
+          <MarcaDelPanel rol={rol} enlazada={conSecciones} />
           {rol && <span className="sello-del-rol">{NOMBRE_DEL_PANEL[rol]}</span>}
         </div>
         {rol && conSecciones && <SeccionesDelRol rol={rol} />}

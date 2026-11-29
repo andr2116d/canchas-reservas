@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import type { Rol } from "../sesion/destino-de-sesion";
-import { OPCIONES_DE_LA_CUENTA } from "./secciones-del-panel";
+import { DESTINO_DE_LA_MARCA, OPCIONES_DE_LA_CUENTA, RUTA_DE_LA_PORTADA } from "./secciones-del-panel";
 import { useMenuDesplegable } from "./use-menu-desplegable";
 
 interface MenuDeLaCuentaProps {
@@ -21,7 +21,10 @@ function IconoDeLaCuenta() {
   );
 }
 
-/** «Mi cuenta» como menú desplegable de vidrio: las opciones del rol y, al final, cerrar la sesión. */
+/**
+ * «Mi cuenta» como menú desplegable de vidrio: las opciones del rol, la portada si la marca no
+ * lleva a ella (el personal) y, al final, cerrar la sesión.
+ */
 export function MenuDeLaCuenta({ rol, cerrar, cerrando }: MenuDeLaCuentaProps) {
   const { abierto, alternar, cerrarMenu, contenedor, boton, ruta } = useMenuDesplegable();
   const id = useId();
@@ -48,6 +51,13 @@ export function MenuDeLaCuenta({ rol, cerrar, cerrando }: MenuDeLaCuentaProps) {
                 </Link>
               </li>
             ))}
+            {DESTINO_DE_LA_MARCA[rol].ruta !== RUTA_DE_LA_PORTADA && (
+              <li>
+                <Link href={RUTA_DE_LA_PORTADA} onClick={cerrarMenu} className="menu-de-la-cuenta__opcion">
+                  Ir a la portada
+                </Link>
+              </li>
+            )}
           </ul>
           <button type="button" onClick={cerrar} disabled={cerrando} className="menu-de-la-cuenta__opcion menu-de-la-cuenta__salir">
             {cerrando ? "Cerrando sesión…" : "Cerrar sesión"}
