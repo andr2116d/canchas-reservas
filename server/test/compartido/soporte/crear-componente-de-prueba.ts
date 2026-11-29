@@ -20,6 +20,8 @@ import { OcupacionDePrueba } from '../../disponibilidad/dobles/ocupacion-de-prue
 import { CATALOGO_DEL_CLUB } from '../../../src/modulos/club/aplicacion/catalogo-del-club.port';
 import { CatalogoDePrueba } from '../../club/dobles/catalogo-de-prueba';
 import { ADELANTO_REPOSITORY } from '../../../src/modulos/adelanto/dominio/adelanto.repository';
+import { DATOS_DEL_LOCAL_REPOSITORY } from '../../../src/modulos/datos-del-local/dominio/datos-del-local.repository';
+import { EnMemoriaDatosDelLocalRepository } from '../../datos-del-local/dobles/en-memoria-datos-del-local.repository';
 import { RESERVAS_DE_CANCHA } from '../../../src/modulos/canchas/aplicacion/reservas-de-cancha.port';
 import { BLOQUEO_REPOSITORY } from '../../../src/modulos/canchas/dominio/bloqueo.repository';
 import { CANCHA_REPOSITORY } from '../../../src/modulos/canchas/dominio/cancha.repository';
@@ -88,6 +90,7 @@ function crearDobles() {
     reservasPorJugar: new ReservasPorJugarDePrueba(),
     cancelacion: new EnMemoriaReglaDeCancelacionRepository(),
     adelanto: new EnMemoriaAdelantoRepository(),
+    datosDelLocal: new EnMemoriaDatosDelLocalRepository(),
     ocupacion: new OcupacionDePrueba(),
     escucha: new EscuchaDeCambiosDePrueba(),
     catalogo: new CatalogoDePrueba(),
@@ -119,6 +122,7 @@ function dobleDeCadaPuerto(dobles: Dobles): [symbol, unknown][] {
     [RESERVAS_POR_JUGAR, dobles.reservasPorJugar],
     [REGLA_DE_CANCELACION_REPOSITORY, dobles.cancelacion],
     [ADELANTO_REPOSITORY, dobles.adelanto],
+    [DATOS_DEL_LOCAL_REPOSITORY, dobles.datosDelLocal],
     [OCUPACION_DEL_DIA, dobles.ocupacion],
     [ESCUCHA_DE_CAMBIOS, dobles.escucha],
     [CATALOGO_DEL_CLUB, dobles.catalogo],
