@@ -4,7 +4,6 @@ import {
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
 import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import {
   COLUMNAS_DEL_AUTOR,
   nombreDelAutor,
@@ -18,7 +17,7 @@ import type {
   ReservaParaAusencia,
 } from '../../aplicacion/ausencia-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
-import { aMonto } from './monto-de-la-base';
+import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
@@ -31,7 +30,7 @@ const CAMPOS = {
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   cancha: { select: { nombre: true } },
   titular: { select: COLUMNAS_DEL_AUTOR },
-  pagos: { select: { monto: true } },
+  pagos: PAGOS_DEL_TURNO,
   // La única ausencia sin corregir, si la hay.
   ausencias: {
     where: { corregidaEn: null },
@@ -141,16 +140,12 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
     ausencias,
     ...resto
   }: Fila): ReservaParaAusencia {
-    const centimos = pagos.reduce(
-      (suma, pago) => suma + aMonto(pago.monto).centimos,
-      0,
-    );
     return {
       ...resto,
       ventana: ventanaDeLlegada,
       cancha: cancha.nombre,
       cliente: nombreDelAutor(this.cifrador, titular),
-      pagado: Monto.desdeCentimos(centimos),
+      pagado: pagadoDeLasFilas(pagos),
       ausenteDesde: ausencias[0]?.marcadaEn ?? null,
     };
   }
