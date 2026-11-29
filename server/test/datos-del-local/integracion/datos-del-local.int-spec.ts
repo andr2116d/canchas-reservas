@@ -184,6 +184,33 @@ describe('Datos del local', () => {
     });
   });
 
+  it('cada versión entra al historial como importante, con los campos que cambiaron y sin sus valores', async () => {
+    await definir().expect(200);
+    await definir(
+      unosDatosDelLocal({ ruc: '10467793549', fijo: '044123456' }),
+    ).expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'DATOS_DEL_LOCAL', orden: 'ANTIGUOS' })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    expect(body.registros.map((r: { accion: string }) => r.accion)).toEqual([
+      'ALTA',
+      'EDICION',
+    ]);
+    expect(body.registros[1]).toMatchObject({
+      sujeto: 'Datos del local',
+      importante: true,
+      detalle: [
+        { campo: 'RUC', antes: null, despues: 'Actualizado' },
+        { campo: 'Teléfono fijo', antes: null, despues: 'Actualizado' },
+      ],
+    });
+    expect(JSON.stringify(body)).not.toContain('10467793549');
+  });
+
   it('la respuesta no expone los valores cifrados', async () => {
     const { body } = await definir().expect(200);
 
