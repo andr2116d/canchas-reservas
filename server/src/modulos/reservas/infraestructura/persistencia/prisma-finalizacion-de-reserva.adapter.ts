@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
+import type { RegistroDeFinalizacion } from '../../aplicacion/registro-de-finalizacion.port';
+import { saldoDeLaReserva } from '../../dominio/cuentas-de-la-reserva';
 import type {
-  RegistroDeFinalizacion,
+  Cierre,
   ReservaParaFinalizar,
-} from '../../aplicacion/finalizar-turno.use-case';
+} from '../../dominio/finalizacion-del-turno';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
 import { aMonto } from './monto-de-la-base';
+import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
@@ -17,43 +19,33 @@ const CAMPOS = {
   checkInEn: true,
   fin: true,
   precio: true,
-  pagos: {
-    where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
-    select: { monto: true },
-  },
+  pagos: PAGOS_DEL_TURNO,
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
   },
   _count: { select: { materialesEntregados: true } },
 } satisfies Prisma.ReservaSelect;
 
-function aReserva(
-  fila: Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>,
-): ReservaParaFinalizar {
-  const {
-    id: _id,
-    precio,
-    pagos,
-    devolucionDeMaterial,
-    _count,
-    ...reserva
-  } = fila;
-  const pagado = pagos.reduce(
-    (suma, pago) => suma + aMonto(pago.monto).centimos,
-    0,
-  );
+type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
+
+function aReserva(fila: Fila): ReservaParaFinalizar {
+  const { devolucionDeMaterial: devolucion } = fila;
+  const cargoAceptado =
+    devolucion?.estadoDelCargo === 'PENDIENTE' &&
+    devolucion.decisionDelCargo === 'ACEPTADO';
   return {
-    ...reserva,
-    saldo: Monto.desdeCentimos(Math.max(0, aMonto(precio).centimos - pagado)),
-    materialSinDevolver:
-      _count.materialesEntregados > 0 && !devolucionDeMaterial,
-    cargo: devolucionDeMaterial && {
-      ...devolucionDeMaterial,
-      total: devolucionDeMaterial.total.toFixed(2),
-    },
+    codigo: fila.codigo,
+    estado: fila.estado,
+    venceEn: fila.venceEn,
+    checkInEn: fila.checkInEn,
+    fin: fila.fin,
+    saldo: saldoDeLaReserva(aMonto(fila.precio), pagadoDeLasFilas(fila.pagos)),
+    materialSinDevolver: fila._count.materialesEntregados > 0 && !devolucion,
+    cargoAceptadoPorCobrar: cargoAceptado ? aMonto(devolucion.total) : null,
   };
 }
 
+/** Cierra el turno en una transacción, con la reserva bloqueada: dos cierres a la vez dejan uno. */
 @Injectable()
 export class PrismaFinalizacionDeReservaAdapter implements RegistroDeFinalizacion {
   constructor(private readonly prisma: PrismaService) {}
@@ -69,7 +61,7 @@ export class PrismaFinalizacionDeReservaAdapter implements RegistroDeFinalizacio
   registrar(
     codigo: string,
     autor: number,
-    preparar: Parameters<RegistroDeFinalizacion['registrar']>[2],
+    decidir: (reserva: ReservaParaFinalizar) => Cierre,
   ) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
@@ -78,7 +70,7 @@ export class PrismaFinalizacionDeReservaAdapter implements RegistroDeFinalizacio
         select: CAMPOS,
       });
       if (!fila) throw new ReservaNoEncontradaError();
-      const cierre = preparar(aReserva(fila));
+      const cierre = decidir(aReserva(fila));
       await tx.reserva.update({
         where: { id: fila.id, estado: 'EN_JUEGO' },
         data: { ...cierre, estado: 'FINALIZADA', finalizadaPorId: autor },
