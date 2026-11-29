@@ -11,6 +11,3 @@ const reglaDeLosMinutos: Regla = (valor) => {
 export const esquemaDelPlazo = z.object({ minutos: campoCon(reglaDeLosMinutos) });
 
 export type DatosDelPlazo = z.infer<typeof esquemaDelPlazo>;
-
-/** Solo dígitos, hasta 4: lo demás se descarta al escribir o pegar. */
-export const filtrarMinutos = (valor: string): string => valor.replace(/\D/g, "").slice(0, 4);
