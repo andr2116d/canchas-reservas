@@ -43,6 +43,14 @@ const DETALLE = {
       },
     },
   },
+  cancelacion: {
+    select: {
+      canceladaEn: true,
+      devolucionEnDinero: true,
+      devolucionEnCredito: true,
+      retenido: true,
+    },
+  },
 } as const satisfies Prisma.ReservaInclude;
 
 type FilaDeReserva = Prisma.ReservaGetPayload<{ include: typeof DETALLE }>;
@@ -195,6 +203,12 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
     })),
     pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
+    cancelacion: fila.cancelacion && {
+      canceladaEn: fila.cancelacion.canceladaEn,
+      devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
+      devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
+      retenido: aMonto(fila.cancelacion.retenido),
+    },
   };
 }
 

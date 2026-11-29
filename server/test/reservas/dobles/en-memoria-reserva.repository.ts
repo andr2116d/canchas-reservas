@@ -3,6 +3,7 @@ import { CodigoRepetidoError } from '../../../src/modulos/reservas/dominio/codig
 import { LimiteDePendientesError } from '../../../src/modulos/reservas/dominio/limite-de-pendientes.error';
 import type {
   EstadoDeReserva,
+  CancelacionGuardada,
   CargoPorMaterialGuardado,
   PagoDeLaReserva,
   ReservaExpirada,
@@ -17,6 +18,7 @@ type ReservaEnMemoria = ReservaNueva & {
   expiradaEn?: Date;
   pagos?: PagoDeLaReserva[];
   cargoPorMaterial?: CargoPorMaterialGuardado;
+  cancelacion?: CancelacionGuardada;
 };
 
 const vencida = (reserva: ReservaEnMemoria, ahora: Date) =>
@@ -82,6 +84,7 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
       adicionales: [],
       pagos: reserva.pagos ?? [],
       cargoPorMaterial: reserva.cargoPorMaterial ?? null,
+      cancelacion: reserva.cancelacion ?? null,
     });
   }
 
