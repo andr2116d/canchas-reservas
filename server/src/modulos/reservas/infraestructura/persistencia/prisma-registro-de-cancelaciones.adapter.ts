@@ -1,7 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CIFRADOR,
+  type Cifrador,
+} from '../../../../compartido/aplicacion/cifrador.port';
+import {
+  COLUMNAS_DEL_AUTOR,
+  nombreDelAutor,
+} from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
-import type { RegistroDeCancelaciones } from '../../aplicacion/registro-de-cancelaciones.port';
+import type {
+  RegistroDeCancelaciones,
+  ReservaParaElPersonal,
+} from '../../aplicacion/registro-de-cancelaciones.port';
 import type {
   DecisionDeCancelacion,
   ReservaParaCancelar,
@@ -33,7 +44,10 @@ type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
 /** Cancela en una transacción, con la reserva bloqueada: dos pedidos a la vez no duplican nada. */
 @Injectable()
 export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaciones {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+  ) {}
 
   async delTitular(titularId: number, codigo: string) {
     const fila = await this.prisma.reserva.findFirst({
@@ -43,12 +57,26 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
     return fila ? aReserva(fila) : undefined;
   }
 
-  async buscar(codigo: string) {
+  async buscar(codigo: string): Promise<ReservaParaElPersonal | undefined> {
     const fila = await this.prisma.reserva.findUnique({
       where: { codigo },
-      select: CAMPOS,
+      select: {
+        ...CAMPOS,
+        codigo: true,
+        fin: true,
+        cancha: { select: { nombre: true } },
+        titular: { select: COLUMNAS_DEL_AUTOR },
+      },
     });
-    return fila ? { ...aReserva(fila), titularId: fila.titularId } : undefined;
+    if (!fila) return undefined;
+    return {
+      ...aReserva(fila),
+      codigo: fila.codigo,
+      titularId: fila.titularId,
+      cliente: nombreDelAutor(this.cifrador, fila.titular),
+      cancha: fila.cancha.nombre,
+      fin: fila.fin,
+    };
   }
 
   async cancelar(

@@ -45,6 +45,11 @@ describe('Cancelar desde recepción', () => {
     ).expect(200);
 
     expect(body).toMatchObject({ totalADevolver: '0.00', retenido: '30.00' });
+    expect(body.reserva).toMatchObject({
+      codigo: reserva.codigo,
+      cancha: 'Cancha 1',
+    });
+    expect(body.reserva.cliente).toBeDefined();
   });
 
   it('por una falla del local devuelve el 100 %, guarda quién y la descripción, y avisa al titular', async () => {

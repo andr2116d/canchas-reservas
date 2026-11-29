@@ -1,4 +1,9 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
+import {
+  fechaEnLima,
+  horaEnLima,
+} from '../../../compartido/dominio/momento-en-lima';
+import { horaDeFin } from '../dominio/reserva-a-la-vista';
 import type {
   MotivoDeCancelacion,
   PrevisionDeCancelacion,
@@ -17,6 +22,18 @@ import {
 } from './cancelar-mi-reserva.use-case';
 import type { RegistroDeCancelaciones } from './registro-de-cancelaciones.port';
 
+/** La previsión con la reserva que se va a cancelar, para que el personal confirme que es la correcta. */
+export type PrevisionEnRecepcion = PrevisionDeCancelacion & {
+  reserva: {
+    codigo: string;
+    cliente: string;
+    cancha: string;
+    fecha: string;
+    desde: string;
+    hasta: string;
+  };
+};
+
 /** Lo que pasaría si el personal cancela ahora con ese motivo, sin cambiar nada. */
 export class PreverCancelacionEnRecepcionUseCase {
   constructor(
@@ -27,12 +44,22 @@ export class PreverCancelacionEnRecepcionUseCase {
   async ejecutar(
     codigo: string,
     motivo: MotivoDeCancelacion,
-  ): Promise<PrevisionDeCancelacion> {
+  ): Promise<PrevisionEnRecepcion> {
     const reserva = esCodigoDeReserva(codigo)
       ? await this.registro.buscar(codigo)
       : undefined;
     if (!reserva) throw new ReservaNoEncontradaError();
-    return preverCancelacionEnRecepcion(reserva, this.reloj.ahora(), motivo);
+    return {
+      ...preverCancelacionEnRecepcion(reserva, this.reloj.ahora(), motivo),
+      reserva: {
+        codigo: reserva.codigo,
+        cliente: reserva.cliente,
+        cancha: reserva.cancha,
+        fecha: fechaEnLima(reserva.inicio),
+        desde: horaEnLima(reserva.inicio),
+        hasta: horaDeFin(reserva),
+      },
+    };
   }
 }
 
