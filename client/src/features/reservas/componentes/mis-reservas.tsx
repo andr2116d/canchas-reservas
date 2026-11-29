@@ -7,6 +7,7 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { PaginacionConEnlaces } from "@/compartido/ui/paginacion-con-enlaces";
 import { useMisReservas } from "../hooks/use-mis-reservas";
 import type { MisReservas as Reservas, ReservaEnMiLista } from "../servicios/reservas";
+import { CreditoDisponible } from "./credito-disponible";
 import { TarjetaDeMiReserva } from "./tarjeta-de-mi-reserva";
 
 const RUTA = "/inicio/mis-reservas";
@@ -76,6 +77,7 @@ export function MisReservas({ pagina }: { pagina: number }) {
   return (
     // Empieza bajo la franja del encabezado: aquí lo primero es un título, no una tarjeta.
     <div className="mt-8 flex flex-col gap-8">
+      <CreditoDisponible />
       <Contenido reservas={misReservas} />
     </div>
   );

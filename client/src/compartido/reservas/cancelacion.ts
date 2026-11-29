@@ -13,6 +13,9 @@ export interface Compensacion {
   totalADevolver: string;
 }
 
+/** En qué va una compensación: pendiente, entregada en parte o entregada (dinero), o crédito habilitado. */
+export type EstadoDeCompensacion = "PENDIENTE" | "PARCIAL" | "ENTREGADA" | "HABILITADO";
+
 /** Lo que pasaría al cancelar ahora una reserva, con la regla que guardó y lo que se pagó. */
 export interface PrevisionDeCancelacion extends Compensacion {
   pagado: string;
