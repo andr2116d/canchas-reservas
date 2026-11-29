@@ -36,7 +36,16 @@ const CON_SUJETO: Partial<Record<Categoria, Verbos>> = {
     CAMBIO_DE_TIPO: "pasó a reclamo la",
     RESPUESTA: "respondió la",
   },
-  RESERVAS: { SEPARACION: "separó la", CHECK_IN: "hizo el check-in de la", EXPIRACION: "dio por vencida la" },
+  RESERVAS: {
+    SEPARACION: "separó la",
+    CHECK_IN: "hizo el check-in de la",
+    EXPIRACION: "dio por vencida la",
+    ENTREGA_DE_MATERIAL: "entregó material para la",
+    CORRECCION_DE_MATERIAL: "corrigió la entrega de material de la",
+    RETIRO_DE_MATERIAL: "retiró material de la",
+    DEVOLUCION_DE_MATERIAL: "registró la devolución de material de la",
+    COBRO_DE_MATERIAL: "cobró el cargo de material de la",
+  },
 };
 
 /** Lo que no tiene un sujeto propio: la frase ya dice qué se cambió. */

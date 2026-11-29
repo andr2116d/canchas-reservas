@@ -90,6 +90,21 @@ describe("Historial de cambios", () => {
       expect(acciones).toEqual(["Todas", "Bloqueo", "Liberación de bloqueo", "Retiro de bloqueo"]);
     });
 
+    it.each([
+      ["Entrega de material", "ENTREGA_DE_MATERIAL"],
+      ["Corrección de material", "CORRECCION_DE_MATERIAL"],
+      ["Retiro de material", "RETIRO_DE_MATERIAL"],
+      ["Devolución de material", "DEVOLUCION_DE_MATERIAL"],
+    ])("filtra Reservas por %s", async (etiqueta, accion) => {
+      const usuario = mostrarFiltros({ ...FILTROS_INICIALES, categoria: "RESERVAS" });
+      const selector = screen.getByLabelText("Acción");
+      const opcion = within(selector).getByRole("option", { name: etiqueta });
+
+      await usuario.selectOptions(selector, opcion);
+
+      expect(navegar.push).toHaveBeenLastCalledWith(`?categoria=RESERVAS&accion=${accion}`, { scroll: false });
+    });
+
     it("filtra por persona, solo importantes y orden", async () => {
       const usuario = mostrarFiltros();
 
@@ -160,6 +175,63 @@ describe("Historial de cambios", () => {
 
       expect(screen.getByRole("listitem")).toHaveTextContent("10:16Sistema dio por vencida la Reserva 7K3Q9X");
       expect(screen.getByText("Reservas")).toBeInTheDocument();
+    });
+
+    it.each([
+      { accion: "ENTREGA_DE_MATERIAL", frase: "entregó material para la", antes: null, despues: "4" },
+      { accion: "CORRECCION_DE_MATERIAL", frase: "corrigió la entrega de material de la", antes: "4", despues: "6" },
+      { accion: "RETIRO_DE_MATERIAL", frase: "retiró material de la", antes: "6", despues: "Retirado" },
+    ] as const)("muestra el material y las cantidades de $accion", async ({ accion, frase, antes, despues }) => {
+      const registro: Registro = {
+        ...TARIFA,
+        categoria: "RESERVAS",
+        accion,
+        sujeto: "Reserva 7K3Q9X",
+        detalle: [
+          { campo: "Material", antes: null, despues: "Chalecos" },
+          { campo: "Cantidad", antes, despues },
+        ],
+      };
+      const usuario = userEvent.setup();
+      render(<LineaDeTiempo pagina={pagina({ registros: [registro], total: 1 })} hoy="2026-11-24" />);
+
+      const fila = within(screen.getByRole("listitem"));
+      expect(fila.getByText(frase, { exact: false })).toBeInTheDocument();
+      expect(fila.getByText("Reserva 7K3Q9X")).toBeInTheDocument();
+      await usuario.click(fila.getByText("Ver qué cambió"));
+      expect(fila.getByRole("row", { name: /Material/ })).toHaveTextContent("Chalecos");
+      const cantidades = within(fila.getByRole("row", { name: /Cantidad/ })).getAllByRole("cell");
+      expect(cantidades.map((celda) => celda.textContent)).toEqual([antes ?? "", despues]);
+    });
+
+    it.each([
+      ["S/ 0.00", "Sin cargo", null],
+      ["S/ 15.00", "Pendiente", "Aceptado por el cliente"],
+      ["S/ 15.00", "Pendiente", "Rechazado por el cliente"],
+    ])("muestra una devolución de %s con estado %s y decisión %s", async (total, estado, decision) => {
+      const detalle = [
+        { campo: "Total del cargo", antes: null, despues: total },
+        { campo: "Estado del cargo", antes: null, despues: estado },
+        ...(decision ? [{ campo: "Decisión del cliente", antes: null, despues: decision }] : []),
+      ];
+      const registro: Registro = {
+        ...TARIFA,
+        categoria: "RESERVAS",
+        accion: "DEVOLUCION_DE_MATERIAL",
+        sujeto: "Reserva 7K3Q9X",
+        detalle,
+      };
+      const usuario = userEvent.setup();
+      render(<LineaDeTiempo pagina={pagina({ registros: [registro], total: 1 })} hoy="2026-11-24" />);
+
+      const fila = within(screen.getByRole("listitem"));
+      expect(fila.getByText("registró la devolución de material de la", { exact: false })).toBeInTheDocument();
+      await usuario.click(fila.getByText("Ver qué cambió"));
+      expect(fila.getByRole("row", { name: /Total del cargo/ })).toHaveTextContent(total);
+      expect(fila.getByRole("row", { name: /Estado del cargo/ })).toHaveTextContent(estado);
+      const decisionVisible = fila.queryByRole("row", { name: /Decisión del cliente/ });
+      if (decision) expect(decisionVisible).toHaveTextContent(decision);
+      else expect(decisionVisible).not.toBeInTheDocument();
     });
 
     it("el detalle muestra el antes y el después", () => {

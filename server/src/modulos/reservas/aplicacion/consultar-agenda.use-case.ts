@@ -50,6 +50,7 @@ export interface TurnoDeLaAgenda {
 /** Las acciones que cada turno habilita en este momento, además de las que permite su estado. */
 interface AccionesDisponibles {
   checkIn: boolean;
+  gestionarMaterial: boolean;
   sinLlegar: boolean;
   corregirAusencia: boolean;
 }
@@ -59,6 +60,7 @@ const DISPONIBLE: Record<
   (disponibles: AccionesDisponibles) => boolean
 > = {
   CHECK_IN: ({ checkIn }) => checkIn,
+  GESTIONAR_MATERIAL: ({ gestionarMaterial }) => gestionarMaterial,
   MARCAR_AUSENTE: ({ sinLlegar }) => sinLlegar,
   CORREGIR_AUSENCIA: ({ corregirAusencia }) => corregirAusencia,
   FINALIZAR: () => true,
@@ -213,6 +215,7 @@ export class ConsultarAgendaUseCase {
       }
       const turno = aTurno(reserva, pagos.get(reserva.id) ?? SIN_PAGOS, ahora, {
         checkIn: checkInHoy && Boolean(llegada?.checkIn),
+        gestionarMaterial: puede.checkIn,
         sinLlegar: Boolean(llegada?.sinLlegar),
         corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
       });

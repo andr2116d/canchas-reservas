@@ -18,7 +18,10 @@ describe('accionesPermitidas', () => {
   });
 
   it('una en juego solo se finaliza', () => {
-    expect(accionesPermitidas('EN_JUEGO')).toEqual(['FINALIZAR']);
+    expect(accionesPermitidas('EN_JUEGO')).toEqual([
+      'GESTIONAR_MATERIAL',
+      'FINALIZAR',
+    ]);
   });
 
   it('una expirada no admite ninguna acción', () => {

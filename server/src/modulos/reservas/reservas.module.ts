@@ -64,7 +64,13 @@ import {
   REGISTRO_DE_CHECK_IN,
 } from './aplicacion/check-in-de-reserva.use-case';
 import { CheckInDeReservaController } from './infraestructura/http/check-in-de-reserva.controller';
+import { MaterialDeReservaController } from './infraestructura/http/material-de-reserva.controller';
+import { PrismaMaterialDeReservaAdapter } from './infraestructura/persistencia/prisma-material-de-reserva.adapter';
 import { PrismaRegistroDeCheckInAdapter } from './infraestructura/persistencia/prisma-registro-de-check-in.adapter';
+import {
+  ENTREGA_DE_MATERIAL,
+  EntregarMaterialUseCase,
+} from './aplicacion/entregar-material.use-case';
 import {
   AusenciaDeReservaUseCase,
   REGISTRO_DE_AUSENCIAS,
@@ -104,6 +110,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     AgendaController,
     ReservasDeRecepcionController,
     CheckInDeReservaController,
+    MaterialDeReservaController,
     AusenciaDeReservaController,
     CorreccionDeAusenciaController,
   ],
@@ -121,6 +128,8 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     { provide: PAGOS_DE_RESERVAS, useClass: PrismaPagosDeReservasAdapter },
     { provide: REGISTRO_DE_CHECK_IN, useClass: PrismaRegistroDeCheckInAdapter },
     CheckInDeReservaUseCase,
+    { provide: ENTREGA_DE_MATERIAL, useClass: PrismaMaterialDeReservaAdapter },
+    EntregarMaterialUseCase,
     {
       provide: REGISTRO_DE_AUSENCIAS,
       useClass: PrismaRegistroDeAusenciasAdapter,

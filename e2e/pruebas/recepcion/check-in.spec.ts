@@ -253,6 +253,55 @@ test("13. el mapa vuelve a consultar al registrar el check-in y muestra Ocupado"
   await expect(celda(pagina, cancha, desde)).toHaveText("Ocupado");
 });
 
+for (const acepta of [true, false]) {
+  test(`HU16 desde la agenda: entrega, devolución y cargo ${acepta ? "aceptado con doble intento" : "rechazado"}`, async () => {
+    const { codigo } = await prepararReserva();
+    const nombre = `Material HU16 ${randomUUID().slice(0, 8)}`;
+    const adicional = await ajustes().post("/api/adicionales", { data: { nombre, precio: "15.00" } });
+    expect(adicional.status(), await adicional.text()).toBe(201);
+    await pagina.goto("/recepcion");
+    await fila(pagina, codigo).getByRole("link", { name: "Hacer check-in" }).click();
+    await campo(pagina, "Método de pago").selectOption("EFECTIVO");
+    await pagina.getByRole("button", { name: "Cobrar y hacer check-in" }).click();
+    await expect(pagina.getByRole("heading", { name: "Check-in registrado" })).toBeVisible();
+    await pagina.getByRole("link", { name: "Volver a la agenda" }).click();
+    await fila(pagina, codigo).getByRole("link", { name: "Gestionar material" }).click();
+
+    await pagina.getByLabel("Material a entregar").selectOption({ label: nombre });
+    await pagina.getByLabel("Cantidad", { exact: true }).fill("2");
+    await pagina.getByRole("button", { name: "Registrar entrega" }).click();
+    await expect(pagina.getByLabel(`Cantidad entregada de ${nombre}`)).toHaveValue("2");
+    await pagina.getByLabel(`Devueltas en buen estado de ${nombre}`).fill("1");
+    await pagina.getByLabel(`Nota de ${nombre} (opcional)`).fill("Una unidad rota.");
+    await pagina.getByRole("radio", { name: acepta ? "Acepta el cargo" : "Rechaza el cargo" }).check();
+    await pagina.getByRole("button", { name: "Registrar devolución" }).click();
+
+    const urlCobro = `/api/recepcion/reservas/${codigo}/material/cobro`;
+    const botonCobro = pagina.getByRole("button", { name: "Registrar cobro" });
+    if (acepta) {
+      await pagina.getByLabel("Método de pago").selectOption("PLIN");
+      const numeroOperacion = randomUUID();
+      await pagina.getByLabel("Número de operación").fill(numeroOperacion);
+      const respuestaDePantalla = pagina.waitForResponse((respuesta) => respuesta.url().endsWith(urlCobro) && respuesta.request().method() === "POST");
+      const directo = recepcion.request.post(urlCobro, { data: { monto: "15.00", metodo: "PLIN", numeroOperacion } });
+      await botonCobro.click();
+      const [respuestaUi, respuestaApi] = await Promise.all([respuestaDePantalla, directo]);
+      expect([respuestaUi.status(), respuestaApi.status()].sort()).toEqual([201, 409]);
+      await expect(pagina.getByRole("heading", { name: "Cargo de material cobrado" })).toBeVisible();
+      expect(await cobrosDeReserva(codigo)).toMatchObject([
+        { concepto: "adelanto" }, { concepto: "saldo", monto: "30.00" }, { concepto: "material", monto: "15.00", metodo: "plin" },
+      ]);
+    } else {
+      await expect(pagina.getByRole("heading", { name: /Rechazado por el cliente/ })).toBeVisible();
+      await expect(botonCobro).toHaveCount(0);
+      await expect(pagina.getByRole("link", { name: "Abrir Libro de Reclamaciones" })).toHaveAttribute("href", "/libro-de-reclamaciones");
+      const respuesta = await recepcion.request.post(urlCobro, { data: { monto: "15.00", metodo: "EFECTIVO" } });
+      expect(respuesta.status()).toBe(409);
+      expect(await cobrosDeReserva(codigo)).toMatchObject([{ concepto: "adelanto" }, { concepto: "saldo" }]);
+    }
+  });
+}
+
 test("seguridad. exige sesión y permisos distintos para el check-in y la configuración", async ({ browser }) => {
   const contexto = await browser.newContext();
   try {

@@ -14,7 +14,10 @@ export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
     if (reservaIds.length === 0) return new Map();
     const pagos = await this.prisma.pago.groupBy({
       by: ['reservaId'],
-      where: { reservaId: { in: reservaIds } },
+      where: {
+        reservaId: { in: reservaIds },
+        concepto: { in: ['ADELANTO', 'SALDO'] },
+      },
       _sum: { monto: true },
     });
     return new Map(

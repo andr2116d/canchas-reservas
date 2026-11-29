@@ -20,7 +20,10 @@ const CAMPOS = {
   precio: true,
   checkInEn: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
-  pagos: { select: { monto: true } },
+  pagos: {
+    where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
+    select: { monto: true },
+  },
   ausencias: {
     where: { corregidaEn: { not: null } },
     select: { id: true },

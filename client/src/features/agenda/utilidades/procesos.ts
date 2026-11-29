@@ -16,6 +16,7 @@ const enLaReserva = (proceso: string) => (codigo: string, panel: PanelDelPersona
  */
 export const PROCESOS_DE_LA_AGENDA: Partial<Record<AccionDeLaAgenda, ProcesoDeLaAgenda>> = {
   CHECK_IN: { texto: "Hacer check-in", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/check-in` },
+  GESTIONAR_MATERIAL: { texto: "Gestionar material", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/material` },
   MARCAR_AUSENTE: { texto: "Marcar ausente", ruta: enLaReserva("ausencia") },
   CORREGIR_AUSENCIA: { texto: "Corregir ausencia", ruta: enLaReserva("ausencia") },
 };

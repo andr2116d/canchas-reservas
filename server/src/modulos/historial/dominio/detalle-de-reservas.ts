@@ -7,17 +7,80 @@ const NOMBRE_DEL_CANAL: Record<string, string> = {
 };
 
 const texto = (valor: unknown) => (typeof valor === 'string' ? valor : null);
+const entero = (valor: unknown) =>
+  typeof valor === 'number' && Number.isInteger(valor) ? String(valor) : null;
+
+export function detalleDeEntregaDeMaterial(
+  accion: Accion,
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const adicional = texto(detalle.adicional);
+  const anterior = entero(detalle.cantidadAnterior);
+  const nueva = entero(detalle.cantidadNueva);
+  const cantidad: LineaDeDetalle | null =
+    accion === 'CORRECCION_DE_MATERIAL'
+      ? { campo: 'Cantidad', antes: anterior, despues: nueva }
+      : accion === 'RETIRO_DE_MATERIAL'
+        ? { campo: 'Cantidad', antes: anterior, despues: 'Retirado' }
+        : { campo: 'Cantidad', antes: null, despues: nueva };
+  return [
+    { campo: 'Material', antes: null, despues: adicional },
+    cantidad,
+  ].filter((linea) => linea.despues !== null);
+}
+
+export function detalleDeDevolucionDeMaterial(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const total = texto(detalle.total);
+  const estado =
+    detalle.estadoDelCargo === 'SIN_CARGO' ? 'Sin cargo' : 'Pendiente';
+  const decisiones: Record<string, string> = {
+    ACEPTADO: 'Aceptado por el cliente',
+    RECHAZADO: 'Rechazado por el cliente',
+  };
+  const decision = texto(detalle.decisionDelCargo);
+  return [
+    { campo: 'Total del cargo', antes: null, despues: total && enSoles(total) },
+    { campo: 'Estado del cargo', antes: null, despues: estado },
+    {
+      campo: 'Decisión del cliente',
+      antes: null,
+      despues: decision && (decisiones[decision] ?? null),
+    },
+  ].filter((linea) => linea.despues !== null);
+}
+
+const METODOS: Record<string, string> = {
+  efectivo: 'Efectivo',
+  yape: 'Yape',
+  plin: 'Plin',
+};
+
+export function detalleDeCobroDeMaterial(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const monto = texto(detalle.monto);
+  const metodo = texto(detalle.metodo);
+  return [
+    {
+      campo: 'Cargo de material cobrado',
+      antes: null,
+      despues: monto && enSoles(monto),
+    },
+    {
+      campo: 'Método de pago',
+      antes: null,
+      despues: metodo && (METODOS[metodo] ?? metodo),
+    },
+  ].filter((linea) => linea.despues !== null);
+}
 
 export function detalleDelCheckIn(
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   const monto = texto(detalle.monto);
   const metodo = texto(detalle.metodo);
-  const nombres: Record<string, string> = {
-    efectivo: 'Efectivo',
-    yape: 'Yape',
-    plin: 'Plin',
-  };
   return [
     { campo: 'Estado', antes: 'Confirmada', despues: 'En juego' },
     { campo: 'Saldo cobrado', antes: null, despues: enSoles(monto ?? '0.00') },
@@ -26,7 +89,7 @@ export function detalleDelCheckIn(
           {
             campo: 'Método de pago',
             antes: null,
-            despues: nombres[metodo] ?? metodo,
+            despues: METODOS[metodo] ?? metodo,
           },
         ]
       : []),
@@ -80,6 +143,15 @@ export function detalleDeReservas(
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'COBRO_DE_MATERIAL') return detalleDeCobroDeMaterial(detalle);
+  if (accion === 'DEVOLUCION_DE_MATERIAL') return detalleDeDevolucionDeMaterial(detalle);
+  if (
+    accion === 'ENTREGA_DE_MATERIAL' ||
+    accion === 'CORRECCION_DE_MATERIAL' ||
+    accion === 'RETIRO_DE_MATERIAL'
+  ) {
+    return detalleDeEntregaDeMaterial(accion, detalle);
+  }
   if (accion === 'AUSENCIA' || accion === 'CORRECCION_DE_AUSENCIA')
     return detalleDeAusencia(accion, detalle);
   return detalleDeReserva(detalle);

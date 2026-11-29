@@ -7,7 +7,8 @@ export type AccionDeLaAgenda =
   | 'CORREGIR_AUSENCIA'
   | 'FINALIZAR'
   | 'CANCELAR'
-  | 'REUBICAR';
+  | 'REUBICAR'
+  | 'GESTIONAR_MATERIAL';
 
 // Cada proceso vuelve a comprobar sus propias condiciones (hora, ventana de llegada…).
 const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
@@ -15,7 +16,7 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   // Con un pago por validar se espera su resultado antes de tocar la reserva.
   PENDIENTE_DE_VALIDACION: [],
   CONFIRMADA: ['CHECK_IN', 'MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
-  EN_JUEGO: ['FINALIZAR'],
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR'],
   EXPIRADA: [],
   CANCELADA: [],
   // Solo administración corrige una ausencia marcada por error.

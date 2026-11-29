@@ -78,6 +78,67 @@ describe('Detalle del plazo para pagar', () => {
   });
 });
 
+describe('Detalle de entrega, corrección y retiro de material', () => {
+  it('muestra el material y las cantidades en entrega, corrección y retiro', () => {
+    expect(
+      describirRegistro({
+        categoria: 'RESERVAS',
+        accion: 'ENTREGA_DE_MATERIAL',
+        sujeto: 'Reserva 7K3Q9X',
+        detalle: {
+          adicional: 'Chalecos',
+          cantidadAnterior: null,
+          cantidadNueva: 4,
+        },
+      }),
+    ).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        { campo: 'Material', antes: null, despues: 'Chalecos' },
+        { campo: 'Cantidad', antes: null, despues: '4' },
+      ],
+    });
+
+    expect(
+      describirRegistro({
+        categoria: 'RESERVAS',
+        accion: 'CORRECCION_DE_MATERIAL',
+        sujeto: 'Reserva 7K3Q9X',
+        detalle: {
+          adicional: 'Chalecos',
+          cantidadAnterior: 4,
+          cantidadNueva: 6,
+        },
+      }),
+    ).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        { campo: 'Material', antes: null, despues: 'Chalecos' },
+        { campo: 'Cantidad', antes: '4', despues: '6' },
+      ],
+    });
+
+    expect(
+      describirRegistro({
+        categoria: 'RESERVAS',
+        accion: 'RETIRO_DE_MATERIAL',
+        sujeto: 'Reserva 7K3Q9X',
+        detalle: {
+          adicional: 'Chalecos',
+          cantidadAnterior: 6,
+          cantidadNueva: null,
+        },
+      }),
+    ).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        { campo: 'Material', antes: null, despues: 'Chalecos' },
+        { campo: 'Cantidad', antes: '6', despues: 'Retirado' },
+      ],
+    });
+  });
+});
+
 describe('Detalle de una ausencia y de su corrección', () => {
   it('la ausencia dice el cambio de estado, la cancha y el turno', () => {
     const descrito = describirRegistro({
