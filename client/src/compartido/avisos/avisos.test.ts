@@ -19,6 +19,13 @@ describe("describirAviso", () => {
     });
   });
 
+  it("al jugador marcado como ausente lo lleva al Libro de Reclamaciones por si no está de acuerdo", () => {
+    expect(describirAviso({ tipo: "RESERVA_AUSENTE", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Marcamos tu reserva 7K3Q9X como ausente. Si no estás de acuerdo, déjanos tu reclamo",
+      enlace: "/libro-de-reclamaciones",
+    });
+  });
+
   it("los reclamos siguen llevando a su hoja", () => {
     expect(describirAviso({ tipo: "NUEVO_RECLAMO", referencia: "000014-2026" }, "ADMINISTRADOR").enlace).toBe("/administracion/reclamos/000014-2026");
     expect(describirAviso({ tipo: "RECLAMO_RESPONDIDO", referencia: "000014-2026" }, "JUGADOR").enlace).toBe("/inicio/reclamos/000014-2026");

@@ -71,6 +71,13 @@ import {
   ENTREGA_DE_MATERIAL,
   EntregarMaterialUseCase,
 } from './aplicacion/entregar-material.use-case';
+import {
+  AusenciaDeReservaUseCase,
+  REGISTRO_DE_AUSENCIAS,
+} from './aplicacion/ausencia-de-reserva.use-case';
+import { AusenciaDeReservaController } from './infraestructura/http/ausencia-de-reserva.controller';
+import { CorreccionDeAusenciaController } from './infraestructura/http/correccion-de-ausencia.controller';
+import { PrismaRegistroDeAusenciasAdapter } from './infraestructura/persistencia/prisma-registro-de-ausencias.adapter';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
 
 const LO_QUE_SE_OFRECE = Symbol('LO_QUE_SE_OFRECE');
@@ -104,6 +111,8 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     ReservasDeRecepcionController,
     CheckInDeReservaController,
     MaterialDeReservaController,
+    AusenciaDeReservaController,
+    CorreccionDeAusenciaController,
   ],
   providers: [
     { provide: TURNOS_DEL_LOCAL, useClass: MapaTurnosDelLocalAdapter },
@@ -121,6 +130,11 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     CheckInDeReservaUseCase,
     { provide: ENTREGA_DE_MATERIAL, useClass: PrismaMaterialDeReservaAdapter },
     EntregarMaterialUseCase,
+    {
+      provide: REGISTRO_DE_AUSENCIAS,
+      useClass: PrismaRegistroDeAusenciasAdapter,
+    },
+    AusenciaDeReservaUseCase,
     {
       provide: LO_QUE_SE_OFRECE,
       useFactory: (

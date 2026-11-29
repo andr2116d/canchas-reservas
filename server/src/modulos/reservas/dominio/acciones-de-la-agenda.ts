@@ -4,6 +4,7 @@ import type { EstadoDeReserva } from './reserva.repository';
 export type AccionDeLaAgenda =
   | 'CHECK_IN'
   | 'MARCAR_AUSENTE'
+  | 'CORREGIR_AUSENCIA'
   | 'FINALIZAR'
   | 'CANCELAR'
   | 'REUBICAR'
@@ -18,7 +19,8 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR'],
   EXPIRADA: [],
   CANCELADA: [],
-  AUSENTE: [],
+  // Solo administración corrige una ausencia marcada por error.
+  AUSENTE: ['CORREGIR_AUSENCIA'],
   FINALIZADA: [],
 };
 

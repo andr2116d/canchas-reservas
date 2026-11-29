@@ -147,6 +147,14 @@ describe('Cobro de material en recepción', () => {
         acciones: expect.arrayContaining(['GESTIONAR_MATERIAL']),
       }),
     ]);
+    const agendaDeAdministracion = await api()
+      .get('/api/agenda')
+      .query({ fecha })
+      .set('Cookie', admin)
+      .expect(200);
+    expect(agendaDeAdministracion.body.turnos[0].acciones).not.toContain(
+      'GESTIONAR_MATERIAL',
+    );
     const historial = await api()
       .get('/api/historial')
       .set('Cookie', admin)

@@ -15,6 +15,7 @@ const CAMPOS = {
   codigo: true,
   estado: true,
   inicio: true,
+  fin: true,
   venceEn: true,
   precio: true,
   checkInEn: true,
@@ -22,6 +23,11 @@ const CAMPOS = {
   pagos: {
     where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
     select: { monto: true },
+  },
+  ausencias: {
+    where: { corregidaEn: { not: null } },
+    select: { id: true },
+    take: 1,
   },
 } satisfies Prisma.ReservaSelect;
 
@@ -31,6 +37,7 @@ function aReserva({
   precio,
   pagos,
   ventanaDeLlegada,
+  ausencias,
   ...resto
 }: Fila): ReservaParaCheckIn {
   const centimos = pagos.reduce(
@@ -42,6 +49,7 @@ function aReserva({
     precio: aMonto(precio),
     pagado: Monto.desdeCentimos(centimos),
     ventana: ventanaDeLlegada,
+    ausenciaCorregida: ausencias.length > 0,
   };
 }
 

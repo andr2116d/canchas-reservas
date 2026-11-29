@@ -12,7 +12,7 @@ const TITULO_DEL_ESTADO: Record<MiReserva["estado"], string> = {
   EN_JUEGO: "En juego",
   EXPIRADA: "La reserva venció",
   CANCELADA: "Reserva cancelada",
-  AUSENTE: "Ausente",
+  AUSENTE: "Marcamos tu reserva como ausente",
   FINALIZADA: "Reserva finalizada",
 };
 
@@ -52,6 +52,21 @@ function Vencida() {
   );
 }
 
+function Ausente() {
+  return (
+    <>
+      <p>No te presentaste a este turno: lo pagado no se devuelve y no se cobra nada más.</p>
+      <p className="text-sm text-grava">
+        ¿No estás de acuerdo?{" "}
+        <Link href="/libro-de-reclamaciones" className="font-bold text-botella underline underline-offset-4">
+          Déjanos tu reclamo en el Libro de Reclamaciones
+        </Link>
+        .
+      </p>
+    </>
+  );
+}
+
 /** El código, en qué está la reserva y, si espera pago, cuánto falta para que se libere el turno. */
 export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserva; restantes?: number }) {
   const vencida = reserva.estado === "EXPIRADA" || (reserva.estado === "PENDIENTE_DE_PAGO" && restantes === 0);
@@ -62,6 +77,7 @@ export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserv
       </h2>
       <Codigo codigo={reserva.codigo} />
       {vencida && <Vencida />}
+      {reserva.estado === "AUSENTE" && <Ausente />}
       {!vencida && reserva.estado === "PENDIENTE_DE_PAGO" && restantes !== undefined && <PorPagar reserva={reserva} restantes={restantes} />}
     </section>
   );

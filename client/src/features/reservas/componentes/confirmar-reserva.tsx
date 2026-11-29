@@ -28,7 +28,7 @@ function Resumen({ turno, resumen, recargar }: { turno: TurnoElegido; resumen: R
   return (
     <div className="confirmar-reserva">
       <TurnoPorConfirmar cancha={resumen.cancha} fecha={resumen.fecha} desde={resumen.desde} hasta={resumen.hasta} cambiar />
-      <PlazosDeCancelacion plazos={resumen.plazos} nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta." />
+      <PlazosDeCancelacion plazos={resumen.plazos} nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado." />
       <MaterialDelLocal adicionales={resumen.adicionales} pedidos={pedidos} alternar={alternar} />
       <TotalDeLaReserva resumen={resumen} enviando={enviando} aviso={aviso} separar={() => void separar()} />
     </div>

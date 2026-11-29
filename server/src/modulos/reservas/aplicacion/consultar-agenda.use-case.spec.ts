@@ -237,7 +237,7 @@ describe('ConsultarAgendaUseCase', () => {
     const { turnos } = await agenda.ejecutar({});
 
     expect(turnos.map((t) => t.acciones)).toEqual([
-      ['MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
+      ['CANCELAR', 'REUBICAR'],
       [],
     ]);
   });
@@ -288,8 +288,10 @@ describe('ConsultarAgendaUseCase', () => {
     expect(resultado.proximoCambio).toEqual(A_LAS('05:08'));
   });
 
-  it('sin pendientes por vencer no hay próximo cambio', async () => {
-    const { agenda } = crearAgenda([unaReservaDeLaAgenda()]);
+  it('sin pendientes por vencer ni llegadas por esperar no hay próximo cambio', async () => {
+    const { agenda } = crearAgenda([
+      unaReservaDeLaAgenda({ estado: 'EN_JUEGO' }),
+    ]);
 
     const { proximoCambio } = await agenda.ejecutar({});
 

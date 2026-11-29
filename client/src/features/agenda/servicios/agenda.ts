@@ -15,7 +15,7 @@ export const NOMBRE_DEL_ESTADO: Record<EstadoDeReserva, string> = {
   FINALIZADA: "Finalizada",
 };
 
-export type AccionDeLaAgenda = "CHECK_IN" | "MARCAR_AUSENTE" | "FINALIZAR" | "CANCELAR" | "REUBICAR" | "GESTIONAR_MATERIAL";
+export type AccionDeLaAgenda = "CHECK_IN" | "MARCAR_AUSENTE" | "CORREGIR_AUSENCIA" | "FINALIZAR" | "CANCELAR" | "REUBICAR" | "GESTIONAR_MATERIAL";
 
 export interface CanchaDeLaAgenda {
   id: number;
@@ -36,6 +36,8 @@ export interface TurnoDeLaAgenda {
   saldo: string;
   pagada: boolean;
   venceEn: string | null;
+  /** Confirmada y ya pasó la tolerancia de llegada: se puede marcar ausente. */
+  sinLlegar: boolean;
   acciones: AccionDeLaAgenda[];
 }
 

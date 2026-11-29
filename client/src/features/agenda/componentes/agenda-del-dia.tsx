@@ -7,6 +7,7 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { useAgendaDelDia } from "../hooks/use-agenda-del-dia";
 import type { AgendaDelDia as Agenda } from "../servicios/agenda";
 import { aDireccion, type FiltrosDeLaAgenda as Filtros, leerFiltros } from "../utilidades/filtros";
+import { panelDe } from "../utilidades/procesos";
 import { FiltrosDeLaAgenda } from "./filtros-de-la-agenda";
 import { NavegacionDeFecha } from "./navegacion-de-fecha";
 import { TurnoDeLaAgenda } from "./turno-de-la-agenda";
@@ -29,7 +30,7 @@ function Turnos({ agenda, ruta, filtros }: { agenda: Agenda; ruta: string; filtr
   if (agenda.turnos.length === 0) return <SinTurnos ruta={ruta} filtros={filtros} />;
   return (
     <ol aria-label="Turnos del día" className="flex flex-col gap-2">
-      {agenda.turnos.map((turno) => <TurnoDeLaAgenda key={turno.codigo} turno={turno} enRecepcion={ruta === "/recepcion"} />)}
+      {agenda.turnos.map((turno) => <TurnoDeLaAgenda key={turno.codigo} turno={turno} panel={panelDe(ruta)} />)}
     </ol>
   );
 }

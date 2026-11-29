@@ -7,4 +7,7 @@ export interface AvisosDeReserva {
 
   /** A su titular, cuando la reserva venció sin pago. */
   reservaVencida(codigo: string, titularId: number): Promise<void>;
+
+  /** A su titular, cuando recepción marcó que no se presentó. */
+  reservaAusente(codigo: string, titularId: number): Promise<void>;
 }

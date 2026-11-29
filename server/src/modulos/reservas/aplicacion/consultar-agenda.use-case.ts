@@ -16,6 +16,7 @@ import {
   ESTADOS_DE_RESERVA,
   leerFiltroDeLaAgenda,
 } from '../dominio/filtro-de-la-agenda';
+import { sinLlegar } from '../dominio/reglas-de-la-ausencia';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 import type {
@@ -41,8 +42,31 @@ export interface TurnoDeLaAgenda {
   pagada: boolean;
   /** Hasta cuándo retiene el turno sin pago; vacío si ya no espera pago. */
   venceEn: Date | null;
+  /** Confirmada y ya pasó la tolerancia de llegada: recepción puede marcarla ausente. */
+  sinLlegar: boolean;
   acciones: AccionDeLaAgenda[];
 }
+
+/** Las acciones que cada turno habilita en este momento, además de las que permite su estado. */
+interface AccionesDisponibles {
+  checkIn: boolean;
+  gestionarMaterial: boolean;
+  sinLlegar: boolean;
+  corregirAusencia: boolean;
+}
+
+const DISPONIBLE: Record<
+  AccionDeLaAgenda,
+  (disponibles: AccionesDisponibles) => boolean
+> = {
+  CHECK_IN: ({ checkIn }) => checkIn,
+  GESTIONAR_MATERIAL: ({ gestionarMaterial }) => gestionarMaterial,
+  MARCAR_AUSENTE: ({ sinLlegar }) => sinLlegar,
+  CORREGIR_AUSENCIA: ({ corregirAusencia }) => corregirAusencia,
+  FINALIZAR: () => true,
+  CANCELAR: () => true,
+  REUBICAR: () => true,
+};
 
 /** La agenda de un día, con la hora del server y cuándo vuelve a cambiar sola. */
 export interface AgendaDelDia {
@@ -73,7 +97,7 @@ function aTurno(
   reserva: ReservaDeLaAgenda,
   pagado: Monto,
   ahora: Date,
-  checkInDisponible: boolean,
+  disponibles: AccionesDisponibles,
 ): TurnoDeLaAgenda {
   const estado = estadoALaVista(reserva, ahora);
   const saldo = Math.max(reserva.precio.centimos - pagado.centimos, 0);
@@ -90,9 +114,29 @@ function aTurno(
     saldo: Monto.desdeCentimos(saldo).enSoles(),
     pagada: saldo === 0,
     venceEn: estado === 'PENDIENTE_DE_PAGO' ? reserva.venceEn : null,
-    acciones: accionesPermitidas(estado).filter(
-      (accion) => accion !== 'CHECK_IN' || checkInDisponible,
+    sinLlegar: disponibles.sinLlegar,
+    acciones: accionesPermitidas(estado).filter((accion) =>
+      DISPONIBLE[accion](disponibles),
     ),
+  };
+}
+
+/**
+ * Para una confirmada: el check-in va dentro de la ventana de llegada (o hasta el fin del turno
+ * si administración corrigió una ausencia) y pasada la tolerancia queda «Sin llegar».
+ */
+function llegadaDe(reserva: ReservaDeLaAgenda, ahora: Date) {
+  const { desde, hasta } = limitesDeLlegada(
+    reserva.inicio,
+    reserva.ventanaDeLlegada ?? undefined,
+  );
+  const tardia = Boolean(reserva.ausenciaCorregida) && ahora < reserva.fin;
+  return {
+    desde,
+    hasta,
+    tardia,
+    checkIn: ahora >= desde && (ahora <= hasta || tardia),
+    sinLlegar: sinLlegar('CONFIRMADA', hasta, ahora),
   };
 }
 
@@ -107,6 +151,7 @@ export class ConsultarAgendaUseCase {
   async ejecutar(
     datos: DatosDeLaAgenda,
     puedeHacerCheckIn = false,
+    puedeCorregirAusencia = false,
   ): Promise<AgendaDelDia> {
     const ahora = this.reloj.ahora();
     const { hoy, ultimaFecha } = fechasConsultables(ahora);
@@ -119,7 +164,7 @@ export class ConsultarAgendaUseCase {
     const { turnos, proximoCambio } = await this.turnosDe(
       filtro.fecha,
       ahora,
-      puedeHacerCheckIn,
+      { checkIn: puedeHacerCheckIn, corregirAusencia: puedeCorregirAusencia },
       filtro.canchaId,
     );
     return {
@@ -139,7 +184,7 @@ export class ConsultarAgendaUseCase {
   private async turnosDe(
     fecha: string,
     ahora: Date,
-    puedeHacerCheckIn: boolean,
+    puede: { checkIn: boolean; corregirAusencia: boolean },
     canchaId?: number,
   ) {
     const reservas = (
@@ -152,28 +197,28 @@ export class ConsultarAgendaUseCase {
       .sort(porHoraYCancha);
     const pagos = await this.pagos.pagadoPor(reservas.map((r) => r.id));
     const cambios: number[] = [];
-    const habilitarHoy = puedeHacerCheckIn && fecha === fechaEnLima(ahora);
+    const esHoy = fecha === fechaEnLima(ahora);
+    const checkInHoy = puede.checkIn && esHoy;
     const turnos = reservas.map((reserva) => {
-      const ventana =
-        habilitarHoy && reserva.estado === 'CONFIRMADA'
-          ? limitesDeLlegada(
-              reserva.inicio,
-              reserva.ventanaDeLlegada ?? undefined,
-            )
-          : undefined;
-      const disponible =
-        ventana !== undefined &&
-        ahora >= ventana.desde &&
-        ahora <= ventana.hasta;
-      if (ventana && ahora < ventana.desde)
-        cambios.push(ventana.desde.getTime());
-      if (ventana && disponible) cambios.push(ventana.hasta.getTime() + 1);
-      const turno = aTurno(
-        reserva,
-        pagos.get(reserva.id) ?? SIN_PAGOS,
-        ahora,
-        disponible,
-      );
+      const estado = estadoALaVista(reserva, ahora);
+      const llegada =
+        estado === 'CONFIRMADA' ? llegadaDe(reserva, ahora) : undefined;
+      if (llegada) {
+        // La agenda cambia sola al abrirse el check-in, al terminar la tolerancia y al cerrarse
+        // el check-in tardío que permite una ausencia corregida.
+        if (checkInHoy && ahora < llegada.desde)
+          cambios.push(llegada.desde.getTime());
+        if (esHoy && ahora <= llegada.hasta)
+          cambios.push(llegada.hasta.getTime() + 1);
+        if (checkInHoy && llegada.tardia && ahora > llegada.hasta)
+          cambios.push(reserva.fin.getTime());
+      }
+      const turno = aTurno(reserva, pagos.get(reserva.id) ?? SIN_PAGOS, ahora, {
+        checkIn: checkInHoy && Boolean(llegada?.checkIn),
+        gestionarMaterial: puede.checkIn,
+        sinLlegar: Boolean(llegada?.sinLlegar),
+        corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
+      });
       if (turno.venceEn) cambios.push(turno.venceEn.getTime());
       return turno;
     });

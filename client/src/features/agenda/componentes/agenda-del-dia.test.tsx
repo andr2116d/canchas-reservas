@@ -94,6 +94,36 @@ describe("AgendaDelDia", () => {
     expect(within(filas[1]).queryByRole("link", { name: "Hacer check-in" })).not.toBeInTheDocument();
   });
 
+  it("pasada la tolerancia muestra «Sin llegar» y enlaza a marcar la ausencia en recepción", async () => {
+    mostrar(agendaDePrueba({ turnos: [turnoDePrueba({ sinLlegar: true, acciones: ["MARCAR_AUSENTE", "CANCELAR", "REUBICAR"] }), turnoDePrueba({ codigo: "OTR222" })] }));
+
+    const [sinLlegar, aTiempo] = await turnos();
+
+    expect(within(sinLlegar).getByText("Sin llegar")).toBeInTheDocument();
+    expect(within(sinLlegar).getByRole("link", { name: "Marcar ausente" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/ausencia");
+    expect(within(aTiempo).queryByText("Sin llegar")).not.toBeInTheDocument();
+    expect(within(aTiempo).queryByRole("link", { name: "Marcar ausente" })).not.toBeInTheDocument();
+  });
+
+  it("en administración enlaza a su propia página para marcar o corregir la ausencia", async () => {
+    vi.mocked(consultarAgenda).mockResolvedValue({
+      tipo: "consultado",
+      valor: agendaDePrueba({
+        turnos: [
+          turnoDePrueba({ sinLlegar: true, acciones: ["MARCAR_AUSENTE"] }),
+          turnoDePrueba({ codigo: "AUS333", estado: "AUSENTE", acciones: ["CORREGIR_AUSENCIA"] }),
+        ],
+      }),
+    });
+    render(<AgendaDelDia ruta="/administracion/agenda" />);
+
+    const [porMarcar, ausente] = await turnos();
+
+    expect(within(porMarcar).getByRole("link", { name: "Marcar ausente" })).toHaveAttribute("href", "/administracion/reservas/7K3Q9X/ausencia");
+    expect(within(ausente).getByText("Ausente")).toBeInTheDocument();
+    expect(within(ausente).getByRole("link", { name: "Corregir ausencia" })).toHaveAttribute("href", "/administracion/reservas/AUS333/ausencia");
+  });
+
   it("al elegir el día siguiente cambia la fecha en la dirección", async () => {
     mostrar();
 

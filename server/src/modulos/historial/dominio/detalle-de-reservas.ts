@@ -120,3 +120,39 @@ export function detalleDeReserva(
     },
   ].filter((linea) => linea.despues !== null);
 }
+
+/** Una ausencia retiene lo pagado; su corrección dice por qué se confirmó de nuevo. */
+export function detalleDeAusencia(
+  accion: 'AUSENCIA' | 'CORRECCION_DE_AUSENCIA',
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  if (accion === 'AUSENCIA')
+    return [
+      { campo: 'Estado', antes: 'Confirmada', despues: 'Ausente' },
+      ...detalleDeReserva(detalle),
+    ];
+  return [
+    { campo: 'Estado', antes: 'Ausente', despues: 'Confirmada' },
+    { campo: 'Motivo', antes: null, despues: texto(detalle.motivo) },
+  ];
+}
+
+/** El detalle de cada acción sobre una reserva. */
+export function detalleDeReservas(
+  accion: Accion,
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'COBRO_DE_MATERIAL') return detalleDeCobroDeMaterial(detalle);
+  if (accion === 'DEVOLUCION_DE_MATERIAL') return detalleDeDevolucionDeMaterial(detalle);
+  if (
+    accion === 'ENTREGA_DE_MATERIAL' ||
+    accion === 'CORRECCION_DE_MATERIAL' ||
+    accion === 'RETIRO_DE_MATERIAL'
+  ) {
+    return detalleDeEntregaDeMaterial(accion, detalle);
+  }
+  if (accion === 'AUSENCIA' || accion === 'CORRECCION_DE_AUSENCIA')
+    return detalleDeAusencia(accion, detalle);
+  return detalleDeReserva(detalle);
+}

@@ -138,3 +138,49 @@ describe('Detalle de entrega, corrección y retiro de material', () => {
     });
   });
 });
+
+describe('Detalle de una ausencia y de su corrección', () => {
+  it('la ausencia dice el cambio de estado, la cancha y el turno', () => {
+    const descrito = describirRegistro({
+      categoria: 'RESERVAS',
+      accion: 'AUSENCIA',
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: {
+        cancha: 'Cancha 2',
+        inicio: '2026-11-28T19:00:00-05:00',
+        fin: '2026-11-28T20:00:00-05:00',
+      },
+    });
+
+    expect(descrito.detalle).toEqual([
+      { campo: 'Estado', antes: 'Confirmada', despues: 'Ausente' },
+      { campo: 'Cancha', antes: null, despues: 'Cancha 2' },
+      {
+        campo: 'Turno',
+        antes: null,
+        despues: 'sáb 28 nov 2026, 19:00 – 20:00',
+      },
+    ]);
+  });
+
+  it('la corrección dice que vuelve a confirmada y por qué', () => {
+    const descrito = describirRegistro({
+      categoria: 'RESERVAS',
+      accion: 'CORRECCION_DE_AUSENCIA',
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: { motivo: 'El cliente llegó y esperaba en la puerta.' },
+    });
+
+    expect(descrito).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        { campo: 'Estado', antes: 'Ausente', despues: 'Confirmada' },
+        {
+          campo: 'Motivo',
+          antes: null,
+          despues: 'El cliente llegó y esperaba en la puerta.',
+        },
+      ],
+    });
+  });
+});
