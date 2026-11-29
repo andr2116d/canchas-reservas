@@ -2,7 +2,8 @@
 
 import { FormProvider } from "react-hook-form";
 import type { HorarioConsultado } from "@/compartido/horario/horario";
-import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
+import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
+import { TarjetaDeRegla } from "@/compartido/ui/tarjeta-de-regla";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { type AvisoDeGuardado, useHorario } from "../hooks/use-horario";
 import { CampoDeHora } from "./campo-de-hora";
@@ -26,12 +27,12 @@ export function FormularioDeHorario({ consultado }: { consultado: HorarioConsult
   const { vigente } = consultado;
 
   return (
-    <section aria-labelledby="horario-titulo" className={`${TARJETA} flex flex-col gap-6`}>
-      <header className="flex flex-col gap-1">
-        <h2 id="horario-titulo" className="font-titular text-3xl font-black text-tinta">Horario de atención</h2>
-        <p className="max-w-[60ch] text-sm text-grava">Los turnos empiezan a la hora de apertura y siguen uno detrás de otro hasta el cierre.</p>
-        <VigenciaDeVersion vigente={vigente && { guardadaEn: vigente.guardadoEn, guardadaPor: vigente.guardadoPor }} sinVersion="Todavía no hay horario guardado: no se ofrecen turnos." />
-      </header>
+    <TarjetaDeRegla
+      id="horario"
+      titulo="Horario de atención"
+      descripcion="Los turnos empiezan a la hora de apertura y siguen uno detrás de otro hasta el cierre."
+      vigencia={<VigenciaDeVersion vigente={vigente && { guardadaEn: vigente.guardadoEn, guardadaPor: vigente.guardadoPor }} sinVersion="Todavía no hay horario guardado: no se ofrecen turnos." />}
+    >
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-6">
           <DiasQueAbre />
@@ -56,6 +57,6 @@ export function FormularioDeHorario({ consultado }: { consultado: HorarioConsult
           </div>
         </form>
       </FormProvider>
-    </section>
+    </TarjetaDeRegla>
   );
 }
