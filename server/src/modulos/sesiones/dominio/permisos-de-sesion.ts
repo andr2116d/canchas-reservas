@@ -38,6 +38,7 @@ const PERMISOS_POR_ROL = {
     'agenda:consultar',
     'reservas:gestionar-en-recepcion',
     'reservas:hacer-check-in',
+    'reservas:finalizar',
     'reservas:marcar-ausente',
   ],
   JUGADOR: [

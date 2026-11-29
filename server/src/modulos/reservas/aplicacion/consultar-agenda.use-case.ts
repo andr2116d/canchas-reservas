@@ -46,6 +46,8 @@ export interface TurnoDeLaAgenda {
   /** Confirmada y ya pasó la tolerancia de llegada: recepción puede marcarla ausente. */
   sinLlegar: boolean;
   acciones: AccionDeLaAgenda[];
+  minutosPendienteDeCierre: number | null;
+  cargoRechazado: string | null;
 }
 
 /** Las acciones que cada turno habilita en este momento, además de las que permite su estado. */
@@ -64,7 +66,7 @@ const DISPONIBLE: Record<
   GESTIONAR_MATERIAL: ({ gestionarMaterial }) => gestionarMaterial,
   MARCAR_AUSENTE: ({ sinLlegar }) => sinLlegar,
   CORREGIR_AUSENCIA: ({ corregirAusencia }) => corregirAusencia,
-  FINALIZAR: () => true,
+  FINALIZAR: ({ gestionarMaterial }) => gestionarMaterial,
   CANCELAR: () => true,
   REUBICAR: () => true,
 };
@@ -82,6 +84,7 @@ export interface AgendaDelDia {
 }
 
 const SIN_PAGOS = Monto.desdeCentimos(0);
+const MS_POR_MINUTO = 60_000;
 
 const porHoraYCancha = (a: ReservaDeLaAgenda, b: ReservaDeLaAgenda) =>
   a.inicio.getTime() - b.inicio.getTime() || a.cancha.id - b.cancha.id;
@@ -116,6 +119,13 @@ function aTurno(
     pagada: saldo.centimos === 0,
     venceEn: estado === 'PENDIENTE_DE_PAGO' ? reserva.venceEn : null,
     sinLlegar: disponibles.sinLlegar,
+    minutosPendienteDeCierre:
+      estado === 'EN_JUEGO' &&
+      disponibles.gestionarMaterial &&
+      ahora >= reserva.fin
+        ? Math.floor((ahora.getTime() - reserva.fin.getTime()) / MS_POR_MINUTO)
+        : null,
+    cargoRechazado: reserva.cargoRechazado ?? null,
     acciones: accionesPermitidas(estado).filter((accion) =>
       DISPONIBLE[accion](disponibles),
     ),
@@ -139,6 +149,10 @@ function llegadaDe(reserva: ReservaDeLaAgenda, ahora: Date) {
     checkIn: ahora >= desde && (ahora <= hasta || tardia),
     sinLlegar: sinLlegar('CONFIRMADA', hasta, ahora),
   };
+}
+
+function proximoCambioDeCierre(fin: Date, minutos: number | null) {
+  return fin.getTime() + (minutos === null ? 0 : minutos + 1) * MS_POR_MINUTO;
 }
 
 /** Los turnos reservados de un día para recepción y administración, con filtros por cancha y estado. */
@@ -221,6 +235,10 @@ export class ConsultarAgendaUseCase {
         corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
       });
       if (turno.venceEn) cambios.push(turno.venceEn.getTime());
+      if (puede.checkIn && estado === 'EN_JUEGO')
+        cambios.push(
+          proximoCambioDeCierre(reserva.fin, turno.minutosPendienteDeCierre),
+        );
       return turno;
     });
     return {

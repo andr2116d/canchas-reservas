@@ -4,7 +4,7 @@ import {
 } from '../../../compartido/dominio/reserva-que-ocupa';
 
 /** Etapas de una reserva que ocupan su turno. */
-export type EstadoDeReserva = EstadoQueOcupa;
+export type EstadoDeReserva = EstadoQueOcupa | 'FINALIZADA';
 
 /** Cómo se ve un turno de una cancha. Solo `DISPONIBLE` se puede elegir. */
 export type EstadoDelTurno =
@@ -56,9 +56,19 @@ export function estadoDelTurno(
   if (turno.necesitaLuzSinTenerla) return 'SIN_LUZ';
   if (bloqueos.some(cruza)) return 'MANTENIMIENTO';
   const suyas = reservas.filter(
-    (reserva) => cruza(reserva) && retieneElTurno(reserva, ahora),
+    (reserva) =>
+      cruza(reserva) &&
+      (reserva.estado === 'FINALIZADA'
+        ? ahora < reserva.fin
+        : retieneElTurno(reserva, ahora)),
   );
-  if (suyas.some((reserva) => SE_VEN_OCUPADAS.includes(reserva.estado)))
+  if (
+    suyas.some(
+      (reserva) =>
+        reserva.estado === 'FINALIZADA' ||
+        SE_VEN_OCUPADAS.includes(reserva.estado),
+    )
+  )
     return 'OCUPADO';
   if (suyas.length > 0) return 'PENDIENTE';
   return turno.inicio <= ahora ? 'YA_EMPEZO' : 'DISPONIBLE';

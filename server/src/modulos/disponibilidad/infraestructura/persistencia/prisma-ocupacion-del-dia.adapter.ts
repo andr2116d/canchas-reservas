@@ -33,7 +33,7 @@ export class PrismaOcupacionDelDiaAdapter implements OcupacionDelDia {
         where: {
           inicio: { lt: fin },
           fin: { gt: inicio },
-          estado: { in: [...ESTADOS_QUE_OCUPAN] },
+          estado: { in: [...ESTADOS_QUE_OCUPAN, 'FINALIZADA'] },
         },
         select: {
           canchaId: true,
@@ -50,7 +50,9 @@ export class PrismaOcupacionDelDiaAdapter implements OcupacionDelDia {
     ]);
     return {
       reservas: reservas.flatMap(({ estado, ...resto }) =>
-        ocupaElTurno(estado) ? [{ ...resto, estado }] : [],
+        estado === 'FINALIZADA' || ocupaElTurno(estado)
+          ? [{ ...resto, estado }]
+          : [],
       ),
       // Un bloqueo liberado deja de contar desde que se liberó.
       bloqueos: bloqueos.map(({ canchaId, inicio, fin, liberadoEn }) => ({

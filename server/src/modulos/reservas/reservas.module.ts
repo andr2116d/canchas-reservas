@@ -25,6 +25,12 @@ import {
 } from './aplicacion/catalogo-de-adicionales.port';
 import { ConsultarAgendaUseCase } from './aplicacion/consultar-agenda.use-case';
 import { ConsultarMiReservaUseCase } from './aplicacion/consultar-mi-reserva.use-case';
+import {
+  FinalizarTurnoUseCase,
+  REGISTRO_DE_FINALIZACION,
+} from './aplicacion/finalizar-turno.use-case';
+import { FinalizacionDeReservaController } from './infraestructura/http/finalizacion-de-reserva.controller';
+import { PrismaFinalizacionDeReservaAdapter } from './infraestructura/persistencia/prisma-finalizacion-de-reserva.adapter';
 import { ListarMisReservasUseCase } from './aplicacion/listar-mis-reservas.use-case';
 import {
   RESERVAS_DEL_TITULAR,
@@ -130,11 +136,17 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     ReservasDeRecepcionController,
     CheckInDeReservaController,
     MaterialDeReservaController,
+    FinalizacionDeReservaController,
     AusenciaDeReservaController,
     CorreccionDeAusenciaController,
     CancelacionDeReservaController,
   ],
   providers: [
+    FinalizarTurnoUseCase,
+    {
+      provide: REGISTRO_DE_FINALIZACION,
+      useClass: PrismaFinalizacionDeReservaAdapter,
+    },
     { provide: TURNOS_DEL_LOCAL, useClass: MapaTurnosDelLocalAdapter },
     {
       provide: CATALOGO_DE_ADICIONALES,
