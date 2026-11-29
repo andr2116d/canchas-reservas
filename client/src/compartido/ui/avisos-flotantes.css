@@ -4,7 +4,9 @@
   bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   left: 50%;
   z-index: 50;
-  max-width: calc(100% - 2rem);
+  /* Sin ancho propio, al empezar en la mitad de la pantalla se encogería hasta el borde. */
+  width: max-content;
+  max-width: calc(100vw - 2rem);
   /* Escondido del todo, aunque esté vacío: baja más que su propia distancia al borde. */
   translate: -50% calc(100% + 2rem + env(safe-area-inset-bottom, 0px));
   visibility: hidden;
@@ -28,6 +30,11 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-papel);
+}
+
+/* Cae sobre cualquier contenido: el vidrio va más tupido que el de la barra para que se lea. */
+.aviso-flotante__vidrio.vidrio-verde {
+  background: linear-gradient(180deg, rgb(28 84 66 / 0.9), rgb(14 59 46 / 0.86));
 }
 
 /* El texto y la pelota quedan sobre el reflejo del vidrio. */
