@@ -151,10 +151,12 @@ export class EnMemoriaHojaRepository implements HojaRepository {
     return Promise.resolve();
   }
 
-  titularDe(hoja: HojaDeReclamacion): Promise<number | null> {
-    return Promise.resolve(
-      this.guardadas.find((g) => g.hoja.id === hoja.id)?.titularId ?? null,
-    );
+  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>> {
+    const guardada = this.guardadas.find((g) => g.hoja.id === hoja.id);
+    return Promise.resolve({
+      titularId: guardada?.titularId ?? null,
+      datosDelLocalId: guardada?.datosDelLocalId ?? null,
+    });
   }
 
   cambiosDe(hoja: HojaDeReclamacion): Promise<CambioRegistrado[]> {

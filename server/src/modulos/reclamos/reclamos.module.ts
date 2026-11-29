@@ -35,11 +35,12 @@ import {
   ReclamosController,
 } from './infraestructura/http/reclamos.controller';
 import { PrismaHojaRepository } from './infraestructura/persistencia/prisma-hoja.repository';
-import { SinDatosDelProveedorAdapter } from './infraestructura/proveedor/sin-datos-del-proveedor.adapter';
+import { DatosDelLocalProveedorAdapter } from './infraestructura/proveedor/datos-del-local-proveedor.adapter';
+import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
 
 /** Libro de Reclamaciones virtual: registro público de hojas y su atención por administración. */
 @Module({
-  imports: [CorreoModule, AvisosModule],
+  imports: [CorreoModule, AvisosModule, DatosDelLocalModule],
   controllers: [
     LibroDeReclamacionesController,
     MisHojasController,
@@ -49,12 +50,11 @@ import { SinDatosDelProveedorAdapter } from './infraestructura/proveedor/sin-dat
   providers: [
     { provide: HOJA_REPOSITORY, useClass: PrismaHojaRepository },
     { provide: GENERADOR_DE_CODIGO, useClass: CryptoGeneradorDeCodigoAdapter },
-    { provide: DATOS_DEL_PROVEEDOR, useClass: SinDatosDelProveedorAdapter },
+    { provide: DATOS_DEL_PROVEEDOR, useClass: DatosDelLocalProveedorAdapter },
     ...[
       SeguirHojaUseCase,
       MisHojasUseCase,
       ConsultarHojasUseCase,
-      VerHojaUseCase,
       AbrirHojaUseCase,
       ClasificarHojaUseCase,
       TramitarComoReclamoUseCase,
@@ -64,6 +64,15 @@ import { SinDatosDelProveedorAdapter } from './infraestructura/proveedor/sin-dat
         new CasoDeUso(hojas, reloj),
       inject: [HOJA_REPOSITORY, RELOJ],
     })),
+    {
+      provide: VerHojaUseCase,
+      useFactory: (
+        hojas: HojaRepository,
+        reloj: Reloj,
+        proveedor: DatosDelProveedor,
+      ) => new VerHojaUseCase(hojas, reloj, proveedor),
+      inject: [HOJA_REPOSITORY, RELOJ, DATOS_DEL_PROVEEDOR],
+    },
     {
       provide: ResponderHojaUseCase,
       useFactory: (

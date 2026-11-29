@@ -8,7 +8,7 @@ import {
   NoEncontradoError,
   ReglaInvalidaError,
 } from '../../../compartido/dominio/dominio.error';
-import { SinDatosDelProveedorAdapter } from '../infraestructura/proveedor/sin-datos-del-proveedor.adapter';
+import { ProveedorDePrueba } from '../../../../test/reclamos/dobles/proveedor-de-prueba';
 import { MisHojasUseCase } from './mis-hojas.use-case';
 import { RegistrarHojaUseCase } from './registrar-hoja.use-case';
 import { ResponderHojaUseCase } from './responder-hoja.use-case';
@@ -32,7 +32,7 @@ describe('seguimiento de las hojas', () => {
     registrar = new RegistrarHojaUseCase({
       hojas,
       generador: new GeneradorDeCodigoDePrueba(),
-      proveedor: new SinDatosDelProveedorAdapter(),
+      proveedor: new ProveedorDePrueba(),
       correos: new CorreosDePrueba(),
       avisos: new AvisosDePrueba(),
       reloj,

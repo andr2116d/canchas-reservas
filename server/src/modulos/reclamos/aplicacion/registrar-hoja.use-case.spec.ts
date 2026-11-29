@@ -8,7 +8,7 @@ import {
   unRepresentante,
 } from '../../../../test/reclamos/fabricas/datos-de-hoja';
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
-import { SinDatosDelProveedorAdapter } from '../infraestructura/proveedor/sin-datos-del-proveedor.adapter';
+import { ProveedorDePrueba } from '../../../../test/reclamos/dobles/proveedor-de-prueba';
 import { RegistrarHojaUseCase } from './registrar-hoja.use-case';
 
 const JUGADOR = 12;
@@ -19,16 +19,18 @@ describe('RegistrarHojaUseCase', () => {
   let reloj: RelojDePrueba;
   let avisos: AvisosDePrueba;
   let registrar: RegistrarHojaUseCase;
+  let proveedor: ProveedorDePrueba;
 
   beforeEach(() => {
     hojas = new EnMemoriaHojaRepository();
     correos = new CorreosDePrueba();
     reloj = new RelojDePrueba(new Date('2026-11-25T15:00:00.000Z'));
     avisos = new AvisosDePrueba();
+    proveedor = new ProveedorDePrueba();
     registrar = new RegistrarHojaUseCase({
       hojas,
       generador: new GeneradorDeCodigoDePrueba(),
-      proveedor: new SinDatosDelProveedorAdapter(),
+      proveedor,
       correos,
       avisos,
       reloj,
@@ -51,6 +53,29 @@ describe('RegistrarHojaUseCase', () => {
       servicio: { servicio: 'RESERVA_DE_CANCHA', montoReclamado: '40.00' },
       medioDeRespuesta: 'CORREO',
     });
+  });
+
+  it('la constancia lleva los datos del local vigentes y la hoja guarda su versión', async () => {
+    proveedor.guardar({
+      razonSocial: 'La Previa S.A.C.',
+      ruc: '20131312955',
+      direccion: 'Av. América Sur 1234, Trujillo',
+    });
+
+    const constancia = await registrar.ejecutar(unaHojaValida(), null);
+
+    expect(constancia.proveedor).toEqual({
+      razonSocial: 'La Previa S.A.C.',
+      ruc: '20131312955',
+      direccion: 'Av. América Sur 1234, Trujillo',
+    });
+    expect(hojas.guardadas[0]).toMatchObject({ datosDelLocalId: 1 });
+  });
+
+  it('sin datos del local guardados, la hoja no apunta a ninguna versión', async () => {
+    await registrar.ejecutar(unaHojaValida(), null);
+
+    expect(hojas.guardadas[0]).toMatchObject({ datosDelLocalId: null });
   });
 
   it('numera las hojas una tras otra', async () => {

@@ -10,6 +10,8 @@ export interface RegistroDeHoja {
   codigo: string;
   /** La cuenta de jugador si reclamó con sesión iniciada. */
   titularId: number | null;
+  /** La versión de los datos del local vigente al registrarse, si había. */
+  datosDelLocalId: number | null;
 }
 
 export type AccionSobreHoja =
@@ -79,8 +81,8 @@ export interface HojaRepository {
   /** Guarda la hoja leída y su cambio en la auditoría; falla si cambió mientras tanto. */
   guardar(hoja: HojaDeReclamacion, cambio: CambioDeLaHoja): Promise<void>;
 
-  /** La cuenta de jugador con que se registró, si la hubo. */
-  titularDe(hoja: HojaDeReclamacion): Promise<number | null>;
+  /** Con qué cuenta y con qué datos del local se registró. */
+  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>>;
 
   /** La auditoría de la hoja, del más antiguo al más reciente. */
   cambiosDe(hoja: HojaDeReclamacion): Promise<CambioRegistrado[]>;

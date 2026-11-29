@@ -11,7 +11,7 @@ import {
   ConflictoError,
   NoEncontradoError,
 } from '../../../compartido/dominio/dominio.error';
-import { SinDatosDelProveedorAdapter } from '../infraestructura/proveedor/sin-datos-del-proveedor.adapter';
+import { ProveedorDePrueba } from '../../../../test/reclamos/dobles/proveedor-de-prueba';
 import {
   AbrirHojaUseCase,
   ClasificarHojaUseCase,
@@ -31,12 +31,13 @@ describe('atención de las hojas por administración', () => {
   let reloj: RelojDePrueba;
   let registrar: RegistrarHojaUseCase;
   let avisos: AvisosDePrueba;
+  let proveedor: ProveedorDePrueba;
 
   beforeEach(() => {
     hojas = new EnMemoriaHojaRepository();
     correos = new CorreosDePrueba();
     reloj = new RelojDePrueba(new Date('2026-11-25T15:00:00.000Z'));
-    const proveedor = new SinDatosDelProveedorAdapter();
+    proveedor = new ProveedorDePrueba();
     avisos = new AvisosDePrueba();
     registrar = new RegistrarHojaUseCase({
       hojas,
@@ -106,7 +107,9 @@ describe('atención de las hojas por administración', () => {
       await nuevas({ esMenorDeEdad: true, ...unRepresentante() });
       await new AbrirHojaUseCase(hojas, reloj).ejecutar(NUMERO, ADMINISTRACION);
 
-      const vista = await new VerHojaUseCase(hojas, reloj).ejecutar(NUMERO);
+      const vista = await new VerHojaUseCase(hojas, reloj, proveedor).ejecutar(
+        NUMERO,
+      );
 
       expect(vista).toMatchObject({
         numero: NUMERO,
@@ -120,10 +123,10 @@ describe('atención de las hojas por administración', () => {
 
     it('una hoja que no existe responde no encontrada', async () => {
       await expect(
-        new VerHojaUseCase(hojas, reloj).ejecutar('000009-2026'),
+        new VerHojaUseCase(hojas, reloj, proveedor).ejecutar('000009-2026'),
       ).rejects.toThrow(NoEncontradoError);
       await expect(
-        new VerHojaUseCase(hojas, reloj).ejecutar('x'),
+        new VerHojaUseCase(hojas, reloj, proveedor).ejecutar('x'),
       ).rejects.toThrow(NoEncontradoError);
     });
   });
