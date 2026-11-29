@@ -456,19 +456,20 @@ enum DistritoDeTrujillo {
 /// Versiones de los datos del local (identidad del proveedor). Cada dato va cifrado y atado a su
 /// columna; solo se agregan versiones, nunca se editan.
 model DatosDelLocal {
-  id                 Int                @id @default(autoincrement())
-  razonSocialCifrada String             @map("razon_social_cifrada")
-  rucCifrado         String             @map("ruc_cifrado")
-  direccionCifrada   String             @map("direccion_cifrada")
+  id                 Int                 @id @default(autoincrement())
+  razonSocialCifrada String              @map("razon_social_cifrada")
+  rucCifrado         String              @map("ruc_cifrado")
+  direccionCifrada   String              @map("direccion_cifrada")
   distrito           DistritoDeTrujillo
-  celularCifrado     String?            @map("celular_cifrado")
-  fijoCifrado        String?            @map("fijo_cifrado")
-  correoCifrado      String             @map("correo_cifrado")
+  celularCifrado     String?             @map("celular_cifrado")
+  fijoCifrado        String?             @map("fijo_cifrado")
+  correoCifrado      String              @map("correo_cifrado")
   /// Campos que cambiaron respecto de la versión anterior, sin sus valores, para el historial.
-  camposCambiados    String[]           @map("campos_cambiados")
-  guardadoPorId      Int                @map("guardado_por_id")
-  guardadoEn         DateTime           @default(now()) @map("guardado_en") @db.Timestamptz(3)
-  guardadoPor        Usuario            @relation(fields: [guardadoPorId], references: [id])
+  camposCambiados    String[]            @map("campos_cambiados")
+  guardadoPorId      Int                 @map("guardado_por_id")
+  guardadoEn         DateTime            @default(now()) @map("guardado_en") @db.Timestamptz(3)
+  guardadoPor        Usuario             @relation(fields: [guardadoPorId], references: [id])
+  hojas              HojaDeReclamacion[]
 
   @@index([guardadoEn])
   @@map("datos_del_local")
@@ -812,6 +813,10 @@ model HojaDeReclamacion {
   titular                       Usuario?          @relation(fields: [titularId], references: [id])
   respondidaPor                 Usuario?          @relation("HojasRespondidas", fields: [respondidaPorId], references: [id])
   cambios                       CambioDeHoja[]
+
+  /// Versión de los datos del local vigente al registrarse; nula si aún no se habían guardado.
+  datosDelLocalId Int?           @map("datos_del_local_id")
+  datosDelLocal   DatosDelLocal? @relation(fields: [datosDelLocalId], references: [id], onDelete: Restrict)
 
   @@unique([anio, correlativo])
   @@index([estado, fechaLimite])
