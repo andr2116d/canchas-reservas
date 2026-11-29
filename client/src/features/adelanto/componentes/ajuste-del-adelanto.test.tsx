@@ -37,7 +37,7 @@ describe("AjusteDelAdelanto", () => {
     mostrar({ vigente: undefined, historial: [], propuesta: 50 });
 
     expect(campo()).toHaveValue("50");
-    expect(screen.getByText("Sin guardar: los turnos muestran «Adelanto por definir».")).toBeInTheDocument();
+    expect(screen.getByText("Sin guardar, nadie puede reservar: guárdalo para empezar.")).toBeInTheDocument();
   });
 
   it("solo deja escribir números y actualiza el ejemplo", async () => {

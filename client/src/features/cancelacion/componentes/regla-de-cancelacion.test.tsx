@@ -58,6 +58,13 @@ describe("Regla de cancelación", () => {
     expect(screen.getByText(/Vigente desde/)).toHaveTextContent("Vigente desde 23 nov 2026, 09:10 · por Valeria León");
   });
 
+  it("sin regla guardada avisa que nadie puede reservar y propone una para empezar", () => {
+    mostrar({ vigente: undefined, historial: [], propuesta: VIGENTE.rangos });
+
+    expect(screen.getByText("Sin guardar, nadie puede reservar: revisa esta propuesta y guárdala.")).toHaveClass("text-error");
+    expect(screen.queryByRole("link", { name: "Ver cambios" })).not.toBeInTheDocument();
+  });
+
   it("enlaza a los cambios de la regla en el historial, en vez de listarlos aquí", () => {
     mostrar();
 

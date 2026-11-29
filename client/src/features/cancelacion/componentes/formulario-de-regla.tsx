@@ -26,7 +26,7 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
       id="regla"
       titulo="Regla de cancelación"
       descripcion="Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre."
-      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." categoria="CANCELACION" />}
+      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Sin guardar, nadie puede reservar: revisa esta propuesta y guárdala." categoria="CANCELACION" />}
     >
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
