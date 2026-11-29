@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registrarAdicional } from "../servicios/adicionales.api";
 import type { Adicional } from "../servicios/adicionales";
 import { CatalogoDeAdicionales } from "./catalogo-de-adicionales";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -12,7 +13,7 @@ vi.mock("../servicios/adicionales.api", () => ({ registrarAdicional: vi.fn() }))
 const BALON: Adicional = { id: 1, nombre: "Balón", descripcion: "N.º 5", precio: "45.00", estado: "ACTIVO", sePuedeEliminar: true };
 
 function mostrar(adicionales: Adicional[] = []) {
-  render(<CatalogoDeAdicionales adicionales={adicionales} cambios={[]} />);
+  render(<CatalogoDeAdicionales adicionales={adicionales} cambios={[]} />, { wrapper: ProveedorDeAvisos });
   return userEvent.setup();
 }
 

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ahoraDeLaPeticion } from "@/compartido/sesion/ahora-de-la-peticion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { TARJETA } from "@/compartido/ui/estilos";
-import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { FormularioDeBloqueo } from "@/features/canchas/componentes/formulario-de-bloqueo";
 import { ListaDeBloqueos } from "@/features/canchas/componentes/lista-de-bloqueos";
 import { consultarBloqueos } from "@/features/canchas/servicios/bloqueos.servidor";
@@ -25,14 +24,12 @@ async function MantenimientoCargado() {
     );
   }
   return (
-    <ProveedorDeAvisos>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <FormularioDeBloqueo canchas={operativas} ahora={ahora.toISOString()} />
-        <div className="lg:sticky lg:top-24">
-          <ListaDeBloqueos bloqueos={bloqueos} hoy={partesEnLima(ahora).fecha} />
-        </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <FormularioDeBloqueo canchas={operativas} ahora={ahora.toISOString()} />
+      <div className="lg:sticky lg:top-24">
+        <ListaDeBloqueos bloqueos={bloqueos} hoy={partesEnLima(ahora).fecha} />
       </div>
-    </ProveedorDeAvisos>
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registrarCanchas } from "../servicios/canchas.api";
 import type { Cancha } from "../servicios/canchas";
 import { CanchasDelLocal } from "./canchas-del-local";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -28,7 +29,7 @@ describe("CanchasDelLocal", () => {
   afterEach(cleanup);
 
   it("sin canchas, el alta ocupa toda la pantalla y no hay filtros", () => {
-    render(<CanchasDelLocal canchas={[]} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />);
+    render(<CanchasDelLocal canchas={[]} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Agrega las canchas del local" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Mostrar" })).not.toBeInTheDocument();
@@ -37,7 +38,7 @@ describe("CanchasDelLocal", () => {
   it("filtra por tamaño y por las desactivadas", async () => {
     const usuario = userEvent.setup();
     const canchas = [unaCancha(1), unaCancha(2, { tipo: "FUTBOL_7" }), unaCancha(3, { estado: "DESACTIVADA" })];
-    render(<CanchasDelLocal canchas={canchas} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />);
+    render(<CanchasDelLocal canchas={canchas} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />, { wrapper: ProveedorDeAvisos });
 
     await usuario.click(screen.getByRole("button", { name: "Fútbol 7 1" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -50,7 +51,7 @@ describe("CanchasDelLocal", () => {
   it("tras crear las primeras canchas señala dónde quedaron y dónde agregar más", async () => {
     vi.mocked(registrarCanchas).mockResolvedValue({ tipo: "creadas", canchas: [unaCancha(1), unaCancha(2)] });
     const usuario = userEvent.setup();
-    const { rerender } = render(<CanchasDelLocal canchas={[]} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />);
+    const { rerender } = render(<CanchasDelLocal canchas={[]} cambios={[]} tiposSinTarifa={[]} hoy="2026-11-24" />, { wrapper: ProveedorDeAvisos });
 
     await usuario.click(screen.getByRole("button", { name: "Con luz" }));
     await usuario.click(screen.getByRole("button", { name: "Agregar 2 canchas" }));

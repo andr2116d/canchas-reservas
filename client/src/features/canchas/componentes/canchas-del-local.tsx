@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
 import type { CambioDeCancha, Cancha } from "../servicios/canchas";
 import { AltaDeCanchas } from "./alta-de-canchas";
-import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { CambiosRecientes } from "./cambios-recientes";
 import { FichaDeCancha } from "./ficha-de-cancha";
 import { cumpleElFiltro, type Filtro, FiltroDeCanchas } from "./filtro-de-canchas";
@@ -59,21 +58,16 @@ export function CanchasDelLocal({ canchas, cambios, tiposSinTarifa, hoy }: Canch
       senal={guia && canchas.length > 0 ? <p className="guia-de-canchas guia-de-canchas--lado">¿Faltan canchas? Agrégalas aquí cuando quieras.</p> : undefined}
     />
   );
+  if (canchas.length === 0) return alta;
   return (
-    <ProveedorDeAvisos>
-      {canchas.length === 0 ? (
-        alta
-      ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            {guia && <GuiaTrasElAlta alEntender={() => setGuia(false)} />}
-            <FiltroDeCanchas canchas={canchas} filtro={filtro} alElegir={setFiltro} />
-            <ListaDeCanchas canchas={canchas.filter((c) => cumpleElFiltro(c, filtro))} nuevas={nuevas} hoy={hoy} />
-            <CambiosRecientes cambios={cambios} />
-          </div>
-          <div className={`lg:sticky lg:top-24 ${guia ? "alta-de-canchas--resaltada" : ""}`}>{alta}</div>
-        </div>
-      )}
-    </ProveedorDeAvisos>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+        {guia && <GuiaTrasElAlta alEntender={() => setGuia(false)} />}
+        <FiltroDeCanchas canchas={canchas} filtro={filtro} alElegir={setFiltro} />
+        <ListaDeCanchas canchas={canchas.filter((c) => cumpleElFiltro(c, filtro))} nuevas={nuevas} hoy={hoy} />
+        <CambiosRecientes cambios={cambios} />
+      </div>
+      <div className={`lg:sticky lg:top-24 ${guia ? "alta-de-canchas--resaltada" : ""}`}>{alta}</div>
+    </div>
   );
 }
