@@ -7,7 +7,7 @@ const DURACION_DEL_AVISO = 3500;
 
 const ContextoDeAvisos = createContext<((texto: string) => void) | undefined>(undefined);
 
-/** Da a la pantalla un aviso flotante que confirma cada acción y se anuncia al lector de pantalla. */
+/** Da a la pantalla un aviso flotante de vidrio que confirma cada acción y se anuncia al lector de pantalla. */
 export function ProveedorDeAvisos({ children }: { children: ReactNode }) {
   const [aviso, setAviso] = useState<{ texto: string; vez: number }>();
   const avisar = useCallback((texto: string) => setAviso({ texto, vez: Date.now() }), []);
@@ -23,10 +23,10 @@ export function ProveedorDeAvisos({ children }: { children: ReactNode }) {
       {children}
       <div role="status" className="aviso-flotante" data-visible={Boolean(aviso)}>
         {aviso && (
-          <>
+          <div className="aviso-flotante__vidrio vidrio-verde">
             <PelotaQueRebota tamano="boton" />
             <span key={aviso.vez}>{aviso.texto}</span>
-          </>
+          </div>
         )}
       </div>
     </ContextoDeAvisos.Provider>

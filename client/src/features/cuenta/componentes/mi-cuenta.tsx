@@ -5,7 +5,6 @@ import { type Cuenta, obtenerCuenta } from "@/compartido/cuenta/cuenta.servidor"
 import { DocumentoFijo } from "@/compartido/formulario/documento-fijo";
 import { RUTA_DE_ACCESO, RUTA_DE_CAMBIO, type Rol } from "@/compartido/sesion/destino-de-sesion";
 import { exigirPanel } from "@/compartido/sesion/sesion.servidor";
-import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { TARJETA } from "@/compartido/ui/estilos";
 import { fechaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { RUTA_DEL_AVISO_DEL_PERSONAL } from "@/features/legal/ruta-del-aviso-del-personal";
@@ -80,27 +79,25 @@ export async function MiCuenta({ rol }: { rol: Rol }) {
   if (!cuenta) redirect(RUTA_DE_ACCESO);
 
   return (
-    <ProveedorDeAvisos>
-      <MiCuentaEnPestanas
-        paneles={{
-          datos: <PanelDeDatos cuenta={cuenta} />,
-          seguridad: (
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              <Bloque id="titulo-contrasena" titulo="Contraseña">
-                {sesion.requiereCambiarContrasena ? (
-                  <p className="text-grava">Sigues con una contraseña temporal. <Link href={RUTA_DE_CAMBIO} className={ENLACE}>Cámbiala ahora</Link>.</p>
-                ) : (
-                  <FormularioDeMiContrasena />
-                )}
-              </Bloque>
-              <Bloque id="titulo-sesiones" titulo="Sesiones abiertas">
-                <MisSesiones sesiones={sesiones} />
-              </Bloque>
-            </div>
-          ),
-          actividad: <PanelDeActividad cuenta={cuenta} accesos={accesos} />,
-        }}
-      />
-    </ProveedorDeAvisos>
+    <MiCuentaEnPestanas
+      paneles={{
+        datos: <PanelDeDatos cuenta={cuenta} />,
+        seguridad: (
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Bloque id="titulo-contrasena" titulo="Contraseña">
+              {sesion.requiereCambiarContrasena ? (
+                <p className="text-grava">Sigues con una contraseña temporal. <Link href={RUTA_DE_CAMBIO} className={ENLACE}>Cámbiala ahora</Link>.</p>
+              ) : (
+                <FormularioDeMiContrasena />
+              )}
+            </Bloque>
+            <Bloque id="titulo-sesiones" titulo="Sesiones abiertas">
+              <MisSesiones sesiones={sesiones} />
+            </Bloque>
+          </div>
+        ),
+        actividad: <PanelDeActividad cuenta={cuenta} accesos={accesos} />,
+      }}
+    />
   );
 }
