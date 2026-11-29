@@ -134,12 +134,14 @@ describe("ReservaSeparada", () => {
       venceEn: null,
       acciones: [],
       plazos: [],
+      saldo: null,
       cancelacion: { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "0.00", compensacion: { forma: "CREDITO", importe: "40.00", estado: "PENDIENTE" } },
     });
 
     render(<ReservaSeparada reserva={cancelada} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Reserva cancelada" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Lo que pagas" })).not.toHaveTextContent("Falta pagar");
     expect(screen.getByText("Cancelada el vie 27 nov, 10:08.")).toBeInTheDocument();
     expect(screen.getByText("Crédito para otra reserva: S/ 40.00 · Pendiente: lo habilita recepción.")).toBeInTheDocument();
   });

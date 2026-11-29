@@ -58,7 +58,8 @@ export interface MiReserva {
   adicionales: { nombre: string; precio: string }[];
   pagos: PagoDeMiReserva[];
   pagado: string;
-  saldo: string;
+  /** Vacío si ya no se cobra: la reserva se canceló, venció o no se presentó. */
+  saldo: string | null;
   cargoPorMaterial: CargoPorMaterial | null;
   /** Solo si no se presentó: lo retenido y lo que le corresponde devolver. */
   ausencia: { retenido: string; porDevolver: string } | null;
