@@ -29,7 +29,8 @@ export type DatosDeBusqueda = z.infer<typeof esquemaDeBusqueda>;
 export const METODOS_DE_COBRO = { EFECTIVO: "Efectivo", YAPE: "Yape", PLIN: "Plin" } as const;
 const aCentimos = (monto: string) => Math.round(Number(monto.replace(",", ".")) * 100);
 
-export function esquemaDeCobro(minimo: string, maximo: string) {
+/** Un cobro o una devolución entre `minimo` y `maximo`; `mensajeDelMinimo` reemplaza al del adelanto. */
+export function esquemaDeCobro(minimo: string, maximo: string, mensajeDelMinimo?: string) {
   return z.object({
     cobrar: z.boolean(),
     monto: z.string(),
@@ -41,7 +42,7 @@ export function esquemaDeCobro(minimo: string, maximo: string) {
     const problema = /^0+(?:[.,]0{1,2})?$/.test(datos.monto.trim()) ? undefined : reglaDeMonto(datos.monto);
     const importe = aCentimos(datos.monto);
     if (problema) marcar("monto", problema);
-    else if (importe < aCentimos(minimo)) marcar("monto", minimo === maximo ? `Falta cobrar ${enSoles(((aCentimos(minimo) - importe) / 100).toFixed(2))}.` : `El adelanto mínimo es ${enSoles(minimo)}.`);
+    else if (importe < aCentimos(minimo)) marcar("monto", mensajeDelMinimo ?? (minimo === maximo ? `Falta cobrar ${enSoles(((aCentimos(minimo) - importe) / 100).toFixed(2))}.` : `El adelanto mínimo es ${enSoles(minimo)}.`));
     else if (importe > aCentimos(maximo)) marcar("monto", `Corrige el monto. El máximo es ${enSoles(maximo)}.`);
     if (!datos.metodo) marcar("metodo", "Elige el método de pago.");
     if (datos.metodo === "YAPE" || datos.metodo === "PLIN") {
