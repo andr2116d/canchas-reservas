@@ -1,9 +1,6 @@
 import type { Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
 import type { Prisma } from '../../../../generated/prisma/client';
-import {
-  DatosDelLocal,
-  type CampoDelLocal,
-} from '../../dominio/datos-del-local';
+import { DatosDelLocal } from '../../dominio/datos-del-local';
 
 type FilaCifrada = Pick<
   Prisma.DatosDelLocalUncheckedCreateInput,
@@ -67,4 +64,3 @@ export function descifrarDatos(
     correo: cifrador.descifrar(fila.correoCifrado, contexto('correo_cifrado')),
   });
 }
-
