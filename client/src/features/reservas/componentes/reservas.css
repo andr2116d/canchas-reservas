@@ -83,3 +83,63 @@
   margin-top: 0.15rem;
   accent-color: var(--color-botella);
 }
+
+/* Mis reservas: tarjetas de vidrio en una columna; en pantallas anchas, dos. */
+.lista-de-mis-reservas {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .lista-de-mis-reservas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tarjeta-de-mi-reserva {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(14px) saturate(1.4);
+  padding: 0.9rem 1rem;
+  box-shadow: 0 1px 2px rgb(16 42 30 / 0.06);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.tarjeta-de-mi-reserva:hover {
+  border-color: color-mix(in srgb, var(--color-botella) 40%, transparent);
+  box-shadow: 0 6px 18px rgb(16 42 30 / 0.08);
+}
+
+.tarjeta-de-mi-reserva:focus-visible {
+  outline: 2px solid var(--color-botella);
+  outline-offset: 2px;
+}
+
+/* El día como una hoja de calendario: verde si se juega, gris si ya pasó. */
+.tarjeta-de-mi-reserva__dia {
+  display: flex;
+  width: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 0.75rem;
+  background: var(--color-tiza);
+  color: var(--color-grava);
+  padding: 0.45rem 0;
+}
+
+.tarjeta-de-mi-reserva[data-por-jugar] .tarjeta-de-mi-reserva__dia {
+  background: var(--color-cancha);
+  color: var(--color-papel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-de-mi-reserva {
+    transition: none;
+  }
+}
