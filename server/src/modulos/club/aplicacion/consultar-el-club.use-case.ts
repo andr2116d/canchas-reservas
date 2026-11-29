@@ -57,6 +57,8 @@ export interface DatosDelLocalPublicos {
   celular: string | null;
   fijo: string | null;
   correo: string;
+  /** Días y horas en que se atienden y responden los reclamos. */
+  horarioDeOficina: { dias: string[]; abre: string; cierra: string };
 }
 
 export interface DependenciasDelClub {

@@ -1,4 +1,5 @@
 import type { DatosPlanosDelLocal } from '../dominio/datos-del-local';
+import type { HorarioDeOficinaPlano } from '../dominio/horario-de-oficina.value-object';
 import type { VersionDelLocal } from '../dominio/datos-del-local.repository';
 
 /** La versión vigente para administración: cada dato y quién la guardó. */
@@ -16,6 +17,7 @@ export interface DatosPublicos {
   celular: string | null;
   fijo: string | null;
   correo: string;
+  horarioDeOficina: HorarioDeOficinaPlano;
 }
 
 export function aVista({
@@ -27,7 +29,8 @@ export function aVista({
 }
 
 export function aDatosPublicos({ id, datos }: VersionDelLocal): DatosPublicos {
-  const { razonSocial, ruc, celular, fijo, correo } = datos.plano();
+  const { razonSocial, ruc, celular, fijo, correo, horarioDeOficina } =
+    datos.plano();
   return {
     version: id,
     razonSocial,
@@ -36,5 +39,6 @@ export function aDatosPublicos({ id, datos }: VersionDelLocal): DatosPublicos {
     celular,
     fijo,
     correo,
+    horarioDeOficina,
   };
 }

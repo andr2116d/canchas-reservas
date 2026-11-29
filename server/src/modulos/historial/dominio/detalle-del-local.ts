@@ -8,6 +8,7 @@ const NOMBRE_DEL_CAMPO: Record<string, string> = {
   celular: 'Celular',
   fijo: 'Teléfono fijo',
   correo: 'Correo',
+  horarioDeOficina: 'Horario de oficina',
 };
 
 /**

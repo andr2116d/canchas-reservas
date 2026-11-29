@@ -40,6 +40,11 @@ describe('Datos del local', () => {
       celular: '987654321',
       fijo: null,
       correo: 'contacto@laprevia.pe',
+      horarioDeOficina: {
+        dias: ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'],
+        abre: '08:00',
+        cierra: '16:00',
+      },
       guardadaPor: 'Valeria León Paredes',
     });
     expect((await consultar().expect(200)).body.vigente.ruc).toBe(
@@ -209,6 +214,58 @@ describe('Datos del local', () => {
       ],
     });
     expect(JSON.stringify(body)).not.toContain('10467793549');
+  });
+
+  it('el horario de oficina se guarda en minutos y un cambio entra al historial', async () => {
+    await definir().expect(200);
+    await definir(
+      unosDatosDelLocal({
+        horarioDeOficina: {
+          dias: ['LUNES', 'SABADO'],
+          abre: '09:30',
+          cierra: '13:00',
+        },
+      }),
+    ).expect(200);
+
+    const [fila] = await prisma.$queryRaw<
+      { dias: string[]; abre: number; cierra: number }[]
+    >`
+      SELECT dias_de_oficina::text[] AS dias, minuto_de_apertura_de_oficina AS abre, minuto_de_cierre_de_oficina AS cierra
+      FROM datos_del_local ORDER BY id DESC LIMIT 1`;
+    expect(fila).toEqual({ dias: ['lunes', 'sabado'], abre: 570, cierra: 780 });
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'DATOS_DEL_LOCAL' })
+      .set('Cookie', administrador)
+      .expect(200);
+    expect(body.registros[0].detalle).toEqual([
+      { campo: 'Horario de oficina', antes: null, despues: 'Actualizado' },
+    ]);
+  });
+
+  it('la base no acepta un horario de oficina sin días o con el cierre antes de la apertura', async () => {
+    await definir().expect(200);
+    const [fila] = await prisma.$queryRaw<
+      Record<string, unknown>[]
+    >`SELECT * FROM datos_del_local`;
+    const insertar = (dias: string, abre: number, cierra: number) =>
+      prisma.$executeRawUnsafe(
+        `INSERT INTO datos_del_local (razon_social_cifrada, ruc_cifrado, direccion_cifrada, distrito, celular_cifrado, correo_cifrado, campos_cambiados, guardado_por_id, dias_de_oficina, minuto_de_apertura_de_oficina, minuto_de_cierre_de_oficina)
+       VALUES ($1, $2, $3, 'trujillo', $4, $5, '{}', $6, $7::dia_de_la_semana[], $8, $9)`,
+        fila.razon_social_cifrada,
+        fila.ruc_cifrado,
+        fila.direccion_cifrada,
+        fila.celular_cifrado,
+        fila.correo_cifrado,
+        fila.guardado_por_id,
+        dias,
+        abre,
+        cierra,
+      );
+
+    await expect(insertar('{}', 480, 960)).rejects.toThrow();
+    await expect(insertar('{lunes}', 960, 480)).rejects.toThrow();
   });
 
   it('la respuesta no expone los valores cifrados', async () => {
