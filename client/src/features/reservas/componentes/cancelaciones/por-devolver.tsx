@@ -48,9 +48,10 @@ function Compensacion({ compensacion, alAtender }: { compensacion: CompensacionP
   );
 }
 
+type ConsultaPorDevolver = ReturnType<typeof useListaDelPersonal<{ porDevolver: CompensacionPendiente[] }>>;
+
 /** Lo pendiente por devolver o acreditar, de la cancelación más antigua a la más reciente. */
-export function PorDevolver() {
-  const { valor, error, recargar } = useListaDelPersonal(consultarPorDevolver);
+export function ListaPorDevolver({ valor, error, recargar }: ConsultaPorDevolver) {
   if (!valor && error) return <p role="alert" className="rounded-lg bg-error-fondo px-4 py-3 text-sm text-error">{error}</p>;
   if (!valor) return <CargaDeContenido texto="Cargando lo pendiente…" />;
   if (valor.porDevolver.length === 0) return <p className="text-grava">No hay devoluciones ni créditos pendientes.</p>;
@@ -59,4 +60,11 @@ export function PorDevolver() {
       {valor.porDevolver.map((compensacion) => <Compensacion key={compensacion.codigo} compensacion={compensacion} alAtender={recargar} />)}
     </div>
   );
+}
+
+/** La lista de lo pendiente con su propia consulta. */
+export const usePorDevolver = () => useListaDelPersonal(consultarPorDevolver);
+
+export function PorDevolver() {
+  return <ListaPorDevolver {...usePorDevolver()} />;
 }
