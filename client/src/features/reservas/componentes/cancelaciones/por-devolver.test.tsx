@@ -71,6 +71,25 @@ describe("PorDevolver", () => {
     expect(consultarPorDevolver).toHaveBeenCalledTimes(2);
   });
 
+  it("al volver a abrir la devolución propone lo que falta ahora, no lo de la vez anterior", async () => {
+    const usuario = mostrar();
+    vi.mocked(registrarDevolucion).mockResolvedValue({ tipo: "aceptado", cuerpo: {} });
+    vi.mocked(consultarPorDevolver).mockResolvedValue({
+      tipo: "consultado",
+      valor: { porDevolver: [unaCompensacion({ entregado: "10.00", pendiente: "30.00", estado: "PARCIAL" })] },
+    });
+    await usuario.click(within(await tarjeta("DNR234")).getByRole("button", { name: "Registrar devolución" }));
+    const formulario = () => screen.getByRole("dialog", { name: "Devolución de la reserva DNR234" });
+    await usuario.clear(within(formulario()).getByLabelText(/^Monto/));
+    await usuario.type(within(formulario()).getByLabelText(/^Monto/), "10");
+    await usuario.click(within(formulario()).getByRole("button", { name: "Registrar devolución" }));
+    expect(await within(await tarjeta("DNR234")).findByText(/Falta entregar S\/ 30\.00/)).toBeInTheDocument();
+
+    await usuario.click(within(await tarjeta("DNR234")).getByRole("button", { name: "Registrar devolución" }));
+
+    expect(within(formulario()).getByLabelText(/^Monto/)).toHaveValue("30.00");
+  });
+
   it("no deja devolver más de lo pendiente", async () => {
     const usuario = mostrar();
     await usuario.click(within(await tarjeta("DNR234")).getByRole("button", { name: "Registrar devolución" }));
