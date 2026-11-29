@@ -46,6 +46,8 @@ export class AvisosDeReservaDePrueba implements AvisosDeReserva {
   readonly vencidas: { codigo: string; titularId: number }[] = [];
   readonly ausentes: { codigo: string; titularId: number }[] = [];
   readonly cancelacionesConDevolucion: string[] = [];
+  readonly canceladasPorElPersonal: { codigo: string; titularId: number }[] =
+    [];
 
   nuevaReserva(codigo: string): Promise<void> {
     this.nuevas.push(codigo);
@@ -59,6 +61,11 @@ export class AvisosDeReservaDePrueba implements AvisosDeReserva {
 
   reservaAusente(codigo: string, titularId: number): Promise<void> {
     this.ausentes.push({ codigo, titularId });
+    return Promise.resolve();
+  }
+
+  reservaCancelada(codigo: string, titularId: number): Promise<void> {
+    this.canceladasPorElPersonal.push({ codigo, titularId });
     return Promise.resolve();
   }
 

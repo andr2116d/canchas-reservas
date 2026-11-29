@@ -15,35 +15,71 @@ export class RegistroDeCancelacionesDePrueba implements RegistroDeCancelaciones 
   readonly canceladas: (DecisionDeCancelacion & {
     codigo: string;
     canceladaEn: Date;
+    canceladaPorId: number;
   })[] = [];
 
   constructor(readonly reservas: ReservaEnMemoria[] = []) {}
 
   delTitular(titularId: number, codigo: string) {
-    return Promise.resolve(this.buscar(titularId, codigo));
+    return Promise.resolve(this.delCodigo(codigo, titularId));
   }
 
-  cancelar(
+  async cancelar(
     titularId: number,
     codigo: string,
     canceladaEn: Date,
     decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
   ) {
-    const reserva = this.buscar(titularId, codigo);
+    const reserva = this.delCodigo(codigo, titularId);
+    return (await this.cancelarLa(reserva, titularId, canceladaEn, decidir))
+      .decision;
+  }
+
+  buscar(codigo: string) {
+    return Promise.resolve(this.delCodigo(codigo));
+  }
+
+  cancelarEnRecepcion(
+    codigo: string,
+    canceladaPorId: number,
+    canceladaEn: Date,
+    decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
+  ) {
+    return this.cancelarLa(
+      this.delCodigo(codigo),
+      canceladaPorId,
+      canceladaEn,
+      decidir,
+    );
+  }
+
+  private cancelarLa(
+    reserva: ReservaEnMemoria | undefined,
+    canceladaPorId: number,
+    canceladaEn: Date,
+    decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
+  ) {
     if (!reserva) return Promise.reject(new ReservaNoEncontradaError());
     try {
       const decision = decidir(reserva);
       reserva.estado = 'CANCELADA';
-      this.canceladas.push({ ...decision, codigo, canceladaEn });
-      return Promise.resolve(decision);
+      this.canceladas.push({
+        ...decision,
+        codigo: reserva.codigo,
+        canceladaEn,
+        canceladaPorId,
+      });
+      return Promise.resolve({ decision, titularId: reserva.titularId });
     } catch (error) {
       return Promise.reject(error as Error);
     }
   }
 
-  private buscar(titularId: number, codigo: string) {
+  private delCodigo(codigo: string, titularId?: number) {
     return this.reservas.find(
-      (r) => r.codigo === codigo && r.titularId === titularId,
+      (r) =>
+        r.codigo === codigo &&
+        (titularId === undefined || r.titularId === titularId),
     );
   }
 }

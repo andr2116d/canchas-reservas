@@ -5,7 +5,7 @@ import type {
 
 export const REGISTRO_DE_CANCELACIONES = Symbol('REGISTRO_DE_CANCELACIONES');
 
-/** Las reservas que su titular cancela, una solicitud a la vez por reserva. */
+/** Las reservas que cancela su titular o el personal, una solicitud a la vez por reserva. */
 export interface RegistroDeCancelaciones {
   /** La reserva del titular; una ajena o inexistente no aparece. */
   delTitular(
@@ -23,4 +23,17 @@ export interface RegistroDeCancelaciones {
     canceladaEn: Date,
     decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
   ): Promise<DecisionDeCancelacion>;
+
+  /** La reserva por su código, de cualquier titular, para el personal. */
+  buscar(
+    codigo: string,
+  ): Promise<(ReservaParaCancelar & { titularId: number }) | undefined>;
+
+  /** Como `cancelar`, pero la cancela el personal: de cualquier titular, que se devuelve para avisarle. */
+  cancelarEnRecepcion(
+    codigo: string,
+    canceladaPorId: number,
+    canceladaEn: Date,
+    decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
+  ): Promise<{ decision: DecisionDeCancelacion; titularId: number }>;
 }

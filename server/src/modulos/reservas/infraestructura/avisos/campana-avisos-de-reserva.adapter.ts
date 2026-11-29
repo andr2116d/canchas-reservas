@@ -20,6 +20,14 @@ export class CampanaAvisosDeReservaAdapter implements AvisosDeReserva {
     }
   }
 
+  async reservaCancelada(codigo: string, titularId: number): Promise<void> {
+    try {
+      await this.avisar.a(titularId, 'RESERVA_CANCELADA', codigo);
+    } catch (error) {
+      this.registro.error(`No se pudo avisar que se canceló ${codigo}.`, error);
+    }
+  }
+
   async cancelacionConDevolucion(codigo: string): Promise<void> {
     try {
       await Promise.all([

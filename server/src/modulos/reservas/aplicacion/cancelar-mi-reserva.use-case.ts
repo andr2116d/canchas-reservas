@@ -1,6 +1,9 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import type { FormaDeDevolucion } from '../../cancelacion/api-cancelacion';
-import { decidirCancelacion } from '../dominio/cancelacion-del-jugador';
+import {
+  type DecisionDeCancelacion,
+  decidirCancelacion,
+} from '../dominio/cancelacion-del-jugador';
 import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { AvisosDeReserva } from './avisos-de-reserva.port';
@@ -44,15 +47,23 @@ export class CancelarMiReservaUseCase {
       ahora,
       (reserva) => decidirCancelacion(reserva, ahora, pedido),
     );
-    const { devolucionEnDinero, devolucionEnCredito, retenido } = decision;
+    const { devolucionEnDinero, devolucionEnCredito } = decision;
     if (devolucionEnDinero.centimos + devolucionEnCredito.centimos > 0)
       await this.avisos.cancelacionConDevolucion(codigo);
-    return {
-      codigo,
-      estado: 'CANCELADA',
-      devolucionEnDinero: devolucionEnDinero.enSoles(),
-      devolucionEnCredito: devolucionEnCredito.enSoles(),
-      retenido: retenido.enSoles(),
-    };
+    return aReservaCancelada(codigo, decision);
   }
+}
+
+/** Lo que responde una cancelación: cómo se repartió lo pagado. */
+export function aReservaCancelada(
+  codigo: string,
+  { devolucionEnDinero, devolucionEnCredito, retenido }: DecisionDeCancelacion,
+): ReservaCancelada {
+  return {
+    codigo,
+    estado: 'CANCELADA',
+    devolucionEnDinero: devolucionEnDinero.enSoles(),
+    devolucionEnCredito: devolucionEnCredito.enSoles(),
+    retenido: retenido.enSoles(),
+  };
 }
