@@ -14,16 +14,17 @@ export function rigeSuReglaDeCancelacion(estado: EstadoDeReserva): boolean {
   return CON_REGLA_DE_CANCELACION.includes(estado);
 }
 
+/** Una reserva pendiente de pago o confirmada todavía espera su turno. */
+export const esperaSuTurno = (estado: EstadoDeReserva) =>
+  estado === 'PENDIENTE_DE_PAGO' || estado === 'CONFIRMADA';
+
 /** Se cancela una pendiente de pago o una confirmada, y solo antes de que empiece el turno. */
 export function sePuedeCancelar(
   estado: EstadoDeReserva,
   inicio: Date,
   ahora: Date,
 ): boolean {
-  return (
-    (estado === 'PENDIENTE_DE_PAGO' || estado === 'CONFIRMADA') &&
-    inicio > ahora
-  );
+  return esperaSuTurno(estado) && inicio > ahora;
 }
 
 /** El adelanto se paga en la web solo si la reserva se separó ahí; cancelar, como `sePuedeCancelar`. */

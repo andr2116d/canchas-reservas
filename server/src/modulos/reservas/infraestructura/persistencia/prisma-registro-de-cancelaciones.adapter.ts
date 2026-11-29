@@ -97,5 +97,7 @@ function aFila(
     devolucionEnDinero: decision.devolucionEnDinero.enSoles(),
     devolucionEnCredito: decision.devolucionEnCredito.enSoles(),
     retenido: decision.retenido.enSoles(),
+    motivo: decision.motivo,
+    descripcion: decision.descripcion,
   };
 }

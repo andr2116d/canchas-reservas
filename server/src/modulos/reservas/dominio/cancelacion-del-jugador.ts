@@ -10,7 +10,7 @@ import {
   type RangoDeCancelacion,
   ReglaDeCancelacion,
 } from '../../cancelacion/api-cancelacion';
-import { sePuedeCancelar } from './acciones-del-jugador';
+import { esperaSuTurno } from './acciones-del-jugador';
 import { estadoALaVista, NOMBRE_DEL_ESTADO } from './reserva-a-la-vista';
 import type { EstadoDeReserva } from './reserva.repository';
 
@@ -34,8 +34,20 @@ export type PrevisionDeCancelacion = Compensacion & {
   minutosDeAnticipacion: number;
 };
 
-/** Lo que se guarda al confirmar: el rango aplicado y lo pagado repartido. */
+/** Por qué se cancela: a pedido del cliente se aplica la regla; por una falla del local, el 100 %. */
+export type MotivoDeCancelacion = 'A_PEDIDO_DEL_CLIENTE' | 'FALLA_DEL_LOCAL';
+
+/** Lo que se confirma: cómo recibir la devolución y el total que se mostró. */
+export interface ConfirmacionDeCancelacion {
+  forma?: FormaDeDevolucion;
+  totalADevolver: string;
+}
+
+/** Lo que se guarda al confirmar: el motivo, el rango aplicado y lo pagado repartido. */
 export interface DecisionDeCancelacion {
+  motivo: MotivoDeCancelacion;
+  /** Qué falló en el local; vacío a pedido del cliente. */
+  descripcion: string | null;
   minutosDeAnticipacion: number;
   desdeHoras: number;
   porcentaje: number;
@@ -56,18 +68,26 @@ export class CancelacionCambioError extends ConflictoError {
   }
 }
 
-function exigirQueSePuedaCancelar(reserva: ReservaParaCancelar, ahora: Date) {
+/**
+ * Una reserva pendiente de pago o confirmada se cancela; con un pago por validar se espera su
+ * resultado. Por una falla del local no hace falta que el turno no haya empezado.
+ */
+export function exigirQueSePuedaCancelar(
+  reserva: ReservaParaCancelar,
+  ahora: Date,
+  { antesDelInicio }: { antesDelInicio: boolean } = { antesDelInicio: true },
+) {
   const estado = estadoALaVista(reserva, ahora);
   if (estado === 'PENDIENTE_DE_VALIDACION')
     throw new ConflictoError(
       'Hay un pago por validar: espera su resultado antes de cancelar.',
       {},
     );
-  if (sePuedeCancelar(estado, reserva.inicio, ahora)) return;
-  const motivo =
-    estado === 'PENDIENTE_DE_PAGO' || estado === 'CONFIRMADA'
-      ? 'La reserva ya empezó'
-      : `La reserva está ${NOMBRE_DEL_ESTADO[estado]}`;
+  const aTiempo = !antesDelInicio || reserva.inicio > ahora;
+  if (esperaSuTurno(estado) && aTiempo) return;
+  const motivo = esperaSuTurno(estado)
+    ? 'La reserva ya empezó'
+    : `La reserva está ${NOMBRE_DEL_ESTADO[estado]}`;
   throw new ConflictoError(`${motivo}: ya no se puede cancelar.`, {});
 }
 
@@ -115,13 +135,12 @@ function formaElegida(
   return forma;
 }
 
-/** Al confirmar, exige el mismo resultado que se mostró y reparte lo pagado según la forma. */
-export function decidirCancelacion(
-  reserva: ReservaParaCancelar,
-  ahora: Date,
-  pedido: { forma?: FormaDeDevolucion; totalADevolver: string },
-): DecisionDeCancelacion {
-  const prevision = preverCancelacion(reserva, ahora);
+/** Exige el mismo resultado que se mostró y reparte lo pagado según la forma elegida. */
+export function repartirSegunLaPrevision(
+  prevision: PrevisionDeCancelacion,
+  pagado: Monto,
+  pedido: ConfirmacionDeCancelacion,
+): Omit<DecisionDeCancelacion, 'motivo' | 'descripcion'> {
   if (prevision.totalADevolver !== pedido.totalADevolver)
     throw new CancelacionCambioError(prevision);
   const forma = formaElegida(prevision.formas, pedido.forma);
@@ -132,9 +151,26 @@ export function decidirCancelacion(
     minutosDeAnticipacion: prevision.minutosDeAnticipacion,
     desdeHoras: prevision.desdeHoras,
     porcentaje: prevision.porcentaje,
-    pagado: reserva.pagado,
+    pagado,
     devolucionEnDinero: segun('DINERO'),
     devolucionEnCredito: segun('CREDITO'),
     retenido: Monto.desdeCentimos(enCentimos(prevision.retenido)),
+  };
+}
+
+/** El titular cancela a pedido propio: la regla de su reserva, con el resultado que se le mostró. */
+export function decidirCancelacion(
+  reserva: ReservaParaCancelar,
+  ahora: Date,
+  pedido: ConfirmacionDeCancelacion,
+): DecisionDeCancelacion {
+  return {
+    motivo: 'A_PEDIDO_DEL_CLIENTE',
+    descripcion: null,
+    ...repartirSegunLaPrevision(
+      preverCancelacion(reserva, ahora),
+      reserva.pagado,
+      pedido,
+    ),
   };
 }
