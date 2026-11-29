@@ -90,6 +90,11 @@ import {
 } from './aplicacion/ausencia-de-reserva.use-case';
 import { AusenciaDeReservaController } from './infraestructura/http/ausencia-de-reserva.controller';
 import { CancelacionDeReservaController } from './infraestructura/http/cancelacion-de-reserva.controller';
+import { CancelacionEnRecepcionController } from './infraestructura/http/cancelacion-en-recepcion.controller';
+import {
+  CancelarEnRecepcionUseCase,
+  PreverCancelacionEnRecepcionUseCase,
+} from './aplicacion/cancelar-en-recepcion.use-case';
 import { PrismaRegistroDeCancelacionesAdapter } from './infraestructura/persistencia/prisma-registro-de-cancelaciones.adapter';
 import { CancelarMiReservaUseCase } from './aplicacion/cancelar-mi-reserva.use-case';
 import { PreverCancelacionUseCase } from './aplicacion/prever-cancelacion.use-case';
@@ -141,6 +146,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     AusenciaDeReservaController,
     CorreccionDeAusenciaController,
     CancelacionDeReservaController,
+    CancelacionEnRecepcionController,
   ],
   providers: [
     {
@@ -194,6 +200,21 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
         avisos: AvisosDeReserva,
         reloj: Reloj,
       ) => new CancelarMiReservaUseCase(registro, avisos, reloj),
+      inject: [REGISTRO_DE_CANCELACIONES, AVISOS_DE_RESERVA, RELOJ],
+    },
+    {
+      provide: PreverCancelacionEnRecepcionUseCase,
+      useFactory: (registro: RegistroDeCancelaciones, reloj: Reloj) =>
+        new PreverCancelacionEnRecepcionUseCase(registro, reloj),
+      inject: [REGISTRO_DE_CANCELACIONES, RELOJ],
+    },
+    {
+      provide: CancelarEnRecepcionUseCase,
+      useFactory: (
+        registro: RegistroDeCancelaciones,
+        avisos: AvisosDeReserva,
+        reloj: Reloj,
+      ) => new CancelarEnRecepcionUseCase(registro, avisos, reloj),
       inject: [REGISTRO_DE_CANCELACIONES, AVISOS_DE_RESERVA, RELOJ],
     },
     {

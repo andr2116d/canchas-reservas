@@ -122,6 +122,19 @@ describe('Permisos de sesión', () => {
     },
   );
 
+  it.each(['ADMINISTRADOR', 'RECEPCIONISTA', 'JUGADOR'] as const)(
+    'recepción y administración cancelan reservas y atienden las compensaciones (%s)',
+    (rol) => {
+      const acceso = { rol, requiereCambiarContrasena: false };
+      expect(puedeAcceder(acceso, 'reservas:cancelar-en-recepcion')).toBe(
+        rol !== 'JUGADOR',
+      );
+      expect(puedeAcceder(acceso, 'compensaciones:atender')).toBe(
+        rol !== 'JUGADOR',
+      );
+    },
+  );
+
   it('ignora la omisión si la contraseña ya no es temporal', () => {
     expect(
       puedeAcceder(
