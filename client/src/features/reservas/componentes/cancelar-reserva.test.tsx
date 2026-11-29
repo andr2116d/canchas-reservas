@@ -80,6 +80,17 @@ describe("CancelarReserva", () => {
     expect(within(tarjeta).getByText("Se retiene").nextElementSibling).toHaveTextContent("S/ 40.00");
   });
 
+  it("al abrirla otra vez no muestra el cálculo anterior mientras llega el nuevo", async () => {
+    const { usuario, tarjeta } = await abrir();
+    await usuario.click(within(tarjeta).getByRole("button", { name: "Volver" }));
+    vi.mocked(preverCancelacion).mockReturnValue(new Promise(() => undefined));
+
+    await usuario.click(screen.getByRole("button", { name: "Cancelar reserva" }));
+
+    expect(screen.getByRole("dialog", { name: "Cancelar la reserva 7K3Q9X" })).not.toHaveTextContent("Pagaste S/ 40.00");
+    expect(screen.queryByRole("button", { name: "Confirmar cancelación" })).not.toBeInTheDocument();
+  });
+
   it("si ya no se puede cancelar, dice por qué", async () => {
     const usuario = userEvent.setup();
     vi.mocked(preverCancelacion).mockResolvedValue({ tipo: "error", mensaje: "La reserva ya empezó: ya no se puede cancelar." });
