@@ -134,6 +134,11 @@ describe('Lo que se muestra del club', () => {
       celular: '987654321',
       fijo: null,
       correo: 'contacto@laprevia.pe',
+      horarioDeOficina: {
+        dias: ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'],
+        abre: '08:00',
+        cierra: '16:00',
+      },
     });
     expect(JSON.stringify(body)).not.toMatch(/guardad|cifrad|v2:/i);
   });

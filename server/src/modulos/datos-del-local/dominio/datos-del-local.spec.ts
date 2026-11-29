@@ -16,6 +16,11 @@ describe('DatosDelLocal', () => {
       celular: '987654321',
       fijo: null,
       correo: 'contacto@laprevia.pe',
+      horarioDeOficina: {
+        dias: ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'],
+        abre: '08:00',
+        cierra: '16:00',
+      },
     });
   });
 
@@ -56,6 +61,7 @@ describe('DatosDelLocal', () => {
         celular: '123',
         fijo: '944',
         correo: 'x',
+        horarioDeOficina: { dias: [], abre: '16:00', cierra: '08:00' },
       });
     } catch (e) {
       error = e;
@@ -68,6 +74,7 @@ describe('DatosDelLocal', () => {
       'direccion',
       'distrito',
       'fijo',
+      'horarioDeOficina',
       'razonSocial',
       'ruc',
     ]);
@@ -83,6 +90,17 @@ describe('DatosDelLocal', () => {
     expect(nuevo.camposQueCambian(nuevo)).toEqual([]);
   });
 
+  it('un cambio en el horario de oficina cuenta como cambio', () => {
+    const anterior = DatosDelLocal.crear(unosDatosDelLocal());
+    const nuevo = DatosDelLocal.crear(
+      unosDatosDelLocal({
+        horarioDeOficina: { dias: ['LUNES'], abre: '08:00', cierra: '16:00' },
+      }),
+    );
+
+    expect(nuevo.camposQueCambian(anterior)).toEqual(['horarioDeOficina']);
+  });
+
   it('en la primera versión cambian todos los campos con valor', () => {
     expect(
       DatosDelLocal.crear(unosDatosDelLocal()).camposQueCambian(undefined),
@@ -93,6 +111,7 @@ describe('DatosDelLocal', () => {
       'distrito',
       'celular',
       'correo',
+      'horarioDeOficina',
     ]);
   });
 

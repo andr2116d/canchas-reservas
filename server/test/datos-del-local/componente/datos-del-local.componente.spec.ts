@@ -62,6 +62,7 @@ describe('Componente de datos del local', () => {
         'fijo',
         'guardadaEn',
         'guardadaPor',
+        'horarioDeOficina',
         'razonSocial',
         'ruc',
       ]);
@@ -87,16 +88,43 @@ describe('Componente de datos del local', () => {
         celular: '',
         fijo: '',
         correo: '',
+        horarioDeOficina: { dias: [], abre: '', cierra: '' },
       }).expect(400);
 
       expect(Object.keys(body.errores).sort()).toEqual([
         'correo',
         'direccion',
         'distrito',
+        'horarioDeOficina',
         'razonSocial',
         'ruc',
       ]);
       expect(body.mensaje).toBe('Revisa los datos marcados.');
+    });
+
+    it('pide el horario de oficina y lo valida como objeto', async () => {
+      const { horarioDeOficina: _horario, ...sinHorario } = unosDatosDelLocal();
+
+      const sinElHorario = await definir(sinHorario).expect(400);
+      const comoTexto = await definir({
+        ...sinHorario,
+        horarioDeOficina: 'L-V 8 a 4',
+      }).expect(400);
+
+      expect(sinElHorario.body.errores).toHaveProperty('horarioDeOficina');
+      expect(comoTexto.body.mensaje).toBe('Revisa los datos marcados.');
+    });
+
+    it('un cierre antes de la apertura no se guarda', async () => {
+      const { body } = await definir(
+        unosDatosDelLocal({
+          horarioDeOficina: { dias: ['LUNES'], abre: '16:00', cierra: '08:00' },
+        }),
+      ).expect(400);
+
+      expect(body.errores).toEqual({
+        horarioDeOficina: 'El cierre debe ser después de la apertura.',
+      });
     });
 
     it('una consulta repetida no cambia nada', async () => {

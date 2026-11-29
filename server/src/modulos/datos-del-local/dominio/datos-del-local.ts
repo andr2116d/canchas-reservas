@@ -3,6 +3,10 @@ import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { Direccion } from './direccion.value-object';
+import {
+  HorarioDeOficina,
+  type HorarioDeOficinaPlano,
+} from './horario-de-oficina.value-object';
 import { type Distrito, leerDistrito, NOMBRE_DEL_DISTRITO } from './distrito';
 import { RazonSocial } from './razon-social.value-object';
 import { Ruc } from './ruc.value-object';
@@ -17,6 +21,7 @@ export interface EntradaDelLocal {
   celular: string;
   fijo: string;
   correo: string;
+  horarioDeOficina: { dias: string[]; abre: string; cierra: string };
 }
 
 /** Los datos ya validados, como texto, para guardarlos o mostrarlos. */
@@ -28,6 +33,7 @@ export interface DatosPlanosDelLocal {
   celular: string | null;
   fijo: string | null;
   correo: string;
+  horarioDeOficina: HorarioDeOficinaPlano;
 }
 
 export type CampoDelLocal = keyof DatosPlanosDelLocal;
@@ -40,6 +46,7 @@ const CAMPOS: CampoDelLocal[] = [
   'celular',
   'fijo',
   'correo',
+  'horarioDeOficina',
 ];
 
 /** Un teléfono opcional: vacío no es un error, es que el local no lo tiene. */
@@ -69,6 +76,8 @@ export class DatosDelLocal {
       ),
       fijo: opcional(entrada.fijo, (valor) => TelefonoFijo.crear(valor).numero),
       correo: () => Correo.crear(entrada.correo).direccion,
+      horarioDeOficina: () =>
+        HorarioDeOficina.crear(entrada.horarioDeOficina).plano(),
     });
     if (leidos.celular === null && leidos.fijo === null) {
       throw new ReglaInvalidaError({
@@ -80,11 +89,19 @@ export class DatosDelLocal {
 
   /** Reconstruye datos ya guardados, que se validaron al guardarse. */
   static restaurar(datos: DatosPlanosDelLocal): DatosDelLocal {
-    return new DatosDelLocal({ ...datos });
+    return new DatosDelLocal({
+      ...datos,
+      horarioDeOficina: HorarioDeOficina.restaurar(
+        datos.horarioDeOficina,
+      ).plano(),
+    });
   }
 
   plano(): DatosPlanosDelLocal {
-    return { ...this.datos };
+    return {
+      ...this.datos,
+      horarioDeOficina: { ...this.datos.horarioDeOficina },
+    };
   }
 
   direccionCompleta(): string {
@@ -93,8 +110,13 @@ export class DatosDelLocal {
 
   /** Los campos que difieren de la versión anterior; sin anterior, los que tienen valor. */
   camposQueCambian(anterior: DatosDelLocal | undefined): CampoDelLocal[] {
+    const igual = (campo: CampoDelLocal) =>
+      anterior !== undefined &&
+      JSON.stringify(this.datos[campo]) ===
+        JSON.stringify(anterior.datos[campo]);
     return CAMPOS.filter(
-      (campo) => this.datos[campo] !== (anterior?.datos[campo] ?? null),
+      (campo) =>
+        !igual(campo) && (anterior !== undefined || this.datos[campo] !== null),
     );
   }
 }
