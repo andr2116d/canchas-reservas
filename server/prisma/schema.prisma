@@ -589,23 +589,34 @@ model Pago {
   @@map("pago")
 }
 
+/// Por qué se canceló: a pedido del cliente se aplica la regla; por una falla del local, el 100 %.
+enum MotivoDeCancelacion {
+  A_PEDIDO_DEL_CLIENTE @map("a_pedido_del_cliente")
+  FALLA_DEL_LOCAL      @map("falla_del_local")
+
+  @@map("motivo_de_cancelacion")
+}
+
 /// La cancelación de una reserva y su compensación, con el cálculo que se aplicó al confirmarla.
 /// Lo devuelto en dinero o en crédito queda pendiente para recepción. No se edita ni se borra.
 model CancelacionDeReserva {
-  reservaId             Int      @id @map("reserva_id")
-  canceladaEn           DateTime @map("cancelada_en") @db.Timestamptz(3)
-  canceladaPorId        Int      @map("cancelada_por_id")
+  reservaId             Int                 @id @map("reserva_id")
+  canceladaEn           DateTime            @map("cancelada_en") @db.Timestamptz(3)
+  canceladaPorId        Int                 @map("cancelada_por_id")
   /// Desde la confirmación hasta el inicio del turno.
-  minutosDeAnticipacion Int      @map("minutos_de_anticipacion")
+  minutosDeAnticipacion Int                 @map("minutos_de_anticipacion")
   /// El rango de la regla de la reserva que se aplicó.
-  desdeHoras            Int      @map("desde_horas") @db.SmallInt
-  porcentaje            Int      @db.SmallInt
-  pagado                Decimal  @db.Decimal(14, 2)
-  devolucionEnDinero    Decimal  @map("devolucion_en_dinero") @db.Decimal(14, 2)
-  devolucionEnCredito   Decimal  @map("devolucion_en_credito") @db.Decimal(14, 2)
-  retenido              Decimal  @db.Decimal(14, 2)
-  reserva               Reserva  @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  canceladaPor          Usuario  @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+  desdeHoras            Int                 @map("desde_horas") @db.SmallInt
+  porcentaje            Int                 @db.SmallInt
+  pagado                Decimal             @db.Decimal(14, 2)
+  devolucionEnDinero    Decimal             @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito   Decimal             @map("devolucion_en_credito") @db.Decimal(14, 2)
+  retenido              Decimal             @db.Decimal(14, 2)
+  motivo                MotivoDeCancelacion @default(A_PEDIDO_DEL_CLIENTE)
+  /// Qué falló en el local; solo con ese motivo.
+  descripcion           String?
+  reserva               Reserva             @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  canceladaPor          Usuario             @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
 
   @@index([canceladaPorId])
   @@map("cancelacion_de_reserva")
