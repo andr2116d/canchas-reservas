@@ -15,8 +15,15 @@ export function miReservaDePrueba(cambios: Partial<MiReserva> = {}): MiReserva {
     porcentajeDeAdelanto: 50,
     venceEn: "2026-11-27T15:15:00.000Z",
     ahora: "2026-11-27T15:00:00.000Z",
+    proximoCambio: "2026-11-27T15:15:00.000Z",
     plazos: [{ hasta: "2026-11-29T00:00:00.000Z", porcentaje: 0, ofreceCredito: false }],
     adicionales: [{ nombre: "Balón", precio: "35.00" }],
+    pagos: [],
+    pagado: "0.00",
+    saldo: "80.00",
+    cargoPorMaterial: null,
+    ausencia: null,
+    acciones: ["PAGAR_ADELANTO", "CANCELAR"],
     ...cambios,
   };
 }

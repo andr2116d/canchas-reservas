@@ -53,8 +53,55 @@ export interface MiReserva {
   porcentajeDeAdelanto: number;
   venceEn: string | null;
   ahora: string;
+  proximoCambio: string | null;
   plazos: PlazoDeCancelacion[];
   adicionales: { nombre: string; precio: string }[];
+  pagos: PagoDeMiReserva[];
+  pagado: string;
+  saldo: string;
+  cargoPorMaterial: CargoPorMaterial | null;
+  /** Solo si no se presentó: lo retenido y lo que le corresponde devolver. */
+  ausencia: { retenido: string; porDevolver: string } | null;
+  acciones: AccionDelJugador[];
+}
+
+/** Lo que el server permite hacer con la reserva; la pantalla muestra solo lo que ya existe. */
+export type AccionDelJugador = "PAGAR_ADELANTO" | "CANCELAR";
+
+export type MetodoDePago = "EFECTIVO" | "YAPE" | "PLIN";
+
+export interface PagoDeMiReserva {
+  concepto: "ADELANTO" | "SALDO" | "MATERIAL";
+  monto: string;
+  metodo: MetodoDePago;
+  fecha: string;
+}
+
+/** El material perdido o roto al devolverlo: cuánto, por qué y si ya se pagó. */
+export interface CargoPorMaterial {
+  total: string;
+  estado: "POR_PAGAR" | "NO_ACEPTADO" | "PAGADO";
+  materiales: { nombre: string; unidades: number; precioPorUnidad: string; subtotal: string }[];
+}
+
+/** Una reserva en «Mis reservas». */
+export interface ReservaEnMiLista {
+  codigo: string;
+  estado: EstadoDeReserva;
+  cancha: CanchaDeLaReserva;
+  fecha: string;
+  desde: string;
+  hasta: string;
+  precio: string;
+  saldo: string;
+}
+
+/** Próximas e historial, con la hora del server y cuándo cambia sola la lista. */
+export interface MisReservas {
+  proximas: ReservaEnMiLista[];
+  historial: { reservas: ReservaEnMiLista[]; total: number; pagina: number; porPagina: number };
+  ahora: string;
+  proximoCambio: string | null;
 }
 
 /** El turno elegido, los montos que se mostraron y el material pedido. */
