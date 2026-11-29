@@ -43,6 +43,7 @@ describe('Finalización del turno: seguridad', () => {
       'La hora real debe incluir la zona horaria.',
     );
     await finalizar(codigo, { finReal: 'ayer\u0000' }).expect(400);
+    await finalizar(codigo, { finReal: null }).expect(400);
     expect((await fila(codigo)).estado).toBe('EN_JUEGO');
   });
 
