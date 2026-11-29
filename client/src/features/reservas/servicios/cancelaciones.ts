@@ -1,0 +1,48 @@
+import type { EstadoDeCompensacion, FormaDeDevolucion, PrevisionDeCancelacion } from "@/compartido/reservas/cancelacion";
+import type { MetodoDePago, ReservaEnMiLista } from "./reservas";
+
+export type MotivoDeCancelacion = "A_PEDIDO_DEL_CLIENTE" | "FALLA_DEL_LOCAL";
+
+/** La previsión que ve el personal, con la reserva que va a cancelar. */
+export interface PrevisionEnRecepcion extends PrevisionDeCancelacion {
+  reserva: { codigo: string; cliente: string; cancha: string; fecha: string; desde: string; hasta: string };
+}
+
+export interface ClienteParaLlamar {
+  nombre: string;
+  celular: string | null;
+}
+
+/** Lo pendiente por devolver o acreditar de una cancelación. */
+export interface CompensacionPendiente {
+  codigo: string;
+  cliente: ClienteParaLlamar;
+  cancha: string;
+  inicio: string;
+  fin: string;
+  motivo: MotivoDeCancelacion;
+  canceladaEn: string;
+  forma: FormaDeDevolucion;
+  importe: string;
+  entregado: string;
+  pendiente: string;
+  estado: EstadoDeCompensacion;
+  metodoDelPago: MetodoDePago | null;
+}
+
+/** Una reserva por jugar que una emergencia dejó sin cancha. */
+export interface ReservaAfectada {
+  codigo: string;
+  estado: "PENDIENTE_DE_PAGO" | "CONFIRMADA";
+  cliente: ClienteParaLlamar;
+  cancha: string;
+  inicio: string;
+  fin: string;
+  bloqueo: { motivo: string; inicio: string; fin: string };
+}
+
+/** Un cliente encontrado y sus reservas por jugar. */
+export interface ClienteConReservas {
+  cliente: { nombre: string; tipoDocumento: string; numeroDocumento: string };
+  proximas: ReservaEnMiLista[];
+}
