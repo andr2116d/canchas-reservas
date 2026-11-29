@@ -959,6 +959,9 @@ enum TipoDeAviso {
   RESERVA_VENCIDA            @map("reserva_vencida")
   RESERVA_AUSENTE            @map("reserva_ausente")
   CANCELACION_CON_DEVOLUCION @map("cancelacion_con_devolucion")
+  RESERVA_CANCELADA          @map("reserva_cancelada")
+  DEVOLUCION_REGISTRADA      @map("devolucion_registrada")
+  CREDITO_HABILITADO         @map("credito_habilitado")
 
   @@map("tipo_de_aviso")
 }
