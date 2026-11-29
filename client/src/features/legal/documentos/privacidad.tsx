@@ -1,16 +1,29 @@
 import Link from "next/link";
 import type { ApartadoLegal } from "../componentes/documento-legal";
+import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { DatoPendiente } from "../componentes/dato-pendiente";
+import { CorreoDeAtencion, QuienPresta } from "../componentes/datos-del-proveedor";
 
 export const VIGENCIA_DE_LA_PRIVACIDAD = "24 de noviembre de 2026";
 
-/** Política de privacidad de los jugadores (Ley 29733 y su reglamento, DS 016-2024-JUS). */
-export const APARTADOS_DE_LA_PRIVACIDAD: ApartadoLegal[] = [
-  {
-    id: "responsable",
-    titulo: "¿Quién cuida tus datos?",
-    contenido: <p>La Previa es responsable de tus datos personales. Razón social, RUC, dirección y correo de atención: <DatoPendiente />.</p>,
-  },
+const responsableDeLosDatos = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
+  id: "responsable",
+  titulo: "¿Quién cuida tus datos?",
+  contenido: <p>La Previa es responsable de tus datos personales. <QuienPresta local={local} /> Correo de atención: <CorreoDeAtencion local={local} />.</p>,
+});
+
+const derechosArco = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
+  id: "derechos",
+  titulo: "¿Qué derechos tienes?",
+  contenido: (
+    <>
+      <p>Puedes pedir acceder a tus datos, corregirlos, eliminarlos u oponerte a su uso (derechos ARCO). Escríbenos al correo de atención (<CorreoDeAtencion local={local} />) y te respondemos en los plazos de la ley. Si no estás conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.</p>
+      <p>Inscripción del banco de datos de clientes ante la autoridad: <DatoPendiente texto="se precisa antes de publicar la web" />.</p>
+    </>
+  ),
+});
+
+const APARTADOS_ANTES: ApartadoLegal[] = [
   {
     id: "datos",
     titulo: "¿Qué datos pedimos y por qué?",
@@ -55,16 +68,9 @@ export const APARTADOS_DE_LA_PRIVACIDAD: ApartadoLegal[] = [
     titulo: "¿Cuánto tiempo los guardamos?",
     contenido: <p>Mientras tengas tu cuenta. Si la eliminas, conservamos solo las reservas y comprobantes que la ley nos obliga a guardar, por el plazo que indica.</p>,
   },
-  {
-    id: "derechos",
-    titulo: "¿Qué derechos tienes?",
-    contenido: (
-      <>
-        <p>Puedes pedir acceder a tus datos, corregirlos, eliminarlos u oponerte a su uso (derechos ARCO). Escríbenos al correo de atención (<DatoPendiente />) y te respondemos en los plazos de la ley. Si no estás conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.</p>
-        <p>Inscripción del banco de datos de clientes ante la autoridad: <DatoPendiente texto="se precisa antes de publicar la web" />.</p>
-      </>
-    ),
-  },
+];
+
+const APARTADOS_DESPUES: ApartadoLegal[] = [
   {
     id: "menores",
     titulo: "¿Y los menores de edad?",
@@ -76,3 +82,7 @@ export const APARTADOS_DE_LA_PRIVACIDAD: ApartadoLegal[] = [
     contenido: <p>Solo las necesarias para que la web funcione. Lo explicamos en la <Link href="/legal/cookies">política de cookies</Link>.</p>,
   },
 ];
+
+/** Política de privacidad de los jugadores (Ley 29733 y su reglamento, DS 016-2024-JUS). */
+export const apartadosDeLaPrivacidad = (local: DatosDelLocalPublicos | null): ApartadoLegal[] => [responsableDeLosDatos(local), ...APARTADOS_ANTES, derechosArco(local), ...APARTADOS_DESPUES];
+

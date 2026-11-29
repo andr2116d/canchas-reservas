@@ -2,12 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
 import { apartadosDeLasCancelaciones } from "../documentos/cancelaciones";
-import { APARTADOS_DE_LOS_TERMINOS } from "../documentos/terminos";
+import { apartadosDeLosTerminos } from "../documentos/terminos";
+import { apartadosDeLaPrivacidad } from "../documentos/privacidad";
 import { DocumentoLegal } from "./documento-legal";
 
 describe("DocumentoLegal", () => {
   it("dice desde cuándo rige y tiene un índice que lleva a cada apartado", () => {
-    render(<DocumentoLegal titulo="Términos y condiciones" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={APARTADOS_DE_LOS_TERMINOS} />);
+    render(<DocumentoLegal titulo="Términos y condiciones" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(null)} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Términos y condiciones" })).toBeInTheDocument();
     expect(screen.getByText(/Vigente desde el/)).toHaveTextContent("24 de noviembre de 2026");
@@ -23,6 +24,25 @@ describe("DocumentoLegal", () => {
     expect(regla).toHaveTextContent("24 horas antes o más");
     expect(regla).toHaveTextContent("Recibes S/ 100.00");
     expect(screen.getByText(/El adelanto es el 50 %/)).toBeInTheDocument();
+  });
+
+  it("los términos dicen quién presta el servicio con su razón social, RUC y dirección", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(clubDePrueba().local)} />);
+
+    expect(screen.getByText(/Inversiones La Previa S\.A\.C\., con RUC 20131312955 y domicilio en Av\. América Sur 1234/)).toBeInTheDocument();
+    expect(screen.queryByText("se configura en administración")).not.toBeInTheDocument();
+  });
+
+  it("la privacidad da el correo de atención para los derechos ARCO", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    expect(screen.getAllByRole("link", { name: "contacto@laprevia.pe" })[0]).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
+  });
+
+  it("sin datos del local, los legales dicen que se configuran en administración", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(null)} />);
+
+    expect(screen.getAllByText("se configura en administración").length).toBeGreaterThan(0);
   });
 
   it("sin regla guardada no inventa porcentajes", () => {

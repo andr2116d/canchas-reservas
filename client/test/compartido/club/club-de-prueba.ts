@@ -19,6 +19,14 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
     ],
     adicionales: [{ nombre: "Balón", descripcion: "N.º 5", precio: "45.00" }],
+    local: {
+      razonSocial: "Inversiones La Previa S.A.C.",
+      ruc: "20131312955",
+      direccion: "Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad",
+      celular: "987654321",
+      fijo: "044123456",
+      correo: "contacto@laprevia.pe",
+    },
     ...cambios,
   };
 }

@@ -27,9 +27,9 @@ function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string
 
 /**
  * Pie de las páginas públicas: el club, la cuenta, las páginas legales, el Libro de
- * Reclamaciones y los datos del proveedor, que se configuran en administración.
+ * Reclamaciones y la identidad del local, que llega aparte porque se lee del server.
  */
-export function PieDelSitio() {
+export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
   return (
     <footer className="pie-del-sitio">
       <div className="pie-del-sitio__columnas envoltura-del-sitio">
@@ -49,7 +49,7 @@ export function PieDelSitio() {
       </div>
       <div className="pie-del-sitio__proveedor envoltura-del-sitio">
         <address className="not-italic">
-          La Previa · <span className="dato-por-configurar">Razón social, RUC y dirección: se configuran en administración</span>
+          La Previa · {identidad}
         </address>
         <p>© 2026 La Previa. Precios en soles, con IGV incluido.</p>
       </div>

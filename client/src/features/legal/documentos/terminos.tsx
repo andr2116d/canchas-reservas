@@ -1,21 +1,22 @@
 import Link from "next/link";
 import type { ApartadoLegal } from "../componentes/documento-legal";
-import { DatoPendiente } from "../componentes/dato-pendiente";
+import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
+import { QuienPresta } from "../componentes/datos-del-proveedor";
 
 export const VIGENCIA_DE_LOS_TERMINOS = "24 de noviembre de 2026";
 
-/** Términos y condiciones de uso de la web y de las reservas (marco legal §8 y §9). */
-export const APARTADOS_DE_LOS_TERMINOS: ApartadoLegal[] = [
-  {
-    id: "quien",
-    titulo: "¿Quién presta el servicio?",
-    contenido: (
-      <>
-        <p>La Previa alquila canchas de fútbol 5 y 7 en Trujillo, La Libertad. La razón social, el RUC y la dirección del local: <DatoPendiente />.</p>
-        <p>Al crear tu cuenta o reservar aceptas estos términos. Si no estás de acuerdo con algo, no reserves y escríbenos antes.</p>
-      </>
-    ),
-  },
+const quienPrestaElServicio = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
+  id: "quien",
+  titulo: "¿Quién presta el servicio?",
+  contenido: (
+    <>
+      <p>La Previa alquila canchas de fútbol 5 y 7 en Trujillo, La Libertad. <QuienPresta local={local} /></p>
+      <p>Al crear tu cuenta o reservar aceptas estos términos. Si no estás de acuerdo con algo, no reserves y escríbenos antes.</p>
+    </>
+  ),
+});
+
+const APARTADOS_FIJOS: ApartadoLegal[] = [
   {
     id: "cuenta",
     titulo: "¿Quién puede tener una cuenta?",
@@ -82,3 +83,7 @@ export const APARTADOS_DE_LOS_TERMINOS: ApartadoLegal[] = [
     contenido: <p>Las leyes del Perú. Cualquier controversia se resuelve ante las autoridades de Trujillo, sin perjuicio de que acudas a Indecopi.</p>,
   },
 ];
+
+/** Términos y condiciones de uso de la web y de las reservas (marco legal §8 y §9), con los datos del local. */
+export const apartadosDeLosTerminos = (local: DatosDelLocalPublicos | null): ApartadoLegal[] => [quienPrestaElServicio(local), ...APARTADOS_FIJOS];
+

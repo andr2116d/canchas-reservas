@@ -54,8 +54,23 @@ describe("Secciones de la portada", () => {
     expect(screen.getByRole("link", { name: "Ver la política completa" })).toHaveAttribute("href", "/legal/cancelaciones");
   });
 
+  it("el contacto muestra la dirección, cada teléfono para llamar y el correo para escribir", () => {
+    render(<ContactoDelClub horario={club.horario} local={club.local} />);
+
+    expect(screen.getByText("Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
+    expect(screen.getByRole("link", { name: "(044) 123456" })).toHaveAttribute("href", "tel:+5144123456");
+    expect(screen.getByRole("link", { name: "contacto@laprevia.pe" })).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
+  });
+
+  it("con un solo teléfono muestra solo ese", () => {
+    render(<ContactoDelClub horario={club.horario} local={{ ...club.local!, fijo: null }} />);
+
+    expect(screen.getAllByRole("link", { name: /^\d|^\(/ })).toHaveLength(1);
+  });
+
   it("el contacto muestra el horario agrupado y dice qué datos faltan configurar", () => {
-    render(<ContactoDelClub horario={club.horario} />);
+    render(<ContactoDelClub horario={club.horario} local={null} />);
 
     expect(screen.getByText("Lunes").nextSibling).toHaveTextContent("08:00 – 23:00");
     expect(screen.getByText("Martes a domingo").nextSibling).toHaveTextContent("Cerrado");
