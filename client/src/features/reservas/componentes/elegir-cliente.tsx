@@ -12,6 +12,7 @@ import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/esti
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { esquemaDeAlta, esquemaDeBusqueda, VERSION_DEL_AVISO, type DatosDeAlta, type DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import { buscarClientes, mensajeDeRecepcion, registrarCliente, type ClienteDeRecepcion } from "../servicios/recepcion.api";
+import { CamposDeBusquedaDeCliente } from "./campos-de-busqueda-de-cliente";
 
 export function identidad(cliente: ClienteDeRecepcion) {
   const tipo = cliente.tipoDocumento === "DNI" ? "DNI" : "Carné de extranjería";
@@ -82,7 +83,6 @@ function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusq
 
 export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
   const formulario = useForm<DatosDeBusqueda>({ resolver: zodResolver(esquemaDeBusqueda), defaultValues: { por: "documento", tipoDocumento: "DNI", numeroDocumento: "", celular: "" } });
-  const por = useWatch({ control: formulario.control, name: "por" });
   const [encontrados, setEncontrados] = useState<ClienteDeRecepcion[]>();
   const [ultimaBusqueda, setUltimaBusqueda] = useState<DatosDeBusqueda>();
   const [registrar, setRegistrar] = useState(false);
@@ -107,14 +107,7 @@ export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
       <h2 id="buscar-cliente" className="mb-4 font-titular text-3xl font-black text-cancha">Buscar cliente</h2>
       <FormProvider {...formulario}>
         <form noValidate onSubmit={buscar} className="flex flex-col gap-4">
-          <fieldset disabled={isSubmitting} className="flex flex-col gap-4">
-            <legend className="mb-2 text-sm font-semibold">Buscar por</legend>
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2"><input type="radio" value="documento" className="accent-botella" {...formulario.register("por")} /> Documento</label>
-              <label className="flex items-center gap-2"><input type="radio" value="celular" className="accent-botella" {...formulario.register("por")} /> Celular</label>
-            </div>
-            {por === "documento" ? <CamposDelDocumento /> : <CampoDeTexto nombre="celular" etiqueta="Número de celular" inputMode="tel" filtrarEntrada={filtrarCelular} />}
-          </fieldset>
+          <CamposDeBusquedaDeCliente deshabilitados={isSubmitting} />
           <ErrorGeneral mensaje={error} />
           <button type="submit" className={`${BOTON_PRINCIPAL} self-start`} disabled={isSubmitting}><TextoDeEnvio enviando={isSubmitting} texto="Buscar" textoAlEnviar="Buscando…" /></button>
         </form>
