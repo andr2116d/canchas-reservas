@@ -82,6 +82,14 @@ import {
   REGISTRO_DE_AUSENCIAS,
 } from './aplicacion/ausencia-de-reserva.use-case';
 import { AusenciaDeReservaController } from './infraestructura/http/ausencia-de-reserva.controller';
+import { CancelacionDeReservaController } from './infraestructura/http/cancelacion-de-reserva.controller';
+import { PrismaRegistroDeCancelacionesAdapter } from './infraestructura/persistencia/prisma-registro-de-cancelaciones.adapter';
+import { CancelarMiReservaUseCase } from './aplicacion/cancelar-mi-reserva.use-case';
+import { PreverCancelacionUseCase } from './aplicacion/prever-cancelacion.use-case';
+import {
+  REGISTRO_DE_CANCELACIONES,
+  type RegistroDeCancelaciones,
+} from './aplicacion/registro-de-cancelaciones.port';
 import { CorreccionDeAusenciaController } from './infraestructura/http/correccion-de-ausencia.controller';
 import { PrismaRegistroDeAusenciasAdapter } from './infraestructura/persistencia/prisma-registro-de-ausencias.adapter';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
@@ -124,6 +132,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     MaterialDeReservaController,
     AusenciaDeReservaController,
     CorreccionDeAusenciaController,
+    CancelacionDeReservaController,
   ],
   providers: [
     { provide: TURNOS_DEL_LOCAL, useClass: MapaTurnosDelLocalAdapter },
@@ -150,6 +159,25 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
       useClass: PrismaRegistroDeAusenciasAdapter,
     },
     AusenciaDeReservaUseCase,
+    {
+      provide: REGISTRO_DE_CANCELACIONES,
+      useClass: PrismaRegistroDeCancelacionesAdapter,
+    },
+    {
+      provide: PreverCancelacionUseCase,
+      useFactory: (registro: RegistroDeCancelaciones, reloj: Reloj) =>
+        new PreverCancelacionUseCase(registro, reloj),
+      inject: [REGISTRO_DE_CANCELACIONES, RELOJ],
+    },
+    {
+      provide: CancelarMiReservaUseCase,
+      useFactory: (
+        registro: RegistroDeCancelaciones,
+        avisos: AvisosDeReserva,
+        reloj: Reloj,
+      ) => new CancelarMiReservaUseCase(registro, avisos, reloj),
+      inject: [REGISTRO_DE_CANCELACIONES, AVISOS_DE_RESERVA, RELOJ],
+    },
     {
       provide: LO_QUE_SE_OFRECE,
       useFactory: (
