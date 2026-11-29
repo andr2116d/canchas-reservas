@@ -19,7 +19,7 @@ export function AjusteDelAdelanto({ consultado }: { consultado: AdelantoConsulta
         enviar={enviar}
         textoDelBoton="Guardar adelanto"
         errorGeneral={errorGeneral}
-        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion="Sin guardar: los turnos muestran «Adelanto por definir»." categoria="ADELANTO" />}
+        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion="Sin guardar, nadie puede reservar: guárdalo para empezar." categoria="ADELANTO" />}
       >
         <div className="w-44">
           <CampoDeTexto nombre="porcentaje" id="adelanto-porcentaje" etiqueta="Porcentaje del precio" ayuda="De 1 a 100." inputMode="numeric" autoComplete="off" filtrarEntrada={digitosHasta(3)} sufijo="%" destacado />
