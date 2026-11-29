@@ -2,7 +2,7 @@
 
 import { FormProvider } from "react-hook-form";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
-import { fechaEnLima } from "@/compartido/ui/fecha-en-lima";
+import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { type AvisoDeGuardado, useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
 import type { ReglaConsultada } from "../servicios/cancelacion";
@@ -17,14 +17,6 @@ const AVISOS: Record<AvisoDeGuardado, string> = {
 };
 const MAXIMO_DE_RANGOS = 10;
 
-function Vigencia({ consultada: { vigente } }: { consultada: ReglaConsultada }) {
-  if (!vigente) return <p className="text-sm font-semibold text-error">Todavía no hay regla guardada: esta es una propuesta para empezar.</p>;
-  return (
-    <p className="text-sm text-grava">
-      Vigente desde <time dateTime={vigente.guardadaEn}>{fechaEnLima(vigente.guardadaEn)}</time> · por {vigente.guardadaPor}
-    </p>
-  );
-}
 
 /** Regla de cancelación: rangos de anticipación con lo que devuelve cada uno. */
 export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada }) {
@@ -40,7 +32,7 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
         <p className="max-w-[60ch] text-sm text-grava">
           Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre.
         </p>
-        <Vigencia consultada={consultada} />
+        <VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." />
       </header>
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">

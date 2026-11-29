@@ -2,7 +2,7 @@
 
 import { FormProvider } from "react-hook-form";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
-import { fechaEnLima } from "@/compartido/ui/fecha-en-lima";
+import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { type AvisoDeGuardado, useTarifa } from "../hooks/use-tarifa";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import type { TarifaDelTipo } from "../servicios/tarifas";
@@ -17,14 +17,6 @@ const AVISOS: Record<AvisoDeGuardado, string> = {
   "sin-cambios": "No había cambios: la tarifa sigue igual.",
 };
 
-function Vigencia({ tarifa }: { tarifa: TarifaDelTipo }) {
-  if (!tarifa.vigente) return <p className="text-sm font-semibold text-error">Todavía no tiene tarifa: no se ofrecen sus turnos.</p>;
-  return (
-    <p className="text-sm text-grava">
-      Vigente desde <time dateTime={tarifa.vigente.guardadaEn}>{fechaEnLima(tarifa.vigente.guardadaEn)}</time> · por {tarifa.vigente.guardadaPor}
-    </p>
-  );
-}
 
 /** Tarifa de un tipo de cancha: precio del turno de día y de noche, su duración y los turnos que salen. */
 export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
@@ -36,7 +28,7 @@ export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
     <section aria-labelledby={`${tarifa.tipo}-titulo`} className="flex w-full flex-col gap-5 rounded-2xl border border-linea bg-papel p-5 sm:w-[22rem]">
       <header className="flex flex-col gap-0.5">
         <h3 id={`${tarifa.tipo}-titulo`} className="font-titular text-2xl font-black text-tinta">{nombre}</h3>
-        <Vigencia tarifa={tarifa} />
+        <VigenciaDeVersion vigente={tarifa.vigente} sinVersion="Todavía no tiene tarifa: no se ofrecen sus turnos." />
       </header>
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
