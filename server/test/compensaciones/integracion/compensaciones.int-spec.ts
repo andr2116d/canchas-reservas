@@ -70,6 +70,7 @@ describe('Compensaciones', () => {
       forma: 'DINERO',
       importe: '30.00',
       entregado: '10.00',
+      pendiente: '20.00',
       estado: 'PARCIAL',
     });
 
