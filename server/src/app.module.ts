@@ -7,6 +7,7 @@ import { leerLimiteGeneral } from './compartido/infraestructura/configuracion/co
 import { CompartidoModule } from './compartido/compartido.module';
 import { AdelantoModule } from './modulos/adelanto/adelanto.module';
 import { PlazoDePagoModule } from './modulos/plazo-de-pago/plazo-de-pago.module';
+import { DatosDelLocalModule } from './modulos/datos-del-local/api-datos-del-local';
 import { CancelacionModule } from './modulos/cancelacion/cancelacion.module';
 import { AdicionalesModule } from './modulos/adicionales/adicionales.module';
 import { AvisosModule } from './modulos/avisos/avisos.module';
@@ -40,6 +41,7 @@ const LIMITE_GENERAL = {
     CancelacionModule,
     AdelantoModule,
     PlazoDePagoModule,
+    DatosDelLocalModule,
     CanchasModule,
     AdicionalesModule,
     HistorialModule,
