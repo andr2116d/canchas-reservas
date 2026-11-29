@@ -464,6 +464,10 @@ model DatosDelLocal {
   celularCifrado     String?             @map("celular_cifrado")
   fijoCifrado        String?             @map("fijo_cifrado")
   correoCifrado      String              @map("correo_cifrado")
+  /// Días y horas en que se atienden y responden los reclamos (horario de oficina), en minutos.
+  diasDeOficina      DiaDeLaSemana[]     @default([LUNES, MARTES, MIERCOLES, JUEVES, VIERNES]) @map("dias_de_oficina")
+  aperturaDeOficina  Int                 @default(480) @map("minuto_de_apertura_de_oficina") @db.SmallInt
+  cierreDeOficina    Int                 @default(960) @map("minuto_de_cierre_de_oficina") @db.SmallInt
   /// Campos que cambiaron respecto de la versión anterior, sin sus valores, para el historial.
   camposCambiados    String[]            @map("campos_cambiados")
   guardadoPorId      Int                 @map("guardado_por_id")
