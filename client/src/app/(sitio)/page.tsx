@@ -36,7 +36,7 @@ async function SeccionesDelClub() {
         <PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />
       </SeccionDeLaPortada>
       <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos.">
-        <ContactoDelClub horario={club.horario} />
+        <ContactoDelClub horario={club.horario} local={club.local} />
       </SeccionDeLaPortada>
     </>
   );

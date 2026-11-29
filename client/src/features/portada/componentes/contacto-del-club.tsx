@@ -1,21 +1,38 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { enlaceDeTelefono, telefonoLegible } from "@/compartido/club/utilidades/telefonos";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
 import { agruparHorario } from "@/compartido/club/utilidades/horario-agrupado";
 import fotoDelEquipo from "../../../../public/imagenes/equipo.jpg";
 
 const POR_CONFIGURAR = <span className="dato-por-configurar">Se configura en administración</span>;
+const ENLACE = "font-semibold text-botella underline decoration-botella/30 underline-offset-4 hover:decoration-botella";
+
+function Dato({ termino, children }: { termino: string; children: ReactNode }) {
+  return <p className="grid grid-cols-[6.5rem_1fr] gap-2"><span className="text-grava">{termino}</span><span className="flex flex-col">{children}</span></p>;
+}
+
+/** Dirección, cada teléfono que haya para llamar y el correo; sin datos, dónde se configuran. */
+function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
+  const telefonos = [local?.celular, local?.fijo].filter((t): t is string => Boolean(t));
+  return (
+    <address className="grid gap-3 not-italic">
+      <Dato termino="Dirección">{local ? local.direccion : POR_CONFIGURAR}</Dato>
+      <Dato termino={telefonos.length > 1 ? "Teléfonos" : "Teléfono"}>
+        {local ? telefonos.map((t) => <a key={t} href={enlaceDeTelefono(t)} className={`${ENLACE} w-fit tabular-nums`}>{telefonoLegible(t)}</a>) : POR_CONFIGURAR}
+      </Dato>
+      <Dato termino="Correo">{local ? <a href={`mailto:${local.correo}`} className={`${ENLACE} w-fit break-all`}>{local.correo}</a> : POR_CONFIGURAR}</Dato>
+    </address>
+  );
+}
 
 /** Cómo llegar y cuándo atiende el club, junto a una invitación a crear la cuenta. */
-export function ContactoDelClub({ horario }: Pick<ClubPublico, "horario">) {
+export function ContactoDelClub({ horario, local }: Pick<ClubPublico, "horario" | "local">) {
   return (
     <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-6 rounded-3xl border border-linea bg-papel p-7">
-        <address className="grid gap-3 not-italic">
-          {["Dirección", "Teléfono", "Correo"].map((dato) => (
-            <p key={dato} className="grid grid-cols-[6.5rem_1fr] gap-2"><span className="text-grava">{dato}</span>{POR_CONFIGURAR}</p>
-          ))}
-        </address>
+        <DatosDeContacto local={local} />
         <section aria-labelledby="horario-titulo" className="flex flex-col gap-2">
           <h3 id="horario-titulo" className="font-extrabold">Horario de atención</h3>
           {horario ? (

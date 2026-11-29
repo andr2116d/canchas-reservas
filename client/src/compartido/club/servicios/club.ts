@@ -32,6 +32,16 @@ export interface RangoDeCancelacion {
   ofreceCredito: boolean;
 }
 
+/** Identidad del local: razón social, RUC, dirección completa, teléfonos y correo. */
+export interface DatosDelLocalPublicos {
+  razonSocial: string;
+  ruc: string;
+  direccion: string;
+  celular: string | null;
+  fijo: string | null;
+  correo: string;
+}
+
 /** Lo que cualquiera puede saber del club. Lo que administración no guardó viene vacío. */
 export interface ClubPublico {
   canchas: CanchaDelClub[];
@@ -40,4 +50,6 @@ export interface ClubPublico {
   adelanto: number | null;
   cancelacion: RangoDeCancelacion[] | null;
   adicionales: { nombre: string; descripcion: string | null; precio: string }[];
+  /** Nula mientras administración no guarde los datos del local. */
+  local: DatosDelLocalPublicos | null;
 }
