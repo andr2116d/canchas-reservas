@@ -12,7 +12,7 @@ import type {
   ClienteDeRecepcion,
   ClientesDeRecepcion,
 } from '../../aplicacion/clientes-de-recepcion.use-case';
-import type { Celular } from '../../dominio/celular.value-object';
+import type { Celular } from '../../../../compartido/dominio/celular.value-object';
 import { rechazarDuplicado } from './rechazar-duplicado';
 import {
   aColumnasPersonales,
@@ -114,7 +114,10 @@ export class PrismaClientesDeRecepcionAdapter implements ClientesDeRecepcion {
       return { cliente: this.aCliente(fila), existente: false };
     } catch (error) {
       const indice = indiceUnicoViolado(error);
-      if (indice === 'usuario_documento_hash_rol_key' || indice === 'usuario_correo_hash_key') {
+      if (
+        indice === 'usuario_documento_hash_rol_key' ||
+        indice === 'usuario_correo_hash_key'
+      ) {
         const cliente = await this.buscarPorDocumento(numeroDocumento);
         if (cliente) return { cliente, existente: true };
       }

@@ -1,4 +1,4 @@
-import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { ValorInvalidoError } from './valor-invalido.error';
 
 /** Número de celular peruano: 9 dígitos que empiezan con 9. No acepta fijos. */
 export class Celular {

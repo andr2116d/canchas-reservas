@@ -5,7 +5,7 @@ import { DocumentoIdentidad } from '../../../compartido/dominio/documento-identi
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 import { validarVersionLegal } from '../dominio/aceptacion-legal-registro';
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import { ReglasDeCorreo } from '../dominio/reglas-de-correo';
 import {
   construirDatosPersonales,

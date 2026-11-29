@@ -1,4 +1,4 @@
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';
 import { FechaNacimiento } from '../dominio/fecha-nacimiento.value-object';
 import { NombrePersona } from '../../../compartido/dominio/nombre-persona.value-object';

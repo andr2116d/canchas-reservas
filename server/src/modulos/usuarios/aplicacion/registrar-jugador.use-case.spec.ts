@@ -3,7 +3,7 @@ import { unJugadorValido } from '../../../../test/usuarios/fabricas/datos-regist
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { AbrirSesionUseCase } from '../../sesiones/api-sesiones';
 import type { Contrasena } from '../dominio/contrasena.value-object';
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { CuentaYaExisteError } from '../dominio/cuenta-ya-existe.error';
 import { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';

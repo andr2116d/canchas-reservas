@@ -2,7 +2,7 @@ import type {
   EstadoUsuario,
   RolUsuario,
 } from '../../../compartido/dominio/rol-usuario';
-import type { Celular } from './celular.value-object';
+import type { Celular } from '../../../compartido/dominio/celular.value-object';
 import type { Correo } from '../../../compartido/dominio/correo.value-object';
 import type { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';
 import type { Dorsal } from './dorsal.value-object';

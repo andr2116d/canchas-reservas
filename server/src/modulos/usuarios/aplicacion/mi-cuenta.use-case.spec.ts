@@ -4,7 +4,7 @@ import {
   LimiteExcedidoError,
   ReglaInvalidaError,
 } from '../../../compartido/dominio/dominio.error';
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { CuentaYaExisteError } from '../dominio/cuenta-ya-existe.error';
 import { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';
