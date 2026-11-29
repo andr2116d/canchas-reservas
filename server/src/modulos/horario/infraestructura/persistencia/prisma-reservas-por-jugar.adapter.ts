@@ -4,8 +4,8 @@ import {
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
 import {
-  COLUMNAS_DEL_AUTOR,
-  nombreDelAutor,
+  clienteDescifrado,
+  COLUMNAS_DEL_CLIENTE,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import { reservasQueRetienen } from '../../../../compartido/infraestructura/prisma/reservas-que-retienen';
@@ -32,18 +32,13 @@ export class PrismaReservasPorJugarAdapter implements ReservasPorJugar {
         fin: true,
         estado: true,
         cancha: { select: { nombre: true } },
-        titular: { select: { ...COLUMNAS_DEL_AUTOR, celularCifrado: true } },
+        titular: { select: COLUMNAS_DEL_CLIENTE },
       },
     });
     return filas.map(({ cancha, titular, ...reserva }) => ({
       ...reserva,
       cancha: cancha.nombre,
-      titular: {
-        nombre: nombreDelAutor(this.cifrador, titular),
-        celular: titular.celularCifrado
-          ? this.cifrador.descifrar(titular.celularCifrado)
-          : null,
-      },
+      titular: clienteDescifrado(this.cifrador, titular),
     }));
   }
 }

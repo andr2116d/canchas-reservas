@@ -15,3 +15,26 @@ export function nombreDelAutor(
     .map((valor) => cifrador.descifrar(valor))
     .join(' ');
 }
+
+/** Columnas que bastan para nombrar a un cliente y llamarlo. */
+export const COLUMNAS_DEL_CLIENTE = {
+  ...COLUMNAS_DEL_AUTOR,
+  celularCifrado: true,
+} as const;
+
+/** El nombre y el celular descifrados de un cliente; sin celular, `null`. */
+export function clienteDescifrado(
+  cifrador: Pick<Cifrador, 'descifrar'>,
+  cliente: {
+    nombresCifrado: string;
+    apellidosCifrado: string;
+    celularCifrado: string | null;
+  },
+): { nombre: string; celular: string | null } {
+  return {
+    nombre: nombreDelAutor(cifrador, cliente),
+    celular: cliente.celularCifrado
+      ? cifrador.descifrar(cliente.celularCifrado)
+      : null,
+  };
+}
