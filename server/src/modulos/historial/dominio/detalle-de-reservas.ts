@@ -143,6 +143,11 @@ function compensacion(dinero: string | null, credito: string | null) {
   return 'Ninguna';
 }
 
+const MOTIVOS: Record<string, string> = {
+  A_PEDIDO_DEL_CLIENTE: 'A pedido del cliente',
+  FALLA_DEL_LOCAL: 'Falla del local',
+};
+
 /** Una cancelación: la reserva, la regla que aplicó, lo pagado y su reparto. */
 export function detalleDeCancelacion(
   detalle: Record<string, unknown>,
@@ -163,6 +168,8 @@ export function detalleDeCancelacion(
   });
   return [
     linea('Estado', 'Cancelada'),
+    linea('Motivo', MOTIVOS[texto(detalle.motivo) ?? ''] ?? null),
+    linea('Qué falló', texto(detalle.descripcion)),
     ...detalleDeReserva(detalle),
     linea(
       'Regla aplicada',
@@ -179,6 +186,31 @@ export function detalleDeCancelacion(
   ].filter((fila) => fila.despues !== null);
 }
 
+/** Lo devuelto en dinero, con qué; o el crédito habilitado. */
+function detalleDeCompensacion(
+  accion: 'DEVOLUCION_ENTREGADA' | 'CREDITO_HABILITADO',
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const monto = texto(detalle.monto);
+  if (accion === 'CREDITO_HABILITADO')
+    return [
+      {
+        campo: 'Crédito habilitado',
+        antes: null,
+        despues: monto && enSoles(monto),
+      },
+    ];
+  const metodo = texto(detalle.metodo);
+  return [
+    { campo: 'Devuelto', antes: null, despues: monto && enSoles(monto) },
+    {
+      campo: 'Método',
+      antes: null,
+      despues: metodo && (METODOS[metodo] ?? metodo),
+    },
+  ];
+}
+
 /** El detalle de cada acción sobre una reserva. */
 export function detalleDeReservas(
   accion: Accion,
@@ -186,6 +218,8 @@ export function detalleDeReservas(
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
   if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
+  if (accion === 'DEVOLUCION_ENTREGADA' || accion === 'CREDITO_HABILITADO')
+    return detalleDeCompensacion(accion, detalle);
   if (accion === 'COBRO_DE_MATERIAL') return detalleDeCobroDeMaterial(detalle);
   if (accion === 'DEVOLUCION_DE_MATERIAL')
     return detalleDeDevolucionDeMaterial(detalle);

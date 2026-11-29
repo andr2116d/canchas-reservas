@@ -183,4 +183,26 @@ describe('Compensaciones', () => {
       }),
     ).rejects.toThrow();
   });
+
+  it('la devolución y el crédito entran al historial como importantes, con quién los registró', async () => {
+    await devolver(e.enDinero, { monto: '30', metodo: 'EFECTIVO' }).expect(200);
+    await acreditar(e.enCredito).expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'RESERVAS', soloImportantes: 'true' })
+      .set('Cookie', e.local.administrador)
+      .expect(200);
+
+    const acciones = (body.registros as { accion: string }[]).map(
+      (r) => r.accion,
+    );
+    expect(acciones).toEqual(
+      expect.arrayContaining([
+        'DEVOLUCION_ENTREGADA',
+        'CREDITO_HABILITADO',
+        'CANCELACION',
+      ]),
+    );
+  });
 });
