@@ -43,6 +43,26 @@ describe('Ausencia de reserva', () => {
     expect((await fila(codigo)).estado).toBe('CONFIRMADA');
   });
 
+  it('lo pagado que muestra es el del turno: un cobro de material va aparte', async () => {
+    const codigo = await reservar();
+    const { id, titularId } = await fila(codigo);
+    await e.prisma.pago.create({
+      data: {
+        reservaId: id,
+        concepto: 'MATERIAL',
+        monto: '35.00',
+        metodo: 'EFECTIVO',
+        registradoPorId: titularId,
+        registradoEn: new Date(),
+      },
+    });
+    await ahora('19:20');
+
+    expect((await consultar(codigo).expect(200)).body).toMatchObject({
+      pagado: '40.00',
+    });
+  });
+
   it('marca la ausencia sin cobrar, bloquea el check-in, avisa al titular y deja un registro importante', async () => {
     const codigo = await reservar();
     await ahora('19:20');
