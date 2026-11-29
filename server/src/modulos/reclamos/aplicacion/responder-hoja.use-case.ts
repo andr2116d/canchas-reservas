@@ -55,7 +55,7 @@ export class ResponderHojaUseCase {
       ocurridoEn: this.d.reloj.ahora(),
     });
     if (hoja.medioDeRespuesta === 'CORREO') await this.enviar(hoja);
-    const titularId = await this.d.hojas.titularDe(hoja);
+    const { titularId } = await this.d.hojas.registroDe(hoja);
     if (titularId)
       await this.d.avisos.a(titularId, 'RECLAMO_RESPONDIDO', numero);
   }

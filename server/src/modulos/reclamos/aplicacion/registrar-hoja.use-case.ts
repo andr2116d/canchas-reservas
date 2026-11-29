@@ -45,13 +45,18 @@ export class RegistrarHojaUseCase {
   ): Promise<Constancia> {
     const hoja = HojaDeReclamacion.registrar(datos, this.d.reloj.ahora());
     const codigo = this.d.generador.generar();
-    const numero = await this.d.hojas.registrar(hoja, { codigo, titularId });
+    const { version, ...proveedor } = await this.d.proveedor.vigente();
+    const numero = await this.d.hojas.registrar(hoja, {
+      codigo,
+      titularId,
+      datosDelLocalId: version,
+    });
     const constancia: Constancia = {
       numero: numero.texto,
       codigo: formatearCodigo(codigo),
       registradaEn: hoja.registradaEn,
       fechaLimite: hoja.fechaLimite,
-      proveedor: await this.d.proveedor.consultar(),
+      proveedor,
       hoja: verHoja(hoja),
     };
     await this.enviarCopias(constancia);

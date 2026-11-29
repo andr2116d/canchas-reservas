@@ -49,7 +49,7 @@ export class PrismaHojaRepository implements HojaRepository {
 
   async registrar(
     hoja: HojaDeReclamacion,
-    { codigo, titularId }: RegistroDeHoja,
+    { codigo, titularId, datosDelLocalId }: RegistroDeHoja,
   ): Promise<NumeroDeHoja> {
     const anio = Number(fechaEnLima(hoja.registradaEn).slice(0, 4));
     return this.prisma.$transaction(async (tx) => {
@@ -64,6 +64,7 @@ export class PrismaHojaRepository implements HojaRepository {
           correlativo: ultimo,
           codigoSeguimientoHash: this.cifrador.hashParaBuscar(codigo),
           titularId,
+          datosDelLocalId,
           ...this.mapper.aColumnas(hoja),
         },
       });
@@ -179,12 +180,11 @@ export class PrismaHojaRepository implements HojaRepository {
     this.versiones.recordar(hoja, version + 1);
   }
 
-  async titularDe(hoja: HojaDeReclamacion): Promise<number | null> {
-    const fila = await this.prisma.hojaDeReclamacion.findUniqueOrThrow({
+  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>> {
+    return this.prisma.hojaDeReclamacion.findUniqueOrThrow({
       where: { id: hoja.id! },
-      select: { titularId: true },
+      select: { titularId: true, datosDelLocalId: true },
     });
-    return fila.titularId;
   }
 
   async cambiosDe(hoja: HojaDeReclamacion): Promise<CambioRegistrado[]> {
