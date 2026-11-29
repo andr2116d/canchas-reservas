@@ -15,6 +15,10 @@ export interface CampoDeTextoProps
   ayuda?: string;
   /** Texto fijo al inicio del campo, como «S/». */
   prefijo?: string;
+  /** Unidad fija al final del campo, como «%» o «min». */
+  sufijo?: string;
+  /** Cifra grande, para el único dato de una regla, como un porcentaje o unos minutos. */
+  destacado?: boolean;
   /** Contenido al final del campo, por ejemplo un botón para mostrar la contraseña. */
   accesorio?: ReactNode;
   /** Los campos son obligatorios salvo que se indique lo contrario. */
@@ -24,10 +28,22 @@ export interface CampoDeTextoProps
 }
 
 const ESTILO_ENTRADA =
-  "w-full rounded-lg border border-linea bg-papel px-3.5 py-2.5 text-base text-tinta " +
+  "w-full rounded-lg border border-linea bg-papel px-3.5 text-tinta " +
   "outline-none transition-colors placeholder:text-grava/60 " +
   "focus-visible:border-botella focus-visible:ring-3 focus-visible:ring-botella/25 " +
   "aria-invalid:border-error aria-invalid:focus-visible:ring-error/20";
+const TAMANO_NORMAL = "py-2.5 text-base";
+const TAMANO_DESTACADO = "py-2 font-titular text-4xl leading-none font-black tabular-nums";
+
+/** Texto fijo dentro del campo, a un lado, que no se puede editar. */
+function TextoFijo({ texto, lado, destacado }: { texto: string; lado: "inicio" | "fin"; destacado: boolean }) {
+  const posicion = lado === "inicio" ? "left-3" : "right-3.5";
+  return (
+    <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 ${posicion} flex items-center font-semibold text-grava ${destacado ? "text-lg" : ""}`}>
+      {texto}
+    </span>
+  );
+}
 
 /**
  * Aplica el filtro sobre lo escrito o pegado y deja el cursor donde estaba,
@@ -91,6 +107,8 @@ export function CampoDeTexto({
   ayuda,
   accesorio,
   prefijo,
+  sufijo,
+  destacado = false,
   opcional = false,
   filtrarEntrada,
   className = "",
@@ -113,21 +131,18 @@ export function CampoDeTexto({
         {etiqueta}
       </EtiquetaDeCampo>
       <div className="relative">
-        {prefijo && (
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-semibold text-grava">
-            {prefijo}
-          </span>
-        )}
+        {prefijo && <TextoFijo texto={prefijo} lado="inicio" destacado={destacado} />}
         <input
           id={id}
           required={!opcional}
           aria-invalid={Boolean(error)}
           aria-describedby={descripcion || undefined}
-          className={`${ESTILO_ENTRADA} ${prefijo ? "pl-9" : ""} ${className}`}
+          className={`${ESTILO_ENTRADA} ${destacado ? TAMANO_DESTACADO : TAMANO_NORMAL} ${prefijo ? "pl-9" : ""} ${sufijo ? "pr-14" : ""} ${className}`}
           {...entrada}
           {...registro}
           {...eventos}
         />
+        {sufijo && <TextoFijo texto={sufijo} lado="fin" destacado={destacado} />}
         {accesorio}
       </div>
       <MensajesDelCampo idAyuda={idAyuda} ayuda={ayuda} idError={idError} error={error} />

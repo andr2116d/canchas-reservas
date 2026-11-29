@@ -1,7 +1,7 @@
 import { LARGOS } from "./reglas-de-datos-personales";
 
 /** Solo dígitos y hasta un largo: lo que sobra se descarta al escribir o pegar. */
-const digitosHasta =
+export const digitosHasta =
   (maximo: number) =>
   (valor: string): string =>
     valor.replace(/\D/g, "").slice(0, maximo);
