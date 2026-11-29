@@ -62,6 +62,16 @@ describe('Compensaciones', () => {
       pendiente: '20.00',
       estado: 'PARCIAL',
     });
+    const detalle = await api()
+      .get(`/api/reservas/${e.enDinero}`)
+      .set('Cookie', e.jugador)
+      .expect(200);
+    expect(detalle.body.cancelacion.compensacion).toEqual({
+      forma: 'DINERO',
+      importe: '30.00',
+      entregado: '10.00',
+      estado: 'PARCIAL',
+    });
 
     await devolver(
       e.enDinero,

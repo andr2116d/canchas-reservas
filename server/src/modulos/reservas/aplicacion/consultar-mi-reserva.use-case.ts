@@ -1,5 +1,10 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import {
+  type EstadoDeCompensacion,
+  estadoDeCompensacion,
+  type FormaDeCompensacion,
+} from '../../../compartido/dominio/estado-de-compensacion';
+import {
   fechaEnLima,
   horaEnLima,
 } from '../../../compartido/dominio/momento-en-lima';
@@ -76,9 +81,11 @@ export interface VistaDeMiReserva {
     canceladaEn: Date;
     retenido: string;
     compensacion: {
-      forma: 'DINERO' | 'CREDITO';
+      forma: FormaDeCompensacion;
       importe: string;
-      estado: 'PENDIENTE';
+      /** Lo ya entregado en dinero. */
+      entregado: string;
+      estado: EstadoDeCompensacion;
     } | null;
   } | null;
   acciones: AccionDelJugador[];
@@ -184,19 +191,21 @@ function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
 /** Lo devuelto queda pendiente hasta que recepción lo entregue o lo acredite. */
 function laCancelacion(cancelacion: CancelacionGuardada | null) {
   if (!cancelacion) return null;
-  const { canceladaEn, devolucionEnDinero, devolucionEnCredito, retenido } =
-    cancelacion;
-  const enCredito = devolucionEnCredito.centimos > 0;
-  const importe = enCredito ? devolucionEnCredito : devolucionEnDinero;
+  const { devolucionEnDinero, devolucionEnCredito } = cancelacion;
+  const forma: FormaDeCompensacion =
+    devolucionEnCredito.centimos > 0 ? 'CREDITO' : 'DINERO';
+  const importe =
+    forma === 'CREDITO' ? devolucionEnCredito : devolucionEnDinero;
   return {
-    canceladaEn,
-    retenido: retenido.enSoles(),
+    canceladaEn: cancelacion.canceladaEn,
+    retenido: cancelacion.retenido.enSoles(),
     compensacion:
       importe.centimos > 0
         ? {
-            forma: enCredito ? ('CREDITO' as const) : ('DINERO' as const),
+            forma,
             importe: importe.enSoles(),
-            estado: 'PENDIENTE' as const,
+            entregado: cancelacion.entregado.enSoles(),
+            estado: estadoDeCompensacion({ ...cancelacion, forma, importe }),
           }
         : null,
   };

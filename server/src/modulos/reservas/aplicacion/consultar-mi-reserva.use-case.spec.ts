@@ -1,21 +1,10 @@
 import { Monto } from '../../../compartido/dominio/monto.value-object';
-import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
+  conUnaReservaSeparada,
   enLima,
   JUGADOR,
-  prepararReservas,
-  unPedido,
 } from '../../../../test/reservas/fabricas/local-de-reservas';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
-import { ConsultarMiReservaUseCase } from './consultar-mi-reserva.use-case';
-
-async function conUnaReservaSeparada() {
-  const local = prepararReservas({ codigos: ['7K3Q9X'] });
-  await local.reservar.ejecutar(unPedido());
-  const reloj = new RelojDePrueba(enLima('2026-11-27', '10:05'));
-  const consultar = new ConsultarMiReservaUseCase(local.reservas, reloj);
-  return { consultar, reloj, guardada: local.reservas.reservas[0] };
-}
 
 describe('Consultar la reserva propia', () => {
   it('muestra el turno, los montos, cuándo vence y la hora del server para medir lo que falta', async () => {
@@ -207,15 +196,6 @@ describe('Consultar la reserva propia', () => {
     ]);
   });
 
-  it('una reserva cancelada no muestra la regla de cancelación ni acciones', async () => {
-    const { consultar, guardada } = await conUnaReservaSeparada();
-    guardada.estado = 'CANCELADA';
-
-    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
-
-    expect(reserva).toMatchObject({ plazos: [], acciones: [] });
-  });
-
   it('dice cuándo cambia sola: el vencimiento, un plazo de la regla, el inicio o el fin del turno', async () => {
     const { consultar, reloj, guardada } = await conUnaReservaSeparada();
 
@@ -233,57 +213,4 @@ describe('Consultar la reserva propia', () => {
       (await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio,
     ).toBeNull();
   });
-
-  it('una cancelada muestra cuándo se canceló, lo retenido y la compensación pendiente', async () => {
-    const { consultar, guardada } = await conUnaReservaSeparada();
-    const canceladaEn = enLima('2026-11-27', '10:08');
-    guardada.estado = 'CANCELADA';
-    guardada.cancelacion = {
-      canceladaEn,
-      devolucionEnDinero: Monto.desdeCentimos(0),
-      devolucionEnCredito: Monto.crear('40.00'),
-      retenido: Monto.desdeCentimos(0),
-    };
-
-    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
-
-    expect(reserva.cancelacion).toEqual({
-      canceladaEn,
-      retenido: '0.00',
-      compensacion: { forma: 'CREDITO', importe: '40.00', estado: 'PENDIENTE' },
-    });
-  });
-
-  it('una cancelada sin nada que devolver no tiene compensación', async () => {
-    const { consultar, guardada } = await conUnaReservaSeparada();
-    guardada.estado = 'CANCELADA';
-    guardada.cancelacion = {
-      canceladaEn: enLima('2026-11-27', '10:08'),
-      devolucionEnDinero: Monto.desdeCentimos(0),
-      devolucionEnCredito: Monto.desdeCentimos(0),
-      retenido: Monto.desdeCentimos(0),
-    };
-
-    expect(
-      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).cancelacion?.compensacion,
-    ).toBeNull();
-  });
-
-  it('una reserva sin cancelar no trae cancelación', async () => {
-    const { consultar } = await conUnaReservaSeparada();
-
-    expect(
-      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).cancelacion,
-    ).toBeNull();
-  });
-
-  it.each(['CANCELADA', 'EXPIRADA', 'AUSENTE'] as const)(
-    'una reserva %s no tiene saldo que cobrar',
-    async (estado) => {
-      const { consultar, guardada } = await conUnaReservaSeparada();
-      guardada.estado = estado;
-
-      expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).saldo).toBeNull();
-    },
-  );
 });

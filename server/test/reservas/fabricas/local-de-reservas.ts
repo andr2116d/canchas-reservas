@@ -1,4 +1,5 @@
 import { ReglaDeCancelacion } from '../../../src/modulos/cancelacion/api-cancelacion';
+import { ConsultarMiReservaUseCase } from '../../../src/modulos/reservas/aplicacion/consultar-mi-reserva.use-case';
 import { ReservarTurnoUseCase } from '../../../src/modulos/reservas/aplicacion/reservar-turno.use-case';
 import { ResumirReservaUseCase } from '../../../src/modulos/reservas/aplicacion/resumir-reserva.use-case';
 import type { TurnoDelLocal } from '../../../src/modulos/reservas/aplicacion/turnos-del-local.port';
@@ -101,4 +102,13 @@ export function prepararReservas({
     reservar: new ReservarTurnoUseCase(dependencias),
     resumir: new ResumirReservaUseCase(dependencias),
   };
+}
+
+/** Una reserva recién separada y la consulta de su titular, con el reloj a los cinco minutos. */
+export async function conUnaReservaSeparada() {
+  const local = prepararReservas({ codigos: ['7K3Q9X'] });
+  await local.reservar.ejecutar(unPedido());
+  const reloj = new RelojDePrueba(enLima('2026-11-27', '10:05'));
+  const consultar = new ConsultarMiReservaUseCase(local.reservas, reloj);
+  return { consultar, reloj, guardada: local.reservas.reservas[0] };
 }
