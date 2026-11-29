@@ -1,5 +1,5 @@
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
-import type { FormaDeDevolucion } from "@/compartido/reservas/cancelacion";
+import type { EstadoDeCompensacion, FormaDeDevolucion } from "@/compartido/reservas/cancelacion";
 import type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Hasta qué momento (incluido) rige un rango de la regla de cancelación para este turno. */
@@ -69,7 +69,7 @@ export interface MiReserva {
   cancelacion: {
     canceladaEn: string;
     retenido: string;
-    compensacion: { forma: FormaDeDevolucion; importe: string; estado: "PENDIENTE" } | null;
+    compensacion: { forma: FormaDeDevolucion; importe: string; entregado: string; pendiente: string; estado: EstadoDeCompensacion } | null;
   } | null;
 }
 

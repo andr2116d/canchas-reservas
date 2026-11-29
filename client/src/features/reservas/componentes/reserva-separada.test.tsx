@@ -135,7 +135,7 @@ describe("ReservaSeparada", () => {
       acciones: [],
       plazos: [],
       saldo: null,
-      cancelacion: { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "0.00", compensacion: { forma: "CREDITO", importe: "40.00", estado: "PENDIENTE" } },
+      cancelacion: { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "0.00", compensacion: { forma: "CREDITO", importe: "40.00", entregado: "0.00", pendiente: "40.00", estado: "PENDIENTE" } },
     });
 
     render(<ReservaSeparada reserva={cancelada} />, { wrapper: ProveedorDeAvisos });
@@ -151,8 +151,20 @@ describe("ReservaSeparada", () => {
     const { rerender } = render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CANCELADA", venceEn: null, acciones: [], cancelacion: sinNada })} />, { wrapper: ProveedorDeAvisos });
     expect(screen.getByText("No hay nada que devolver: se retuvo el adelanto de S/ 40.00.")).toBeInTheDocument();
 
-    const enDinero = { ...sinNada, retenido: "0.00", compensacion: { forma: "DINERO" as const, importe: "40.00", estado: "PENDIENTE" as const } };
+    const enDinero = { ...sinNada, retenido: "0.00", compensacion: { forma: "DINERO" as const, importe: "40.00", entregado: "0.00", pendiente: "40.00", estado: "PENDIENTE" as const } };
     rerender(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CANCELADA", venceEn: null, acciones: [], cancelacion: enDinero })} />);
     expect(screen.getByText("Devolución en dinero: S/ 40.00 · Pendiente: la entrega recepción.")).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ forma: "DINERO", entregado: "15.00", pendiente: "25.00", estado: "PARCIAL" }, "Devolución en dinero: S/ 40.00 · Entregado S/ 15.00; falta S/ 25.00."],
+    [{ forma: "DINERO", entregado: "40.00", pendiente: "0.00", estado: "ENTREGADA" }, "Devolución en dinero: S/ 40.00 · Entregada."],
+    [{ forma: "CREDITO", entregado: "0.00", pendiente: "40.00", estado: "HABILITADO" }, "Crédito para otra reserva: S/ 40.00 · Habilitado: úsalo al pagar tu próxima reserva."],
+  ] as const)("una compensación %o se ve así", (avance, texto) => {
+    const cancelacion = { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "0.00", compensacion: { ...avance, importe: "40.00" } };
+
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CANCELADA", venceEn: null, acciones: [], saldo: null, cancelacion })} />, { wrapper: ProveedorDeAvisos });
+
+    expect(screen.getByText(texto)).toBeInTheDocument();
   });
 });

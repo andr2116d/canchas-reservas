@@ -1,4 +1,5 @@
 import { escucharAvisos } from "@/compartido/avisos/canal-de-avisos";
+import { enviarJson } from "@/compartido/api/enviar-json";
 import { consultarEnVivo } from "@/compartido/disponibilidad/consultar-en-vivo";
 import type { EscucharCambios, ResultadoEnVivo } from "@/compartido/disponibilidad/use-consulta-en-vivo";
 import type { MiReserva, MisReservas } from "./reservas";
@@ -15,3 +16,9 @@ export function consultarMiReservaEnVivo(codigo: string, senal?: AbortSignal): P
 
 /** Las reservas de la persona cambian: lo avisa su canal con sesión. */
 export const escucharMisReservas: EscucharCambios = ({ alCambiar }) => escucharAvisos(alCambiar, "reservas");
+
+/** El crédito habilitado del jugador; si no se pudo consultar, nada. */
+export async function consultarMiCredito(): Promise<string | undefined> {
+  const respuesta = await enviarJson<{ disponible: string }>("/api/mi-credito", "GET");
+  return respuesta.tipo === "aceptado" ? respuesta.cuerpo.disponible : undefined;
+}
