@@ -217,6 +217,7 @@ describe('Cancelar una reserva (jugador)', () => {
 
     expect(body).toMatchObject({
       estado: 'CANCELADA',
+      saldo: null,
       acciones: [],
       plazos: [],
       cancelacion: {
