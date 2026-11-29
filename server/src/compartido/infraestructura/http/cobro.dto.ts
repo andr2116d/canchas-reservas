@@ -3,9 +3,10 @@ import {
   type CobroSolicitado,
   METODOS_DE_PAGO,
   type MetodoDePago,
-} from '../../../../compartido/dominio/cobro';
+} from '../../dominio/cobro';
 
-export class CobroDeReservaDto implements CobroSolicitado {
+/** Un cobro o una devolución: monto, método y, con Yape o Plin, número de operación. */
+export class CobroDto implements CobroSolicitado {
   @IsOptional()
   @IsString({ message: 'Ingresa el monto en soles.' })
   @MaxLength(15, { message: 'Ingresa el monto en soles.' })
