@@ -14,10 +14,19 @@ export function rigeSuReglaDeCancelacion(estado: EstadoDeReserva): boolean {
   return CON_REGLA_DE_CANCELACION.includes(estado);
 }
 
-/**
- * El adelanto se paga en la web solo si la reserva se separó ahí. Se cancela una pendiente
- * de pago o una confirmada, y solo antes de que empiece el turno.
- */
+/** Se cancela una pendiente de pago o una confirmada, y solo antes de que empiece el turno. */
+export function sePuedeCancelar(
+  estado: EstadoDeReserva,
+  inicio: Date,
+  ahora: Date,
+): boolean {
+  return (
+    (estado === 'PENDIENTE_DE_PAGO' || estado === 'CONFIRMADA') &&
+    inicio > ahora
+  );
+}
+
+/** El adelanto se paga en la web solo si la reserva se separó ahí; cancelar, como `sePuedeCancelar`. */
 export function accionesDelJugador(
   reserva: {
     estado: EstadoDeReserva;
@@ -28,9 +37,7 @@ export function accionesDelJugador(
 ): AccionDelJugador[] {
   const { estado, canal, inicio } = reserva;
   const pagar = estado === 'PENDIENTE_DE_PAGO' && canal === 'WEB';
-  const cancelar =
-    (estado === 'PENDIENTE_DE_PAGO' || estado === 'CONFIRMADA') &&
-    inicio > ahora;
+  const cancelar = sePuedeCancelar(estado, inicio, ahora);
   return [
     ...(pagar ? (['PAGAR_ADELANTO'] as const) : []),
     ...(cancelar ? (['CANCELAR'] as const) : []),
