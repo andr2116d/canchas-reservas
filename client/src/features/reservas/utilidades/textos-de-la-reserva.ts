@@ -1,4 +1,7 @@
-import type { PlazoDeCancelacion } from "../servicios/reservas";
+import type { MetodoDePago, PlazoDeCancelacion } from "../servicios/reservas";
+
+/** Cómo se pagó, para completar una frase: «Adelanto en efectivo», «Pagó con Yape». */
+export const COMO_SE_PAGO: Record<MetodoDePago, string> = { EFECTIVO: "en efectivo", YAPE: "con Yape", PLIN: "con Plin" };
 
 const MOMENTO = new Intl.DateTimeFormat("es-PE", {
   timeZone: "America/Lima",

@@ -1,5 +1,7 @@
 import type { MotivoDeCancelacion } from "../servicios/cancelaciones";
 
+export const NOMBRE_DEL_MOTIVO: Record<MotivoDeCancelacion, string> = { A_PEDIDO_DEL_CLIENTE: "A pedido del cliente", FALLA_DEL_LOCAL: "Falla del local" };
+
 /** El panel de cada página de proceso y a dónde vuelve después de cancelar. */
 export type PanelDelPersonal = "/recepcion" | "/administracion";
 

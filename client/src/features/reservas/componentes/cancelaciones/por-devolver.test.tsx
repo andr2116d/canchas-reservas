@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { consultarPorDevolver, habilitarCredito, registrarDevolucion } from "../../servicios/cancelaciones.api";
 import type { CompensacionPendiente } from "../../servicios/cancelaciones";
-import { PorDevolver } from "./por-devolver";
+import { ListaPorDevolver, usePorDevolver } from "./por-devolver";
+
+function PorDevolver() {
+  return <ListaPorDevolver {...usePorDevolver()} />;
+}
 
 vi.mock("../../servicios/cancelaciones.api", () => ({ consultarPorDevolver: vi.fn(), registrarDevolucion: vi.fn(), habilitarCredito: vi.fn() }));
 

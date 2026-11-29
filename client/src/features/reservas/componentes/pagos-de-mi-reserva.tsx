@@ -1,10 +1,9 @@
 import { TARJETA } from "@/compartido/ui/estilos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { MiReserva, PagoDeMiReserva } from "../servicios/reservas";
-import { momentoDelLocal } from "../utilidades/textos-de-la-reserva";
+import { COMO_SE_PAGO, momentoDelLocal } from "../utilidades/textos-de-la-reserva";
 
 const CONCEPTO: Record<PagoDeMiReserva["concepto"], string> = { ADELANTO: "Pagaste el adelanto", SALDO: "Pagaste el saldo", MATERIAL: "Pagaste el material" };
-const METODO: Record<PagoDeMiReserva["metodo"], string> = { EFECTIVO: "en efectivo", YAPE: "con Yape", PLIN: "con Plin" };
 
 function Fila({ concepto, monto, fuerte = false }: { concepto: string; monto: string; fuerte?: boolean }) {
   return (
@@ -24,7 +23,7 @@ export function PagosDeMiReserva({ reserva }: { reserva: MiReserva }) {
         <Fila concepto="Precio final, con IGV" monto={enSoles(reserva.precio)} />
         <Fila concepto={`Adelanto para separar (${reserva.porcentajeDeAdelanto} %)`} monto={enSoles(reserva.adelanto)} />
         {reserva.pagos.map((pago) => (
-          <Fila key={`${pago.concepto}-${pago.fecha}`} concepto={`${CONCEPTO[pago.concepto]} ${METODO[pago.metodo]} · ${momentoDelLocal(pago.fecha)}`} monto={enSoles(pago.monto)} />
+          <Fila key={`${pago.concepto}-${pago.fecha}`} concepto={`${CONCEPTO[pago.concepto]} ${COMO_SE_PAGO[pago.metodo]} · ${momentoDelLocal(pago.fecha)}`} monto={enSoles(pago.monto)} />
         ))}
         {reserva.saldo !== null && <Fila concepto="Falta pagar" monto={reserva.saldo === "0.00" ? "Pagada" : enSoles(reserva.saldo)} fuerte />}
       </dl>
