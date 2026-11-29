@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { RUTA_DEL_AVISO_DEL_PERSONAL } from "@/features/legal/ruta-del-aviso-del-personal";
@@ -27,8 +28,8 @@ function AccesoARecepcionistas() {
   );
 }
 
-/** Muestra el panel solo cuando la API confirma el permiso del personal. */
-export async function PanelDelPersonal({ rol }: { rol: keyof typeof PANELES_DEL_PERSONAL }) {
+/** Muestra el panel solo cuando la API confirma el permiso del personal; `children` va antes de los accesos. */
+export async function PanelDelPersonal({ rol, children }: { rol: keyof typeof PANELES_DEL_PERSONAL; children?: ReactNode }) {
   const { recurso, titulo, descripcion } = PANELES_DEL_PERSONAL[rol];
   const { cookie } = await exigirPanel(rol);
   const respuesta = await consultarApiPrivada(recurso, cookie);
@@ -39,6 +40,7 @@ export async function PanelDelPersonal({ rol }: { rol: keyof typeof PANELES_DEL_
   return (
     <>
       <EncabezadoDeSeccion titulo={titulo} descripcion={descripcion} />
+      {children}
       <AccesoARecepcionistas />
       <p className="text-sm text-grava">
         Cómo cuidamos tus datos:{" "}

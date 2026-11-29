@@ -1,14 +1,36 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { consultarHorario } from "@/compartido/horario/horario.servidor";
 import { CargaDelPanel } from "@/compartido/marco/carga-del-panel";
 import { PanelDelPersonal } from "@/features/acceso/componentes/panel-del-personal";
+import { consultarAdelanto } from "@/features/adelanto/servicios/adelanto.servidor";
+import { consultarRegla } from "@/features/cancelacion/servicios/cancelacion.servidor";
+import { consultarCanchas } from "@/features/canchas/servicios/canchas.servidor";
+import { LoQueFaltaParaReservar } from "@/features/resumen/componentes/lo-que-falta-para-reservar";
+import { loQueFaltaParaReservar } from "@/features/resumen/utilidades/lo-que-falta-para-reservar";
+import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
 
 export const metadata: Metadata = { title: "Administración · La Previa" };
+
+/** Revisa lo que una reserva necesita del local y dice qué falta. */
+async function EstadoParaReservar() {
+  const [horario, { tarifas }, adelanto, regla, canchas] = await Promise.all([consultarHorario(), consultarTarifas(), consultarAdelanto(), consultarRegla(), consultarCanchas()]);
+  const faltantes = loQueFaltaParaReservar({
+    hayHorario: Boolean(horario.vigente),
+    hayAdelanto: Boolean(adelanto.vigente),
+    hayRegla: Boolean(regla.vigente),
+    tiposOperativos: canchas.filter((cancha) => cancha.estado === "OPERATIVA").map((cancha) => cancha.tipo),
+    tiposConTarifa: tarifas.filter((tarifa) => tarifa.vigente).map((tarifa) => tarifa.tipo),
+  });
+  return <LoQueFaltaParaReservar faltantes={faltantes} />;
+}
 
 export default function PaginaDeAdministracion() {
   return (
     <Suspense fallback={<CargaDelPanel />}>
-      <PanelDelPersonal rol="ADMINISTRADOR" />
+      <PanelDelPersonal rol="ADMINISTRADOR">
+        <EstadoParaReservar />
+      </PanelDelPersonal>
     </Suspense>
   );
 }
