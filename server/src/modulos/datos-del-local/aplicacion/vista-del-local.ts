@@ -1,0 +1,40 @@
+import type { DatosPlanosDelLocal } from '../dominio/datos-del-local';
+import type { VersionDelLocal } from '../dominio/datos-del-local.repository';
+
+/** La versión vigente para administración: cada dato y quién la guardó. */
+export type VistaDelLocal = DatosPlanosDelLocal & {
+  guardadaEn: Date;
+  guardadaPor: string;
+};
+
+/** Lo que se muestra al público y en las hojas: la dirección ya completa y la versión. */
+export interface DatosPublicos {
+  version: number;
+  razonSocial: string;
+  ruc: string;
+  direccion: string;
+  celular: string | null;
+  fijo: string | null;
+  correo: string;
+}
+
+export function aVista({
+  datos,
+  guardadoEn,
+  guardadoPor,
+}: VersionDelLocal): VistaDelLocal {
+  return { ...datos.plano(), guardadaEn: guardadoEn, guardadaPor: guardadoPor };
+}
+
+export function aDatosPublicos({ id, datos }: VersionDelLocal): DatosPublicos {
+  const { razonSocial, ruc, celular, fijo, correo } = datos.plano();
+  return {
+    version: id,
+    razonSocial,
+    ruc,
+    direccion: datos.direccionCompleta(),
+    celular,
+    fijo,
+    correo,
+  };
+}
