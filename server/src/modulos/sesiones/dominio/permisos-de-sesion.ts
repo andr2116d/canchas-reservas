@@ -30,6 +30,8 @@ const PERMISOS_POR_ROL = {
     'agenda:consultar',
     'reservas:marcar-ausente',
     'reservas:corregir-ausencia',
+    'reservas:cancelar-en-recepcion',
+    'compensaciones:atender',
   ],
   RECEPCIONISTA: [
     'panel:recepcion',
@@ -40,6 +42,8 @@ const PERMISOS_POR_ROL = {
     'reservas:hacer-check-in',
     'reservas:finalizar',
     'reservas:marcar-ausente',
+    'reservas:cancelar-en-recepcion',
+    'compensaciones:atender',
   ],
   JUGADOR: [
     'panel:jugador',
