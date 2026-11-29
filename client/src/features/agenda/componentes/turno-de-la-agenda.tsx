@@ -1,20 +1,10 @@
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { celularLegible, enSoles } from "@/compartido/ui/textos-del-local";
-import { type EstadoDeReserva, NOMBRE_DEL_ESTADO, type TurnoDeLaAgenda } from "../servicios/agenda";
+import { COLOR_DEL_ESTADO } from "@/compartido/reservas/estado-de-reserva";
+import { NOMBRE_DEL_ESTADO, type TurnoDeLaAgenda } from "../servicios/agenda";
 import type { PanelDelPersonal } from "../utilidades/procesos";
 import { AccionesDelTurno } from "./acciones-del-turno";
-
-const COLOR_DEL_ESTADO: Record<EstadoDeReserva, string> = {
-  PENDIENTE_DE_PAGO: "bg-[#fbf1dc] text-[#7a4d00]",
-  PENDIENTE_DE_VALIDACION: "bg-[#e6eefb] text-[#1d4fa3]",
-  CONFIRMADA: "bg-[#e3f2e8] text-[#1f7a4d]",
-  EN_JUEGO: "bg-cancha text-capitan",
-  EXPIRADA: "bg-tiza text-grava",
-  CANCELADA: "bg-error-fondo text-error",
-  AUSENTE: "bg-error-fondo text-error",
-  FINALIZADA: "bg-tiza text-grava",
-};
 
 function Cliente({ cliente }: { cliente: TurnoDeLaAgenda["cliente"] }) {
   return (
