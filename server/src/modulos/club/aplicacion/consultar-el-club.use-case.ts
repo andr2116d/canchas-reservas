@@ -3,6 +3,7 @@ import {
   type TipoDeCancha,
 } from '../../../compartido/dominio/tipo-de-cancha';
 import type { AdelantoRepository } from '../../adelanto/api-adelanto';
+import type { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
 import type {
   RangoDeCancelacion,
   ReglaDeCancelacionRepository,
@@ -44,6 +45,18 @@ export interface ClubPublico {
   /** Rangos de la regla vigente, de más a menos anticipación. */
   cancelacion: RangoDeCancelacion[] | null;
   adicionales: AdicionalDelClub[];
+  /** Identidad del local (razón social, RUC, dirección, teléfonos y correo); nula si no se guardó. */
+  local: DatosDelLocalPublicos | null;
+}
+
+/** Los datos del local tal como se muestran al público. */
+export interface DatosDelLocalPublicos {
+  razonSocial: string;
+  ruc: string;
+  direccion: string;
+  celular: string | null;
+  fijo: string | null;
+  correo: string;
 }
 
 export interface DependenciasDelClub {
@@ -52,6 +65,7 @@ export interface DependenciasDelClub {
   adelantos: Pick<AdelantoRepository, 'vigente'>;
   reglas: Pick<ReglaDeCancelacionRepository, 'vigente'>;
   catalogo: CatalogoDelClub;
+  local: Pick<DatosPublicosDelLocalUseCase, 'vigentes'>;
 }
 
 function diasQueAbre(horario: HorarioSemanal): DiaDelClub[] {
@@ -74,7 +88,7 @@ export class ConsultarElClubUseCase {
   constructor(private readonly de: DependenciasDelClub) {}
 
   async ejecutar(): Promise<ClubPublico> {
-    const [canchas, adicionales, horario, adelanto, regla, tarifas] =
+    const [canchas, adicionales, horario, adelanto, regla, tarifas, local] =
       await Promise.all([
         this.de.catalogo.canchasOperativas(),
         this.de.catalogo.adicionalesActivos(),
@@ -82,6 +96,7 @@ export class ConsultarElClubUseCase {
         this.de.adelantos.vigente(),
         this.de.reglas.vigente(),
         this.tarifasVigentes(),
+        this.localVigente(),
       ]);
     return {
       canchas,
@@ -90,7 +105,15 @@ export class ConsultarElClubUseCase {
       adelanto: adelanto?.porcentaje.valor ?? null,
       cancelacion: regla ? [...regla.regla.rangos] : null,
       adicionales,
+      local,
     };
+  }
+
+  private async localVigente(): Promise<DatosDelLocalPublicos | null> {
+    const datos = await this.de.local.vigentes();
+    if (!datos) return null;
+    const { version: _version, ...publicos } = datos;
+    return publicos;
   }
 
   private async tarifasVigentes(): Promise<TarifaDelClub[]> {

@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { unAdicionalValido } from '../../adicionales/fabricas/datos-adicional';
 import { unaCanchaValida } from '../../canchas/fabricas/datos-cancha';
+import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
@@ -110,6 +111,31 @@ describe('Lo que se muestra del club', () => {
     expect(body.cancelacion).toHaveLength(2);
     expect(body.horario).toBeNull();
     expect(text).not.toContain('Valeria');
+  });
+
+  it('sin datos del local guardados no los inventa', async () => {
+    expect((await api().get('/api/club').expect(200)).body.local).toBeNull();
+  });
+
+  it('cualquiera ve los datos del local vigentes, con la dirección completa, sin quién los guardó ni cifrados', async () => {
+    await api()
+      .put('/api/datos-del-local')
+      .set('Cookie', administrador)
+      .send(unosDatosDelLocal())
+      .expect(200);
+
+    const { body } = await api().get('/api/club').expect(200);
+
+    expect(body.local).toEqual({
+      razonSocial: 'Inversiones La Previa S.A.C.',
+      ruc: '20131312955',
+      direccion:
+        'Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad',
+      celular: '987654321',
+      fijo: null,
+      correo: 'contacto@laprevia.pe',
+    });
+    expect(JSON.stringify(body)).not.toMatch(/guardad|cifrad|v2:/i);
   });
 
   it('solo se consulta y no deja cookies', async () => {

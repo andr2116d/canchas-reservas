@@ -1,6 +1,11 @@
 import { EnMemoriaAdelantoRepository } from '../../../../test/adelanto/dobles/en-memoria-adelanto.repository';
 import { EnMemoriaReglaDeCancelacionRepository } from '../../../../test/cancelacion/dobles/en-memoria-regla-de-cancelacion.repository';
 import { CatalogoDePrueba } from '../../../../test/club/dobles/catalogo-de-prueba';
+import { EnMemoriaDatosDelLocalRepository } from '../../../../test/datos-del-local/dobles/en-memoria-datos-del-local.repository';
+import { unosDatosDelLocal } from '../../../../test/datos-del-local/fabricas/datos-del-local-validos';
+import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
+import { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
+import { DefinirDatosDelLocalUseCase } from '../../datos-del-local/aplicacion/definir-datos-del-local.use-case';
 import { EnMemoriaHorarioRepository } from '../../../../test/horario/dobles/en-memoria-horario.repository';
 import { EnMemoriaTarifaRepository } from '../../../../test/tarifas/dobles/en-memoria-tarifa.repository';
 import { PorcentajeDeAdelanto } from '../../adelanto/api-adelanto';
@@ -18,14 +23,28 @@ function preparar() {
   const adelantos = new EnMemoriaAdelantoRepository();
   const reglas = new EnMemoriaReglaDeCancelacionRepository();
   const catalogo = new CatalogoDePrueba();
+  const datosDelLocal = new EnMemoriaDatosDelLocalRepository();
   const consultar = new ConsultarElClubUseCase({
     tarifas,
     horarios,
     adelantos,
     reglas,
     catalogo,
+    local: new DatosPublicosDelLocalUseCase(datosDelLocal),
   });
-  return { consultar, tarifas, horarios, adelantos, reglas, catalogo };
+  const definirLocal = new DefinirDatosDelLocalUseCase(
+    datosDelLocal,
+    new RelojDePrueba(),
+  );
+  return {
+    consultar,
+    tarifas,
+    horarios,
+    adelantos,
+    reglas,
+    catalogo,
+    definirLocal,
+  };
 }
 
 describe('Consultar lo que se muestra del club', () => {
@@ -39,6 +58,7 @@ describe('Consultar lo que se muestra del club', () => {
       adelanto: null,
       cancelacion: null,
       adicionales: [],
+      local: null,
     });
   });
 
@@ -154,5 +174,20 @@ describe('Consultar lo que se muestra del club', () => {
       { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
     ]);
+  });
+
+  it('muestra los datos del local vigentes, con la dirección completa y sin su versión', async () => {
+    const { consultar, definirLocal } = preparar();
+    await definirLocal.ejecutar(unosDatosDelLocal({ fijo: '044123456' }), 9);
+
+    expect((await consultar.ejecutar()).local).toEqual({
+      razonSocial: 'Inversiones La Previa S.A.C.',
+      ruc: '20131312955',
+      direccion:
+        'Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad',
+      celular: '987654321',
+      fijo: '044123456',
+      correo: 'contacto@laprevia.pe',
+    });
   });
 });
