@@ -1,6 +1,6 @@
-import { Monto } from '../../../compartido/dominio/monto.value-object';
-import { validarCampos } from '../../../compartido/dominio/validar-campos';
-import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { Monto } from './monto.value-object';
+import { validarCampos } from './validar-campos';
+import { ValorInvalidoError } from './valor-invalido.error';
 
 export const METODOS_DE_PAGO = ['EFECTIVO', 'YAPE', 'PLIN'] as const;
 export type MetodoDePago = (typeof METODOS_DE_PAGO)[number];

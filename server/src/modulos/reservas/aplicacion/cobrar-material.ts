@@ -4,7 +4,7 @@ import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.e
 import {
   validarCobro,
   type CobroSolicitado,
-} from '../dominio/cobro-de-reserva';
+} from '../../../compartido/dominio/cobro';
 
 export interface CargoDeMaterial {
   total: string;
