@@ -10,4 +10,7 @@ export interface AvisosDeReserva {
 
   /** A su titular, cuando recepción marcó que no se presentó. */
   reservaAusente(codigo: string, titularId: number): Promise<void>;
+
+  /** A recepción y a administración, cuando el titular canceló y hay algo que devolver o acreditar. */
+  cancelacionConDevolucion(codigo: string): Promise<void>;
 }
