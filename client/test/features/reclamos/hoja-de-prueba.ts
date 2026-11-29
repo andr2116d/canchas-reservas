@@ -43,6 +43,7 @@ export function unaHojaParaAtender(cambios: Partial<HojaParaAtender> = {}): Hoja
     abiertaEn: null,
     respuesta: null,
     cambios: [],
+    proveedor: { razonSocial: "Inversiones La Previa S.A.C.", ruc: "20131312955", direccion: "Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad", cambioDespues: false },
     ...cambios,
   };
 }

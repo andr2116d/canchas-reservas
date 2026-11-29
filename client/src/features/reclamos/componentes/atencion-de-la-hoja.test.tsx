@@ -90,4 +90,26 @@ describe("AtencionDeLaHoja", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("La hoja ya fue respondida.");
   });
+
+  it("muestra los datos del proveedor con que se registró la hoja", () => {
+    render(<AtencionDeLaHoja inicial={unaHojaParaAtender()} />);
+
+    const proveedor = screen.getByRole("region", { name: "Proveedor" });
+    expect(proveedor).toHaveTextContent("Inversiones La Previa S.A.C.");
+    expect(proveedor).toHaveTextContent("20131312955");
+    expect(proveedor).not.toHaveTextContent("hoy son otros");
+  });
+
+  it("si los datos del local cambiaron después, avisa que la hoja conserva los de su fecha", () => {
+    const hoja = unaHojaParaAtender();
+    render(<AtencionDeLaHoja inicial={{ ...hoja, proveedor: { ...hoja.proveedor, cambioDespues: true } }} />);
+
+    expect(screen.getByRole("region", { name: "Proveedor" })).toHaveTextContent("Son los datos con que se registró la hoja; hoy los del local son otros.");
+  });
+
+  it("una hoja registrada antes de guardar los datos del local lo dice", () => {
+    render(<AtencionDeLaHoja inicial={unaHojaParaAtender({ proveedor: { razonSocial: null, ruc: null, direccion: null, cambioDespues: true } })} />);
+
+    expect(screen.getByRole("region", { name: "Proveedor" })).toHaveTextContent("Se registró antes de guardar los datos del local.");
+  });
 });
