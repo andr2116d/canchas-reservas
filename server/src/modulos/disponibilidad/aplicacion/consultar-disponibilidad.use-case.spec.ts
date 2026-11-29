@@ -85,6 +85,25 @@ describe('Consultar la disponibilidad de un día', () => {
     expect(estadoEn(mapa, '16:00', 2)).toBe('DISPONIBLE');
   });
 
+  it('cerrar antes mantiene ocupado un bloque futuro que cruza el fin programado', async () => {
+    const fecha = '2026-11-24';
+    const { consultar, ocupacion } = preparar({
+      ahora: enLima(fecha, '17:00'),
+    });
+    ocupacion.reservas.push({
+      canchaId: 1,
+      inicio: enLima(fecha, '16:30'),
+      fin: enLima(fecha, '18:30'),
+      estado: 'FINALIZADA',
+      venceEn: null,
+    });
+
+    const mapa = await consultar.ejecutar(fecha);
+
+    expect(estadoEn(mapa, '18:00', 1)).toBe('OCUPADO');
+    expect(estadoEn(mapa, '19:00', 1)).toBe('DISPONIBLE');
+  });
+
   it('hoy, un turno libre que ya empezó no se puede elegir; uno ocupado sigue ocupado', async () => {
     const { consultar, ocupacion } = preparar({
       ahora: enLima('2026-11-24', '17:00'),

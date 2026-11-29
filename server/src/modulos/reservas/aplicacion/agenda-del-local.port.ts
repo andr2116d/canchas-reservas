@@ -22,6 +22,7 @@ export interface ReservaDeLaAgenda {
   ventanaDeLlegada?: VentanaDeLlegada | null;
   /** Administración corrigió una ausencia marcada por error. */
   ausenciaCorregida?: boolean;
+  cargoRechazado?: string | null;
   cancha: CanchaDeLaAgenda;
   precio: Monto;
   adelanto: Monto;

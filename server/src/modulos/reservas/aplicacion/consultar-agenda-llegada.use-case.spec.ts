@@ -20,6 +20,27 @@ function crearAgenda(reservas: ReservaDeLaAgenda[]) {
 }
 
 describe('ConsultarAgendaUseCase: llegada y ausencia', () => {
+  it('avisa a recepción al llegar el fin y vuelve a consultar al minuto siguiente', async () => {
+    const agenda = crearAgenda([
+      unaReservaDeLaAgenda({
+        estado: 'EN_JUEGO',
+        inicio: A_LAS('04:00'),
+        fin: A_LAS('05:00'),
+      }),
+    ]);
+
+    const recepcion = await agenda.ejecutar({}, true);
+    const administracion = await agenda.ejecutar({}, false, true);
+
+    expect(recepcion.turnos[0]).toMatchObject({
+      minutosPendienteDeCierre: 0,
+      acciones: expect.arrayContaining(['FINALIZAR']),
+    });
+    expect(recepcion.proximoCambio).toEqual(A_LAS('05:01'));
+    expect(administracion.turnos[0].minutosPendienteDeCierre).toBeNull();
+    expect(administracion.turnos[0].acciones).not.toContain('FINALIZAR');
+  });
+
   // A las 05:00 un turno de 04:30 ya pasó su tolerancia de 15 minutos (04:45).
   const yaEmpezado = (cambios: Partial<ReservaDeLaAgenda> = {}) =>
     unaReservaDeLaAgenda({

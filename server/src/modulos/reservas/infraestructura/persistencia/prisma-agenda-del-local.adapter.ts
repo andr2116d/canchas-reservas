@@ -25,6 +25,9 @@ const FILA = {
   estado: true,
   inicio: true,
   fin: true,
+  devolucionDeMaterial: {
+    select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
+  },
   venceEn: true,
   precio: true,
   adelanto: true,
@@ -69,11 +72,17 @@ export class PrismaAgendaDelLocalAdapter implements AgendaDelLocal {
     precio,
     adelanto,
     ausencias,
+    devolucionDeMaterial,
     ...fila
   }: FilaDeLaAgenda) {
     return {
       ...fila,
       ausenciaCorregida: ausencias.length > 0,
+      cargoRechazado:
+        devolucionDeMaterial?.estadoDelCargo === 'PENDIENTE' &&
+        devolucionDeMaterial.decisionDelCargo === 'RECHAZADO'
+          ? devolucionDeMaterial.total.toFixed(2)
+          : null,
       precio: aMonto(precio),
       adelanto: aMonto(adelanto),
       cliente: {
