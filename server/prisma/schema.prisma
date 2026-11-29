@@ -900,11 +900,12 @@ model CorrelativoDeHoja {
 }
 
 enum TipoDeAviso {
-  NUEVO_RECLAMO      @map("nuevo_reclamo")
-  RECLAMO_RESPONDIDO @map("reclamo_respondido")
-  NUEVA_RESERVA      @map("nueva_reserva")
-  RESERVA_VENCIDA    @map("reserva_vencida")
-  RESERVA_AUSENTE    @map("reserva_ausente")
+  NUEVO_RECLAMO              @map("nuevo_reclamo")
+  RECLAMO_RESPONDIDO         @map("reclamo_respondido")
+  NUEVA_RESERVA              @map("nueva_reserva")
+  RESERVA_VENCIDA            @map("reserva_vencida")
+  RESERVA_AUSENTE            @map("reserva_ausente")
+  CANCELACION_CON_DEVOLUCION @map("cancelacion_con_devolucion")
 
   @@map("tipo_de_aviso")
 }
