@@ -26,7 +26,7 @@ export function FormularioDeHorario({ consultado }: { consultado: HorarioConsult
       id="horario"
       titulo="Horario de atención"
       descripcion="Los turnos empiezan a la hora de apertura y siguen uno detrás de otro hasta el cierre."
-      vigencia={<VigenciaDeVersion vigente={vigente && { guardadaEn: vigente.guardadoEn, guardadaPor: vigente.guardadoPor }} sinVersion="Todavía no hay horario guardado: no se ofrecen turnos." />}
+      vigencia={<VigenciaDeVersion vigente={vigente && { guardadaEn: vigente.guardadoEn, guardadaPor: vigente.guardadoPor }} sinVersion="Todavía no hay horario guardado: no se ofrecen turnos." categoria="HORARIO" />}
     >
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-6">

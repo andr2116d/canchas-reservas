@@ -99,12 +99,10 @@ describe("AjusteDelPlazo", () => {
     expect(await screen.findByText("Usa un número entero de minutos, de 1 a 1440.")).toBeInTheDocument();
   });
 
-  it("pliega los plazos anteriores con sus minutos", async () => {
-    const usuario = userEvent.setup();
+  it("enlaza a los cambios del plazo en el historial, en vez de listarlos aquí", () => {
     mostrar();
 
-    await usuario.click(screen.getByText("Plazos anteriores (1)"));
-
-    expect(screen.getByText("20 min")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver cambios" })).toHaveAttribute("href", "/administracion/historial?categoria=PLAZO_DE_PAGO");
+    expect(screen.queryByText(/anteriores/)).not.toBeInTheDocument();
   });
 });

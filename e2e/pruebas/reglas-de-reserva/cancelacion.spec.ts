@@ -76,7 +76,7 @@ test.describe("en escritorio", () => {
     await expect(simulador(page).getByText("Crédito para otra reserva")).toBeVisible();
   });
 
-  test("cada cambio queda en las reglas anteriores con sus valores, quién y cuándo", async ({ page }) => {
+  test("cada cambio queda en el historial, que se abre desde la regla con quién y cuándo", async ({ page }) => {
     await abrirCancelacion(page);
     await regla(page).getByRole("button", { name: "Agregar rango" }).click();
     await regla(page).getByRole("button", { name: "Guardar regla" }).click();
@@ -84,8 +84,10 @@ test.describe("en escritorio", () => {
     await page.reload();
     await page.getByRole("tab", { name: "Cancelación" }).click();
 
-    await regla(page).getByText(/^Reglas anteriores/).click();
-    await expect(regla(page).getByText("2 h: 100 % o crédito · 1 h: 40 % · 0 h: 0 %")).toBeVisible();
+    await regla(page).getByRole("link", { name: "Ver cambios" }).click();
+
+    await expect(page).toHaveURL(/\/administracion\/historial\?categoria=CANCELACION/);
+    await expect(page.getByText(/cambió la regla de cancelación/).first()).toBeVisible();
   });
 });
 

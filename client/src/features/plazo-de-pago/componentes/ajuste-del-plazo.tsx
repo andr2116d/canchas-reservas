@@ -5,7 +5,6 @@ import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { digitosHasta } from "@/compartido/formulario/filtros-de-entrada";
 import { AjusteConTitulo, FormularioDeAjuste } from "@/compartido/formulario/formulario-de-ajuste";
 import { useFormularioDeVersion } from "@/compartido/formulario/use-formulario-de-version";
-import { VersionesAnteriores } from "@/compartido/ui/versiones-anteriores";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { esquemaDelPlazo } from "../esquemas/plazo-de-pago.schema";
 import { guardarPlazo } from "../servicios/plazo-de-pago.api";
@@ -44,14 +43,13 @@ export function AjusteDelPlazo({ consultado }: { consultado: PlazoConsultado }) 
         enviar={enviar}
         textoDelBoton="Guardar plazo"
         errorGeneral={errorGeneral}
-        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion={`Rige el plazo por defecto: ${consultado.porDefecto} minutos.`} falta={false} />}
+        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion={`Rige el plazo por defecto: ${consultado.porDefecto} minutos.`} falta={false} categoria="PLAZO_DE_PAGO" />}
       >
         <div className="w-44">
           <CampoDeTexto nombre="minutos" id="plazo-minutos" etiqueta="Minutos para pagar" ayuda="De 1 a 1440 (24 h)." inputMode="numeric" autoComplete="off" filtrarEntrada={digitosHasta(4)} sufijo="min" destacado />
         </div>
         <EsperaDelTurno />
       </FormularioDeAjuste>
-      <VersionesAnteriores titulo="Plazos" versiones={consultado.historial.slice(1)} resumen={(version) => `${version.minutos} min`} />
     </AjusteConTitulo>
   );
 }
