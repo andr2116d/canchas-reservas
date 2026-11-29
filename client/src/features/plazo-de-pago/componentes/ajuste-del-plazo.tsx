@@ -23,7 +23,7 @@ function EsperaDelTurno() {
   if (!esquemaDelPlazo.safeParse({ minutos }).success) return null;
   return (
     <p className="rounded-xl bg-tiza p-3.5 text-sm text-grava">
-      El turno espera el pago <strong className="text-tinta tabular-nums">{duracionLegible(Number(minutos))}</strong>, o hasta que empiece si es antes.
+      El turno espera el pago <strong className="text-tinta tabular-nums">{duracionLegible(Number(minutos))}</strong>, o hasta que empiece si es antes. Sin pago, se libera solo.
     </p>
   );
 }
@@ -37,7 +37,7 @@ export function AjusteDelPlazo({ consultado }: { consultado: PlazoConsultado }) 
   });
 
   return (
-    <AjusteConTitulo id="plazo" titulo="Plazo para pagar" descripcion="Si el adelanto no se paga a tiempo, el turno se libera solo.">
+    <AjusteConTitulo id="plazo" titulo="Plazo para pagar">
       <FormularioDeAjuste
         formulario={formulario}
         enviar={enviar}

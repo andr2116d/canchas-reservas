@@ -13,7 +13,7 @@ interface FormularioDeAjusteProps<T extends FieldValues> {
   textoDelBoton: string;
   aviso?: string;
   errorGeneral?: string;
-  /** Junto al botón, como desde cuándo rige. */
+  /** Al lado del botón, como desde cuándo rige. */
   vigencia?: ReactNode;
   children: ReactNode;
 }
@@ -21,7 +21,8 @@ interface FormularioDeAjusteProps<T extends FieldValues> {
 interface AjusteConTituloProps {
   id: string;
   titulo: string;
-  descripcion: string;
+  /** Solo si el título y el ejemplo no bastan para entender qué decide. */
+  descripcion?: string;
   children: ReactNode;
 }
 
@@ -31,7 +32,7 @@ export function AjusteConTitulo({ id, titulo, descripcion, children }: AjusteCon
     <section aria-labelledby={`${id}-titulo`} className="flex h-full flex-col gap-4">
       <header className="flex flex-col gap-1">
         <h3 id={`${id}-titulo`} className="text-lg font-bold text-tinta">{titulo}</h3>
-        <p className="max-w-[44ch] text-sm text-grava">{descripcion}</p>
+        {descripcion && <p className="max-w-[44ch] text-sm text-grava">{descripcion}</p>}
       </header>
       {children}
     </section>
@@ -46,12 +47,12 @@ export function FormularioDeAjuste<T extends FieldValues>({ formulario, enviar, 
       <form noValidate onSubmit={enviar} className="flex grow flex-col gap-4">
         {children}
         <ErrorGeneral mensaje={errorGeneral} />
-        <div className="mt-auto flex flex-col items-start gap-2 pt-1">
-          {vigencia}
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={BOTON_PRINCIPAL}>
             <TextoDeEnvio enviando={isSubmitting} texto={textoDelBoton} textoAlEnviar="Guardando…" />
           </button>
-          {aviso && <p role="status" className="max-w-[44ch] text-sm font-semibold text-botella">{aviso}</p>}
+          <div className="min-w-0 flex-1 basis-48">{vigencia}</div>
+          {aviso && <p role="status" className="basis-full text-sm font-semibold text-botella">{aviso}</p>}
         </div>
       </form>
     </FormProvider>

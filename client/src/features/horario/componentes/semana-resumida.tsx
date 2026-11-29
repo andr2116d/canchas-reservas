@@ -20,8 +20,8 @@ export function SemanaResumida() {
           const horario = semana[dia];
           const estilo = !horario ? "border border-dashed border-linea text-grava" : distinto(dia) ? "bg-capitan/45" : "bg-tiza";
           return (
-            <li key={dia} className={`rounded-xl px-2.5 py-1.5 text-xs leading-snug tabular-nums sm:w-[4.75rem] ${estilo}`}>
-              <b className="block text-[0.8rem] text-tinta">{NOMBRE_DEL_DIA[dia].slice(0, 3)}</b>
+            <li key={dia} className={`rounded-xl px-2.5 py-1.5 text-xs leading-snug whitespace-nowrap tabular-nums ${estilo}`}>
+              <b className="block text-[0.8rem] text-tinta sm:mr-1.5 sm:inline">{NOMBRE_DEL_DIA[dia].slice(0, 3)}</b>
               {horario ? `${horario.abre} – ${horario.cierra}` : "Cerrado"}
             </li>
           );
