@@ -80,6 +80,7 @@ model Usuario {
   pagosRegistrados                Pago[]
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
   checkInsRegistrados             Reserva[]                   @relation("CheckInsRegistrados")
+  finalizacionesRegistradas       Reserva[]                   @relation("FinalizacionesRegistradas")
   materialesEntregados            MaterialEntregado[]         @relation("MaterialEntregadoPor")
   materialesActualizados          MaterialEntregado[]         @relation("MaterialActualizadoPor")
   cambiosDeMaterialEntregado      CambioDeMaterialEntregado[]
@@ -526,6 +527,9 @@ model Reserva {
   venceEn              DateTime?                   @map("vence_en") @db.Timestamptz(3)
   checkInEn            DateTime?                   @map("check_in_en") @db.Timestamptz(3)
   checkInPorId         Int?                        @map("check_in_por_id")
+  finalizadaPorId      Int?                        @map("finalizada_por_id")
+  finalizadaEn         DateTime?                   @map("finalizada_en") @db.Timestamptz(3)
+  finReal              DateTime?                   @map("fin_real") @db.Timestamptz(3)
   /// Cuándo pasó a expirada por vencer sin pago; vacío si no expiró.
   expiradaEn           DateTime?                   @map("expirada_en") @db.Timestamptz(3)
   creadoEn             DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
@@ -536,6 +540,7 @@ model Reserva {
   reglaDeCancelacion   ReglaDeCancelacion          @relation(fields: [reglaDeCancelacionId], references: [id])
   ventanaDeLlegada     VentanaDeLlegada?           @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
   checkInPor           Usuario?                    @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
+  finalizadaPor        Usuario?                    @relation("FinalizacionesRegistradas", fields: [finalizadaPorId], references: [id], onDelete: Restrict)
   adicionalesPedidos   AdicionalPedido[]
   materialesEntregados MaterialEntregado[]
   cambiosDeMaterial    CambioDeMaterialEntregado[]
