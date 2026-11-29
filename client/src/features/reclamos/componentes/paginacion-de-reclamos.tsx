@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PaginacionConEnlaces } from "@/compartido/ui/paginacion-con-enlaces";
 import type { PaginaDeHojas } from "../servicios/reclamos";
 import { aDireccion, type FiltrosDeReclamos, TAMANOS_DE_PAGINA } from "../utilidades/filtros";
 
@@ -17,13 +18,7 @@ export function PaginacionDeReclamos({ pagina, filtros, abajo = false }: { pagin
       <p aria-live="polite">
         <b className="font-titular text-lg font-black text-tinta tabular-nums">{`${desde}–${hasta}`}</b> de {pagina.total}
       </p>
-      {paginas > 1 && (
-        <nav aria-label="Páginas" className="flex items-center gap-1">
-          <Link href={a({ pagina: pagina.pagina - 1 })} aria-disabled={pagina.pagina <= 1} className={ENLACE}>‹ Anterior</Link>
-          <span className="px-2 tabular-nums">{pagina.pagina} de {paginas}</span>
-          <Link href={a({ pagina: pagina.pagina + 1 })} aria-disabled={pagina.pagina >= paginas} className={ENLACE}>Siguiente ›</Link>
-        </nav>
-      )}
+      <PaginacionConEnlaces pagina={pagina.pagina} paginas={paginas} enlaceA={(numero) => a({ pagina: numero })} />
       {!abajo && (
         <div role="group" aria-label="Por página" className="flex items-center gap-1">
           {TAMANOS_DE_PAGINA.map((tamano) => (
