@@ -2,7 +2,7 @@ import type { EstadoQueOcupa } from '../../../compartido/dominio/reserva-que-ocu
 import type { Monto } from '../../../compartido/dominio/monto.value-object';
 import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
 import type { RangoDeCancelacion } from '../../cancelacion/api-cancelacion';
-import type { CobroDeReserva } from './cobro-de-reserva';
+import type { CobroDeReserva, MetodoDePago } from './cobro-de-reserva';
 
 export const RESERVA_REPOSITORY = Symbol('RESERVA_REPOSITORY');
 
@@ -28,6 +28,27 @@ export interface ReservaNueva {
   adicionalIds: number[];
 }
 
+/** Un pago registrado para la reserva. */
+export interface PagoDeLaReserva {
+  concepto: 'ADELANTO' | 'SALDO' | 'MATERIAL';
+  monto: Monto;
+  metodo: MetodoDePago;
+  registradoEn: Date;
+}
+
+/** El material perdido o roto al devolverlo, y si se aceptó o se cobró el cargo. */
+export interface CargoPorMaterialGuardado {
+  total: Monto;
+  estado: 'SIN_CARGO' | 'PENDIENTE' | 'COBRADO';
+  decision: 'ACEPTADO' | 'RECHAZADO' | null;
+  materiales: {
+    nombre: string;
+    unidadesConCargo: number;
+    precioPorUnidad: Monto;
+    subtotal: Monto;
+  }[];
+}
+
 /** Una reserva guardada, con lo que su titular necesita ver. */
 export interface ReservaGuardada {
   codigo: string;
@@ -44,6 +65,8 @@ export interface ReservaGuardada {
   /** Los rangos de la regla de cancelación que regía al crearla. */
   rangos: RangoDeCancelacion[];
   adicionales: { nombre: string; precio: Monto }[];
+  pagos: PagoDeLaReserva[];
+  cargoPorMaterial: CargoPorMaterialGuardado | null;
 }
 
 /** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */
