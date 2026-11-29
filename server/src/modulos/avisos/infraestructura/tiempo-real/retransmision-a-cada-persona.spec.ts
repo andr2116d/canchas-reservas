@@ -3,12 +3,13 @@ import { RetransmisionACadaPersona } from './retransmision-a-cada-persona';
 
 function preparar() {
   let anunciar: (contenido: string) => void = () => undefined;
+  const dejarDeEscuchar = jest.fn(() => Promise.resolve());
   const escucha: EscuchaDeCanal = {
     escuchar: (alAnunciar: (contenido: string) => void) => {
       anunciar = alAnunciar;
       return Promise.resolve();
     },
-    dejarDeEscuchar: jest.fn(() => Promise.resolve()),
+    dejarDeEscuchar,
   };
   const gateway = { avisarA: jest.fn(), avisarATodos: jest.fn() };
   const retransmision = new RetransmisionACadaPersona(
@@ -19,7 +20,7 @@ function preparar() {
   return {
     retransmision,
     gateway,
-    escucha,
+    dejarDeEscuchar,
     anunciar: (contenido: string) => anunciar(contenido),
   };
 }
@@ -49,10 +50,10 @@ describe('Retransmisión a cada persona', () => {
   );
 
   it('deja de escuchar al cerrarse', async () => {
-    const { retransmision, escucha } = preparar();
+    const { retransmision, dejarDeEscuchar } = preparar();
 
     await retransmision.onModuleDestroy();
 
-    expect(escucha.dejarDeEscuchar).toHaveBeenCalled();
+    expect(dejarDeEscuchar).toHaveBeenCalled();
   });
 });
