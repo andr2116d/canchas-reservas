@@ -22,7 +22,7 @@ function IconoDeLaCuenta() {
 }
 
 /**
- * «Mi cuenta» como menú desplegable de vidrio: las opciones del rol, la portada si la marca no
+ * «Mi cuenta» como menú desplegable de vidrio: las opciones del rol, la página principal si la marca no
  * lleva a ella (el personal) y, al final, cerrar la sesión.
  */
 export function MenuDeLaCuenta({ rol, cerrar, cerrando }: MenuDeLaCuentaProps) {
@@ -54,7 +54,7 @@ export function MenuDeLaCuenta({ rol, cerrar, cerrando }: MenuDeLaCuentaProps) {
             {DESTINO_DE_LA_MARCA[rol].ruta !== RUTA_DE_LA_PORTADA && (
               <li>
                 <Link href={RUTA_DE_LA_PORTADA} onClick={cerrarMenu} className="menu-de-la-cuenta__opcion">
-                  Ir a la portada
+                  Ver la página principal
                 </Link>
               </li>
             )}

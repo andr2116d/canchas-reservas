@@ -84,33 +84,33 @@ describe("BarraDeNavegacion", () => {
   it.each([
     ["ADMINISTRADOR", "La Previa: ir al resumen", "/administracion"],
     ["RECEPCIONISTA", "La Previa: ir a la agenda", "/recepcion"],
-    ["JUGADOR", "La Previa: ir a la portada", "/"],
+    ["JUGADOR", "La Previa: ir a la página principal", "/"],
   ] as const)("la marca lleva %s a su inicio", (rol, nombre, destino) => {
     render(<BarraDeNavegacion rol={rol} venceEn={VENCE} />);
 
     expect(screen.getByRole("link", { name: nombre })).toHaveAttribute("href", destino);
   });
 
-  it("el personal puede ir a la portada desde el menú de la cuenta", async () => {
+  it("el personal puede ver la página principal desde el menú de la cuenta", async () => {
     const usuario = userEvent.setup();
     ruta.actual = "/administracion";
     render(<BarraDeNavegacion rol="ADMINISTRADOR" venceEn={VENCE} />);
 
     await usuario.click(screen.getByRole("button", { name: "Mi cuenta" }));
 
-    const portada = screen.getByRole("link", { name: "Ir a la portada" });
-    expect(portada).toHaveAttribute("href", "/");
-    expect(portada).not.toHaveAttribute("aria-current");
+    const principal = screen.getByRole("link", { name: "Ver la página principal" });
+    expect(principal).toHaveAttribute("href", "/");
+    expect(principal).not.toHaveAttribute("aria-current");
   });
 
-  it("al jugador la portada se la da la marca, no el menú", async () => {
+  it("al jugador la página principal se la da la marca, no el menú", async () => {
     const usuario = userEvent.setup();
     ruta.actual = "/inicio";
     render(<BarraDeNavegacion rol="JUGADOR" venceEn={VENCE} />);
 
     await usuario.click(screen.getByRole("button", { name: "Mi cuenta" }));
 
-    expect(screen.queryByRole("link", { name: "Ir a la portada" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver la página principal" })).not.toBeInTheDocument();
   });
 
   it("sin secciones la marca no es un enlace, para no saltarse el primer ingreso", () => {

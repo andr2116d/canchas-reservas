@@ -36,15 +36,15 @@ export const SECCIONES_DEL_PANEL: Record<Rol, Seccion[]> = {
   ],
 };
 
-/** La web pública: la portada. */
+/** La página principal de la web pública (la portada). */
 export const RUTA_DE_LA_PORTADA = "/";
 
 /**
- * A dónde lleva la marca de la barra. Al personal, a su inicio; al jugador, a la portada, porque
+ * A dónde lleva la marca de la barra. Al personal, a su inicio; al jugador, a la página principal, porque
  * su cuenta es parte de la misma web y no un panel aparte.
  */
 export const DESTINO_DE_LA_MARCA: Record<Rol, { ruta: string; texto: string }> = {
-  JUGADOR: { ruta: RUTA_DE_LA_PORTADA, texto: "Ir a la portada" },
+  JUGADOR: { ruta: RUTA_DE_LA_PORTADA, texto: "Ir a la página principal" },
   RECEPCIONISTA: { ruta: SECCIONES_DEL_PANEL.RECEPCIONISTA[0].ruta, texto: "Ir a la agenda" },
   ADMINISTRADOR: { ruta: SECCIONES_DEL_PANEL.ADMINISTRADOR[0].ruta, texto: "Ir al resumen" },
 };
