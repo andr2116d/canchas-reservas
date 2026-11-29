@@ -24,6 +24,8 @@ describe("fraseDelRegistro", () => {
     { categoria: "PLAZO_DE_PAGO", accion: "EDICION", sujeto: "Plazo para pagar el adelanto", verbo: "cambió el plazo para pagar el adelanto", destacado: null },
     { categoria: "VENTANA_DE_LLEGADA", accion: "ALTA", sujeto: "Ventana de check-in", verbo: "definió la ventana de check-in", destacado: null },
     { categoria: "VENTANA_DE_LLEGADA", accion: "EDICION", sujeto: "Ventana de check-in", verbo: "cambió la ventana de check-in", destacado: null },
+    { categoria: "DATOS_DEL_LOCAL", accion: "ALTA", sujeto: "Datos del local", verbo: "registró los datos del local", destacado: null },
+    { categoria: "DATOS_DEL_LOCAL", accion: "EDICION", sujeto: "Datos del local", verbo: "actualizó los datos del local", destacado: null },
     { categoria: "RESERVAS", accion: "CHECK_IN", sujeto: "Reserva 7K3Q9X", verbo: "hizo el check-in de la", destacado: "Reserva 7K3Q9X" },
   ] as const)("$categoria · $accion", ({ categoria, accion, sujeto, verbo, destacado }) => {
     expect(fraseDelRegistro({ categoria, accion, sujeto })).toEqual({ verbo, sujeto: destacado });

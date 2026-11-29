@@ -1,4 +1,4 @@
-export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS";
+export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL";
 
 export type Accion =
   | "ALTA"
@@ -78,6 +78,7 @@ export const CATEGORIAS: { valor: Categoria; texto: string }[] = [
   { valor: "RECLAMOS", texto: "Reclamos" },
   { valor: "RESERVAS", texto: "Reservas" },
   { valor: "VENTANA_DE_LLEGADA", texto: "Ventana de check-in" },
+  { valor: "DATOS_DEL_LOCAL", texto: "Datos del local" },
 ];
 
 export const ACCIONES: { valor: Accion; texto: string }[] = [
@@ -138,6 +139,7 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   RECLAMOS: ["APERTURA", "CLASIFICACION", "CAMBIO_DE_TIPO", "RESPUESTA"],
   RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "AUSENCIA", "CORRECCION_DE_AUSENCIA", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL", "COBRO_DE_MATERIAL"],
   VENTANA_DE_LLEGADA: ["ALTA", "EDICION"],
+  DATOS_DEL_LOCAL: ["ALTA", "EDICION"],
 };
 
 export const TEXTO_DE_CATEGORIA = Object.fromEntries(CATEGORIAS.map(({ valor, texto }) => [valor, texto])) as Record<Categoria, string>;
