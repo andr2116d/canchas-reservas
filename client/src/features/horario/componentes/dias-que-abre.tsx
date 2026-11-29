@@ -32,17 +32,19 @@ export function DiasQueAbre() {
         return (
           <div className="flex flex-col gap-2.5">
             <p id="dias-que-abre" className="text-sm font-bold text-tinta">Días que abre</p>
-            <div role="group" aria-labelledby="dias-que-abre" className="flex flex-wrap gap-1.5">
-              {DIAS_DE_LA_SEMANA.map((dia) => (
-                <button key={dia} type="button" aria-pressed={field.value.includes(dia)} aria-label={`Abre el ${NOMBRE_DEL_DIA[dia].toLowerCase()}`} onClick={() => alternar(dia)} className={CHIP}>
-                  {NOMBRE_DEL_DIA[dia].slice(0, 3)}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {ATAJOS.map((atajo) => (
-                <button key={atajo.texto} type="button" onClick={() => field.onChange(atajo.dias)} className={ENLACE}>{atajo.texto}</button>
-              ))}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+              <div role="group" aria-labelledby="dias-que-abre" className="flex flex-wrap gap-1.5">
+                {DIAS_DE_LA_SEMANA.map((dia) => (
+                  <button key={dia} type="button" aria-pressed={field.value.includes(dia)} aria-label={`Abre el ${NOMBRE_DEL_DIA[dia].toLowerCase()}`} onClick={() => alternar(dia)} className={CHIP}>
+                    {NOMBRE_DEL_DIA[dia].slice(0, 3)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {ATAJOS.map((atajo) => (
+                  <button key={atajo.texto} type="button" onClick={() => field.onChange(atajo.dias)} className={ENLACE}>{atajo.texto}</button>
+                ))}
+              </div>
             </div>
           </div>
         );

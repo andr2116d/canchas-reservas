@@ -47,7 +47,7 @@ async function ReglasDeReserva() {
             <PanelDePestana pestana="tarifas">
               <div className="flex flex-col gap-6">
                 <TarifasDelLocal tarifas={tarifas} />
-                <TarjetaDeRegla id="pago" titulo="Pago para separar un turno" descripcion="Cuánto se paga para separar un turno y en cuánto tiempo. Se puede pagar también el total.">
+                <TarjetaDeRegla id="pago" titulo="Pago para separar un turno" descripcion="Cuánto se paga como mínimo para separar un turno y en cuánto tiempo. El resto se paga en el local.">
                   <ColumnasDeAjustes>
                     <AjusteDelAdelanto consultado={adelanto} />
                     <AjusteDelPlazo consultado={plazo} />

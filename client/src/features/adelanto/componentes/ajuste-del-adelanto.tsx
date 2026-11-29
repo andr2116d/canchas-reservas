@@ -20,7 +20,7 @@ export function AjusteDelAdelanto({ consultado }: { consultado: AdelantoConsulta
   const { formulario, enviar, aviso, errorGeneral } = useAdelanto(consultado);
 
   return (
-    <AjusteConTitulo id="adelanto" titulo="Adelanto mínimo" descripcion="La parte del precio que se paga al separar. El resto se paga en el local.">
+    <AjusteConTitulo id="adelanto" titulo="Adelanto mínimo">
       <FormularioDeAjuste
         formulario={formulario}
         enviar={enviar}
