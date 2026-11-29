@@ -20,6 +20,7 @@ describe("BarraDeNavegacion", () => {
     expect(within(navegacion).getAllByRole("link").map((enlace) => enlace.textContent)).toEqual([
       "Resumen",
       "Agenda",
+      "Cancelaciones",
       "Recepcionistas",
       "Reglas de reserva",
       "Canchas",
