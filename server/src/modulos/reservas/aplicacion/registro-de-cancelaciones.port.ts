@@ -5,6 +5,15 @@ import type {
 
 export const REGISTRO_DE_CANCELACIONES = Symbol('REGISTRO_DE_CANCELACIONES');
 
+/** La reserva como la ve el personal antes de cancelarla: de quién es, dónde y cuándo. */
+export type ReservaParaElPersonal = ReservaParaCancelar & {
+  codigo: string;
+  titularId: number;
+  cliente: string;
+  cancha: string;
+  fin: Date;
+};
+
 /** Las reservas que cancela su titular o el personal, una solicitud a la vez por reserva. */
 export interface RegistroDeCancelaciones {
   /** La reserva del titular; una ajena o inexistente no aparece. */
@@ -25,9 +34,7 @@ export interface RegistroDeCancelaciones {
   ): Promise<DecisionDeCancelacion>;
 
   /** La reserva por su código, de cualquier titular, para el personal. */
-  buscar(
-    codigo: string,
-  ): Promise<(ReservaParaCancelar & { titularId: number }) | undefined>;
+  buscar(codigo: string): Promise<ReservaParaElPersonal | undefined>;
 
   /** Como `cancelar`, pero la cancela el personal: de cualquier titular, que se devuelve para avisarle. */
   cancelarEnRecepcion(

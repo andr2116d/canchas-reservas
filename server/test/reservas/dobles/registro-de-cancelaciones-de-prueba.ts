@@ -8,6 +8,9 @@ import { ReservaNoEncontradaError } from '../../../src/modulos/reservas/dominio/
 type ReservaEnMemoria = ReservaParaCancelar & {
   codigo: string;
   titularId: number;
+  cliente?: string;
+  cancha?: string;
+  fin?: Date;
 };
 
 /** Reservas en memoria que se cancelan como en la base: quedan canceladas con su decisión. */
@@ -36,7 +39,15 @@ export class RegistroDeCancelacionesDePrueba implements RegistroDeCancelaciones 
   }
 
   buscar(codigo: string) {
-    return Promise.resolve(this.delCodigo(codigo));
+    const reserva = this.delCodigo(codigo);
+    return Promise.resolve(
+      reserva && {
+        cliente: 'Cliente de prueba',
+        cancha: 'Cancha 1',
+        fin: new Date(reserva.inicio.getTime() + 3_600_000),
+        ...reserva,
+      },
+    );
   }
 
   cancelarEnRecepcion(

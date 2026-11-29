@@ -17,6 +17,9 @@ function preparar() {
     {
       codigo: '7K3Q9X',
       titularId: TITULAR,
+      cliente: 'Lucía Torres',
+      cancha: 'Cancha 1',
+      fin: new Date('2026-12-05T01:00:00Z'),
       estado: 'CONFIRMADA',
       inicio: new Date('2026-12-05T00:00:00Z'),
       venceEn: null,
@@ -48,6 +51,21 @@ describe('Cancelar desde recepción', () => {
     await expect(
       prever.ejecutar('7K3Q9X', 'FALLA_DEL_LOCAL'),
     ).resolves.toMatchObject({ totalADevolver: '40.00', retenido: '0.00' });
+  });
+
+  it('dice qué reserva es para confirmarla: el cliente, la cancha y el turno en hora de Lima', async () => {
+    const { prever } = preparar();
+
+    const { reserva } = await prever.ejecutar('7K3Q9X', 'FALLA_DEL_LOCAL');
+
+    expect(reserva).toEqual({
+      codigo: '7K3Q9X',
+      cliente: 'Lucía Torres',
+      cancha: 'Cancha 1',
+      fecha: '2026-12-04',
+      desde: '19:00',
+      hasta: '20:00',
+    });
   });
 
   it('una reserva inexistente o un código raro responde como si no existiera', async () => {
