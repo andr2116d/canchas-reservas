@@ -39,6 +39,8 @@ export interface TurnoDeLaAgenda {
   venceEn: string | null;
   /** Confirmada y ya pasó la tolerancia de llegada: se puede marcar ausente. */
   sinLlegar: boolean;
+  minutosPendienteDeCierre: number | null;
+  cargoRechazado: string | null;
   acciones: AccionDeLaAgenda[];
 }
 

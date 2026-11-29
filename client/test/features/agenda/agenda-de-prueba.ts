@@ -16,6 +16,8 @@ export function turnoDePrueba(cambios: Partial<TurnoDeLaAgenda> = {}): TurnoDeLa
     pagada: false,
     venceEn: null,
     sinLlegar: false,
+    minutosPendienteDeCierre: null,
+    cargoRechazado: null,
     acciones: ["CHECK_IN", "CANCELAR", "REUBICAR"],
     ...cambios,
   };
