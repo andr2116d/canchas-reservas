@@ -1,6 +1,6 @@
-import { enviarJson } from "@/compartido/api/enviar-json";
-import type { LimitesDeLlegada } from "./ventana-de-llegada";
+import { guardarVersion, type ResultadoDeVersion } from "@/compartido/api/guardar-version";
+import type { DatosDeVentana } from "../esquemas/ventana-de-llegada.schema";
 
-export function guardarVentanaDeLlegada(limites: LimitesDeLlegada) {
-  return enviarJson<{ cambio: boolean }>("/api/ventana-de-llegada", "PUT", limites);
-}
+/** Guarda la ventana con los minutos como números; `cambio` es falso si ya tenía esos mismos. */
+export const guardarVentanaDeLlegada = ({ minutosAntes, minutosDespues }: DatosDeVentana): Promise<ResultadoDeVersion> =>
+  guardarVersion("/api/ventana-de-llegada", { minutosAntes: Number(minutosAntes), minutosDespues: Number(minutosDespues) });

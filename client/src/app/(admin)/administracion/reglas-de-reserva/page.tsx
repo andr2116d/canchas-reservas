@@ -18,7 +18,7 @@ import { FormularioDeHorario } from "@/features/horario/componentes/formulario-d
 import { TarifasDelLocal } from "@/features/tarifas/componentes/tarifas-del-local";
 import { TurnosDelDia } from "@/features/tarifas/componentes/turnos-del-dia";
 import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
-import { TarjetaDeVentanaDeLlegada } from "@/features/ventana-de-llegada/componentes/tarjeta-de-ventana-de-llegada";
+import { AjusteDeLaVentana } from "@/features/ventana-de-llegada/componentes/ajuste-de-la-ventana";
 import { consultarVentanaDeLlegada } from "@/features/ventana-de-llegada/servicios/ventana-de-llegada.servidor";
 
 export const metadata: Metadata = { title: "Reglas de reserva · La Previa" };
@@ -41,7 +41,7 @@ async function ReglasDeReserva() {
             <PanelDePestana pestana="horario">
               <div className="flex flex-col gap-6">
                 <FormularioDeHorario consultado={horario} />
-                <TarjetaDeVentanaDeLlegada consultada={ventana} />
+                <AjusteDeLaVentana consultada={ventana} />
               </div>
             </PanelDePestana>
             <PanelDePestana pestana="tarifas">
