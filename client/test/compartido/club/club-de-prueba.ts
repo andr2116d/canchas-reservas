@@ -26,6 +26,7 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
       celular: "987654321",
       fijo: "044123456",
       correo: "contacto@laprevia.pe",
+      horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
     },
     ...cambios,
   };

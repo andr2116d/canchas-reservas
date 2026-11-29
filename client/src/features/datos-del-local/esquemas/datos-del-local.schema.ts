@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DIAS_DE_LA_SEMANA } from "@/compartido/horario/horario";
 import { campoCon, reglaDeCorreo, reglasDeDatosPersonales, type Regla } from "@/compartido/formulario/reglas-de-datos-personales";
 import { DISTRITOS_DE_TRUJILLO } from "../utilidades/distritos";
 import { reglaDeRuc } from "../utilidades/ruc";
@@ -28,6 +29,13 @@ export const esquemaDeDatosDelLocal = z
     celular: campoCon(opcional(reglasDeDatosPersonales("ajena").celular)),
     fijo: campoCon(opcional(reglaDeFijo)),
     correo: campoCon(reglaDelCorreo),
+    horarioDeOficina: z
+      .object({
+        dias: z.array(z.enum(DIAS_DE_LA_SEMANA)).min(1, "Elige al menos un día de atención."),
+        abre: z.string(),
+        cierra: z.string(),
+      })
+      .refine((horario) => horario.cierra > horario.abre, { path: ["cierra"], message: "El cierre debe ser después de la apertura." }),
   })
   .superRefine((datos, contexto) => {
     if (datos.celular.trim() === "" && datos.fijo.trim() === "") {

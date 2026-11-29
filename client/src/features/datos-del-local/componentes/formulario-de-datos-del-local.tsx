@@ -10,6 +10,7 @@ import { useDatosDelLocal } from "../hooks/use-datos-del-local";
 import type { VersionDelLocal } from "../servicios/datos-del-local";
 import { DISTRITOS_DE_TRUJILLO } from "../utilidades/distritos";
 import { filtrarDireccion, filtrarRazonSocial } from "../utilidades/texto-del-local";
+import { HorarioDeOficinaDelLocal } from "./horario-de-oficina-del-local";
 import { TelefonosDelLocal } from "./telefonos-del-local";
 import { VistaPreviaDelLocal } from "./vista-previa-del-local";
 
@@ -36,6 +37,7 @@ export function FormularioDeDatosDelLocal({ vigente }: { vigente: VersionDelLoca
             <div className="sm:max-w-sm">
               <CampoDeTexto nombre="correo" id="local-correo" etiqueta="Correo" ayuda="Para consultas y reclamos." type="email" autoComplete="email" maxLength={254} />
             </div>
+            <HorarioDeOficinaDelLocal />
           </div>
           <VistaPreviaDelLocal />
         </div>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { horarioDeOficinaEnPalabras } from "@/compartido/club/utilidades/horario-de-oficina";
 import { enlaceDeTelefono, telefonoLegible } from "@/compartido/club/utilidades/telefonos";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
 import { agruparHorario } from "@/compartido/club/utilidades/horario-agrupado";
@@ -23,6 +24,7 @@ function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
         {local ? telefonos.map((t) => <a key={t} href={enlaceDeTelefono(t)} className={`${ENLACE} w-fit tabular-nums`}>{telefonoLegible(t)}</a>) : POR_CONFIGURAR}
       </Dato>
       <Dato termino="Correo">{local ? <a href={`mailto:${local.correo}`} className={`${ENLACE} w-fit break-all`}>{local.correo}</a> : POR_CONFIGURAR}</Dato>
+      {local && <Dato termino="Oficina">{horarioDeOficinaEnPalabras(local.horarioDeOficina)}</Dato>}
     </address>
   );
 }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { HorarioDeOficina } from "@/compartido/club/servicios/club";
+import { horarioDeOficinaEnPalabras } from "@/compartido/club/utilidades/horario-de-oficina";
 import { AvisoLegalDelLibro } from "./aviso-legal-del-libro";
 
 const PROMESAS = [
@@ -7,12 +9,15 @@ const PROMESAS = [
   ["Tu hoja con número y código", "Te llega una copia al correo y la sigues cuando quieras."],
 ] as const;
 
-/** Lo esencial antes de llenar la hoja, sin distraer del formulario. */
-export function LateralDelLibro() {
+/** Lo esencial antes de llenar la hoja, sin distraer del formulario; el horario de oficina, si se guardó. */
+export function LateralDelLibro({ horarioDeOficina }: { horarioDeOficina: HorarioDeOficina | null }) {
+  const promesas: readonly (readonly [string, string])[] = horarioDeOficina
+    ? [...PROMESAS, ["Atención en horario de oficina", `${horarioDeOficinaEnPalabras(horarioDeOficina)}.`]]
+    : PROMESAS;
   return (
     <aside aria-label="Antes de llenar la hoja" className="flex flex-col gap-5 print:hidden">
       <ul className="flex flex-col gap-4">
-        {PROMESAS.map(([titulo, detalle]) => (
+        {promesas.map(([titulo, detalle]) => (
           <li key={titulo} className="flex gap-3">
             <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 rounded-full bg-botella" />
             <span>

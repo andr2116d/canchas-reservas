@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
 import { obtenerCuenta } from "@/compartido/cuenta/cuenta.servidor";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { TARJETA } from "@/compartido/ui/estilos";
@@ -30,6 +31,12 @@ async function FormularioConLaCuenta() {
   );
 }
 
+/** El lateral con el horario de oficina que guardó administración. */
+async function LateralConElHorario() {
+  const { local } = await consultarElClub();
+  return <LateralDelLibro horarioDeOficina={local?.horarioDeOficina ?? null} />;
+}
+
 export default function PaginaDelLibro() {
   return (
     <>
@@ -40,7 +47,9 @@ export default function PaginaDelLibro() {
             <FormularioConLaCuenta />
           </Suspense>
         </section>
-        <LateralDelLibro />
+        <Suspense fallback={<LateralDelLibro horarioDeOficina={null} />}>
+          <LateralConElHorario />
+        </Suspense>
       </div>
     </>
   );
