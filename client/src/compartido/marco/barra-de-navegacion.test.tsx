@@ -54,6 +54,25 @@ describe("BarraDeNavegacion", () => {
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
   });
 
+  it("solo administración llega a los datos del local desde el menú", async () => {
+    const usuario = userEvent.setup();
+    ruta.actual = "/administracion";
+    render(<BarraDeNavegacion rol="ADMINISTRADOR" venceEn={VENCE} />);
+
+    await usuario.click(screen.getByRole("button", { name: "Mi cuenta" }));
+
+    expect(screen.getByRole("link", { name: "Datos del local" })).toHaveAttribute("href", "/administracion/datos-del-local");
+  });
+
+  it.each(["RECEPCIONISTA", "JUGADOR"] as const)("%s no ve los datos del local en el menú", async (rol) => {
+    const usuario = userEvent.setup();
+    render(<BarraDeNavegacion rol={rol} venceEn={VENCE} />);
+
+    await usuario.click(screen.getByRole("button", { name: "Mi cuenta" }));
+
+    expect(screen.queryByRole("link", { name: "Datos del local" })).not.toBeInTheDocument();
+  });
+
   it("el menú se cierra con Escape y devuelve el foco al botón", async () => {
     render(<BarraDeNavegacion rol="ADMINISTRADOR" venceEn={VENCE} />);
     const boton = screen.getByRole("button", { name: "Mi cuenta" });

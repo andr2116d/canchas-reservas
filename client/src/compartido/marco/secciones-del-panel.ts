@@ -66,6 +66,7 @@ export const OPCIONES_DE_LA_CUENTA: Record<Rol, Seccion[]> = {
   ADMINISTRADOR: [
     { ruta: RUTA_DE_LA_CUENTA.ADMINISTRADOR, texto: "Ver mi cuenta" },
     { ruta: "/administracion/historial", texto: "Historial de cambios" },
+    { ruta: "/administracion/datos-del-local", texto: "Datos del local" },
   ],
 };
 
