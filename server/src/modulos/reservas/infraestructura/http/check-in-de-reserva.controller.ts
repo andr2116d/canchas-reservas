@@ -5,7 +5,7 @@ import {
   type SesionValida,
 } from '../../../sesiones/api-sesiones';
 import { CheckInDeReservaUseCase } from '../../aplicacion/check-in-de-reserva.use-case';
-import { CobroDeReservaDto } from './cobro-de-reserva.dto';
+import { CobroDto } from '../../../../compartido/infraestructura/http/cobro.dto';
 
 @Controller('recepcion/reservas/:codigo/check-in')
 @RequerirPermiso('reservas:hacer-check-in')
@@ -21,7 +21,7 @@ export class CheckInDeReservaController {
   @HttpCode(200)
   registrar(
     @Param('codigo') codigo: string,
-    @Body() datos: CobroDeReservaDto,
+    @Body() datos: CobroDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.checkIn.ejecutar(codigo, sesion.usuarioId, datos);

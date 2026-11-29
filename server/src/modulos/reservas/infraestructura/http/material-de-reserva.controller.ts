@@ -15,7 +15,7 @@ import {
   type SesionValida,
 } from '../../../sesiones/api-sesiones';
 import { EntregarMaterialUseCase } from '../../aplicacion/entregar-material.use-case';
-import { CobroDeReservaDto } from './cobro-de-reserva.dto';
+import { CobroDto } from '../../../../compartido/infraestructura/http/cobro.dto';
 import {
   RegistrarDevolucionDto,
   RegistrarEntregaDto,
@@ -73,7 +73,7 @@ export class MaterialDeReservaController {
   @Post('cobro')
   registrarCobro(
     @Param('codigo') codigo: string,
-    @Body() datos: CobroDeReservaDto,
+    @Body() datos: CobroDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.entregar.cobrar(codigo, datos, sesion.usuarioId);

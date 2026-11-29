@@ -20,7 +20,7 @@ import {
 import { ReservarTurnoUseCase } from '../../aplicacion/reservar-turno.use-case';
 import { ResumirReservaUseCase } from '../../aplicacion/resumir-reserva.use-case';
 import { ResumenDeReservaDto, TurnoConMontosDto } from './reserva.dto';
-import { CobroDeReservaDto } from './cobro-de-reserva.dto';
+import { CobroDto } from '../../../../compartido/infraestructura/http/cobro.dto';
 
 const CLIENTE = { message: 'Elige un cliente.' };
 
@@ -39,8 +39,8 @@ class ReservarEnRecepcionDto extends TurnoConMontosDto {
   @IsDefined({ message: 'Registra el adelanto para confirmar la reserva.' })
   @IsObject({ message: 'Revisa los datos del cobro.' })
   @ValidateNested()
-  @Type(() => CobroDeReservaDto)
-  cobro: CobroDeReservaDto;
+  @Type(() => CobroDto)
+  cobro: CobroDto;
 }
 
 @Controller('recepcion/reservas')
