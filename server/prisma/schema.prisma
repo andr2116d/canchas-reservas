@@ -32,40 +32,40 @@ enum EstadoUsuario {
 }
 
 model Usuario {
-  id                              Int                  @id @default(autoincrement())
-  nombresCifrado                  String               @map("nombres_cifrado")
-  apellidosCifrado                String               @map("apellidos_cifrado")
-  fechaNacimientoCifrada          String?              @map("fecha_nacimiento_cifrada")
-  dorsal                          Int?                 @db.SmallInt
-  tipoDocumento                   TipoDocumento?       @map("tipo_documento")
-  numeroDocumentoCifrado          String?              @map("numero_documento_cifrado")
-  documentoHash                   String?              @map("documento_hash")
-  correoCifrado                   String?              @map("correo_cifrado")
-  correoHash                      String?              @unique @map("correo_hash")
-  celularCifrado                  String?              @map("celular_cifrado")
-  celularHash                     String?              @map("celular_hash")
-  contrasenaHash                  String?              @map("contrasena_hash")
+  id                              Int                         @id @default(autoincrement())
+  nombresCifrado                  String                      @map("nombres_cifrado")
+  apellidosCifrado                String                      @map("apellidos_cifrado")
+  fechaNacimientoCifrada          String?                     @map("fecha_nacimiento_cifrada")
+  dorsal                          Int?                        @db.SmallInt
+  tipoDocumento                   TipoDocumento?              @map("tipo_documento")
+  numeroDocumentoCifrado          String?                     @map("numero_documento_cifrado")
+  documentoHash                   String?                     @map("documento_hash")
+  correoCifrado                   String?                     @map("correo_cifrado")
+  correoHash                      String?                     @unique @map("correo_hash")
+  celularCifrado                  String?                     @map("celular_cifrado")
+  celularHash                     String?                     @map("celular_hash")
+  contrasenaHash                  String?                     @map("contrasena_hash")
   rol                             RolUsuario
   estado                          EstadoUsuario
-  creadoEn                        DateTime             @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn                   DateTime             @updatedAt @map("actualizado_en") @db.Timestamptz(3)
-  versionLegalAceptada            String?              @map("version_legal_aceptada")
-  aceptacionLegalEn               DateTime?            @map("aceptacion_legal_en") @db.Timestamptz(3)
-  canalAceptacionLegal            String?              @map("canal_aceptacion_legal")
-  avisoDePrivacidadInformadoPorId Int?                 @map("aviso_de_privacidad_informado_por_id")
-  avisoDePrivacidadInformadoPor   Usuario?             @relation("AvisosDePrivacidadInformados", fields: [avisoDePrivacidadInformadoPorId], references: [id])
-  avisosDePrivacidadInformados    Usuario[]            @relation("AvisosDePrivacidadInformados")
+  creadoEn                        DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn                   DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  versionLegalAceptada            String?                     @map("version_legal_aceptada")
+  aceptacionLegalEn               DateTime?                   @map("aceptacion_legal_en") @db.Timestamptz(3)
+  canalAceptacionLegal            String?                     @map("canal_aceptacion_legal")
+  avisoDePrivacidadInformadoPorId Int?                        @map("aviso_de_privacidad_informado_por_id")
+  avisoDePrivacidadInformadoPor   Usuario?                    @relation("AvisosDePrivacidadInformados", fields: [avisoDePrivacidadInformadoPorId], references: [id])
+  avisosDePrivacidadInformados    Usuario[]                   @relation("AvisosDePrivacidadInformados")
   sesiones                        Sesion[]
-  requiereCambiarContrasena       Boolean              @default(false) @map("requiere_cambiar_contrasena")
+  requiereCambiarContrasena       Boolean                     @default(false) @map("requiere_cambiar_contrasena")
   /// Hasta cuándo sirve la contraseña temporal; vacío si la contraseña ya no es temporal.
-  contrasenaTemporalVenceEn       DateTime?            @map("contrasena_temporal_vence_en") @db.Timestamptz(3)
+  contrasenaTemporalVenceEn       DateTime?                   @map("contrasena_temporal_vence_en") @db.Timestamptz(3)
   /// Cuándo la persona del personal completó o confirmó sus datos; vacío hasta su primer ingreso.
-  datosConfirmadosEn              DateTime?            @map("datos_confirmados_en") @db.Timestamptz(3)
+  datosConfirmadosEn              DateTime?                   @map("datos_confirmados_en") @db.Timestamptz(3)
   /// Cuándo pasó de DNI a carné de extranjería o al revés: solo se permite una vez.
-  documentoCambiadoEn             DateTime?            @map("documento_cambiado_en") @db.Timestamptz(3)
+  documentoCambiadoEn             DateTime?                   @map("documento_cambiado_en") @db.Timestamptz(3)
   accesos                         RegistroAcceso[]
-  accionesRecibidas               RegistroAuditoria[]  @relation("AccionesRecibidas")
-  accionesEjecutadas              RegistroAuditoria[]  @relation("AccionesEjecutadas")
+  accionesRecibidas               RegistroAuditoria[]         @relation("AccionesRecibidas")
+  accionesEjecutadas              RegistroAuditoria[]         @relation("AccionesEjecutadas")
   tarifasGuardadas                TarifaDeCancha[]
   horariosGuardados               HorarioDeAtencion[]
   reglasDeCancelacionGuardadas    ReglaDeCancelacion[]
@@ -75,19 +75,20 @@ model Usuario {
   adelantosGuardados              AdelantoMinimo[]
   plazosDePagoGuardados           PlazoDePago[]
   datosDelLocalGuardados          DatosDelLocal[]
-  reservasComoTitular             Reserva[]            @relation("ReservasComoTitular")
-  reservasCreadas                 Reserva[]            @relation("ReservasCreadas")
+  reservasComoTitular             Reserva[]                   @relation("ReservasComoTitular")
+  reservasCreadas                 Reserva[]                   @relation("ReservasCreadas")
   pagosRegistrados                Pago[]
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
-  checkInsRegistrados             Reserva[]            @relation("CheckInsRegistrados")
-  materialesEntregados            MaterialEntregado[]  @relation("MaterialEntregadoPor")
-  materialesActualizados          MaterialEntregado[]  @relation("MaterialActualizadoPor")
+  checkInsRegistrados             Reserva[]                   @relation("CheckInsRegistrados")
+  materialesEntregados            MaterialEntregado[]         @relation("MaterialEntregadoPor")
+  materialesActualizados          MaterialEntregado[]         @relation("MaterialActualizadoPor")
   cambiosDeMaterialEntregado      CambioDeMaterialEntregado[]
   devolucionesRegistradas         DevolucionDeMaterial[]
-  ausenciasMarcadas               AusenciaDeReserva[]  @relation("AusenciasMarcadas")
-  ausenciasCorregidas             AusenciaDeReserva[]  @relation("AusenciasCorregidas")
+  ausenciasMarcadas               AusenciaDeReserva[]         @relation("AusenciasMarcadas")
+  cancelacionesHechas             CancelacionDeReserva[]      @relation("CancelacionesHechas")
+  ausenciasCorregidas             AusenciaDeReserva[]         @relation("AusenciasCorregidas")
   hojasDeReclamacion              HojaDeReclamacion[]
-  hojasRespondidas                HojaDeReclamacion[]  @relation("HojasRespondidas")
+  hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
   avisos                          Aviso[]
 
@@ -350,16 +351,16 @@ enum EstadoDeAdicional {
 
 /// Material que el local presta en la cancha y su precio por unidad perdida o rota, con IGV.
 model Adicional {
-  id                Int                 @id @default(autoincrement())
+  id                Int                         @id @default(autoincrement())
   nombre            String
-  nombreNormalizado String              @unique @map("nombre_normalizado")
+  nombreNormalizado String                      @unique @map("nombre_normalizado")
   descripcion       String?
-  precio            Decimal             @db.Decimal(10, 2)
-  estado            EstadoDeAdicional   @default(ACTIVO)
+  precio            Decimal                     @db.Decimal(10, 2)
+  estado            EstadoDeAdicional           @default(ACTIVO)
   /// Sube en cada escritura: un guardado hecho sobre una versión vieja se rechaza.
-  version           Int                 @default(0)
-  creadoEn          DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn     DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  version           Int                         @default(0)
+  creadoEn          DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn     DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
   cambios           CambioDeAdicional[]
   pedidos           AdicionalPedido[]
   entregas          MaterialEntregado[]
@@ -504,43 +505,44 @@ enum CanalDeReserva {
 
 /// Un turno de una cancha separado por un titular. Dos reservas de la misma cancha no se pisan.
 model Reserva {
-  id                   Int                 @id @default(autoincrement())
-  canchaId             Int                 @map("cancha_id")
-  titularId            Int                 @map("titular_id")
-  inicio               DateTime            @db.Timestamptz(3)
-  fin                  DateTime            @db.Timestamptz(3)
+  id                   Int                         @id @default(autoincrement())
+  canchaId             Int                         @map("cancha_id")
+  titularId            Int                         @map("titular_id")
+  inicio               DateTime                    @db.Timestamptz(3)
+  fin                  DateTime                    @db.Timestamptz(3)
   estado               EstadoDeReserva
   /// Lo que se muestra en el local para encontrarla, como «7K3Q9X».
-  codigo               String              @unique
+  codigo               String                      @unique
   /// Precio final del turno con IGV al crearla: un cambio de tarifa no la altera.
-  precio               Decimal             @db.Decimal(10, 2)
-  porcentajeDeAdelanto Int                 @map("porcentaje_de_adelanto") @db.SmallInt
-  adelanto             Decimal             @db.Decimal(10, 2)
+  precio               Decimal                     @db.Decimal(10, 2)
+  porcentajeDeAdelanto Int                         @map("porcentaje_de_adelanto") @db.SmallInt
+  adelanto             Decimal                     @db.Decimal(10, 2)
   /// La regla de cancelación vigente al crearla.
-  reglaDeCancelacionId Int                 @map("regla_de_cancelacion_id")
-  ventanaDeLlegadaId   Int?                @map("ventana_de_llegada_id")
+  reglaDeCancelacionId Int                         @map("regla_de_cancelacion_id")
+  ventanaDeLlegadaId   Int?                        @map("ventana_de_llegada_id")
   canal                CanalDeReserva
-  creadaPorId          Int                 @map("creada_por_id")
+  creadaPorId          Int                         @map("creada_por_id")
   /// Hasta cuándo retiene el turno sin pago; vacío si ya no espera pago.
-  venceEn              DateTime?           @map("vence_en") @db.Timestamptz(3)
-  checkInEn            DateTime?           @map("check_in_en") @db.Timestamptz(3)
-  checkInPorId         Int?                @map("check_in_por_id")
+  venceEn              DateTime?                   @map("vence_en") @db.Timestamptz(3)
+  checkInEn            DateTime?                   @map("check_in_en") @db.Timestamptz(3)
+  checkInPorId         Int?                        @map("check_in_por_id")
   /// Cuándo pasó a expirada por vencer sin pago; vacío si no expiró.
-  expiradaEn           DateTime?           @map("expirada_en") @db.Timestamptz(3)
-  creadoEn             DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn        DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
-  cancha               Cancha              @relation(fields: [canchaId], references: [id])
-  titular              Usuario             @relation("ReservasComoTitular", fields: [titularId], references: [id])
-  creadaPor            Usuario             @relation("ReservasCreadas", fields: [creadaPorId], references: [id])
-  reglaDeCancelacion   ReglaDeCancelacion  @relation(fields: [reglaDeCancelacionId], references: [id])
-  ventanaDeLlegada     VentanaDeLlegada?   @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
-  checkInPor           Usuario?            @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
+  expiradaEn           DateTime?                   @map("expirada_en") @db.Timestamptz(3)
+  creadoEn             DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn        DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  cancha               Cancha                      @relation(fields: [canchaId], references: [id])
+  titular              Usuario                     @relation("ReservasComoTitular", fields: [titularId], references: [id])
+  creadaPor            Usuario                     @relation("ReservasCreadas", fields: [creadaPorId], references: [id])
+  reglaDeCancelacion   ReglaDeCancelacion          @relation(fields: [reglaDeCancelacionId], references: [id])
+  ventanaDeLlegada     VentanaDeLlegada?           @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
+  checkInPor           Usuario?                    @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
   adicionalesPedidos   AdicionalPedido[]
   materialesEntregados MaterialEntregado[]
   cambiosDeMaterial    CambioDeMaterialEntregado[]
   devolucionDeMaterial DevolucionDeMaterial?
   pagos                Pago[]
   ausencias            AusenciaDeReserva[]
+  cancelacion          CancelacionDeReserva?
 
   @@index([canchaId, inicio])
   @@index([inicio])
@@ -580,6 +582,28 @@ model Pago {
   @@index([reservaId])
   @@index([registradoPorId, registradoEn])
   @@map("pago")
+}
+
+/// La cancelación de una reserva y su compensación, con el cálculo que se aplicó al confirmarla.
+/// Lo devuelto en dinero o en crédito queda pendiente para recepción. No se edita ni se borra.
+model CancelacionDeReserva {
+  reservaId             Int      @id @map("reserva_id")
+  canceladaEn           DateTime @map("cancelada_en") @db.Timestamptz(3)
+  canceladaPorId        Int      @map("cancelada_por_id")
+  /// Desde la confirmación hasta el inicio del turno.
+  minutosDeAnticipacion Int      @map("minutos_de_anticipacion")
+  /// El rango de la regla de la reserva que se aplicó.
+  desdeHoras            Int      @map("desde_horas") @db.SmallInt
+  porcentaje            Int      @db.SmallInt
+  pagado                Decimal  @db.Decimal(14, 2)
+  devolucionEnDinero    Decimal  @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito   Decimal  @map("devolucion_en_credito") @db.Decimal(14, 2)
+  retenido              Decimal  @db.Decimal(14, 2)
+  reserva               Reserva  @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  canceladaPor          Usuario  @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+
+  @@index([canceladaPorId])
+  @@map("cancelacion_de_reserva")
 }
 
 /// Cada vez que el personal marcó que el titular no llegó, y su corrección si fue un error.
@@ -677,15 +701,15 @@ enum DecisionDeCargoPorMaterial {
 }
 
 model DevolucionDeMaterial {
-  reservaId       Int                      @id @map("reserva_id")
-  registradaPorId Int                      @map("registrada_por_id")
-  registradaEn    DateTime                 @map("registrada_en") @db.Timestamptz(3)
-  total           Decimal                  @db.Decimal(14, 2)
-  estadoDelCargo  EstadoDeCargoPorMaterial @map("estado_del_cargo")
+  reservaId        Int                         @id @map("reserva_id")
+  registradaPorId  Int                         @map("registrada_por_id")
+  registradaEn     DateTime                    @map("registrada_en") @db.Timestamptz(3)
+  total            Decimal                     @db.Decimal(14, 2)
+  estadoDelCargo   EstadoDeCargoPorMaterial    @map("estado_del_cargo")
   decisionDelCargo DecisionDeCargoPorMaterial? @map("decision_del_cargo")
-  reserva         Reserva                  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
-  registradaPor   Usuario                  @relation(fields: [registradaPorId], references: [id])
-  materiales      MaterialDevuelto[]
+  reserva          Reserva                     @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  registradaPor    Usuario                     @relation(fields: [registradaPorId], references: [id])
+  materiales       MaterialDevuelto[]
 
   @@map("devolucion_de_material")
 }
