@@ -12,7 +12,7 @@ import {
   type VentanaDeLlegada,
 } from '../../adelanto/api-adelanto';
 import {
-  type CobroDeReserva,
+  type Cobro,
   type CobroSolicitado,
   validarCobro,
 } from '../../../compartido/dominio/cobro';
@@ -56,10 +56,7 @@ export type ResultadoDelCheckIn =
 
 type Cobrar = (
   reserva: ReservaParaCheckIn,
-) =>
-  | CobroDeReserva
-  | Extract<DetalleDelCheckIn, { tipo: 'ya-realizado' }>
-  | undefined;
+) => Cobro | Extract<DetalleDelCheckIn, { tipo: 'ya-realizado' }> | undefined;
 
 export interface RegistroDeCheckIn {
   buscar(codigo: string): Promise<ReservaParaCheckIn | undefined>;
