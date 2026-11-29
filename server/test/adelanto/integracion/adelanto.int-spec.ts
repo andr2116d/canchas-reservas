@@ -6,6 +6,7 @@ import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import {
   sesionDeAdministrador,
   sesionDeJugador,
+  sesionDeRecepcionista,
 } from '../../compartido/soporte/sesiones-de-prueba';
 
 describe('Adelanto mínimo', () => {
@@ -88,6 +89,45 @@ describe('Adelanto mínimo', () => {
     await definir().set('Cookie', jugador).expect(403);
     await api().get('/api/adelanto').set('Cookie', jugador).expect(403);
     await definir().expect(401);
+  });
+
+  it('recepción tampoco lo consulta ni lo define', async () => {
+    const recepcion = await sesionDeRecepcionista(app, administrador);
+
+    await definir().set('Cookie', recepcion).expect(403);
+    await api().get('/api/adelanto').set('Cookie', recepcion).expect(403);
+    expect(await prisma.adelantoMinimo.count()).toBe(0);
+  });
+
+  it('texto hostil en el porcentaje responde 400 sin guardar nada', async () => {
+    for (const porcentaje of ['50\u0000', '5\u00070', '50\uD800']) {
+      await definir({ porcentaje }).set('Cookie', administrador).expect(400);
+    }
+    expect(await prisma.adelantoMinimo.count()).toBe(0);
+  });
+
+  it('cada cambio entra al historial como importante, con el porcentaje de antes y después', async () => {
+    await definir({ porcentaje: '40' })
+      .set('Cookie', administrador)
+      .expect(200);
+    await definir({ porcentaje: '50' })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'ADELANTO' })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    expect(body.registros[0]).toMatchObject({
+      accion: 'EDICION',
+      sujeto: 'Adelanto mínimo',
+      importante: true,
+      detalle: [
+        { campo: 'Porcentaje del turno', antes: '40 %', despues: '50 %' },
+      ],
+    });
   });
 
   it('la base también rechaza un porcentaje fuera de rango', async () => {
