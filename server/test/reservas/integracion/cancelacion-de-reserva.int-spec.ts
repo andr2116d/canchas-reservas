@@ -172,4 +172,33 @@ describe('Cancelar una reserva (jugador)', () => {
       }),
     ).rejects.toThrow();
   });
+
+  it('entra al historial como importante, con quién, la regla aplicada y los importes', async () => {
+    const reserva = await escenario.reservaEn(72);
+    await escenario.pagar(reserva.id, '30.00');
+    await cancelar(reserva.codigo, {
+      forma: 'DINERO',
+      totalADevolver: '30.00',
+    }).expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'RESERVAS', accion: 'CANCELACION' })
+      .set('Cookie', escenario.local.administrador)
+      .expect(200);
+
+    expect(body.registros).toHaveLength(1);
+    expect(body.registros[0]).toMatchObject({
+      accion: 'CANCELACION',
+      importante: true,
+      sujeto: `Reserva ${reserva.codigo}`,
+    });
+    expect(body.registros[0].detalle).toEqual(
+      expect.arrayContaining([
+        { campo: 'Pagado', antes: null, despues: 'S/ 30.00' },
+        { campo: 'Compensación', antes: null, despues: 'Devolución en dinero' },
+        { campo: 'Devuelto en dinero', antes: null, despues: 'S/ 30.00' },
+      ]),
+    );
+  });
 });

@@ -96,7 +96,6 @@ export function detalleDelCheckIn(
   ];
 }
 
-/** Lo que guardó una reserva al separarse: cancha, turno, montos y por dónde se hizo. */
 /** Lo que guardó una reserva: cancha, turno y, al separarse, sus montos y por dónde se hizo. */
 export function detalleDeReserva(
   detalle: Record<string, unknown>,
@@ -137,14 +136,59 @@ export function detalleDeAusencia(
   ];
 }
 
+/** Cómo se compensó una cancelación: en dinero, en crédito o con nada que devolver. */
+function compensacion(dinero: string | null, credito: string | null) {
+  if (dinero && dinero !== '0.00') return 'Devolución en dinero';
+  if (credito && credito !== '0.00') return 'Crédito';
+  return 'Ninguna';
+}
+
+/** Una cancelación: la reserva, la regla que aplicó, lo pagado y su reparto. */
+export function detalleDeCancelacion(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const soles = (valor: unknown) => {
+    const monto = texto(valor);
+    return monto && enSoles(monto);
+  };
+  const [regla, desde, porcentaje] = [
+    entero(detalle.regla),
+    entero(detalle.desdeHoras),
+    entero(detalle.porcentaje),
+  ];
+  const linea = (campo: string, despues: string | null) => ({
+    campo,
+    antes: null,
+    despues,
+  });
+  return [
+    linea('Estado', 'Cancelada'),
+    ...detalleDeReserva(detalle),
+    linea(
+      'Regla aplicada',
+      regla && `Versión ${regla} · desde ${desde} h, ${porcentaje} %`,
+    ),
+    linea('Pagado', soles(detalle.pagado)),
+    linea(
+      'Compensación',
+      compensacion(texto(detalle.devueltoEnDinero), texto(detalle.acreditado)),
+    ),
+    linea('Devuelto en dinero', soles(detalle.devueltoEnDinero)),
+    linea('Acreditado', soles(detalle.acreditado)),
+    linea('Retenido', soles(detalle.retenido)),
+  ].filter((fila) => fila.despues !== null);
+}
+
 /** El detalle de cada acción sobre una reserva. */
 export function detalleDeReservas(
   accion: Accion,
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
   if (accion === 'COBRO_DE_MATERIAL') return detalleDeCobroDeMaterial(detalle);
-  if (accion === 'DEVOLUCION_DE_MATERIAL') return detalleDeDevolucionDeMaterial(detalle);
+  if (accion === 'DEVOLUCION_DE_MATERIAL')
+    return detalleDeDevolucionDeMaterial(detalle);
   if (
     accion === 'ENTREGA_DE_MATERIAL' ||
     accion === 'CORRECCION_DE_MATERIAL' ||

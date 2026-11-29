@@ -48,6 +48,7 @@ export const ACCIONES = [
   'COBRO_DE_MATERIAL',
   'AUSENCIA',
   'CORRECCION_DE_AUSENCIA',
+  'CANCELACION',
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number];
