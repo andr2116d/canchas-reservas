@@ -6,15 +6,24 @@ import { PanelDelPersonal } from "@/features/acceso/componentes/panel-del-person
 import { consultarAdelanto } from "@/features/adelanto/servicios/adelanto.servidor";
 import { consultarRegla } from "@/features/cancelacion/servicios/cancelacion.servidor";
 import { consultarCanchas } from "@/features/canchas/servicios/canchas.servidor";
+import { consultarDatosDelLocal } from "@/features/datos-del-local/servicios/datos-del-local.servidor";
+import { AvisoDeDatosDelLocal } from "@/features/resumen/componentes/aviso-de-datos-del-local";
 import { LoQueFaltaParaReservar } from "@/features/resumen/componentes/lo-que-falta-para-reservar";
 import { loQueFaltaParaReservar } from "@/features/resumen/utilidades/lo-que-falta-para-reservar";
 import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
 
 export const metadata: Metadata = { title: "Administración · La Previa" };
 
-/** Revisa lo que una reserva necesita del local y dice qué falta. */
+/** Revisa lo que una reserva necesita del local y si faltan sus datos, y dice qué falta. */
 async function EstadoParaReservar() {
-  const [horario, { tarifas }, adelanto, regla, canchas] = await Promise.all([consultarHorario(), consultarTarifas(), consultarAdelanto(), consultarRegla(), consultarCanchas()]);
+  const [horario, { tarifas }, adelanto, regla, canchas, local] = await Promise.all([
+    consultarHorario(),
+    consultarTarifas(),
+    consultarAdelanto(),
+    consultarRegla(),
+    consultarCanchas(),
+    consultarDatosDelLocal(),
+  ]);
   const faltantes = loQueFaltaParaReservar({
     hayHorario: Boolean(horario.vigente),
     hayAdelanto: Boolean(adelanto.vigente),
@@ -22,7 +31,12 @@ async function EstadoParaReservar() {
     tiposOperativos: canchas.filter((cancha) => cancha.estado === "OPERATIVA").map((cancha) => cancha.tipo),
     tiposConTarifa: tarifas.filter((tarifa) => tarifa.vigente).map((tarifa) => tarifa.tipo),
   });
-  return <LoQueFaltaParaReservar faltantes={faltantes} />;
+  return (
+    <>
+      <LoQueFaltaParaReservar faltantes={faltantes} />
+      <AvisoDeDatosDelLocal hayDatos={local.vigente !== null} />
+    </>
+  );
 }
 
 export default function PaginaDeAdministracion() {
