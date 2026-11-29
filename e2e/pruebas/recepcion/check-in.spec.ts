@@ -88,16 +88,16 @@ test("2. administración versiona la ventana y recepción oculta la acción fuer
   const admin = await administracion.newPage();
   try {
     await admin.goto("/administracion/reglas-de-reserva");
-    const tarjeta = admin.getByRole("region", { name: "Ventana de llegada" });
-    await expect(tarjeta.getByLabel("Minutos antes del inicio")).toHaveValue("120");
-    await tarjeta.getByLabel("Minutos antes del inicio").fill("121");
-    await tarjeta.getByRole("button", { name: "Guardar ventana de llegada" }).click();
-    await expect(tarjeta.getByText("Ingresa un número entero de 0 a 120.")).toBeVisible();
-    await tarjeta.getByLabel("Minutos antes del inicio").fill("0");
-    await tarjeta.getByLabel("Minutos después del inicio").fill("0");
-    await tarjeta.getByRole("button", { name: "Guardar ventana de llegada" }).click();
-    await expect(tarjeta.getByText("Ventana guardada para las reservas nuevas.")).toBeVisible();
-    await tarjeta.getByText(/Ventanas de llegada anteriores/).click();
+    const tarjeta = admin.getByRole("region", { name: "Ventana de check-in" });
+    await expect(tarjeta.getByLabel(/^Antes del inicio/)).toHaveValue("120");
+    await tarjeta.getByLabel(/^Antes del inicio/).fill("121");
+    await tarjeta.getByRole("button", { name: "Guardar ventana" }).click();
+    await expect(tarjeta.getByText("Usa de 0 a 120 minutos.")).toBeVisible();
+    await tarjeta.getByLabel(/^Antes del inicio/).fill("0");
+    await tarjeta.getByLabel(/^Después del inicio/).fill("0");
+    await tarjeta.getByRole("button", { name: "Guardar ventana" }).click();
+    await expect(tarjeta.getByRole("status")).toHaveText("Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.");
+    await tarjeta.getByText(/Ventanas anteriores/).click();
     await expect(tarjeta.getByText("120 min antes · 120 min después", { exact: true }).first()).toBeVisible();
     const { codigo } = await prepararReserva();
     await pagina.goto("/recepcion");
