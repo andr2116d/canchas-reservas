@@ -98,7 +98,7 @@
 
 .tarjeta-de-mi-reserva {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   border: 1px solid rgb(255 255 255 / 0.8);

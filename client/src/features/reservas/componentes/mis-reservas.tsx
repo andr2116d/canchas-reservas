@@ -74,7 +74,8 @@ export function MisReservas({ pagina }: { pagina: number }) {
   if (!misReservas && error) return <p role="alert" className="rounded-lg bg-error-fondo px-4 py-3 text-sm text-error">{error}</p>;
   if (!misReservas) return <CargaDeContenido texto="Cargando tus reservas…" />;
   return (
-    <div className="flex flex-col gap-8">
+    // Empieza bajo la franja del encabezado: aquí lo primero es un título, no una tarjeta.
+    <div className="mt-8 flex flex-col gap-8">
       <Contenido reservas={misReservas} />
     </div>
   );
