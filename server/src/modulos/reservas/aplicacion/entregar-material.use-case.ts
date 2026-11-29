@@ -8,6 +8,12 @@ import { estadoALaVista } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 
+import {
+  prepararDevolucion,
+  type DatosDeDevolucion,
+  type DevolucionRegistrada,
+} from './preparar-devolucion-de-material';
+
 export const ENTREGA_DE_MATERIAL = Symbol('ENTREGA_DE_MATERIAL');
 
 export interface MaterialEntregadoDeReserva {
@@ -65,6 +71,12 @@ export interface SolicitudDeRetiro {
   validar: (reserva: ReservaParaEntrega) => void;
 }
 
+export interface SolicitudDeDevolucion {
+  codigo: string;
+  recepcionistaId: number;
+  preparar: (reserva: ReservaParaEntrega) => DevolucionRegistrada;
+}
+
 export interface RegistroDeEntrega {
   consultar(codigo: string): Promise<
     | {
@@ -73,8 +85,11 @@ export interface RegistroDeEntrega {
       }
     | undefined
   >;
-  registrar(solicitud: SolicitudDeEntrega): Promise<MaterialEntregadoDeReserva[]>;
+  registrar(
+    solicitud: SolicitudDeEntrega,
+  ): Promise<MaterialEntregadoDeReserva[]>;
   quitar(solicitud: SolicitudDeRetiro): Promise<MaterialEntregadoDeReserva[]>;
+  devolver(solicitud: SolicitudDeDevolucion): Promise<DevolucionRegistrada>;
 }
 
 function exigirEnJuegoSinDevolucion(
@@ -83,7 +98,7 @@ function exigirEnJuegoSinDevolucion(
 ): void {
   if (estadoALaVista(reserva, ahora) !== 'EN_JUEGO') {
     throw new ConflictoError(
-      'Solo se puede entregar material en reservas en juego.',
+      'Solo se puede registrar material en reservas en juego.',
       {},
     );
   }
@@ -181,6 +196,23 @@ export class EntregarMaterialUseCase {
             {},
           );
         }
+      },
+    });
+  }
+
+  devolver(
+    codigo: string,
+    datos: DatosDeDevolucion,
+    recepcionistaId: number,
+  ): Promise<DevolucionRegistrada> {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    const ahora = this.reloj.ahora();
+    return this.registro.devolver({
+      codigo,
+      recepcionistaId,
+      preparar: (reserva) => {
+        exigirEnJuegoSinDevolucion(reserva, ahora);
+        return prepararDevolucion(reserva.entregas, datos, ahora);
       },
     });
   }

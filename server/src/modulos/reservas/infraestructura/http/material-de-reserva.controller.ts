@@ -15,7 +15,10 @@ import {
   type SesionValida,
 } from '../../../sesiones/api-sesiones';
 import { EntregarMaterialUseCase } from '../../aplicacion/entregar-material.use-case';
-import { RegistrarEntregaDto } from './material-de-reserva.dto';
+import {
+  RegistrarDevolucionDto,
+  RegistrarEntregaDto,
+} from './material-de-reserva.dto';
 
 @Controller('recepcion/reservas/:codigo/material')
 @RequerirPermiso('reservas:gestionar-en-recepcion')
@@ -55,5 +58,14 @@ export class MaterialDeReservaController {
       });
     }
     return this.entregar.quitar(codigo, id, sesion.usuarioId);
+  }
+
+  @Post('devolucion')
+  registrarDevolucion(
+    @Param('codigo') codigo: string,
+    @Body() datos: RegistrarDevolucionDto,
+    @SesionDeLaSolicitud() sesion: SesionValida,
+  ) {
+    return this.entregar.devolver(codigo, datos, sesion.usuarioId);
   }
 }

@@ -29,6 +29,28 @@ export function detalleDeEntregaDeMaterial(
   ].filter((linea) => linea.despues !== null);
 }
 
+export function detalleDeDevolucionDeMaterial(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const total = texto(detalle.total);
+  const estado =
+    detalle.estadoDelCargo === 'SIN_CARGO' ? 'Sin cargo' : 'Pendiente';
+  const decisiones: Record<string, string> = {
+    ACEPTADO: 'Aceptado por el cliente',
+    RECHAZADO: 'Rechazado por el cliente',
+  };
+  const decision = texto(detalle.decisionDelCargo);
+  return [
+    { campo: 'Total del cargo', antes: null, despues: total && enSoles(total) },
+    { campo: 'Estado del cargo', antes: null, despues: estado },
+    {
+      campo: 'Decisión del cliente',
+      antes: null,
+      despues: decision && (decisiones[decision] ?? null),
+    },
+  ].filter((linea) => linea.despues !== null);
+}
+
 export function detalleDelCheckIn(
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {

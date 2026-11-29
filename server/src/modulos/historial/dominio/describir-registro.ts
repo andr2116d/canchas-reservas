@@ -20,6 +20,7 @@ import {
 } from './detalle-del-catalogo';
 import { detalleDeReclamo } from './detalle-de-reclamos';
 import {
+  detalleDeDevolucionDeMaterial,
   detalleDeEntregaDeMaterial,
   detalleDeReserva,
   detalleDelCheckIn,
@@ -56,6 +57,9 @@ function lineasDeReserva(
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'DEVOLUCION_DE_MATERIAL') {
+    return detalleDeDevolucionDeMaterial(detalle);
+  }
   if (
     accion === 'ENTREGA_DE_MATERIAL' ||
     accion === 'CORRECCION_DE_MATERIAL' ||

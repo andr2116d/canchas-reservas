@@ -25,7 +25,8 @@ export type Accion =
   | "EXPIRACION"
   | "ENTREGA_DE_MATERIAL"
   | "CORRECCION_DE_MATERIAL"
-  | "RETIRO_DE_MATERIAL";
+  | "RETIRO_DE_MATERIAL"
+  | "DEVOLUCION_DE_MATERIAL";
 
 export interface LineaDeDetalle {
   campo: string;
@@ -102,6 +103,7 @@ export const ACCIONES: { valor: Accion; texto: string }[] = [
   { valor: "ENTREGA_DE_MATERIAL", texto: "Entrega de material" },
   { valor: "CORRECCION_DE_MATERIAL", texto: "Corrección de material" },
   { valor: "RETIRO_DE_MATERIAL", texto: "Retiro de material" },
+  { valor: "DEVOLUCION_DE_MATERIAL", texto: "Devolución de material" },
 ];
 
 /** Las acciones que puede tener cada categoría, para no ofrecer combinaciones vacías. */
@@ -128,7 +130,7 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   ADICIONALES: ["ALTA", "EDICION", "DESACTIVACION", "REACTIVACION", "ELIMINACION"],
   ACCESOS: ["INICIO_DE_SESION"],
   RECLAMOS: ["APERTURA", "CLASIFICACION", "CAMBIO_DE_TIPO", "RESPUESTA"],
-  RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL"],
+  RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL"],
   VENTANA_DE_LLEGADA: ["ALTA", "EDICION"],
 };
 

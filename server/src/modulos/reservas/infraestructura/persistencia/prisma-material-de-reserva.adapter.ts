@@ -7,6 +7,7 @@ import type {
   RegistroDeEntrega,
   ReservaParaEntrega,
   SolicitudDeEntrega,
+  SolicitudDeDevolucion,
   SolicitudDeRetiro,
 } from '../../aplicacion/entregar-material.use-case';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
@@ -24,6 +25,7 @@ const SELECT_RESERVA = {
   estado: true,
   venceEn: true,
   adicionalesPedidos: { select: { adicionalId: true } },
+  devolucionDeMaterial: { select: { reservaId: true } },
   materialesEntregados: {
     orderBy: { entregadoEn: 'asc' },
     select: SELECT_ENTREGAS,
@@ -52,7 +54,7 @@ function aReservaParaEntrega(fila: FilaReserva): ReservaParaEntrega {
     venceEn: fila.venceEn,
     pedidos: fila.adicionalesPedidos.map((p) => p.adicionalId),
     entregas: aEntregas(fila.materialesEntregados),
-    tieneDevolucion: false,
+    tieneDevolucion: fila.devolucionDeMaterial !== null,
   };
 }
 
@@ -133,6 +135,29 @@ async function guardarEntrega(
 @Injectable()
 export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
   constructor(private readonly prisma: PrismaService) {}
+
+  devolver({ codigo, recepcionistaId, preparar }: SolicitudDeDevolucion) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
+      const fila = await tx.reserva.findUnique({
+        where: { codigo },
+        select: SELECT_RESERVA,
+      });
+      if (!fila) throw new ReservaNoEncontradaError();
+
+      const devolucion = preparar(aReservaParaEntrega(fila));
+      const { materiales, ...cabecera } = devolucion;
+      await tx.devolucionDeMaterial.create({
+        data: {
+          ...cabecera,
+          reservaId: fila.id,
+          registradaPorId: recepcionistaId,
+          materiales: { create: materiales },
+        },
+      });
+      return devolucion;
+    });
+  }
 
   async consultar(codigo: string) {
     const [fila, activos] = await Promise.all([

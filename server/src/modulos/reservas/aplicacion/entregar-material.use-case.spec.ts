@@ -44,6 +44,10 @@ describe('EntregarMaterialUseCase', () => {
     };
 
     const registro: RegistroDeEntrega = {
+      devolver: async ({ preparar }) => {
+        if (!reserva) throw new ReservaNoEncontradaError();
+        return preparar(reserva);
+      },
       consultar: async (codigo) => {
         if (!reserva || reserva.codigo !== codigo) return undefined;
         return {

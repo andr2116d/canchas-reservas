@@ -82,6 +82,7 @@ model Usuario {
   materialesEntregados            MaterialEntregado[]  @relation("MaterialEntregadoPor")
   materialesActualizados          MaterialEntregado[]  @relation("MaterialActualizadoPor")
   cambiosDeMaterialEntregado      CambioDeMaterialEntregado[]
+  devolucionesRegistradas         DevolucionDeMaterial[]
   hojasDeReclamacion              HojaDeReclamacion[]
   hojasRespondidas                HojaDeReclamacion[]  @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
@@ -490,6 +491,7 @@ model Reserva {
   adicionalesPedidos   AdicionalPedido[]
   materialesEntregados MaterialEntregado[]
   cambiosDeMaterial    CambioDeMaterialEntregado[]
+  devolucionDeMaterial DevolucionDeMaterial?
   pagos                Pago[]
 
   @@index([canchaId, inicio])
@@ -589,6 +591,50 @@ model CambioDeMaterialEntregado {
   @@index([reservaId, ocurridoEn])
   @@index([adicionalId])
   @@map("cambio_de_material_entregado")
+}
+
+enum EstadoDeCargoPorMaterial {
+  SIN_CARGO @map("sin_cargo")
+  PENDIENTE @map("pendiente")
+
+  @@map("estado_de_cargo_por_material")
+}
+
+enum DecisionDeCargoPorMaterial {
+  ACEPTADO  @map("aceptado")
+  RECHAZADO @map("rechazado")
+
+  @@map("decision_de_cargo_por_material")
+}
+
+model DevolucionDeMaterial {
+  reservaId       Int                      @id @map("reserva_id")
+  registradaPorId Int                      @map("registrada_por_id")
+  registradaEn    DateTime                 @map("registrada_en") @db.Timestamptz(3)
+  total           Decimal                  @db.Decimal(14, 2)
+  estadoDelCargo  EstadoDeCargoPorMaterial @map("estado_del_cargo")
+  decisionDelCargo DecisionDeCargoPorMaterial? @map("decision_del_cargo")
+  reserva         Reserva                  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  registradaPor   Usuario                  @relation(fields: [registradaPorId], references: [id])
+  materiales      MaterialDevuelto[]
+
+  @@map("devolucion_de_material")
+}
+
+model MaterialDevuelto {
+  reservaId             Int                  @map("reserva_id")
+  adicionalId           Int                  @map("adicional_id")
+  nombre                String
+  cantidadEntregada     Int                  @map("cantidad_entregada") @db.SmallInt
+  devueltasEnBuenEstado Int                  @map("devueltas_en_buen_estado") @db.SmallInt
+  unidadesConCargo      Int                  @map("unidades_con_cargo") @db.SmallInt
+  precioPorUnidad       Decimal              @map("precio_por_unidad") @db.Decimal(14, 2)
+  subtotal              Decimal              @db.Decimal(14, 2)
+  nota                  String?              @db.VarChar(200)
+  devolucion            DevolucionDeMaterial @relation(fields: [reservaId], references: [reservaId], onDelete: Cascade)
+
+  @@id([reservaId, adicionalId])
+  @@map("material_devuelto")
 }
 
 enum EstadoDeCorreo {

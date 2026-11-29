@@ -43,6 +43,7 @@ const CON_SUJETO: Partial<Record<Categoria, Verbos>> = {
     ENTREGA_DE_MATERIAL: "entregó material para la",
     CORRECCION_DE_MATERIAL: "corrigió la entrega de material de la",
     RETIRO_DE_MATERIAL: "retiró material de la",
+    DEVOLUCION_DE_MATERIAL: "registró la devolución de material de la",
   },
 };
 
