@@ -170,7 +170,7 @@ test("10 y 11. el jugador ve la ausencia en su reserva y le llega el aviso con e
     const vista = await jugador.newPage();
     await vista.goto(`/inicio/mis-reservas/${codigo}`);
     await expect(vista.getByRole("heading", { name: "Marcamos tu reserva como ausente" })).toBeVisible();
-    await expect(vista.getByText(/lo pagado no se devuelve/)).toBeVisible();
+    await expect(vista.getByText(/No te presentaste a este turno: .*no se cobra nada más/)).toBeVisible();
     await expect(vista.getByRole("link", { name: /Libro de Reclamaciones/ })).toHaveAttribute("href", "/libro-de-reclamaciones");
     const avisos = (await (await jugador.request.get("/api/avisos")).json()) as { avisos: { tipo: string; referencia: string }[] };
     expect(avisos.avisos).toEqual(expect.arrayContaining([expect.objectContaining({ tipo: "RESERVA_AUSENTE", referencia: codigo })]));
