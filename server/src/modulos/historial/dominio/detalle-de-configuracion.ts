@@ -55,8 +55,8 @@ export function detalleDeVentana({
 }: Versiones<VersionDeVentana>): LineaDeDetalle[] {
   return lineasQueCambian(
     [
-      ['Minutos antes', (version) => String(version.minutosAntes)],
-      ['Minutos después', (version) => String(version.minutosDespues)],
+      ['Antes del inicio', (version) => `${version.minutosAntes} min`],
+      ['Después del inicio', (version) => `${version.minutosDespues} min`],
     ],
     antes,
     despues,

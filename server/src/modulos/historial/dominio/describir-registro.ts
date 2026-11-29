@@ -35,7 +35,7 @@ const SUJETO_FIJO: Partial<Record<Categoria, string>> = {
   HORARIO: 'Horario de atención',
   CANCELACION: 'Regla de cancelación',
   ADELANTO: 'Adelanto mínimo',
-  VENTANA_DE_LLEGADA: 'Ventana de llegada',
+  VENTANA_DE_LLEGADA: 'Ventana de check-in',
   PLAZO_DE_PAGO: 'Plazo para pagar el adelanto',
 };
 

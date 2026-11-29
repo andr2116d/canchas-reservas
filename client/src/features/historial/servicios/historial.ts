@@ -70,7 +70,7 @@ export const CATEGORIAS: { valor: Categoria; texto: string }[] = [
   { valor: "ACCESOS", texto: "Accesos" },
   { valor: "RECLAMOS", texto: "Reclamos" },
   { valor: "RESERVAS", texto: "Reservas" },
-  { valor: "VENTANA_DE_LLEGADA", texto: "Ventana de llegada" },
+  { valor: "VENTANA_DE_LLEGADA", texto: "Ventana de check-in" },
 ];
 
 export const ACCIONES: { valor: Accion; texto: string }[] = [
