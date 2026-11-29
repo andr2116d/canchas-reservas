@@ -9,6 +9,7 @@ const VALIDOS = {
   celular: "987654321",
   fijo: "",
   correo: "contacto@laprevia.pe",
+  horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
 };
 
 const errores = (datos: object) => {
@@ -36,6 +37,11 @@ describe("esquemaDeDatosDelLocal", () => {
 
   it("pide el correo del local sin hablarle a quien escribe", () => {
     expect(errores({ correo: " " })).toEqual({ correo: "Ingresa el correo." });
+  });
+
+  it("el horario de oficina tiene al menos un día y cierra después de abrir", () => {
+    expect(errores({ horarioDeOficina: { dias: [], abre: "08:00", cierra: "16:00" } })).toEqual({ "horarioDeOficina.dias": "Elige al menos un día de atención." });
+    expect(errores({ horarioDeOficina: { dias: ["LUNES"], abre: "16:00", cierra: "08:00" } })).toEqual({ "horarioDeOficina.cierra": "El cierre debe ser después de la apertura." });
   });
 
   it("pide elegir un distrito de la lista", () => {

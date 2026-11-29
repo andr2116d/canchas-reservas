@@ -1,3 +1,4 @@
+import type { HorarioDeOficina } from "@/compartido/club/servicios/club";
 import type { Distrito } from "../utilidades/distritos";
 
 /** Los datos del local tal como los guarda el server. */
@@ -9,6 +10,7 @@ export interface DatosDelLocal {
   celular: string | null;
   fijo: string | null;
   correo: string;
+  horarioDeOficina: HorarioDeOficina;
 }
 
 export type VersionDelLocal = DatosDelLocal & { guardadaEn: string; guardadaPor: string };

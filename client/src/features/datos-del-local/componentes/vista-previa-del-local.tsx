@@ -1,6 +1,7 @@
 "use client";
 
 import { useWatch } from "react-hook-form";
+import { horarioDeOficinaEnPalabras } from "@/compartido/club/utilidades/horario-de-oficina";
 import { telefonoLegible } from "@/compartido/club/utilidades/telefonos";
 import type { DatosDelFormularioDelLocal } from "../esquemas/datos-del-local.schema";
 import { DISTRITOS_DE_TRUJILLO } from "../utilidades/distritos";
@@ -22,6 +23,9 @@ export function VistaPreviaDelLocal() {
         {telefonos.map((telefono) => <li key={telefono}>{telefonoLegible(telefono)}</li>)}
         <li>{datos.correo || POR_ESCRIBIR}</li>
       </ul>
+      {datos.horarioDeOficina.dias.length > 0 && (
+        <p className="text-grava">{`Oficina: ${horarioDeOficinaEnPalabras(datos.horarioDeOficina)}`}</p>
+      )}
     </section>
   );
 }

@@ -61,6 +61,7 @@ describe("Secciones de la portada", () => {
     expect(screen.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
     expect(screen.getByRole("link", { name: "(044) 123456" })).toHaveAttribute("href", "tel:+5144123456");
     expect(screen.getByRole("link", { name: "contacto@laprevia.pe" })).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
+    expect(screen.getByText("Oficina").nextSibling).toHaveTextContent("Lunes a viernes, de 08:00 a 16:00");
   });
 
   it("con un solo teléfono muestra solo ese", () => {

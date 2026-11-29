@@ -18,6 +18,7 @@ const VIGENTE: VersionDelLocal = {
   celular: "987654321",
   fijo: null,
   correo: "contacto@laprevia.pe",
+  horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
   guardadaEn: "2026-11-29T15:10:00.000Z",
   guardadaPor: "Valeria León",
 };
@@ -100,6 +101,34 @@ describe("FormularioDeDatosDelLocal", () => {
     await usuario.click(guardar());
 
     expect(await screen.findByText("El RUC no es válido: revisa sus dígitos.")).toBeInTheDocument();
+    expect(guardarDatosDelLocal).not.toHaveBeenCalled();
+  });
+
+  it("sin datos guardados propone de lunes a viernes, de 08:00 a 16:00, como horario de oficina", () => {
+    mostrar(null);
+
+    expect(screen.getByRole("button", { name: "Atiende el lunes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Atiende el sábado" })).toHaveAttribute("aria-pressed", "false");
+    expect(previa()).toHaveTextContent("Lunes a viernes, de 08:00 a 16:00");
+  });
+
+  it("el horario de oficina se elige con los días y el marcador, y se ve en la vista previa", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(screen.getByRole("button", { name: "Atiende el sábado" }));
+
+    expect(previa()).toHaveTextContent("Lunes a sábado, de 08:00 a 16:00");
+  });
+
+  it("no guarda un horario de oficina sin días", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    for (const dia of ["lunes", "martes", "miércoles", "jueves", "viernes"]) await usuario.click(screen.getByRole("button", { name: `Atiende el ${dia}` }));
+    await usuario.click(guardar());
+
+    expect(await screen.findByText("Elige al menos un día de atención.")).toBeInTheDocument();
     expect(guardarDatosDelLocal).not.toHaveBeenCalled();
   });
 

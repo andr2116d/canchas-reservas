@@ -32,6 +32,13 @@ export interface RangoDeCancelacion {
   ofreceCredito: boolean;
 }
 
+/** Días y horas en que se atienden y responden los reclamos. */
+export interface HorarioDeOficina {
+  dias: DiaDeLaSemana[];
+  abre: string;
+  cierra: string;
+}
+
 /** Identidad del local: razón social, RUC, dirección completa, teléfonos y correo. */
 export interface DatosDelLocalPublicos {
   razonSocial: string;
@@ -40,6 +47,7 @@ export interface DatosDelLocalPublicos {
   celular: string | null;
   fijo: string | null;
   correo: string;
+  horarioDeOficina: HorarioDeOficina;
 }
 
 /** Lo que cualquiera puede saber del club. Lo que administración no guardó viene vacío. */
