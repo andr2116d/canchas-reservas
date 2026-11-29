@@ -40,6 +40,8 @@ export const ACCIONES = [
   'SEPARACION',
   'CHECK_IN',
   'EXPIRACION',
+  'AUSENCIA',
+  'CORRECCION_DE_AUSENCIA',
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number];
