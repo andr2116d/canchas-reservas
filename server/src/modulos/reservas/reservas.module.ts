@@ -136,6 +136,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     PlazoDePagoModule,
     AvisosModule,
   ],
+  exports: [ListarMisReservasUseCase],
   controllers: [
     ReservasController,
     AgendaController,

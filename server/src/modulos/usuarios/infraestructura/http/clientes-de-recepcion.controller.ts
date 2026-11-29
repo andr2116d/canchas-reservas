@@ -1,29 +1,13 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { TIPOS_DOCUMENTO } from '../../../../compartido/dominio/documento-identidad.value-object';
+import { IsOptional, IsString } from 'class-validator';
 import {
   RequerirPermiso,
   SesionDeLaSolicitud,
   type SesionValida,
 } from '../../../sesiones/api-sesiones';
 import { ClientesDeRecepcionUseCase } from '../../aplicacion/clientes-de-recepcion.use-case';
+import { BuscarClienteDto } from './buscar-cliente.dto';
 import { COMO_TEXTO, DatosPersonalesDto } from './datos-personales.dto';
-
-class BuscarClienteDto {
-  @IsOptional()
-  @IsIn(TIPOS_DOCUMENTO, { message: 'Elige el tipo de documento.' })
-  tipoDocumento?: string;
-
-  @IsOptional()
-  @IsString(COMO_TEXTO)
-  @MaxLength(12, { message: 'Revisa el número de documento.' })
-  numeroDocumento?: string;
-
-  @IsOptional()
-  @IsString(COMO_TEXTO)
-  @MaxLength(9, { message: 'El celular debe tener 9 dígitos.' })
-  celular?: string;
-}
 
 class RegistrarClienteDto extends DatosPersonalesDto {
   @IsOptional()

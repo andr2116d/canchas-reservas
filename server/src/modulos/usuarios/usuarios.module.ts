@@ -64,7 +64,7 @@ import { PrismaClientesDeRecepcionAdapter } from './infraestructura/persistencia
     CuentaDeRecepcionistaController,
     ClientesDeRecepcionController,
   ],
-  exports: [RegistrarPersonalUseCase],
+  exports: [RegistrarPersonalUseCase, ClientesDeRecepcionUseCase],
   providers: [
     ...PROVIDERS_DE_RECEPCIONISTAS,
     LimiteDeInicios,
