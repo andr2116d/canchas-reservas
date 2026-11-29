@@ -1,7 +1,8 @@
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
 
-export const ESTADOS_DE_RESERVA = ["PENDIENTE_DE_PAGO", "PENDIENTE_DE_VALIDACION", "CONFIRMADA", "EN_JUEGO", "EXPIRADA", "CANCELADA", "AUSENTE", "FINALIZADA"] as const;
-export type EstadoDeReserva = (typeof ESTADOS_DE_RESERVA)[number];
+import type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
+
+export { ESTADOS_DE_RESERVA, type EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Cómo llama el personal a cada estado: distingue lo que falta pagar de lo que falta validar. */
 export const NOMBRE_DEL_ESTADO: Record<EstadoDeReserva, string> = {

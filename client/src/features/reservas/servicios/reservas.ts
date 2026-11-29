@@ -1,4 +1,5 @@
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
+import type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Hasta qué momento (incluido) rige un rango de la regla de cancelación para este turno. */
 export interface PlazoDeCancelacion {
@@ -36,7 +37,7 @@ export interface ResumenDeReserva {
   adicionales: AdicionalOfrecido[];
 }
 
-export type EstadoDeReserva = "PENDIENTE_DE_PAGO" | "PENDIENTE_DE_VALIDACION" | "CONFIRMADA" | "EN_JUEGO" | "EXPIRADA" | "CANCELADA" | "AUSENTE" | "FINALIZADA";
+export type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Una reserva propia, con la hora del server para medir cuánto falta. */
 export interface MiReserva {
