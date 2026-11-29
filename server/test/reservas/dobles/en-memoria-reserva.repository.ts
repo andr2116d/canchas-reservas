@@ -16,7 +16,9 @@ type ReservaEnMemoria = ReservaNueva & {
 };
 
 const vencida = (reserva: ReservaEnMemoria, ahora: Date) =>
-  reserva.estado === 'PENDIENTE_DE_PAGO' && reserva.venceEn <= ahora;
+  reserva.estado === 'PENDIENTE_DE_PAGO' &&
+  reserva.venceEn !== null &&
+  reserva.venceEn <= ahora;
 
 const cruzan = (a: ReservaNueva, b: ReservaNueva) =>
   a.canchaId === b.canchaId && a.inicio < b.fin && b.inicio < a.fin;
@@ -48,7 +50,10 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
       return Promise.reject(new LimiteDePendientesError(maximoDePendientes));
     if (vigentes.some((otra) => cruzan(otra, reserva)))
       return Promise.reject(new TurnoNoDisponibleError());
-    this.reservas.push({ ...reserva, estado: reserva.cobro ? 'CONFIRMADA' : 'PENDIENTE_DE_PAGO' });
+    this.reservas.push({
+      ...reserva,
+      estado: reserva.cobro ? 'CONFIRMADA' : 'PENDIENTE_DE_PAGO',
+    });
     return Promise.resolve(expiradas);
   }
 
