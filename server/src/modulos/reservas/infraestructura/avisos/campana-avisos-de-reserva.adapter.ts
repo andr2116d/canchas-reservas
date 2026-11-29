@@ -27,4 +27,12 @@ export class CampanaAvisosDeReservaAdapter implements AvisosDeReserva {
       this.registro.error(`No se pudo avisar que venció ${codigo}.`, error);
     }
   }
+
+  async reservaAusente(codigo: string, titularId: number): Promise<void> {
+    try {
+      await this.avisar.a(titularId, 'RESERVA_AUSENTE', codigo);
+    } catch (error) {
+      this.registro.error(`No se pudo avisar la ausencia de ${codigo}.`, error);
+    }
+  }
 }

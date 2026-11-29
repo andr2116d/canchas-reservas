@@ -5,6 +5,18 @@ import {
 import { retieneElTurno } from '../../../compartido/dominio/reserva-que-ocupa';
 import type { EstadoDeReserva } from './reserva.repository';
 
+/** Cómo se nombra cada estado en los mensajes del server. */
+export const NOMBRE_DEL_ESTADO: Record<EstadoDeReserva, string> = {
+  PENDIENTE_DE_PAGO: 'pendiente de pago',
+  PENDIENTE_DE_VALIDACION: 'pendiente de validación',
+  CONFIRMADA: 'confirmada',
+  EN_JUEGO: 'en juego',
+  EXPIRADA: 'expirada',
+  CANCELADA: 'cancelada',
+  AUSENTE: 'ausente',
+  FINALIZADA: 'finalizada',
+};
+
 /** Una pendiente de pago que ya venció se ve expirada aunque aún no se haya marcado así. */
 export function estadoALaVista(
   reserva: { estado: EstadoDeReserva; venceEn: Date | null },

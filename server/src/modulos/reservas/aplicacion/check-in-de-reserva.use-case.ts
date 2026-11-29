@@ -17,7 +17,10 @@ import {
   validarCobro,
 } from '../dominio/cobro-de-reserva';
 import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
-import { estadoALaVista } from '../dominio/reserva-a-la-vista';
+import {
+  estadoALaVista,
+  NOMBRE_DEL_ESTADO,
+} from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 
@@ -27,11 +30,14 @@ export interface ReservaParaCheckIn {
   codigo: string;
   estado: EstadoDeReserva;
   inicio: Date;
+  fin: Date;
   venceEn: Date | null;
   precio: Monto;
   pagado: Monto;
   checkInEn: Date | null;
   ventana: VentanaDeLlegada | null;
+  /** Administración corrigió una ausencia marcada por error. */
+  ausenciaCorregida: boolean;
 }
 
 export type DetalleDelCheckIn =
@@ -65,16 +71,13 @@ export interface RegistroDeCheckIn {
   ): Promise<ResultadoDelCheckIn>;
 }
 
-const ESTADO: Record<EstadoDeReserva, string> = {
-  PENDIENTE_DE_PAGO: 'pendiente de pago',
-  PENDIENTE_DE_VALIDACION: 'pendiente de validación',
-  CONFIRMADA: 'confirmada',
-  EN_JUEGO: 'en juego',
-  EXPIRADA: 'expirada',
-  CANCELADA: 'cancelada',
-  AUSENTE: 'ausente',
-  FINALIZADA: 'finalizada',
-};
+/**
+ * Si administración corrigió una ausencia, recepción puede hacer el check-in aunque haya
+ * pasado la tolerancia, mientras el turno no termine.
+ */
+function llegadaTardiaPermitida(reserva: ReservaParaCheckIn, ahora: Date) {
+  return reserva.ausenciaCorregida && ahora < reserva.fin;
+}
 
 function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
   const estado = estadoALaVista(reserva, ahora);
@@ -87,7 +90,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
   }
   if (estado !== 'CONFIRMADA')
     throw new ConflictoError(
-      `La reserva está ${ESTADO[estado]}. Solo se puede hacer check-in de una reserva confirmada.`,
+      `La reserva está ${NOMBRE_DEL_ESTADO[estado]}. Solo se puede hacer check-in de una reserva confirmada.`,
       {},
     );
   if (fechaEnLima(reserva.inicio) !== fechaEnLima(ahora)) {
@@ -105,7 +108,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
       `El check-in se puede hacer desde las ${horaEnLima(desde)}.`,
       {},
     );
-  if (ahora > hasta)
+  if (ahora > hasta && !llegadaTardiaPermitida(reserva, ahora))
     throw new ConflictoError(
       `La ventana de check-in fue de ${horaEnLima(desde)} a ${horaEnLima(hasta)} y ya terminó.`,
       {},
