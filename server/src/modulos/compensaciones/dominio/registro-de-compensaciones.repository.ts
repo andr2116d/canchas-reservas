@@ -1,0 +1,53 @@
+import type {
+  CobroDeReserva,
+  MetodoDePago,
+} from '../../../compartido/dominio/cobro';
+import type { Monto } from '../../../compartido/dominio/monto.value-object';
+import type { CompensacionPorAtender } from './atencion-de-compensacion';
+
+export const REGISTRO_DE_COMPENSACIONES = Symbol('REGISTRO_DE_COMPENSACIONES');
+
+export type MotivoDeCancelacion = 'A_PEDIDO_DEL_CLIENTE' | 'FALLA_DEL_LOCAL';
+
+/** Una compensación por atender, con lo que recepción necesita para entregarla. */
+export interface CompensacionEnLista extends CompensacionPorAtender {
+  codigo: string;
+  cliente: { nombre: string; celular: string | null };
+  cancha: string;
+  inicio: Date;
+  fin: Date;
+  motivo: MotivoDeCancelacion;
+  canceladaEn: Date;
+  /** Con qué se pagó la última vez, para devolver por el mismo medio cuando es posible. */
+  metodoDelPago: MetodoDePago | null;
+}
+
+/** Lo atendido: a quién avisar y cómo quedó. */
+export interface CompensacionAtendida {
+  titularId: number;
+  importe: Monto;
+  entregado: Monto;
+}
+
+/** Las compensaciones de las cancelaciones; cada registro, una solicitud a la vez por reserva. */
+export interface RegistroDeCompensaciones {
+  /** Las que falta entregar del todo o cuyo crédito falta habilitar, de la más antigua. */
+  pendientes(): Promise<CompensacionEnLista[]>;
+
+  /** Con la cancelación bloqueada, decide y guarda una entrega de dinero. */
+  registrarDevolucion(
+    codigo: string,
+    quien: { personalId: number; en: Date },
+    decidir: (compensacion: CompensacionPorAtender) => CobroDeReserva,
+  ): Promise<CompensacionAtendida>;
+
+  /** Con la cancelación bloqueada, exige que se pueda y habilita el crédito al titular. */
+  habilitarCredito(
+    codigo: string,
+    quien: { personalId: number; en: Date },
+    exigir: (compensacion: CompensacionPorAtender) => void,
+  ): Promise<CompensacionAtendida>;
+
+  /** El crédito habilitado del titular que aún no se usó. */
+  creditoDisponible(titularId: number): Promise<Monto>;
+}
