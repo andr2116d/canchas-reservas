@@ -28,6 +28,7 @@ describe("DesgloseDeCancelacion", () => {
     expect(screen.getByText(/^El cliente pagó S\/ 40.00\. Con 24 h o más de anticipación/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "¿Cómo lo recibe el cliente?" })).toBeInTheDocument();
     expect(screen.getByText("Por el mismo medio con que pagó, cuando es posible.")).toBeInTheDocument();
+    expect(screen.getByText(/en verse en su cuenta depende de su banco/)).toBeInTheDocument();
   });
 
   it("por una falla del local explica que se devuelve todo lo pagado", () => {

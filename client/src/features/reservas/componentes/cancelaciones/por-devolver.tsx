@@ -40,7 +40,7 @@ function Compensacion({ compensacion, alAtender }: { compensacion: CompensacionP
       {enDinero && compensacion.metodoDelPago && <p className="text-sm text-grava">{PAGO[compensacion.metodoDelPago]}: se devuelve por el mismo medio cuando es posible.</p>}
       <button type="button" onClick={() => setAbierta(true)} className={`${BOTON_SECUNDARIO} self-start`}>{enDinero ? "Registrar devolución" : "Habilitar crédito"}</button>
       {enDinero ? (
-        <RegistrarDevolucion compensacion={compensacion} abierta={abierta} alCerrar={cerrar} alRegistrar={atendida} />
+        <RegistrarDevolucion key={compensacion.entregado} compensacion={compensacion} abierta={abierta} alCerrar={cerrar} alRegistrar={atendida} />
       ) : (
         <HabilitarCredito compensacion={compensacion} abierta={abierta} alCerrar={cerrar} alHabilitar={atendida} />
       )}

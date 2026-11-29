@@ -9,6 +9,7 @@ const TEXTOS: Record<Voz, {
   sinPago: string;
   cancela: string;
   pregunta: string;
+  plazo: string;
   formas: Record<FormaDeDevolucion, { titulo: string; detalle: string }>;
 }> = {
   jugador: {
@@ -16,6 +17,7 @@ const TEXTOS: Record<Voz, {
     sinPago: "No pagaste nada: la reserva se cancela sin cobros ni devoluciones.",
     cancela: "Cancelas ",
     pregunta: "¿Cómo quieres recibirlo?",
+    plazo: "La devolución se hace en un máximo de 15 días hábiles. Cuánto tarda en verse en tu cuenta depende de tu banco.",
     formas: {
       DINERO: { titulo: "Devolución en dinero", detalle: "Por el mismo medio con que pagaste, cuando es posible." },
       CREDITO: { titulo: "Crédito para otra reserva", detalle: "No vence. Lo usas al pagar el adelanto de otra reserva." },
@@ -26,6 +28,7 @@ const TEXTOS: Record<Voz, {
     sinPago: "El cliente no pagó nada: la reserva se cancela sin cobros ni devoluciones.",
     cancela: "",
     pregunta: "¿Cómo lo recibe el cliente?",
+    plazo: "La devolución se hace en un máximo de 15 días hábiles. Cuánto tarda en verse en su cuenta depende de su banco.",
     formas: {
       DINERO: { titulo: "Devolución en dinero", detalle: "Por el mismo medio con que pagó, cuando es posible." },
       CREDITO: { titulo: "Crédito para otra reserva", detalle: "No vence. Lo usa al pagar el adelanto de otra reserva." },
@@ -91,7 +94,7 @@ export function DesgloseDeCancelacion({ prevision, forma, alElegir, voz = "jugad
         </fieldset>
       )}
       {prevision.totalADevolver !== "0.00" && (
-        <p className="text-xs text-grava">La devolución se hace en un máximo de 15 días hábiles. Cuánto tarda en verse en tu cuenta depende de tu banco.</p>
+        <p className="text-xs text-grava">{textos.plazo}</p>
       )}
     </div>
   );
