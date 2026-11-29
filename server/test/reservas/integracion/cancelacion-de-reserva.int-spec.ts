@@ -201,4 +201,32 @@ describe('Cancelar una reserva (jugador)', () => {
       ]),
     );
   });
+
+  it('el detalle de la reserva cancelada muestra la compensación pendiente', async () => {
+    const reserva = await escenario.reservaEn(72);
+    await escenario.pagar(reserva.id, '30.00');
+    await cancelar(reserva.codigo, {
+      forma: 'CREDITO',
+      totalADevolver: '30.00',
+    }).expect(200);
+
+    const { body } = await api()
+      .get(`/api/reservas/${reserva.codigo}`)
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+
+    expect(body).toMatchObject({
+      estado: 'CANCELADA',
+      acciones: [],
+      plazos: [],
+      cancelacion: {
+        retenido: '0.00',
+        compensacion: {
+          forma: 'CREDITO',
+          importe: '30.00',
+          estado: 'PENDIENTE',
+        },
+      },
+    });
+  });
 });

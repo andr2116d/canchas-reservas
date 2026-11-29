@@ -49,6 +49,14 @@ export interface CargoPorMaterialGuardado {
   }[];
 }
 
+/** Cuándo se canceló y cómo se repartió lo pagado. */
+export interface CancelacionGuardada {
+  canceladaEn: Date;
+  devolucionEnDinero: Monto;
+  devolucionEnCredito: Monto;
+  retenido: Monto;
+}
+
 /** Una reserva guardada, con lo que su titular necesita ver. */
 export interface ReservaGuardada {
   codigo: string;
@@ -67,6 +75,7 @@ export interface ReservaGuardada {
   adicionales: { nombre: string; precio: Monto }[];
   pagos: PagoDeLaReserva[];
   cargoPorMaterial: CargoPorMaterialGuardado | null;
+  cancelacion: CancelacionGuardada | null;
 }
 
 /** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */

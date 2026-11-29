@@ -21,6 +21,7 @@ import {
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type {
+  CancelacionGuardada,
   CargoPorMaterialGuardado,
   EstadoDeReserva,
   PagoDeLaReserva,
@@ -68,6 +69,16 @@ export interface VistaDeMiReserva {
     }[];
   } | null;
   ausencia: { retenido: string; porDevolver: string } | null;
+  /** Si se canceló: cuándo, lo retenido y lo que se devuelve, que atiende recepción. */
+  cancelacion: {
+    canceladaEn: Date;
+    retenido: string;
+    compensacion: {
+      forma: 'DINERO' | 'CREDITO';
+      importe: string;
+      estado: 'PENDIENTE';
+    } | null;
+  } | null;
   acciones: AccionDelJugador[];
 }
 
@@ -99,6 +110,7 @@ export class ConsultarMiReservaUseCase {
       proximoCambio: primerCambio(reserva, estado, plazos, ahora),
       plazos,
       ...lasCuentas(reserva, estado),
+      cancelacion: laCancelacion(reserva.cancelacion),
       acciones: accionesDelJugador({ ...reserva, estado }, ahora),
     };
   }
@@ -165,6 +177,27 @@ function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
       retenido: ausencia.retenido.enSoles(),
       porDevolver: ausencia.porDevolver.enSoles(),
     },
+  };
+}
+
+/** Lo devuelto queda pendiente hasta que recepción lo entregue o lo acredite. */
+function laCancelacion(cancelacion: CancelacionGuardada | null) {
+  if (!cancelacion) return null;
+  const { canceladaEn, devolucionEnDinero, devolucionEnCredito, retenido } =
+    cancelacion;
+  const enCredito = devolucionEnCredito.centimos > 0;
+  const importe = enCredito ? devolucionEnCredito : devolucionEnDinero;
+  return {
+    canceladaEn,
+    retenido: retenido.enSoles(),
+    compensacion:
+      importe.centimos > 0
+        ? {
+            forma: enCredito ? ('CREDITO' as const) : ('DINERO' as const),
+            importe: importe.enSoles(),
+            estado: 'PENDIENTE' as const,
+          }
+        : null,
   };
 }
 

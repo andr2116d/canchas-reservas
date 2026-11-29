@@ -233,4 +233,47 @@ describe('Consultar la reserva propia', () => {
       (await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio,
     ).toBeNull();
   });
+
+  it('una cancelada muestra cuándo se canceló, lo retenido y la compensación pendiente', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    const canceladaEn = enLima('2026-11-27', '10:08');
+    guardada.estado = 'CANCELADA';
+    guardada.cancelacion = {
+      canceladaEn,
+      devolucionEnDinero: Monto.desdeCentimos(0),
+      devolucionEnCredito: Monto.crear('40.00'),
+      retenido: Monto.desdeCentimos(0),
+    };
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.cancelacion).toEqual({
+      canceladaEn,
+      retenido: '0.00',
+      compensacion: { forma: 'CREDITO', importe: '40.00', estado: 'PENDIENTE' },
+    });
+  });
+
+  it('una cancelada sin nada que devolver no tiene compensación', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.estado = 'CANCELADA';
+    guardada.cancelacion = {
+      canceladaEn: enLima('2026-11-27', '10:08'),
+      devolucionEnDinero: Monto.desdeCentimos(0),
+      devolucionEnCredito: Monto.desdeCentimos(0),
+      retenido: Monto.desdeCentimos(0),
+    };
+
+    expect(
+      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).cancelacion?.compensacion,
+    ).toBeNull();
+  });
+
+  it('una reserva sin cancelar no trae cancelación', async () => {
+    const { consultar } = await conUnaReservaSeparada();
+
+    expect(
+      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).cancelacion,
+    ).toBeNull();
+  });
 });
