@@ -26,7 +26,7 @@ export function PagosDeMiReserva({ reserva }: { reserva: MiReserva }) {
         {reserva.pagos.map((pago) => (
           <Fila key={`${pago.concepto}-${pago.fecha}`} concepto={`${CONCEPTO[pago.concepto]} ${METODO[pago.metodo]} · ${momentoDelLocal(pago.fecha)}`} monto={enSoles(pago.monto)} />
         ))}
-        <Fila concepto="Falta pagar" monto={reserva.saldo === "0.00" ? "Pagada" : enSoles(reserva.saldo)} fuerte />
+        {reserva.saldo !== null && <Fila concepto="Falta pagar" monto={reserva.saldo === "0.00" ? "Pagada" : enSoles(reserva.saldo)} fuerte />}
       </dl>
       {reserva.adicionales.length > 0 && (
         <p className="mt-4 text-sm text-grava">
