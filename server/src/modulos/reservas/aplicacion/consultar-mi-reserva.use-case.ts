@@ -1,5 +1,4 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
-import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
   fechaEnLima,
   horaEnLima,
@@ -16,6 +15,7 @@ import {
 import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
 import {
   cuentasDeLaAusencia,
+  pagadoPorElTurno,
   saldoDeLaReserva,
 } from '../dominio/cuentas-de-la-reserva';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
@@ -155,10 +155,7 @@ function elTurno(reserva: ReservaGuardada) {
 
 /** Lo pagado por el turno (el material va aparte), el saldo, el cargo y, si no llegó, la ausencia. */
 function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
-  const centimos = reserva.pagos
-    .filter(({ concepto }) => concepto !== 'MATERIAL')
-    .reduce((suma, { monto }) => suma + monto.centimos, 0);
-  const pagado = Monto.desdeCentimos(centimos);
+  const pagado = pagadoPorElTurno(reserva.pagos);
   const ausencia =
     estado === 'AUSENTE'
       ? cuentasDeLaAusencia({ adelanto: reserva.adelanto, pagado })

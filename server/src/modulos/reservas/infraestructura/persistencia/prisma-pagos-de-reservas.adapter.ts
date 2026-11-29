@@ -5,6 +5,7 @@ import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prism
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { PagosDeReservas } from '../../aplicacion/pagos-de-reservas.port';
 import { aMonto } from './monto-de-la-base';
+import { PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 @Injectable()
 export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
@@ -14,10 +15,7 @@ export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
     if (reservaIds.length === 0) return new Map();
     const pagos = await this.prisma.pago.groupBy({
       by: ['reservaId'],
-      where: {
-        reservaId: { in: reservaIds },
-        concepto: { in: ['ADELANTO', 'SALDO'] },
-      },
+      where: { reservaId: { in: reservaIds }, ...PAGOS_DEL_TURNO.where },
       _sum: { monto: true },
     });
     return new Map(

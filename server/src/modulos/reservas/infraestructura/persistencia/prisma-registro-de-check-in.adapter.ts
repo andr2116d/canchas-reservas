@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
@@ -8,6 +7,7 @@ import type {
 } from '../../aplicacion/check-in-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
 import { aMonto } from './monto-de-la-base';
+import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 
 const CAMPOS = {
@@ -20,10 +20,7 @@ const CAMPOS = {
   precio: true,
   checkInEn: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
-  pagos: {
-    where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
-    select: { monto: true },
-  },
+  pagos: PAGOS_DEL_TURNO,
   ausencias: {
     where: { corregidaEn: { not: null } },
     select: { id: true },
@@ -40,14 +37,10 @@ function aReserva({
   ausencias,
   ...resto
 }: Fila): ReservaParaCheckIn {
-  const centimos = pagos.reduce(
-    (suma, pago) => suma + aMonto(pago.monto).centimos,
-    0,
-  );
   return {
     ...resto,
     precio: aMonto(precio),
-    pagado: Monto.desdeCentimos(centimos),
+    pagado: pagadoDeLasFilas(pagos),
     ventana: ventanaDeLlegada,
     ausenciaCorregida: ausencias.length > 0,
   };

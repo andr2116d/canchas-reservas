@@ -1,9 +1,23 @@
 import { Monto } from '../../../compartido/dominio/monto.value-object';
-import { cuentasDeLaAusencia, saldoDeLaReserva } from './cuentas-de-la-reserva';
+import {
+  cuentasDeLaAusencia,
+  pagadoPorElTurno,
+  saldoDeLaReserva,
+} from './cuentas-de-la-reserva';
 
 const soles = (texto: string) => Monto.crear(texto);
 
 describe('Cuentas de la reserva', () => {
+  it('lo pagado por el turno suma el adelanto y el saldo, no el material', () => {
+    const pagado = pagadoPorElTurno([
+      { concepto: 'ADELANTO', monto: soles('40.00') },
+      { concepto: 'SALDO', monto: soles('40.00') },
+      { concepto: 'MATERIAL', monto: soles('35.00') },
+    ]);
+
+    expect(pagado.enSoles()).toBe('80.00');
+  });
+
   it('el saldo es el precio menos lo pagado', () => {
     expect(saldoDeLaReserva(soles('80.00'), soles('40.00')).enSoles()).toBe(
       '40.00',

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type { RegistroDeCancelaciones } from '../../aplicacion/registro-de-cancelaciones.port';
@@ -9,6 +8,7 @@ import type {
 } from '../../dominio/cancelacion-del-jugador';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
 import { aMonto } from './monto-de-la-base';
+import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
@@ -23,11 +23,8 @@ const CAMPOS = {
       },
     },
   },
-  // Lo pagado por el turno: el material se cobra aparte y no se devuelve al cancelar.
-  pagos: {
-    where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
-    select: { monto: true },
-  },
+  // El material se cobra aparte y no se devuelve al cancelar.
+  pagos: PAGOS_DEL_TURNO,
 } satisfies Prisma.ReservaSelect;
 
 type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
@@ -73,16 +70,12 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
 }
 
 function aReserva(fila: Fila): ReservaParaCancelar {
-  const centimos = fila.pagos.reduce(
-    (suma, { monto }) => suma + aMonto(monto).centimos,
-    0,
-  );
   return {
     estado: fila.estado,
     inicio: fila.inicio,
     venceEn: fila.venceEn,
     adelanto: aMonto(fila.adelanto),
-    pagado: Monto.desdeCentimos(centimos),
+    pagado: pagadoDeLasFilas(fila.pagos),
     rangos: fila.reglaDeCancelacion.rangos,
   };
 }
