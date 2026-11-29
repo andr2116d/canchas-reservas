@@ -52,10 +52,14 @@ function Vencida() {
   );
 }
 
-function Ausente() {
+function Ausente({ ausencia }: { ausencia: MiReserva["ausencia"] }) {
+  const retenido = ausencia && ausencia.retenido !== "0.00" ? `se retuvo el adelanto de ${enSoles(ausencia.retenido)} y ` : "";
   return (
     <>
-      <p>No te presentaste a este turno: lo pagado no se devuelve y no se cobra nada más.</p>
+      <p>{`No te presentaste a este turno: ${retenido}no se cobra nada más.`}</p>
+      {ausencia && ausencia.porDevolver !== "0.00" && (
+        <p>{`Pagaste ${enSoles(ausencia.porDevolver)} más que el adelanto: te corresponde su devolución, que gestiona administración.`}</p>
+      )}
       <p className="text-sm text-grava">
         ¿No estás de acuerdo?{" "}
         <Link href="/libro-de-reclamaciones" className="font-bold text-botella underline underline-offset-4">
@@ -77,8 +81,8 @@ export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserv
       </h2>
       <Codigo codigo={reserva.codigo} />
       {vencida && <Vencida />}
-      {reserva.estado === "AUSENTE" && <Ausente />}
-      {!vencida && reserva.estado === "PENDIENTE_DE_PAGO" && restantes !== undefined && <PorPagar reserva={reserva} restantes={restantes} />}
+      {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
+      {!vencida && reserva.acciones.includes("PAGAR_ADELANTO") && restantes !== undefined && <PorPagar reserva={reserva} restantes={restantes} />}
     </section>
   );
 }
