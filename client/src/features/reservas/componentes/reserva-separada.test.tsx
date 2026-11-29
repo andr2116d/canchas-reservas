@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { miReservaDePrueba } from "../../../../test/features/reservas/mi-reserva-de-prueba";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { ReservaSeparada } from "./reserva-separada";
 
 describe("ReservaSeparada", () => {
@@ -11,7 +12,7 @@ describe("ReservaSeparada", () => {
   });
 
   it("muestra el código, cuánto queda guardado el turno y qué pasa al vencer", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba()} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba()} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Turno separado" })).toBeInTheDocument();
     expect(screen.getByText("7K3Q9X")).toBeInTheDocument();
@@ -21,7 +22,7 @@ describe("ReservaSeparada", () => {
   });
 
   it("muestra los montos y el material que tendrán listo", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba()} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba()} />, { wrapper: ProveedorDeAvisos });
 
     const montos = screen.getByRole("region", { name: "Lo que pagas" });
     expect(montos).toHaveTextContent("Precio final, con IGVS/ 80.00");
@@ -31,7 +32,7 @@ describe("ReservaSeparada", () => {
   });
 
   it("al terminar el tiempo dice que venció y ofrece reservar otro turno", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ venceEn: "2026-11-27T15:00:02.000Z" })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ venceEn: "2026-11-27T15:00:02.000Z" })} />, { wrapper: ProveedorDeAvisos });
 
     act(() => vi.advanceTimersByTime(3000));
 
@@ -41,13 +42,13 @@ describe("ReservaSeparada", () => {
   });
 
   it("una reserva que ya expiró lo dice sin contar nada", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "EXPIRADA" })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "EXPIRADA" })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "La reserva venció" })).toBeInTheDocument();
   });
 
   it("una reserva ausente dice cuánto se retuvo, cuánto le corresponde devolver y ofrece el Libro de Reclamaciones", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "AUSENTE", venceEn: null, acciones: [], ausencia: { retenido: "40.00", porDevolver: "40.00" } })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "AUSENTE", venceEn: null, acciones: [], ausencia: { retenido: "40.00", porDevolver: "40.00" } })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Marcamos tu reserva como ausente" })).toBeInTheDocument();
     expect(screen.getByText("No te presentaste a este turno: se retuvo el adelanto de S/ 40.00 y no se cobra nada más.")).toBeInTheDocument();
@@ -57,7 +58,7 @@ describe("ReservaSeparada", () => {
   });
 
   it("una ausencia que pagó solo el adelanto no menciona devoluciones", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "AUSENTE", venceEn: null, acciones: [], ausencia: { retenido: "40.00", porDevolver: "0.00" } })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "AUSENTE", venceEn: null, acciones: [], ausencia: { retenido: "40.00", porDevolver: "0.00" } })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.queryByText(/te corresponde su devolución/)).not.toBeInTheDocument();
   });
@@ -72,7 +73,7 @@ describe("ReservaSeparada", () => {
       saldo: "40.00",
     });
 
-    render(<ReservaSeparada reserva={pagada} />);
+    render(<ReservaSeparada reserva={pagada} />, { wrapper: ProveedorDeAvisos });
 
     const montos = screen.getByRole("region", { name: "Lo que pagas" });
     expect(montos).toHaveTextContent("Pagaste el adelanto con Yape · vie 27 nov, 10:07S/ 40.00");
@@ -80,7 +81,7 @@ describe("ReservaSeparada", () => {
   });
 
   it("una reserva sin saldo dice que está pagada", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, pagado: "80.00", saldo: "0.00" })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, pagado: "80.00", saldo: "0.00" })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("region", { name: "Lo que pagas" })).toHaveTextContent("Falta pagarPagada");
   });
@@ -88,7 +89,7 @@ describe("ReservaSeparada", () => {
   it("muestra el cargo por material perdido o roto y si falta pagarlo", () => {
     const cargo = { total: "35.00", estado: "POR_PAGAR" as const, materiales: [{ nombre: "Balón", unidades: 1, precioPorUnidad: "35.00", subtotal: "35.00" }] };
 
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], cargoPorMaterial: cargo })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], cargoPorMaterial: cargo })} />, { wrapper: ProveedorDeAvisos });
 
     const material = screen.getByRole("region", { name: "Material perdido o roto" });
     expect(material).toHaveTextContent("1 × Balón (S/ 35.00 c/u)S/ 35.00");
@@ -99,7 +100,7 @@ describe("ReservaSeparada", () => {
   it("un cargo por material no aceptado ofrece el Libro de Reclamaciones", () => {
     const cargo = { total: "35.00", estado: "NO_ACEPTADO" as const, materiales: [] };
 
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], cargoPorMaterial: cargo })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], cargoPorMaterial: cargo })} />, { wrapper: ProveedorDeAvisos });
 
     const material = screen.getByRole("region", { name: "Material perdido o roto" });
     expect(material).toHaveTextContent("No lo aceptaste en el local.");
@@ -107,21 +108,49 @@ describe("ReservaSeparada", () => {
   });
 
   it("una pendiente creada por recepción no muestra el pago en línea ni cuenta regresiva", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ venceEn: null, acciones: ["CANCELAR"] })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ venceEn: null, acciones: ["CANCELAR"] })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.queryByRole("button", { name: /Pagar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 
   it("sin regla que rija ya no muestra «Si cancelas»", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], plazos: [] })} />);
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], plazos: [] })} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.queryByRole("region", { name: "Si cancelas" })).not.toBeInTheDocument();
   });
 
-  it("cancelar todavía no se ofrece: llega con su propia historia", () => {
-    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, acciones: ["CANCELAR"] })} />);
+  it("ofrece cancelar solo si el server lo permite", () => {
+    const { rerender } = render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, acciones: ["CANCELAR"] })} />, { wrapper: ProveedorDeAvisos });
+    expect(screen.getByRole("button", { name: "Cancelar reserva" })).toBeInTheDocument();
 
-    expect(screen.queryByRole("button", { name: /Cancelar/ })).not.toBeInTheDocument();
+    rerender(<ReservaSeparada reserva={miReservaDePrueba({ estado: "EN_JUEGO", venceEn: null, acciones: [] })} />);
+    expect(screen.queryByRole("button", { name: "Cancelar reserva" })).not.toBeInTheDocument();
+  });
+
+  it("una cancelada muestra la compensación pendiente, su forma y su importe", () => {
+    const cancelada = miReservaDePrueba({
+      estado: "CANCELADA",
+      venceEn: null,
+      acciones: [],
+      plazos: [],
+      cancelacion: { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "0.00", compensacion: { forma: "CREDITO", importe: "40.00", estado: "PENDIENTE" } },
+    });
+
+    render(<ReservaSeparada reserva={cancelada} />, { wrapper: ProveedorDeAvisos });
+
+    expect(screen.getByRole("heading", { name: "Reserva cancelada" })).toBeInTheDocument();
+    expect(screen.getByText("Cancelada el vie 27 nov, 10:08.")).toBeInTheDocument();
+    expect(screen.getByText("Crédito para otra reserva: S/ 40.00 · Pendiente: lo habilita recepción.")).toBeInTheDocument();
+  });
+
+  it("una cancelada sin nada que devolver lo dice, y una con dinero dice quién lo entrega", () => {
+    const sinNada = { canceladaEn: "2026-11-27T15:08:00.000Z", retenido: "40.00", compensacion: null };
+    const { rerender } = render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CANCELADA", venceEn: null, acciones: [], cancelacion: sinNada })} />, { wrapper: ProveedorDeAvisos });
+    expect(screen.getByText("No hay nada que devolver: se retuvo el adelanto de S/ 40.00.")).toBeInTheDocument();
+
+    const enDinero = { ...sinNada, retenido: "0.00", compensacion: { forma: "DINERO" as const, importe: "40.00", estado: "PENDIENTE" as const } };
+    rerender(<ReservaSeparada reserva={miReservaDePrueba({ estado: "CANCELADA", venceEn: null, acciones: [], cancelacion: enDinero })} />);
+    expect(screen.getByText("Devolución en dinero: S/ 40.00 · Pendiente: la entrega recepción.")).toBeInTheDocument();
   });
 });

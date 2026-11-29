@@ -4,6 +4,8 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { MiReserva } from "../servicios/reservas";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { tiempoRestante } from "../utilidades/textos-de-la-reserva";
+import { CancelacionDeLaReserva } from "./cancelacion-de-la-reserva";
+import { CancelarReserva } from "./cancelar-reserva";
 
 const TITULO_DEL_ESTADO: Record<MiReserva["estado"], string> = {
   PENDIENTE_DE_PAGO: "Turno separado",
@@ -82,7 +84,9 @@ export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserv
       <Codigo codigo={reserva.codigo} />
       {vencida && <Vencida />}
       {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
+      {reserva.cancelacion && <CancelacionDeLaReserva cancelacion={reserva.cancelacion} />}
       {!vencida && reserva.acciones.includes("PAGAR_ADELANTO") && restantes !== undefined && <PorPagar reserva={reserva} restantes={restantes} />}
+      {reserva.acciones.includes("CANCELAR") && <CancelarReserva codigo={reserva.codigo} />}
     </section>
   );
 }
