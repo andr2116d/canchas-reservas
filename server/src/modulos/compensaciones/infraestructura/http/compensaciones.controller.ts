@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { CobroDto } from '../../../../compartido/infraestructura/http/cobro.dto';
+import { BuscarClienteDto } from '../../../usuarios/api-usuarios';
 import {
   RequerirPermiso,
   SesionDeLaSolicitud,
@@ -10,6 +11,10 @@ import {
   HabilitarCreditoUseCase,
   RegistrarDevolucionUseCase,
 } from '../../aplicacion/atender-compensacion.use-case';
+import {
+  AfectadasPorEmergenciaUseCase,
+  BuscarReservasDelClienteUseCase,
+} from '../../aplicacion/cancelaciones-por-atender.use-case';
 import { MiCreditoUseCase } from '../../aplicacion/mi-credito.use-case';
 
 /** Recepción y administración atienden lo pendiente por devolver o acreditar. */
@@ -44,6 +49,27 @@ export class CompensacionesController {
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.acreditar.ejecutar(codigo, sesion.usuarioId);
+  }
+}
+
+/** Dónde encontrar las reservas por cancelar: las afectadas por una emergencia y las de un cliente. */
+@Controller('compensaciones')
+@RequerirPermiso('compensaciones:atender')
+export class CancelacionesPorAtenderController {
+  constructor(
+    private readonly afectadas: AfectadasPorEmergenciaUseCase,
+    private readonly buscar: BuscarReservasDelClienteUseCase,
+  ) {}
+
+  @Get('emergencias')
+  porEmergencia() {
+    return this.afectadas.ejecutar();
+  }
+
+  @Post('clientes')
+  @HttpCode(200)
+  buscarCliente(@Body() busqueda: BuscarClienteDto) {
+    return this.buscar.ejecutar(busqueda);
   }
 }
 
