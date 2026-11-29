@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -15,6 +16,14 @@ const FECHA = { message: 'Elige una fecha del mapa.' };
 const HORA = { message: 'Elige un turno del mapa.' };
 const MONTO = { message: 'Ingresa el monto en soles.' };
 const MATERIAL = { message: 'Elige el material de la lista.' };
+
+/** Consulta de `GET /api/reservas`: la página del historial; su rango lo valida el caso de uso. */
+export class MisReservasDto {
+  @IsOptional()
+  @IsString({ message: 'Elige una página del historial.' })
+  @MaxLength(10, { message: 'Elige una página del historial.' })
+  pagina?: string;
+}
 
 /** Consulta de `GET /api/reservas/resumen`: el turno tal como se eligió en el mapa. */
 export class ResumenDeReservaDto {

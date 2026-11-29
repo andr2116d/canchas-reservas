@@ -25,6 +25,12 @@ import {
 } from './aplicacion/catalogo-de-adicionales.port';
 import { ConsultarAgendaUseCase } from './aplicacion/consultar-agenda.use-case';
 import { ConsultarMiReservaUseCase } from './aplicacion/consultar-mi-reserva.use-case';
+import { ListarMisReservasUseCase } from './aplicacion/listar-mis-reservas.use-case';
+import {
+  RESERVAS_DEL_TITULAR,
+  type ReservasDelTitular,
+} from './aplicacion/reservas-del-titular.port';
+import { PrismaReservasDelTitularAdapter } from './infraestructura/persistencia/prisma-reservas-del-titular.adapter';
 import { ExpirarReservasVencidasUseCase } from './aplicacion/expirar-reservas-vencidas.use-case';
 import {
   GENERADOR_DE_CODIGO,
@@ -104,7 +110,12 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
 
 /** Reservas: el jugador separa un turno y ve la suya, vencen solas y el personal ve la agenda. */
 @Module({
-  imports: [DisponibilidadModule, CancelacionModule, PlazoDePagoModule, AvisosModule],
+  imports: [
+    DisponibilidadModule,
+    CancelacionModule,
+    PlazoDePagoModule,
+    AvisosModule,
+  ],
   controllers: [
     ReservasController,
     AgendaController,
@@ -126,6 +137,10 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     { provide: AVISOS_DE_RESERVA, useClass: CampanaAvisosDeReservaAdapter },
     { provide: AGENDA_DEL_LOCAL, useClass: PrismaAgendaDelLocalAdapter },
     { provide: PAGOS_DE_RESERVAS, useClass: PrismaPagosDeReservasAdapter },
+    {
+      provide: RESERVAS_DEL_TITULAR,
+      useClass: PrismaReservasDelTitularAdapter,
+    },
     { provide: REGISTRO_DE_CHECK_IN, useClass: PrismaRegistroDeCheckInAdapter },
     CheckInDeReservaUseCase,
     { provide: ENTREGA_DE_MATERIAL, useClass: PrismaMaterialDeReservaAdapter },
@@ -176,6 +191,15 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
       useFactory: (reservas: ReservaRepository, reloj: Reloj) =>
         new ConsultarMiReservaUseCase(reservas, reloj),
       inject: [RESERVA_REPOSITORY, RELOJ],
+    },
+    {
+      provide: ListarMisReservasUseCase,
+      useFactory: (
+        reservas: ReservasDelTitular,
+        pagos: PagosDeReservas,
+        reloj: Reloj,
+      ) => new ListarMisReservasUseCase(reservas, pagos, reloj),
+      inject: [RESERVAS_DEL_TITULAR, PAGOS_DE_RESERVAS, RELOJ],
     },
     {
       provide: ExpirarReservasVencidasUseCase,
