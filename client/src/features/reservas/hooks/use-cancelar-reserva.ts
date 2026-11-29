@@ -21,6 +21,7 @@ export function useCancelarReserva(codigo: string) {
 
   async function abrir() {
     setAbierta(true);
+    setPrevision(undefined);
     setError(undefined);
     setForma(undefined);
     const resultado = await preverCancelacion(codigo);
