@@ -1,7 +1,8 @@
 "use client";
 
 import { FormProvider } from "react-hook-form";
-import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
+import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
+import { TarjetaDeRegla } from "@/compartido/ui/tarjeta-de-regla";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { type AvisoDeGuardado, useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
@@ -26,14 +27,12 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
   const alerta = errorGeneral ?? errors.rangos?.message ?? errors.rangos?.root?.message ?? reglaDeFondo;
 
   return (
-    <section aria-labelledby="regla-titulo" className={`${TARJETA} flex flex-col gap-5`}>
-      <header className="flex flex-col gap-1">
-        <h2 id="regla-titulo" className="font-titular text-3xl font-black text-tinta">Regla de cancelación</h2>
-        <p className="max-w-[60ch] text-sm text-grava">
-          Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre.
-        </p>
-        <VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." />
-      </header>
+    <TarjetaDeRegla
+      id="regla"
+      titulo="Regla de cancelación"
+      descripcion="Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre."
+      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." />}
+    >
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
           <LineaDeTiempo />
@@ -58,6 +57,6 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
         </form>
       </FormProvider>
       <HistorialDeLaRegla anteriores={consultada.historial.slice(1)} />
-    </section>
+    </TarjetaDeRegla>
   );
 }
