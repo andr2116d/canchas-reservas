@@ -25,10 +25,11 @@ import {
 } from './aplicacion/catalogo-de-adicionales.port';
 import { ConsultarAgendaUseCase } from './aplicacion/consultar-agenda.use-case';
 import { ConsultarMiReservaUseCase } from './aplicacion/consultar-mi-reserva.use-case';
+import { FinalizarTurnoUseCase } from './aplicacion/finalizar-turno.use-case';
 import {
-  FinalizarTurnoUseCase,
   REGISTRO_DE_FINALIZACION,
-} from './aplicacion/finalizar-turno.use-case';
+  type RegistroDeFinalizacion,
+} from './aplicacion/registro-de-finalizacion.port';
 import { FinalizacionDeReservaController } from './infraestructura/http/finalizacion-de-reserva.controller';
 import { PrismaFinalizacionDeReservaAdapter } from './infraestructura/persistencia/prisma-finalizacion-de-reserva.adapter';
 import { ListarMisReservasUseCase } from './aplicacion/listar-mis-reservas.use-case';
@@ -142,7 +143,12 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     CancelacionDeReservaController,
   ],
   providers: [
-    FinalizarTurnoUseCase,
+    {
+      provide: FinalizarTurnoUseCase,
+      useFactory: (registro: RegistroDeFinalizacion, reloj: Reloj) =>
+        new FinalizarTurnoUseCase(registro, reloj),
+      inject: [REGISTRO_DE_FINALIZACION, RELOJ],
+    },
     {
       provide: REGISTRO_DE_FINALIZACION,
       useClass: PrismaFinalizacionDeReservaAdapter,
