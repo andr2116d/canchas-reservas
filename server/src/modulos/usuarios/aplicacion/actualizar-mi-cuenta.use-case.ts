@@ -3,7 +3,7 @@ import {
   ReglaInvalidaError,
 } from '../../../compartido/dominio/dominio.error';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { CuentaYaExisteError } from '../dominio/cuenta-ya-existe.error';
 import { type DatoEditable, DATOS_EDITABLES } from '../dominio/datos-editables';

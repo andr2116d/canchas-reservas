@@ -4,7 +4,7 @@ import type { AccionAuditada } from './accion-auditada';
 import type { FechaNacimiento } from './fecha-nacimiento.value-object';
 import type { NombrePersona } from '../../../compartido/dominio/nombre-persona.value-object';
 import type { SesionNueva } from '../../sesiones/api-sesiones';
-import type { Celular } from './celular.value-object';
+import type { Celular } from '../../../compartido/dominio/celular.value-object';
 import type { Correo } from '../../../compartido/dominio/correo.value-object';
 import type { Dorsal } from './dorsal.value-object';
 import type { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';

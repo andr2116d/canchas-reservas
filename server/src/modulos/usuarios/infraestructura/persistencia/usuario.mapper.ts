@@ -3,7 +3,7 @@ import type {
   Usuario as FilaUsuario,
   Prisma,
 } from '../../../../generated/prisma/client';
-import { Celular } from '../../dominio/celular.value-object';
+import { Celular } from '../../../../compartido/dominio/celular.value-object';
 import { Correo } from '../../../../compartido/dominio/correo.value-object';
 import { DocumentoIdentidad } from '../../../../compartido/dominio/documento-identidad.value-object';
 import { Dorsal } from '../../dominio/dorsal.value-object';

@@ -2,7 +2,7 @@ import { EnMemoriaRecepcionistaRepository } from '../../../../test/usuarios/dobl
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { unaRecepcionistaValida } from '../../../../test/usuarios/fabricas/datos-recepcionista';
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
-import { Celular } from '../dominio/celular.value-object';
+import { Celular } from '../../../compartido/dominio/celular.value-object';
 import type { Contrasena } from '../dominio/contrasena.value-object';
 import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { CuentaYaExisteError } from '../dominio/cuenta-ya-existe.error';

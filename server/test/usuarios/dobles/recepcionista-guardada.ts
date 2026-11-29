@@ -1,6 +1,6 @@
 import { EnMemoriaRecepcionistaRepository } from './en-memoria-recepcionista.repository';
 import type { EstadoUsuario } from '../../../src/compartido/dominio/rol-usuario';
-import { Celular } from '../../../src/modulos/usuarios/dominio/celular.value-object';
+import { Celular } from '../../../src/compartido/dominio/celular.value-object';
 import { Correo } from '../../../src/compartido/dominio/correo.value-object';
 import { DocumentoIdentidad } from '../../../src/compartido/dominio/documento-identidad.value-object';
 import { FechaNacimiento } from '../../../src/modulos/usuarios/dominio/fecha-nacimiento.value-object';

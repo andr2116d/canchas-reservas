@@ -3,7 +3,7 @@ import { AesGcmCifradorAdapter } from '../../../src/compartido/infraestructura/c
 import { leerConfiguracion } from '../../../src/compartido/infraestructura/configuracion/configuracion';
 import { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { Sesion } from '../../../src/modulos/sesiones/dominio/sesion.entity';
-import { Celular } from '../../../src/modulos/usuarios/dominio/celular.value-object';
+import { Celular } from '../../../src/compartido/dominio/celular.value-object';
 import { Correo } from '../../../src/compartido/dominio/correo.value-object';
 import { CuentaYaExisteError } from '../../../src/modulos/usuarios/dominio/cuenta-ya-existe.error';
 import { DocumentoIdentidad } from '../../../src/compartido/dominio/documento-identidad.value-object';
