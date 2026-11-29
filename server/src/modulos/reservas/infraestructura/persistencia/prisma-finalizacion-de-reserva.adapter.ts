@@ -8,7 +8,7 @@ import type {
   ReservaParaFinalizar,
 } from '../../dominio/finalizacion-del-turno';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
-import { aMonto } from './monto-de-la-base';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {

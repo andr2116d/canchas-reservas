@@ -1,4 +1,4 @@
-import { Prisma } from '../../../../generated/prisma/client';
+import { Prisma } from '../../../generated/prisma/client';
 import { aMonto } from './monto-de-la-base';
 
 describe('Monto leído de la base', () => {

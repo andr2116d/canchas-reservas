@@ -4,7 +4,7 @@ import type { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { PagosDeReservas } from '../../aplicacion/pagos-de-reservas.port';
-import { aMonto } from './monto-de-la-base';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 @Injectable()

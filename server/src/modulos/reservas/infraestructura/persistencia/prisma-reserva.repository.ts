@@ -3,7 +3,7 @@ import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
-import { aMonto } from './monto-de-la-base';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { CodigoRepetidoError } from '../../dominio/codigo-repetido.error';
 import { LimiteDePendientesError } from '../../dominio/limite-de-pendientes.error';
 import type {
