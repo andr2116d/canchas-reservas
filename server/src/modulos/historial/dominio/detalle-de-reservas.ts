@@ -1,3 +1,4 @@
+import type { Accion } from './categorias-del-historial';
 import { enSoles, type LineaDeDetalle, rangoEnLima } from './linea-de-detalle';
 
 const NOMBRE_DEL_CANAL: Record<string, string> = {
@@ -6,6 +7,27 @@ const NOMBRE_DEL_CANAL: Record<string, string> = {
 };
 
 const texto = (valor: unknown) => (typeof valor === 'string' ? valor : null);
+const entero = (valor: unknown) =>
+  typeof valor === 'number' && Number.isInteger(valor) ? String(valor) : null;
+
+export function detalleDeEntregaDeMaterial(
+  accion: Accion,
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const adicional = texto(detalle.adicional);
+  const anterior = entero(detalle.cantidadAnterior);
+  const nueva = entero(detalle.cantidadNueva);
+  const cantidad: LineaDeDetalle | null =
+    accion === 'CORRECCION_DE_MATERIAL'
+      ? { campo: 'Cantidad', antes: anterior, despues: nueva }
+      : accion === 'RETIRO_DE_MATERIAL'
+        ? { campo: 'Cantidad', antes: anterior, despues: 'Retirado' }
+        : { campo: 'Cantidad', antes: null, despues: nueva };
+  return [
+    { campo: 'Material', antes: null, despues: adicional },
+    cantidad,
+  ].filter((linea) => linea.despues !== null);
+}
 
 export function detalleDelCheckIn(
   detalle: Record<string, unknown>,

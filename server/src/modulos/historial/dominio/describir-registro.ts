@@ -19,7 +19,11 @@ import {
   detalleDeCancha,
 } from './detalle-del-catalogo';
 import { detalleDeReclamo } from './detalle-de-reclamos';
-import { detalleDeReserva, detalleDelCheckIn } from './detalle-de-reservas';
+import {
+  detalleDeEntregaDeMaterial,
+  detalleDeReserva,
+  detalleDelCheckIn,
+} from './detalle-de-reservas';
 import { type LineaDeDetalle, tamanoLegible } from './linea-de-detalle';
 
 /** Lo que trae cada registro antes de escribirlo para leerse. */
@@ -45,6 +49,21 @@ function sujetoLegible({
 }: RegistroSinDescribir): string | null {
   if (categoria === 'TARIFAS') return sujeto && tamanoLegible(sujeto);
   return SUJETO_FIJO[categoria] ?? sujeto;
+}
+
+function lineasDeReserva(
+  accion: Accion,
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (
+    accion === 'ENTREGA_DE_MATERIAL' ||
+    accion === 'CORRECCION_DE_MATERIAL' ||
+    accion === 'RETIRO_DE_MATERIAL'
+  ) {
+    return detalleDeEntregaDeMaterial(accion, detalle);
+  }
+  return detalleDeReserva(detalle);
 }
 
 function lineas({
@@ -81,9 +100,7 @@ function lineas({
     case 'RECLAMOS':
       return detalleDeReclamo(accion, detalle as Record<string, unknown>);
     case 'RESERVAS':
-      return accion === 'CHECK_IN'
-        ? detalleDelCheckIn(detalle as Record<string, unknown>)
-        : detalleDeReserva(detalle as Record<string, unknown>);
+      return lineasDeReserva(accion, detalle as Record<string, unknown>);
     default:
       return [];
   }

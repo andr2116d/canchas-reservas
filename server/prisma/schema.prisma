@@ -79,6 +79,9 @@ model Usuario {
   pagosRegistrados                Pago[]
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
   checkInsRegistrados             Reserva[]            @relation("CheckInsRegistrados")
+  materialesEntregados            MaterialEntregado[]  @relation("MaterialEntregadoPor")
+  materialesActualizados          MaterialEntregado[]  @relation("MaterialActualizadoPor")
+  cambiosDeMaterialEntregado      CambioDeMaterialEntregado[]
   hojasDeReclamacion              HojaDeReclamacion[]
   hojasRespondidas                HojaDeReclamacion[]  @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
@@ -355,6 +358,8 @@ model Adicional {
   actualizadoEn     DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
   cambios           CambioDeAdicional[]
   pedidos           AdicionalPedido[]
+  entregas          MaterialEntregado[]
+  cambiosDeEntrega  CambioDeMaterialEntregado[]
 
   @@map("adicional")
 }
@@ -483,6 +488,8 @@ model Reserva {
   ventanaDeLlegada     VentanaDeLlegada?  @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
   checkInPor           Usuario?           @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
   adicionalesPedidos   AdicionalPedido[]
+  materialesEntregados MaterialEntregado[]
+  cambiosDeMaterial    CambioDeMaterialEntregado[]
   pagos                Pago[]
 
   @@index([canchaId, inicio])
@@ -534,6 +541,54 @@ model AdicionalPedido {
 
   @@id([reservaId, adicionalId])
   @@map("adicional_pedido")
+}
+
+/// Material prestado al grupo durante el turno en juego.
+model MaterialEntregado {
+  reservaId         Int       @map("reserva_id")
+  adicionalId       Int       @map("adicional_id")
+  cantidadEntregada Int       @map("cantidad_entregada") @db.SmallInt
+  entregadoPorId    Int       @map("entregado_por_id")
+  entregadoEn       DateTime  @map("entregado_en") @db.Timestamptz(3)
+  actualizadoPorId  Int?      @map("actualizado_por_id")
+  actualizadoEn     DateTime? @map("actualizado_en") @db.Timestamptz(3)
+  reserva           Reserva   @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  /// Lo que una reserva entregó no se borra del catálogo: el adicional se desactiva.
+  adicional         Adicional @relation(fields: [adicionalId], references: [id], onDelete: Restrict)
+  entregadoPor      Usuario   @relation("MaterialEntregadoPor", fields: [entregadoPorId], references: [id])
+  actualizadoPor    Usuario?  @relation("MaterialActualizadoPor", fields: [actualizadoPorId], references: [id])
+
+  @@id([reservaId, adicionalId])
+  @@index([adicionalId])
+  @@map("material_entregado")
+}
+
+enum AccionSobreMaterialEntregado {
+  ALTA    @map("alta")
+  EDICION @map("edicion")
+  RETIRO  @map("retiro")
+
+  @@map("accion_sobre_material_entregado")
+}
+
+/// Auditoría de entregas, correcciones y retiros de material en una reserva.
+model CambioDeMaterialEntregado {
+  id                 Int                          @id @default(autoincrement())
+  reservaId          Int                          @map("reserva_id")
+  adicionalId        Int?                         @map("adicional_id")
+  nombreDelAdicional String                       @map("nombre_del_adicional")
+  accion             AccionSobreMaterialEntregado
+  cantidadAnterior   Int?                         @map("cantidad_anterior") @db.SmallInt
+  cantidadNueva      Int?                         @map("cantidad_nueva") @db.SmallInt
+  ejecutadoPorId     Int                          @map("ejecutado_por_id")
+  ocurridoEn         DateTime                     @default(now()) @map("ocurrido_en") @db.Timestamptz(3)
+  reserva            Reserva                      @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  adicional          Adicional?                   @relation(fields: [adicionalId], references: [id], onDelete: SetNull)
+  ejecutadoPor       Usuario                      @relation(fields: [ejecutadoPorId], references: [id])
+
+  @@index([reservaId, ocurridoEn])
+  @@index([adicionalId])
+  @@map("cambio_de_material_entregado")
 }
 
 enum EstadoDeCorreo {
