@@ -16,7 +16,7 @@ import {
   type CobroSolicitado,
   validarCobro,
 } from '../../../compartido/dominio/cobro';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
   estadoALaVista,
   NOMBRE_DEL_ESTADO,

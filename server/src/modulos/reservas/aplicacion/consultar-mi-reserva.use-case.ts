@@ -12,7 +12,7 @@ import {
   accionesDelJugador,
   rigeSuReglaDeCancelacion,
 } from '../dominio/acciones-del-jugador';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
   cuentasDeLaAusencia,
   pagadoPorElTurno,

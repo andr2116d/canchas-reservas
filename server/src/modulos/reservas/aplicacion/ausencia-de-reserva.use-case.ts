@@ -11,7 +11,7 @@ import {
   limitesDeLlegada,
   type VentanaDeLlegada,
 } from '../../adelanto/api-adelanto';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
   motivoDeCorreccion,
   sinLlegar,

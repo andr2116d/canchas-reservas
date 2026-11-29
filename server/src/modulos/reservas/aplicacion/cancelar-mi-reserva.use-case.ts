@@ -4,7 +4,7 @@ import {
   type DecisionDeCancelacion,
   decidirCancelacion,
 } from '../dominio/cancelacion-del-jugador';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { AvisosDeReserva } from './avisos-de-reserva.port';
 import type { RegistroDeCancelaciones } from './registro-de-cancelaciones.port';
