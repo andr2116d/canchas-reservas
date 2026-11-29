@@ -21,8 +21,10 @@ import {
 } from '../../aplicacion/atender-hoja.use-case';
 import { ConsultarHojasUseCase } from '../../aplicacion/consultar-hojas.use-case';
 import { ResponderHojaUseCase } from '../../aplicacion/responder-hoja.use-case';
-import { VerHojaUseCase } from '../../aplicacion/ver-hoja.use-case';
-import type { HojaParaAtender } from '../../aplicacion/vista-para-administracion';
+import {
+  type HojaEnAtencion,
+  VerHojaUseCase,
+} from '../../aplicacion/ver-hoja.use-case';
 import {
   ClasificacionDto,
   FiltroDeHojasDto,
@@ -45,7 +47,7 @@ export class ReclamosController {
   }
 
   @Get(':numero')
-  hoja(@Param('numero') numero: string): Promise<HojaParaAtender> {
+  hoja(@Param('numero') numero: string): Promise<HojaEnAtencion> {
     return this.ver.ejecutar(numero);
   }
 
@@ -55,7 +57,7 @@ export class ReclamosController {
   async abrirHoja(
     @Param('numero') numero: string,
     @SesionDeLaSolicitud() sesion: SesionValida,
-  ): Promise<HojaParaAtender> {
+  ): Promise<HojaEnAtencion> {
     await this.abrir.ejecutar(numero, sesion.usuarioId);
     return this.ver.ejecutar(numero);
   }
@@ -77,7 +79,7 @@ export class AtencionDeReclamosController {
     @Param('numero') numero: string,
     @Body() { motivo }: ClasificacionDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
-  ): Promise<HojaParaAtender> {
+  ): Promise<HojaEnAtencion> {
     await this.clasificar.ejecutar(numero, motivo, sesion.usuarioId);
     return this.ver.ejecutar(numero);
   }
@@ -88,7 +90,7 @@ export class AtencionDeReclamosController {
   async tramitarComoReclamo(
     @Param('numero') numero: string,
     @SesionDeLaSolicitud() sesion: SesionValida,
-  ): Promise<HojaParaAtender> {
+  ): Promise<HojaEnAtencion> {
     await this.tramitar.ejecutar(numero, sesion.usuarioId);
     return this.ver.ejecutar(numero);
   }
@@ -99,7 +101,7 @@ export class AtencionDeReclamosController {
     @Param('numero') numero: string,
     @Body() respuesta: RespuestaDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
-  ): Promise<HojaParaAtender> {
+  ): Promise<HojaEnAtencion> {
     await this.responder.ejecutar(numero, respuesta, sesion.usuarioId);
     return this.ver.ejecutar(numero);
   }
