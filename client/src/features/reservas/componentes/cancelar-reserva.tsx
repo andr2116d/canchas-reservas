@@ -5,7 +5,7 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { TarjetaFlotante } from "@/compartido/ui/tarjeta-flotante";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { useCancelarReserva } from "../hooks/use-cancelar-reserva";
-import { DesgloseDeCancelacion } from "./desglose-de-cancelacion";
+import { DesgloseDeCancelacion } from "@/compartido/reservas/desglose-de-cancelacion";
 
 /** «Cancelar reserva» y, en una tarjeta flotante, qué pasará con lo pagado antes de confirmar. */
 export function CancelarReserva({ codigo }: { codigo: string }) {

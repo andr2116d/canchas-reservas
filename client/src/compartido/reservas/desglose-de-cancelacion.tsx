@@ -1,5 +1,5 @@
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import type { FormaDeDevolucion, PrevisionDeCancelacion } from "../servicios/reservas";
+import type { FormaDeDevolucion, PrevisionDeCancelacion } from "./cancelacion";
 
 const FORMAS: Record<FormaDeDevolucion, { titulo: string; detalle: string }> = {
   DINERO: { titulo: "Devolución en dinero", detalle: "Por el mismo medio con que pagaste, cuando es posible." },
