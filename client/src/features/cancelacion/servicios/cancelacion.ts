@@ -18,15 +18,4 @@ export interface ReglaConsultada {
   propuesta: Rango[];
 }
 
-export type FormaDeDevolucion = "DINERO" | "CREDITO";
-
-/** Lo que recibiría el jugador, según el server. */
-export interface Compensacion {
-  desdeHoras: number;
-  porcentaje: number;
-  formas: FormaDeDevolucion[];
-  devolucionDelAnticipo: string;
-  retenido: string;
-  excedente: string;
-  totalADevolver: string;
-}
+export type { Compensacion, FormaDeDevolucion } from "@/compartido/reservas/cancelacion";

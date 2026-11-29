@@ -1,4 +1,5 @@
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
+import type { FormaDeDevolucion } from "@/compartido/reservas/cancelacion";
 import type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Hasta qué momento (incluido) rige un rango de la regla de cancelación para este turno. */
@@ -72,20 +73,7 @@ export interface MiReserva {
   } | null;
 }
 
-export type FormaDeDevolucion = "DINERO" | "CREDITO";
-
-/** Lo que pasaría al cancelar ahora, con la regla que guardó la reserva. */
-export interface PrevisionDeCancelacion {
-  pagado: string;
-  desdeHoras: number;
-  porcentaje: number;
-  /** Cómo puede recibir lo que se devuelve; vacío si no hay nada que devolver. */
-  formas: FormaDeDevolucion[];
-  devolucionDelAnticipo: string;
-  excedente: string;
-  retenido: string;
-  totalADevolver: string;
-}
+export type { FormaDeDevolucion, PrevisionDeCancelacion } from "@/compartido/reservas/cancelacion";
 
 /** Lo que el server permite hacer con la reserva; la pantalla muestra solo lo que ya existe. */
 export type AccionDelJugador = "PAGAR_ADELANTO" | "CANCELAR";
