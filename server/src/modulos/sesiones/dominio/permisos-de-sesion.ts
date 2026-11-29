@@ -27,6 +27,8 @@ const PERMISOS_POR_ROL = {
     'historial:consultar',
     'reclamos:gestionar',
     'agenda:consultar',
+    'reservas:marcar-ausente',
+    'reservas:corregir-ausencia',
   ],
   RECEPCIONISTA: [
     'panel:recepcion',
@@ -35,6 +37,7 @@ const PERMISOS_POR_ROL = {
     'agenda:consultar',
     'reservas:gestionar-en-recepcion',
     'reservas:hacer-check-in',
+    'reservas:marcar-ausente',
   ],
   JUGADOR: [
     'panel:jugador',
