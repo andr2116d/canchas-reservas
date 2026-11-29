@@ -6,11 +6,11 @@ import type {
   RegistroDeCompensaciones,
 } from '../../../src/modulos/compensaciones/dominio/registro-de-compensaciones.repository';
 import { CompensacionNoEncontradaError } from '../../../src/modulos/compensaciones/dominio/compensacion-no-encontrada.error';
-import type { CobroDeReserva } from '../../../src/compartido/dominio/cobro';
+import type { Cobro } from '../../../src/compartido/dominio/cobro';
 
 type EnMemoria = CompensacionEnLista & {
   titularId: number;
-  entregas: CobroDeReserva[];
+  entregas: Cobro[];
 };
 
 /** Compensaciones en memoria, con las mismas reglas de suma que la base. */
@@ -30,7 +30,7 @@ export class CompensacionesDePrueba implements RegistroDeCompensaciones {
   registrarDevolucion(
     codigo: string,
     _quien: unknown,
-    decidir: (c: CompensacionPorAtender) => CobroDeReserva,
+    decidir: (c: CompensacionPorAtender) => Cobro,
   ) {
     return this.atender(codigo, (c) => {
       const entrega = decidir(c);

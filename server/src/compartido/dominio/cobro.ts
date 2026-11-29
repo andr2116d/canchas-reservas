@@ -11,7 +11,7 @@ export interface CobroSolicitado {
   numeroOperacion?: string;
 }
 
-export interface CobroDeReserva {
+export interface Cobro {
   monto: Monto;
   metodo: MetodoDePago;
   numeroOperacion: string | null;
@@ -21,7 +21,7 @@ export function validarCobro(
   datos: CobroSolicitado,
   exigirMonto: (monto: Monto) => void,
   leerMonto = (texto: string) => Monto.crear(texto),
-): CobroDeReserva {
+): Cobro {
   return validarCampos({
     monto: () => {
       const texto = datos.monto?.trim() ?? '';

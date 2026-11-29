@@ -2,10 +2,7 @@ import type { EstadoQueOcupa } from '../../../compartido/dominio/reserva-que-ocu
 import type { Monto } from '../../../compartido/dominio/monto.value-object';
 import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
 import type { RangoDeCancelacion } from '../../cancelacion/api-cancelacion';
-import type {
-  CobroDeReserva,
-  MetodoDePago,
-} from '../../../compartido/dominio/cobro';
+import type { Cobro, MetodoDePago } from '../../../compartido/dominio/cobro';
 
 export const RESERVA_REPOSITORY = Symbol('RESERVA_REPOSITORY');
 
@@ -27,7 +24,7 @@ export interface ReservaNueva {
   canal: 'WEB' | 'RECEPCION';
   creadaEn: Date;
   venceEn: Date | null;
-  cobro?: CobroDeReserva;
+  cobro?: Cobro;
   adicionalIds: number[];
 }
 

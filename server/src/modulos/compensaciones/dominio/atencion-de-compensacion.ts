@@ -1,5 +1,5 @@
 import {
-  type CobroDeReserva,
+  type Cobro,
   type CobroSolicitado,
   validarCobro,
 } from '../../../compartido/dominio/cobro';
@@ -27,7 +27,7 @@ export interface CompensacionPorAtender {
 export function decidirDevolucion(
   compensacion: CompensacionPorAtender,
   solicitada: CobroSolicitado,
-): CobroDeReserva {
+): Cobro {
   if (compensacion.forma === 'CREDITO')
     throw new ConflictoError(
       'Esta compensación es un crédito: se habilita, no se devuelve en dinero.',

@@ -1,7 +1,4 @@
-import type {
-  CobroDeReserva,
-  MetodoDePago,
-} from '../../../compartido/dominio/cobro';
+import type { Cobro, MetodoDePago } from '../../../compartido/dominio/cobro';
 import type { Monto } from '../../../compartido/dominio/monto.value-object';
 import type { CompensacionPorAtender } from './atencion-de-compensacion';
 
@@ -38,7 +35,7 @@ export interface RegistroDeCompensaciones {
   registrarDevolucion(
     codigo: string,
     quien: { personalId: number; en: Date },
-    decidir: (compensacion: CompensacionPorAtender) => CobroDeReserva,
+    decidir: (compensacion: CompensacionPorAtender) => Cobro,
   ): Promise<CompensacionAtendida>;
 
   /** Con la cancelación bloqueada, exige que se pueda y habilita el crédito al titular. */
