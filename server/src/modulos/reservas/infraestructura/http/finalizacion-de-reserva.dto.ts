@@ -1,8 +1,8 @@
-import { IsISO8601, IsOptional, Matches } from 'class-validator';
+import { IsISO8601, Matches, ValidateIf } from 'class-validator';
 
-/** La hora real de término, solo si se indica: con fecha, hora y zona horaria. */
+/** La hora real de término, solo si se indica: con fecha, hora y zona horaria; `null` no vale. */
 export class FinalizacionDeReservaDto {
-  @IsOptional()
+  @ValidateIf((_dto, valor) => valor !== undefined)
   @IsISO8601(
     { strict: true, strictSeparator: true },
     { message: 'Ingresa una fecha y hora válidas.' },
