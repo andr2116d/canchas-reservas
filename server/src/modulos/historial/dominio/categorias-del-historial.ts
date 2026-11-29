@@ -13,6 +13,7 @@ export const CATEGORIAS = [
   'RECLAMOS',
   'RESERVAS',
   'VENTANA_DE_LLEGADA',
+  'DATOS_DEL_LOCAL',
 ] as const;
 
 export type Categoria = (typeof CATEGORIAS)[number];

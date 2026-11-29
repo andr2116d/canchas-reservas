@@ -19,6 +19,7 @@ import {
   detalleDeCancha,
 } from './detalle-del-catalogo';
 import { detalleDeReclamo } from './detalle-de-reclamos';
+import { detalleDeDatosDelLocal } from './detalle-del-local';
 import { detalleDeReservas } from './detalle-de-reservas';
 import { type LineaDeDetalle, tamanoLegible } from './linea-de-detalle';
 
@@ -37,6 +38,7 @@ const SUJETO_FIJO: Partial<Record<Categoria, string>> = {
   ADELANTO: 'Adelanto mínimo',
   VENTANA_DE_LLEGADA: 'Ventana de check-in',
   PLAZO_DE_PAGO: 'Plazo para pagar el adelanto',
+  DATOS_DEL_LOCAL: 'Datos del local',
 };
 
 function sujetoLegible({
@@ -82,6 +84,8 @@ function lineas({
       return detalleDeReclamo(accion, detalle as Record<string, unknown>);
     case 'RESERVAS':
       return detalleDeReservas(accion, detalle as Record<string, unknown>);
+    case 'DATOS_DEL_LOCAL':
+      return detalleDeDatosDelLocal(accion, detalle as Record<string, unknown>);
     default:
       return [];
   }
