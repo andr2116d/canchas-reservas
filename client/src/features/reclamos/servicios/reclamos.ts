@@ -87,4 +87,6 @@ export interface HojaParaAtender extends EstadoYPlazo {
   abiertaEn: string | null;
   respuesta: { texto: string; respondidaEn: string; cartaEnviadaEl: string | null } | null;
   cambios: CambioDeLaHoja[];
+  /** Los datos del proveedor con que se registró la hoja y si hoy son otros. */
+  proveedor: { razonSocial: string | null; ruc: string | null; direccion: string | null; cambioDespues: boolean };
 }
