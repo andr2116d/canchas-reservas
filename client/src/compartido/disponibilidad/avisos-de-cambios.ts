@@ -5,7 +5,7 @@ const RUTA = "/api/tiempo-real";
 
 export type EstadoDeLaConexion = "conectado" | "reconectando";
 
-interface AvisosDeCambios {
+export interface AvisosDeCambios {
   alCambiar: () => void;
   alCambiarConexion: (estado: EstadoDeLaConexion) => void;
 }
