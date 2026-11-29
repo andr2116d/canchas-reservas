@@ -9,7 +9,7 @@ import {
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
-import type { VentanasDeLlegada } from '../../aplicacion/ventana-de-llegada.use-case';
+import type { VentanasDeLlegada } from '../../dominio/ventanas-de-llegada.repository';
 import {
   type VentanaDeLlegada,
   VENTANA_INICIAL,
