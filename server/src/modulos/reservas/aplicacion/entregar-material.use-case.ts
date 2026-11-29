@@ -4,7 +4,7 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { validarCantidadEntregada } from '../dominio/cantidad-entregada';
 import type { CobroSolicitado } from '../../../compartido/dominio/cobro';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import { estadoALaVista } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';

@@ -4,7 +4,7 @@ import type { GeneradorDeCodigo } from '../../aplicacion/generador-de-codigo.por
 import {
   LARGO_DEL_CODIGO,
   LETRAS_DEL_CODIGO,
-} from '../../dominio/codigo-de-reserva';
+} from '../../../../compartido/dominio/codigo-de-reserva';
 
 /** Códigos al azar con el generador seguro de Node. */
 @Injectable()

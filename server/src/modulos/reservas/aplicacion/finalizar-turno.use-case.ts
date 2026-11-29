@@ -1,5 +1,5 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
-import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
   decidirCierre,
   type RevisionDelCierre,
