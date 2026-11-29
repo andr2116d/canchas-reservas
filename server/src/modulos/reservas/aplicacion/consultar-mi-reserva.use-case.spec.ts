@@ -215,4 +215,22 @@ describe('Consultar la reserva propia', () => {
 
     expect(reserva).toMatchObject({ plazos: [], acciones: [] });
   });
+
+  it('dice cuándo cambia sola: el vencimiento, un plazo de la regla, el inicio o el fin del turno', async () => {
+    const { consultar, reloj, guardada } = await conUnaReservaSeparada();
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio).toEqual(
+      enLima('2026-11-27', '10:15'),
+    );
+
+    guardada.estado = 'CONFIRMADA';
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio).toEqual(
+      enLima('2026-11-28', '19:00'),
+    );
+
+    reloj.avanzarMinutos(36 * 60);
+    expect(
+      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio,
+    ).toBeNull();
+  });
 });

@@ -45,6 +45,8 @@ export interface VistaDeMiReserva {
   porcentajeDeAdelanto: number;
   venceEn: Date | null;
   ahora: Date;
+  /** Cuándo cambia sola lo que se ve: un vencimiento, un plazo, el inicio o el fin del turno. */
+  proximoCambio: Date | null;
   plazos: PlazoDeCancelacion[];
   adicionales: { nombre: string; precio: string }[];
   pagos: {
@@ -83,21 +85,42 @@ export class ConsultarMiReservaUseCase {
     if (!reserva) throw new ReservaNoEncontradaError();
     const ahora = this.reloj.ahora();
     const estado = estadoALaVista(reserva, ahora);
+    const plazos = rigeSuReglaDeCancelacion(estado)
+      ? ReglaDeCancelacion.restaurar(reserva.rangos).plazosPara(
+          reserva.inicio,
+          ahora,
+        )
+      : [];
     return {
       ...elTurno(reserva),
       estado,
       venceEn: reserva.canal === 'RECEPCION' ? null : reserva.venceEn,
       ahora,
-      plazos: rigeSuReglaDeCancelacion(estado)
-        ? ReglaDeCancelacion.restaurar(reserva.rangos).plazosPara(
-            reserva.inicio,
-            ahora,
-          )
-        : [],
+      proximoCambio: primerCambio(reserva, estado, plazos, ahora),
+      plazos,
       ...lasCuentas(reserva, estado),
       acciones: accionesDelJugador({ ...reserva, estado }, ahora),
     };
   }
+}
+
+function primerCambio(
+  reserva: ReservaGuardada,
+  estado: EstadoDeReserva,
+  plazos: PlazoDeCancelacion[],
+  ahora: Date,
+): Date | null {
+  const vence =
+    estado === 'PENDIENTE_DE_PAGO' && reserva.venceEn ? [reserva.venceEn] : [];
+  const futuros = [
+    ...vence,
+    ...plazos.map(({ hasta }) => hasta),
+    reserva.inicio,
+    reserva.fin,
+  ]
+    .map((momento) => momento.getTime())
+    .filter((momento) => momento > ahora.getTime());
+  return futuros.length > 0 ? new Date(Math.min(...futuros)) : null;
 }
 
 function elTurno(reserva: ReservaGuardada) {
