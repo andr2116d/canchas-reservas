@@ -19,7 +19,10 @@ const CAMPOS = {
   precio: true,
   checkInEn: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
-  pagos: { select: { monto: true } },
+  pagos: {
+    where: { concepto: { in: ['ADELANTO', 'SALDO'] } },
+    select: { monto: true },
+  },
 } satisfies Prisma.ReservaSelect;
 
 type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;

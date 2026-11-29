@@ -61,7 +61,7 @@ function Cobro({ turno }: { turno: TurnoDeLaAgenda }) {
 }
 
 /** Una reserva del día: horario, cancha, cliente, estado, cobro y las acciones que su estado permite. */
-export function TurnoDeLaAgenda({ turno }: { turno: TurnoDeLaAgenda }) {
+export function TurnoDeLaAgenda({ turno, enRecepcion }: { turno: TurnoDeLaAgenda; enRecepcion: boolean }) {
   const conSaldo = turno.estado === "CONFIRMADA" && !turno.pagada;
   return (
     <li
@@ -76,7 +76,7 @@ export function TurnoDeLaAgenda({ turno }: { turno: TurnoDeLaAgenda }) {
       <Estado turno={turno} />
       <Cliente cliente={turno.cliente} />
       <Cobro turno={turno} />
-      <AccionesDelTurno turno={turno} />
+      <AccionesDelTurno turno={turno} enRecepcion={enRecepcion} />
     </li>
   );
 }

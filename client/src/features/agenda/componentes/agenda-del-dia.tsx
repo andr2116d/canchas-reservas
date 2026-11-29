@@ -29,7 +29,7 @@ function Turnos({ agenda, ruta, filtros }: { agenda: Agenda; ruta: string; filtr
   if (agenda.turnos.length === 0) return <SinTurnos ruta={ruta} filtros={filtros} />;
   return (
     <ol aria-label="Turnos del día" className="flex flex-col gap-2">
-      {agenda.turnos.map((turno) => <TurnoDeLaAgenda key={turno.codigo} turno={turno} />)}
+      {agenda.turnos.map((turno) => <TurnoDeLaAgenda key={turno.codigo} turno={turno} enRecepcion={ruta === "/recepcion"} />)}
     </ol>
   );
 }

@@ -511,6 +511,7 @@ enum MetodoDePago {
 enum ConceptoDePago {
   ADELANTO @map("adelanto")
   SALDO    @map("saldo")
+  MATERIAL @map("material")
 
   @@map("concepto_de_pago")
 }
@@ -520,7 +521,7 @@ model Pago {
   id              Int            @id @default(autoincrement())
   reservaId       Int            @map("reserva_id")
   concepto        ConceptoDePago
-  monto           Decimal        @db.Decimal(10, 2)
+  monto           Decimal        @db.Decimal(14, 2)
   metodo          MetodoDePago
   numeroOperacion String?        @unique @map("numero_operacion")
   registradoPorId Int            @map("registrado_por_id")
@@ -596,6 +597,7 @@ model CambioDeMaterialEntregado {
 enum EstadoDeCargoPorMaterial {
   SIN_CARGO @map("sin_cargo")
   PENDIENTE @map("pendiente")
+  COBRADO   @map("cobrado")
 
   @@map("estado_de_cargo_por_material")
 }

@@ -20,13 +20,14 @@ export interface CobroDeReserva {
 export function validarCobro(
   datos: CobroSolicitado,
   exigirMonto: (monto: Monto) => void,
+  leerMonto = (texto: string) => Monto.crear(texto),
 ): CobroDeReserva {
   return validarCampos({
     monto: () => {
       const texto = datos.monto?.trim() ?? '';
       const monto = /^0+(?:[.,]0{1,2})?$/.test(texto)
         ? Monto.desdeCentimos(0)
-        : Monto.crear(texto);
+        : leerMonto(texto);
       exigirMonto(monto);
       return monto;
     },

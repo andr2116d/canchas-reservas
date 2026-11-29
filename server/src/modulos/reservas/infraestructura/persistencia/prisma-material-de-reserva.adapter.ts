@@ -11,6 +11,8 @@ import type {
   SolicitudDeRetiro,
 } from '../../aplicacion/entregar-material.use-case';
 import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import type { SolicitudDeCobroDeMaterial } from '../../aplicacion/cobrar-material';
+import { cobrarMaterialEnPrisma } from './cobrar-material-en-prisma';
 
 const SELECT_ENTREGAS = {
   adicionalId: true,
@@ -25,7 +27,9 @@ const SELECT_RESERVA = {
   estado: true,
   venceEn: true,
   adicionalesPedidos: { select: { adicionalId: true } },
-  devolucionDeMaterial: { select: { reservaId: true } },
+  devolucionDeMaterial: {
+    select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
+  },
   materialesEntregados: {
     orderBy: { entregadoEn: 'asc' },
     select: SELECT_ENTREGAS,
@@ -136,6 +140,10 @@ async function guardarEntrega(
 export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
   constructor(private readonly prisma: PrismaService) {}
 
+  cobrar(solicitud: SolicitudDeCobroDeMaterial) {
+    return cobrarMaterialEnPrisma(this.prisma, solicitud);
+  }
+
   devolver({ codigo, recepcionistaId, preparar }: SolicitudDeDevolucion) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
@@ -172,8 +180,10 @@ export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
       }),
     ]);
     if (!fila) return undefined;
+    const cargo = fila.devolucionDeMaterial;
     return {
       reserva: aReservaParaEntrega(fila),
+      cargo: cargo && { ...cargo, total: cargo.total.toFixed(2) },
       catalogoActivo: activos.map((a) => ({
         id: a.id,
         nombre: a.nombre,

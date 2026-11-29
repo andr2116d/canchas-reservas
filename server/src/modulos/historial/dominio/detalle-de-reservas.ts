@@ -51,16 +51,36 @@ export function detalleDeDevolucionDeMaterial(
   ].filter((linea) => linea.despues !== null);
 }
 
+const METODOS: Record<string, string> = {
+  efectivo: 'Efectivo',
+  yape: 'Yape',
+  plin: 'Plin',
+};
+
+export function detalleDeCobroDeMaterial(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const monto = texto(detalle.monto);
+  const metodo = texto(detalle.metodo);
+  return [
+    {
+      campo: 'Cargo de material cobrado',
+      antes: null,
+      despues: monto && enSoles(monto),
+    },
+    {
+      campo: 'Método de pago',
+      antes: null,
+      despues: metodo && (METODOS[metodo] ?? metodo),
+    },
+  ].filter((linea) => linea.despues !== null);
+}
+
 export function detalleDelCheckIn(
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   const monto = texto(detalle.monto);
   const metodo = texto(detalle.metodo);
-  const nombres: Record<string, string> = {
-    efectivo: 'Efectivo',
-    yape: 'Yape',
-    plin: 'Plin',
-  };
   return [
     { campo: 'Estado', antes: 'Confirmada', despues: 'En juego' },
     { campo: 'Saldo cobrado', antes: null, despues: enSoles(monto ?? '0.00') },
@@ -69,7 +89,7 @@ export function detalleDelCheckIn(
           {
             campo: 'Método de pago',
             antes: null,
-            despues: nombres[metodo] ?? metodo,
+            despues: METODOS[metodo] ?? metodo,
           },
         ]
       : []),

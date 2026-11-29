@@ -11,6 +11,7 @@ export interface ProcesoDeLaAgenda {
  */
 export const PROCESOS_DE_LA_AGENDA: Partial<Record<AccionDeLaAgenda, ProcesoDeLaAgenda>> = {
   CHECK_IN: { texto: "Hacer check-in", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/check-in` },
+  GESTIONAR_MATERIAL: { texto: "Gestionar material", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/material` },
 };
 
 /** Los procesos que el estado permite y que ya existen, en el orden que dio el server. */

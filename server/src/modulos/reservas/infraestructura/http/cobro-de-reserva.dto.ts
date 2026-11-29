@@ -8,7 +8,7 @@ import {
 export class CobroDeReservaDto implements CobroSolicitado {
   @IsOptional()
   @IsString({ message: 'Ingresa el monto en soles.' })
-  @MaxLength(12, { message: 'Ingresa el monto en soles.' })
+  @MaxLength(15, { message: 'Ingresa el monto en soles.' })
   monto?: string;
 
   @IsOptional()

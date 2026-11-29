@@ -15,7 +15,7 @@ export const NOMBRE_DEL_ESTADO: Record<EstadoDeReserva, string> = {
   FINALIZADA: "Finalizada",
 };
 
-export type AccionDeLaAgenda = "CHECK_IN" | "MARCAR_AUSENTE" | "FINALIZAR" | "CANCELAR" | "REUBICAR";
+export type AccionDeLaAgenda = "CHECK_IN" | "MARCAR_AUSENTE" | "FINALIZAR" | "CANCELAR" | "REUBICAR" | "GESTIONAR_MATERIAL";
 
 export interface CanchaDeLaAgenda {
   id: number;

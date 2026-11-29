@@ -44,6 +44,9 @@ describe('EntregarMaterialUseCase', () => {
     };
 
     const registro: RegistroDeEntrega = {
+      cobrar: async () => {
+        throw new Error('Cobro fuera de esta prueba');
+      },
       devolver: async ({ preparar }) => {
         if (!reserva) throw new ReservaNoEncontradaError();
         return preparar(reserva);
@@ -52,6 +55,7 @@ describe('EntregarMaterialUseCase', () => {
         if (!reserva || reserva.codigo !== codigo) return undefined;
         return {
           reserva,
+          cargo: null,
           catalogoActivo: adicionales
             .filter((a) => a.estado === 'ACTIVO')
             .map(({ id, nombre, descripcion, precioUnitario }) => ({
@@ -79,9 +83,7 @@ describe('EntregarMaterialUseCase', () => {
         );
         const actualizadas: MaterialEntregadoDeReserva[] = existente
           ? reserva.entregas.map((e) =>
-              e.adicionalId === adicionalId
-                ? { ...e, cantidadEntregada }
-                : e,
+              e.adicionalId === adicionalId ? { ...e, cantidadEntregada } : e,
             )
           : [
               ...reserva.entregas,
@@ -118,6 +120,7 @@ describe('EntregarMaterialUseCase', () => {
     const { useCase } = crearUseCase();
     const detalle = await useCase.consultar('7K3Q9X');
     expect(detalle).toEqual({
+      cargo: null,
       codigo: '7K3Q9X',
       estado: 'EN_JUEGO',
       puedeEditar: true,

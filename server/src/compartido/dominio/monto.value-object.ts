@@ -8,7 +8,7 @@ const MAXIMO_EN_CENTIMOS = 9_999_999;
 export class Monto {
   private constructor(readonly centimos: number) {}
 
-  static crear(texto: string): Monto {
+  static crear(texto: string, maximoEnCentimos = MAXIMO_EN_CENTIMOS): Monto {
     const limpio = texto.trim();
     if (limpio === '') throw new ValorInvalidoError('Ingresa el monto.');
     const partes = FORMATO.exec(limpio);
@@ -25,8 +25,10 @@ export class Monto {
     if (centimos === 0) {
       throw new ValorInvalidoError('El monto debe ser mayor que cero.');
     }
-    if (centimos > MAXIMO_EN_CENTIMOS) {
-      throw new ValorInvalidoError('El monto no puede pasar de S/ 99999.99.');
+    if (centimos > maximoEnCentimos) {
+      throw new ValorInvalidoError(
+        `El monto no puede pasar de S/ ${Monto.desdeCentimos(maximoEnCentimos).enSoles()}.`,
+      );
     }
     return new Monto(centimos);
   }

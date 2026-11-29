@@ -2,7 +2,12 @@ import type { EstadoDeReserva } from './reserva.repository';
 
 /** Las operaciones que recepción abre desde la agenda; cada una vive en su propio proceso. */
 export type AccionDeLaAgenda =
-  'CHECK_IN' | 'MARCAR_AUSENTE' | 'FINALIZAR' | 'CANCELAR' | 'REUBICAR';
+  | 'CHECK_IN'
+  | 'MARCAR_AUSENTE'
+  | 'FINALIZAR'
+  | 'CANCELAR'
+  | 'REUBICAR'
+  | 'GESTIONAR_MATERIAL';
 
 // Cada proceso vuelve a comprobar sus propias condiciones (hora, ventana de llegada…).
 const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
@@ -10,7 +15,7 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   // Con un pago por validar se espera su resultado antes de tocar la reserva.
   PENDIENTE_DE_VALIDACION: [],
   CONFIRMADA: ['CHECK_IN', 'MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
-  EN_JUEGO: ['FINALIZAR'],
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR'],
   EXPIRADA: [],
   CANCELADA: [],
   AUSENTE: [],

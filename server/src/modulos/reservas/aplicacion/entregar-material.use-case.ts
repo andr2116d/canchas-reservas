@@ -3,10 +3,15 @@ import { RELOJ, type Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { validarCantidadEntregada } from '../dominio/cantidad-entregada';
+import type { CobroSolicitado } from '../dominio/cobro-de-reserva';
 import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
 import { estadoALaVista } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
+import type {
+  CargoDeMaterial,
+  SolicitudDeCobroDeMaterial,
+} from './cobrar-material';
 
 import {
   prepararDevolucion,
@@ -46,6 +51,7 @@ export interface DetalleDeEntregaDeReserva {
   codigo: string;
   estado: EstadoDeReserva;
   puedeEditar: boolean;
+  cargo: CargoDeMaterial | null;
   pedidos: number[];
   entregas: MaterialEntregadoDeReserva[];
   catalogoActivo: Omit<AdicionalParaEntregar, 'estado'>[];
@@ -81,6 +87,7 @@ export interface RegistroDeEntrega {
   consultar(codigo: string): Promise<
     | {
         reserva: ReservaParaEntrega;
+        cargo: CargoDeMaterial | null;
         catalogoActivo: Omit<AdicionalParaEntregar, 'estado'>[];
       }
     | undefined
@@ -90,6 +97,7 @@ export interface RegistroDeEntrega {
   ): Promise<MaterialEntregadoDeReserva[]>;
   quitar(solicitud: SolicitudDeRetiro): Promise<MaterialEntregadoDeReserva[]>;
   devolver(solicitud: SolicitudDeDevolucion): Promise<DevolucionRegistrada>;
+  cobrar(solicitud: SolicitudDeCobroDeMaterial): Promise<CargoDeMaterial>;
 }
 
 function exigirEnJuegoSinDevolucion(
@@ -123,12 +131,13 @@ export class EntregarMaterialUseCase {
       ? await this.registro.consultar(codigo)
       : undefined;
     if (!encontrado) throw new ReservaNoEncontradaError();
-    const { reserva, catalogoActivo } = encontrado;
+    const { reserva, catalogoActivo, cargo } = encontrado;
     const estado = estadoALaVista(reserva, this.reloj.ahora());
     return {
       codigo: reserva.codigo,
       estado,
       puedeEditar: estado === 'EN_JUEGO' && !reserva.tieneDevolucion,
+      cargo,
       pedidos: reserva.pedidos,
       entregas: reserva.entregas,
       catalogoActivo,
@@ -214,6 +223,16 @@ export class EntregarMaterialUseCase {
         exigirEnJuegoSinDevolucion(reserva, ahora);
         return prepararDevolucion(reserva.entregas, datos, ahora);
       },
+    });
+  }
+
+  cobrar(codigo: string, datos: CobroSolicitado, recepcionistaId: number) {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    return this.registro.cobrar({
+      codigo,
+      datos,
+      recepcionistaId,
+      ocurridoEn: this.reloj.ahora(),
     });
   }
 }

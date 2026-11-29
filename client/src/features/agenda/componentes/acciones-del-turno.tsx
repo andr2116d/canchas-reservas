@@ -3,8 +3,8 @@ import type { TurnoDeLaAgenda } from "../servicios/agenda";
 import { procesosDisponibles } from "../utilidades/procesos";
 
 /** Enlaces a los procesos que el estado del turno permite; si ninguno existe, no muestra nada. */
-export function AccionesDelTurno({ turno }: { turno: TurnoDeLaAgenda }) {
-  const procesos = procesosDisponibles(turno.acciones);
+export function AccionesDelTurno({ turno, enRecepcion }: { turno: TurnoDeLaAgenda; enRecepcion: boolean }) {
+  const procesos = procesosDisponibles(turno.acciones.filter((accion) => enRecepcion || accion !== "GESTIONAR_MATERIAL"));
   if (procesos.length === 0) return null;
   return (
     <div className="col-span-2 flex flex-wrap gap-1.5 lg:order-5 lg:col-span-1">
