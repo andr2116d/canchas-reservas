@@ -4,8 +4,8 @@ import {
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
 import {
-  COLUMNAS_DEL_AUTOR,
-  nombreDelAutor,
+  clienteDescifrado,
+  COLUMNAS_DEL_CLIENTE,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
@@ -38,7 +38,7 @@ const FILA = {
     take: 1,
   },
   cancha: { select: CANCHA },
-  titular: { select: { ...COLUMNAS_DEL_AUTOR, celularCifrado: true } },
+  titular: { select: COLUMNAS_DEL_CLIENTE },
 } as const satisfies Prisma.ReservaSelect;
 
 type FilaDeLaAgenda = Prisma.ReservaGetPayload<{ select: typeof FILA }>;
@@ -85,12 +85,7 @@ export class PrismaAgendaDelLocalAdapter implements AgendaDelLocal {
           : null,
       precio: aMonto(precio),
       adelanto: aMonto(adelanto),
-      cliente: {
-        nombre: nombreDelAutor(this.cifrador, titular),
-        celular: titular.celularCifrado
-          ? this.cifrador.descifrar(titular.celularCifrado)
-          : null,
-      },
+      cliente: clienteDescifrado(this.cifrador, titular),
     };
   }
 }
