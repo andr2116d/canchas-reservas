@@ -29,3 +29,9 @@ describe('accionesPermitidas', () => {
     expect(accionesPermitidas('PENDIENTE_DE_VALIDACION')).toEqual([]);
   });
 });
+
+describe('accionesPermitidas de una ausente', () => {
+  it('solo admite corregir la ausencia, que la agenda ofrece a administración', () => {
+    expect(accionesPermitidas('AUSENTE')).toEqual(['CORREGIR_AUSENCIA']);
+  });
+});

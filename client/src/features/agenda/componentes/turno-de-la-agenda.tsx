@@ -2,6 +2,7 @@ import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { celularLegible, enSoles } from "@/compartido/ui/textos-del-local";
 import { type EstadoDeReserva, NOMBRE_DEL_ESTADO, type TurnoDeLaAgenda } from "../servicios/agenda";
+import type { PanelDelPersonal } from "../utilidades/procesos";
 import { AccionesDelTurno } from "./acciones-del-turno";
 
 const COLOR_DEL_ESTADO: Record<EstadoDeReserva, string> = {
@@ -34,6 +35,7 @@ function Estado({ turno }: { turno: TurnoDeLaAgenda }) {
   return (
     <span className="flex flex-col items-end gap-1 text-right lg:order-3 lg:items-start lg:text-left">
       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[turno.estado]}`}>{NOMBRE_DEL_ESTADO[turno.estado]}</span>
+      {turno.sinLlegar && <span className="inline-flex rounded-full border border-alerta px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-alerta">Sin llegar</span>}
       {turno.venceEn && <span className="text-xs text-grava">Retiene el turno hasta las {horaEnLima(turno.venceEn)}</span>}
     </span>
   );
@@ -61,7 +63,7 @@ function Cobro({ turno }: { turno: TurnoDeLaAgenda }) {
 }
 
 /** Una reserva del día: horario, cancha, cliente, estado, cobro y las acciones que su estado permite. */
-export function TurnoDeLaAgenda({ turno }: { turno: TurnoDeLaAgenda }) {
+export function TurnoDeLaAgenda({ turno, panel }: { turno: TurnoDeLaAgenda; panel: PanelDelPersonal }) {
   const conSaldo = turno.estado === "CONFIRMADA" && !turno.pagada;
   return (
     <li
@@ -76,7 +78,7 @@ export function TurnoDeLaAgenda({ turno }: { turno: TurnoDeLaAgenda }) {
       <Estado turno={turno} />
       <Cliente cliente={turno.cliente} />
       <Cobro turno={turno} />
-      <AccionesDelTurno turno={turno} />
+      <AccionesDelTurno turno={turno} panel={panel} />
     </li>
   );
 }

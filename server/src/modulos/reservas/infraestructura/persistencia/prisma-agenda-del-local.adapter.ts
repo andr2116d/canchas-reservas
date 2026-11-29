@@ -29,6 +29,11 @@ const FILA = {
   precio: true,
   adelanto: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
+  ausencias: {
+    where: { corregidaEn: { not: null } },
+    select: { id: true },
+    take: 1,
+  },
   cancha: { select: CANCHA },
   titular: { select: { ...COLUMNAS_DEL_AUTOR, celularCifrado: true } },
 } as const satisfies Prisma.ReservaSelect;
@@ -59,9 +64,16 @@ export class PrismaAgendaDelLocalAdapter implements AgendaDelLocal {
     return filas.map((fila) => this.aReserva(fila));
   }
 
-  private aReserva({ titular, precio, adelanto, ...fila }: FilaDeLaAgenda) {
+  private aReserva({
+    titular,
+    precio,
+    adelanto,
+    ausencias,
+    ...fila
+  }: FilaDeLaAgenda) {
     return {
       ...fila,
+      ausenciaCorregida: ausencias.length > 0,
       precio: aMonto(precio),
       adelanto: aMonto(adelanto),
       cliente: {
