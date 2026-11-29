@@ -5,7 +5,7 @@ import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { DIAS_DE_LA_SEMANA, NOMBRE_DEL_DIA } from "@/compartido/horario/horario";
 import type { DatosDelFormularioDeHorario } from "../esquemas/horario.schema";
 import { CampoDeHora } from "./campo-de-hora";
-import { CHIP, ENLACE } from "./dias-que-abre";
+import { CHIP, ENLACE } from "@/compartido/horario/eleccion-de-dias";
 
 /** Elige a qué día abierto darle un horario propio; empieza con el horario general. */
 function ElegirDia({ libres, alElegir, alCancelar }: { libres: readonly string[]; alElegir: (dia: (typeof DIAS_DE_LA_SEMANA)[number]) => void; alCancelar: () => void }) {
