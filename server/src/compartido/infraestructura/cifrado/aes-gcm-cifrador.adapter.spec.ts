@@ -58,6 +58,48 @@ describe('AesGcmCifradorAdapter', () => {
     expect(() => unCifrador().descifrar(cifrado)).toThrow();
   });
 
+  it('con un contexto, solo descifra en ese mismo contexto', () => {
+    const cifrador = unCifrador();
+
+    const cifrado = cifrador.cifrar('20131312955', 'datos_del_local.ruc');
+
+    expect(cifrador.descifrar(cifrado, 'datos_del_local.ruc')).toBe(
+      '20131312955',
+    );
+    expect(() =>
+      cifrador.descifrar(cifrado, 'datos_del_local.razon_social'),
+    ).toThrow();
+  });
+
+  it('un valor cifrado con contexto no se descifra sin él', () => {
+    const cifrador = unCifrador();
+
+    const cifrado = cifrador.cifrar('20131312955', 'datos_del_local.ruc');
+
+    expect(() => cifrador.descifrar(cifrado)).toThrow(
+      'El valor cifrado necesita su contexto.',
+    );
+  });
+
+  it('donde se exige un contexto, no acepta un valor cifrado sin él', () => {
+    const cifrador = unCifrador();
+
+    const sinContexto = cifrador.cifrar('20131312955');
+
+    expect(() =>
+      cifrador.descifrar(sinContexto, 'datos_del_local.ruc'),
+    ).toThrow('El valor cifrado no corresponde a su contexto.');
+  });
+
+  it('lo cifrado sin contexto se sigue descifrando como antes', () => {
+    const cifrador = unCifrador();
+
+    const cifrado = cifrador.cifrar('Peña Ñique, José');
+
+    expect(cifrado.startsWith('v1:')).toBe(true);
+    expect(cifrador.descifrar(cifrado)).toBe('Peña Ñique, José');
+  });
+
   it('da el mismo hash para el mismo texto y la misma clave', () => {
     const claveHash = randomBytes(32);
     const primero = unCifrador(randomBytes(32), claveHash);
