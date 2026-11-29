@@ -8,6 +8,9 @@ export const TIPOS_DE_AVISO = [
   'RESERVA_VENCIDA',
   'RESERVA_AUSENTE',
   'CANCELACION_CON_DEVOLUCION',
+  'RESERVA_CANCELADA',
+  'DEVOLUCION_REGISTRADA',
+  'CREDITO_HABILITADO',
 ] as const;
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
 

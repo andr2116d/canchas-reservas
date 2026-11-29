@@ -12,6 +12,7 @@ import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
+  titularId: true,
   estado: true,
   inicio: true,
   venceEn: true,
@@ -42,17 +43,52 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
     return fila ? aReserva(fila) : undefined;
   }
 
-  cancelar(
+  async buscar(codigo: string) {
+    const fila = await this.prisma.reserva.findUnique({
+      where: { codigo },
+      select: CAMPOS,
+    });
+    return fila ? { ...aReserva(fila), titularId: fila.titularId } : undefined;
+  }
+
+  async cancelar(
     titularId: number,
     codigo: string,
     canceladaEn: Date,
     decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
   ): Promise<DecisionDeCancelacion> {
+    const { decision } = await this.cancelarLa(
+      { codigo, titularId },
+      { canceladaPorId: titularId, canceladaEn },
+      decidir,
+    );
+    return decision;
+  }
+
+  cancelarEnRecepcion(
+    codigo: string,
+    canceladaPorId: number,
+    canceladaEn: Date,
+    decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
+  ) {
+    return this.cancelarLa(
+      { codigo },
+      { canceladaPorId, canceladaEn },
+      decidir,
+    );
+  }
+
+  /** La reserva que cumple `donde`, bloqueada, decidida y cancelada en la misma operación. */
+  private cancelarLa(
+    donde: { codigo: string; titularId?: number },
+    quien: { canceladaPorId: number; canceladaEn: Date },
+    decidir: (reserva: ReservaParaCancelar) => DecisionDeCancelacion,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       // Un pago, el check-in o la otra confirmación esperan este bloqueo antes de leer.
-      await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} AND titular_id = ${titularId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${donde.codigo} FOR UPDATE`;
       const fila = await tx.reserva.findFirst({
-        where: { codigo, titularId },
+        where: donde,
         select: CAMPOS,
       });
       if (!fila) throw new ReservaNoEncontradaError();
@@ -62,9 +98,9 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
         data: { estado: 'CANCELADA', venceEn: null },
       });
       await tx.cancelacionDeReserva.create({
-        data: aFila(fila.id, titularId, canceladaEn, decision),
+        data: aFila(fila.id, quien.canceladaPorId, quien.canceladaEn, decision),
       });
-      return decision;
+      return { decision, titularId: fila.titularId };
     });
   }
 }
