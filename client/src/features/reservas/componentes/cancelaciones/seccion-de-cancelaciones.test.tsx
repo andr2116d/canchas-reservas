@@ -17,10 +17,10 @@ describe("SeccionDeCancelaciones", () => {
     expect(await screen.findByText("No hay devoluciones ni créditos pendientes.")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Por devolver" })).toHaveAttribute("aria-selected", "true");
 
-    await usuario.click(screen.getByRole("tab", { name: "Por emergencia" }));
+    await usuario.click(screen.getByRole("tab", { name: "Emergencias" }));
     expect(await screen.findByText("Ninguna reserva por jugar se cruza con un bloqueo de emergencia.")).toBeInTheDocument();
 
-    await usuario.click(screen.getByRole("tab", { name: "Buscar cliente" }));
+    await usuario.click(screen.getByRole("tab", { name: "Clientes" }));
     expect(screen.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
   });
 });

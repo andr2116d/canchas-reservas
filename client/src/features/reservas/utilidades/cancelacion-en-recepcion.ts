@@ -3,7 +3,7 @@ import type { MotivoDeCancelacion } from "../servicios/cancelaciones";
 /** El panel de cada página de proceso y a dónde vuelve después de cancelar. */
 export type PanelDelPersonal = "/recepcion" | "/administracion";
 
-/** El motivo que llega en la dirección (desde «Por emergencia»); si no sirve, a pedido del cliente. */
+/** El motivo que llega en la dirección (desde «Emergencias»); si no sirve, a pedido del cliente. */
 export const motivoDeLaDireccion = (texto: string | string[] | undefined): MotivoDeCancelacion =>
   texto === "FALLA_DEL_LOCAL" ? "FALLA_DEL_LOCAL" : "A_PEDIDO_DEL_CLIENTE";
 
