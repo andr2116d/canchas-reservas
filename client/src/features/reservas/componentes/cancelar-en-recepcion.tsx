@@ -6,11 +6,12 @@ import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { diaLargo } from "@/compartido/ui/textos-del-local";
 import { useCancelarEnRecepcion } from "../hooks/use-cancelar-en-recepcion";
+import { NOMBRE_DEL_MOTIVO } from "../utilidades/cancelacion-en-recepcion";
 import type { MotivoDeCancelacion, PrevisionEnRecepcion } from "../servicios/cancelaciones";
 
-const MOTIVOS: { valor: MotivoDeCancelacion; titulo: string; detalle: string }[] = [
-  { valor: "A_PEDIDO_DEL_CLIENTE", titulo: "A pedido del cliente", detalle: "Se aplica la regla de cancelación de su reserva." },
-  { valor: "FALLA_DEL_LOCAL", titulo: "Falla del local", detalle: "Cancha dañada, corte de luz o emergencia: se devuelve el 100 %." },
+const MOTIVOS: { valor: MotivoDeCancelacion; detalle: string }[] = [
+  { valor: "A_PEDIDO_DEL_CLIENTE", detalle: "Se aplica la regla de cancelación de su reserva." },
+  { valor: "FALLA_DEL_LOCAL", detalle: "Cancha dañada, corte de luz o emergencia: se devuelve el 100 %." },
 ];
 
 /** De quién es la reserva, dónde y cuándo: así el personal confirma que es la correcta. */
@@ -32,11 +33,11 @@ function ElegirMotivo({ motivo, alElegir }: { motivo: MotivoDeCancelacion; alEle
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-bold text-tinta">Motivo</legend>
-      {MOTIVOS.map(({ valor, titulo, detalle }) => (
+      {MOTIVOS.map(({ valor, detalle }) => (
         <label key={valor} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-papel px-4 py-3 has-checked:border-botella">
           <input type="radio" name="motivo" value={valor} checked={motivo === valor} onChange={() => alElegir(valor)} className="mt-1 accent-botella" />
           <span>
-            <span className="block font-bold text-tinta">{titulo}</span>
+            <span className="block font-bold text-tinta">{NOMBRE_DEL_MOTIVO[valor]}</span>
             <span className="text-sm text-grava">{detalle}</span>
           </span>
         </label>
