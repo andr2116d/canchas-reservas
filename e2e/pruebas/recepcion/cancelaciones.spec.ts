@@ -109,7 +109,7 @@ test("por una falla del local pide qué falló, devuelve el 100 % y habilita el 
   await expect(tarjeta(pagina, codigo)).toHaveCount(0);
 });
 
-test("una reserva que cruza un bloqueo de emergencia se cancela por falla del local desde «Por emergencia»", async () => {
+test("una reserva que cruza un bloqueo de emergencia se cancela por falla del local desde «Emergencias»", async () => {
   const codigo = await unaReserva("11:30");
   const bloqueo = await administracion.request.post("/api/bloqueos", {
     data: { canchaIds: [canchaId], tipo: "EMERGENCIA", desdeAhora: false, desdeFecha: fecha, desdeHora: "11:00", hastaFecha: fecha, hastaHora: "13:00", motivo: "Se inundó la cancha." },
@@ -117,7 +117,7 @@ test("una reserva que cruza un bloqueo de emergencia se cancela por falla del lo
   expect(bloqueo.status(), await bloqueo.text()).toBe(201);
   await pagina.goto("/recepcion/cancelaciones");
 
-  await pagina.getByRole("tab", { name: "Por emergencia" }).click();
+  await pagina.getByRole("tab", { name: "Emergencias" }).click();
   await expect(tarjeta(pagina, codigo)).toContainText("Emergencia: Se inundó la cancha.");
   await tarjeta(pagina, codigo).getByRole("link", { name: "Cancelar por falla del local" }).click();
   await expect(pagina.getByRole("radio", { name: /Falla del local/ })).toBeChecked();
@@ -127,7 +127,7 @@ test("una reserva que cruza un bloqueo de emergencia se cancela por falla del lo
 
   // Vuelve a la pestaña de donde vino, ya sin la reserva; lo que falta devolver queda en «Por devolver».
   await expect(pagina).toHaveURL("/recepcion/cancelaciones");
-  await expect(pagina.getByRole("tab", { name: "Por emergencia" })).toHaveAttribute("aria-selected", "true");
+  await expect(pagina.getByRole("tab", { name: "Emergencias" })).toHaveAttribute("aria-selected", "true");
   await expect(tarjeta(pagina, codigo)).toHaveCount(0);
   await pagina.getByRole("tab", { name: /^Por devolver/ }).click();
   await expect(tarjeta(pagina, codigo)).toContainText("Falta entregar S/ 30.00");
@@ -141,7 +141,7 @@ test("administración busca al cliente por documento y cancela su reserva sin pa
   const vista = await administracion.newPage();
   await vista.goto("/administracion/cancelaciones");
 
-  await vista.getByRole("tab", { name: "Buscar cliente" }).click();
+  await vista.getByRole("tab", { name: "Clientes" }).click();
   await campo(vista, "Número de documento").fill(datos.numeroDocumento);
   await vista.getByRole("button", { name: "Buscar" }).click();
   await vista.getByRole("link", { name: `Cancelar la reserva ${codigo}` }).click();
