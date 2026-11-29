@@ -26,6 +26,9 @@ function Estado({ turno }: { turno: TurnoDeLaAgenda }) {
     <span className="flex flex-col items-end gap-1 text-right lg:order-3 lg:items-start lg:text-left">
       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[turno.estado]}`}>{NOMBRE_DEL_ESTADO[turno.estado]}</span>
       {turno.sinLlegar && <span className="inline-flex rounded-full border border-alerta px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-alerta">Sin llegar</span>}
+      {turno.minutosPendienteDeCierre !== null && (
+        <span className="text-xs font-bold text-alerta">Pendiente de cierre · {turno.minutosPendienteDeCierre} min</span>
+      )}
       {turno.venceEn && <span className="text-xs text-grava">Retiene el turno hasta las {horaEnLima(turno.venceEn)}</span>}
     </span>
   );
@@ -48,6 +51,7 @@ function Cobro({ turno }: { turno: TurnoDeLaAgenda }) {
       </dl>
       {confirmada && turno.pagada && <span className="w-fit rounded-full bg-[#e3f2e8] px-2.5 py-0.5 text-xs font-bold text-[#1f7a4d]">Pagada</span>}
       {confirmada && !turno.pagada && <span className="w-fit rounded-full bg-[#fbf1dc] px-2.5 py-0.5 text-xs font-bold text-[#7a4d00]">Falta cobrar {enSoles(turno.saldo)}</span>}
+      {turno.cargoRechazado && <span className="text-xs font-semibold text-alerta">Cargo de material rechazado · Pendiente · {enSoles(turno.cargoRechazado)}</span>}
     </span>
   );
 }
