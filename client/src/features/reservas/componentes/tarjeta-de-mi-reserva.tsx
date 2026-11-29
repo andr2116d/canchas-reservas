@@ -22,8 +22,11 @@ export function TarjetaDeMiReserva({ reserva, porJugar }: { reserva: ReservaEnMi
         <span className="font-titular text-3xl leading-none font-black">{dia}</span>
         <span className="text-xs font-bold uppercase">{mes}</span>
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-bold text-tinta">
+      <span className="flex min-w-0 flex-col items-start">
+        <span className={`mb-1 rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[reserva.estado]}`}>
+          {NOMBRE_PARA_EL_JUGADOR[reserva.estado]}
+        </span>
+        <span className="font-bold text-tinta">
           {reserva.cancha.nombre} · {NOMBRE_DEL_TIPO[reserva.cancha.tipo]}
           <span className="sr-only">, {diaLargo(reserva.fecha)}</span>
         </span>
@@ -33,9 +36,6 @@ export function TarjetaDeMiReserva({ reserva, porJugar }: { reserva: ReservaEnMi
         <span className="text-sm text-grava">
           <Detalle reserva={reserva} porJugar={porJugar} />
         </span>
-      </span>
-      <span className={`self-start rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[reserva.estado]}`}>
-        {NOMBRE_PARA_EL_JUGADOR[reserva.estado]}
       </span>
     </Link>
   );

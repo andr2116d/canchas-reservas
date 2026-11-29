@@ -75,7 +75,7 @@ describe("ReservaSeparada", () => {
     render(<ReservaSeparada reserva={pagada} />);
 
     const montos = screen.getByRole("region", { name: "Lo que pagas" });
-    expect(montos).toHaveTextContent("Adelanto · Yape · vie 27 nov, 10:07S/ 40.00");
+    expect(montos).toHaveTextContent("Pagaste el adelanto con Yape · vie 27 nov, 10:07S/ 40.00");
     expect(montos).toHaveTextContent("Falta pagarS/ 40.00");
   });
 

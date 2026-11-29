@@ -92,7 +92,7 @@ test("una confirmada muestra cada pago, el saldo y su regla, y se actualiza sola
 
   await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
   const montos = pagina.getByRole("region", { name: "Lo que pagas" });
-  await expect(montos).toContainText("Adelanto · Efectivo");
+  await expect(montos).toContainText("Pagaste el adelanto en efectivo");
   await expect(montos).toContainText("Falta pagarS/ 40.00");
   await expect(pagina.getByRole("region", { name: "Si cancelas" })).toContainText("Hasta el");
   await expect(pagina.getByRole("timer")).toHaveCount(0);
