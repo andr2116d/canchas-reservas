@@ -35,7 +35,7 @@ function SeccionesDelRol({ rol }: { rol: Rol }) {
   );
 }
 
-/** El monograma y el nombre; con secciones, enlazan al inicio del rol (o a la portada, para el jugador). */
+/** El monograma y el nombre; con secciones, enlazan al inicio del rol (o a la página principal, para el jugador). */
 function MarcaDelPanel({ rol, enlazada }: { rol?: Rol; enlazada: boolean }) {
   const marca = (
     <>

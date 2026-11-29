@@ -52,8 +52,8 @@ describe("RegistroDeJugador", () => {
   it("permite volver a la portada desde el panel sin agregar barra superior", () => {
     mostrarRegistro();
 
-    expect(screen.getByRole("link", { name: "La Previa, ir a la portada" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Volver a la portada" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "La Previa, ir a la página principal" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Volver a la página principal" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
