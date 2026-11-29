@@ -95,3 +95,14 @@ export function vencerEn(codigo: string, segundos: number) {
 export function ponerPorValidarVencida(codigo: string) {
   return enLaBase((cliente) => cliente.query("UPDATE reserva SET estado = 'pendiente_de_validacion', vence_en = now() - interval '1 minute' WHERE codigo = $1", [codigo]));
 }
+
+/** Registra un pago en efectivo de la reserva directo en la base, como lo hace recepción. */
+export function registrarPagoEnLaBase(codigo: string, concepto: "adelanto" | "saldo", monto: string) {
+  return enLaBase((cliente) =>
+    cliente.query(
+      `INSERT INTO pago (reserva_id, concepto, monto, metodo, registrado_por_id, registrado_en)
+       SELECT id, $2::concepto_de_pago, $3::numeric, 'efectivo', titular_id, now() FROM reserva WHERE codigo = $1`,
+      [codigo, concepto, monto],
+    ),
+  );
+}
