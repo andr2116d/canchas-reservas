@@ -3,7 +3,7 @@
 import { FormProvider } from "react-hook-form";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
-import { type AvisoDeGuardado, useTarifa } from "../hooks/use-tarifa";
+import { useTarifa } from "../hooks/use-tarifa";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import type { TarifaDelTipo } from "../servicios/tarifas";
 import { CamposDeTarifa } from "./campos-de-tarifa";
@@ -12,15 +12,10 @@ import { TurnosPorDia } from "./turnos-por-dia";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 
-const AVISOS: Record<AvisoDeGuardado, string> = {
-  guardada: "Tarifa guardada. Rige para las reservas nuevas; las reservas ya hechas mantienen su precio.",
-  "sin-cambios": "No había cambios: la tarifa sigue igual.",
-};
-
 
 /** Tarifa de un tipo de cancha: precio del turno de día y de noche, su duración y los turnos que salen. */
 export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
-  const { formulario, enviar, aviso, errorGeneral } = useTarifa(tarifa);
+  const { formulario, enviar, errorGeneral } = useTarifa(tarifa);
   const { isSubmitting } = formulario.formState;
   const nombre = NOMBRE_DEL_TIPO[tarifa.tipo];
 
@@ -35,12 +30,9 @@ export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
           <CamposDeTarifa tipo={tarifa.tipo} />
           <TurnosPorDia tipo={tarifa.tipo} />
           <ErrorGeneral mensaje={errorGeneral} />
-          <div className="flex flex-col items-start gap-2">
-            <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} aria-label={`Guardar tarifa de ${nombre.toLowerCase()}`} className={BOTON_PRINCIPAL}>
-              <TextoDeEnvio enviando={isSubmitting} texto="Guardar tarifa" textoAlEnviar="Guardando…" />
-            </button>
-            {aviso && <p role="status" className="text-sm font-semibold text-botella">{AVISOS[aviso]}</p>}
-          </div>
+          <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} aria-label={`Guardar tarifa de ${nombre.toLowerCase()}`} className={`${BOTON_PRINCIPAL} self-start`}>
+            <TextoDeEnvio enviando={isSubmitting} texto="Guardar tarifa" textoAlEnviar="Guardando…" />
+          </button>
         </form>
       </FormProvider>
       <HistorialDeTarifa anteriores={tarifa.historial.slice(1)} />

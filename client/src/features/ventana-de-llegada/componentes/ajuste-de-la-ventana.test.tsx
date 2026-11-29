@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarVentanaDeLlegada } from "../servicios/ventana-de-llegada.api";
 import type { VentanaConsultada } from "../servicios/ventana-de-llegada";
 import { AjusteDeLaVentana } from "./ajuste-de-la-ventana";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -13,7 +14,7 @@ const VIGENTE = { minutosAntes: 30, minutosDespues: 15, guardadaEn: "2026-11-28T
 const ANTERIOR = { minutosAntes: 20, minutosDespues: 10, guardadaEn: "2026-11-27T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultada: Partial<VentanaConsultada> = {}) {
-  render(<AjusteDeLaVentana consultada={{ inicial: { minutosAntes: 30, minutosDespues: 15 }, vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], ...consultada }} />);
+  render(<AjusteDeLaVentana consultada={{ inicial: { minutosAntes: 30, minutosDespues: 15 }, vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], ...consultada }} />, { wrapper: ProveedorDeAvisos });
 }
 
 const antes = () => screen.getByLabelText(/^Antes del inicio/);

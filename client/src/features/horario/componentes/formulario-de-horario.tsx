@@ -5,7 +5,7 @@ import type { HorarioConsultado } from "@/compartido/horario/horario";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { TarjetaDeRegla } from "@/compartido/ui/tarjeta-de-regla";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
-import { type AvisoDeGuardado, useHorario } from "../hooks/use-horario";
+import { useHorario } from "../hooks/use-horario";
 import { CampoDeHora } from "./campo-de-hora";
 import { DiasDistintos } from "./dias-distintos";
 import { DiasQueAbre } from "./dias-que-abre";
@@ -14,15 +14,10 @@ import { SemanaResumida } from "./semana-resumida";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 
-const AVISOS: Record<AvisoDeGuardado, string> = {
-  guardado: "Horario guardado. Rige para las reservas nuevas; las reservas ya hechas no cambian.",
-  "sin-cambios": "No había cambios: el horario sigue igual.",
-};
-
 
 /** Horario de atención: un horario para los días que abre y, si hace falta, días que abren a otra hora. */
 export function FormularioDeHorario({ consultado }: { consultado: HorarioConsultado }) {
-  const { formulario, enviar, aviso, errorGeneral, reservasFuera, confirmando, guardarIgual, revisar } = useHorario(consultado);
+  const { formulario, enviar, errorGeneral, reservasFuera, confirmando, guardarIgual, revisar } = useHorario(consultado);
   const { isSubmitting } = formulario.formState;
   const { vigente } = consultado;
 
@@ -49,12 +44,9 @@ export function FormularioDeHorario({ consultado }: { consultado: HorarioConsult
           </div>
           <ErrorGeneral mensaje={errorGeneral} />
           {reservasFuera && <ReservasFueraDeHorario reservas={reservasFuera} confirmando={confirmando} alGuardarIgual={() => void guardarIgual()} alRevisar={revisar} />}
-          <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={BOTON_PRINCIPAL}>
-              <TextoDeEnvio enviando={isSubmitting} texto="Guardar horario" textoAlEnviar="Guardando…" />
-            </button>
-            {aviso && <p role="status" className="max-w-[44ch] text-sm font-semibold text-botella">{AVISOS[aviso]}</p>}
-          </div>
+          <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
+            <TextoDeEnvio enviando={isSubmitting} texto="Guardar horario" textoAlEnviar="Guardando…" />
+          </button>
         </form>
       </FormProvider>
     </TarjetaDeRegla>

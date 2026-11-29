@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // El catálogo es del local: la lista vacía y los nombres únicos necesitan un orden.
 test.describe.configure({ mode: "serial" });
@@ -19,7 +20,6 @@ async function vaciarCatalogo(pagina: Page) {
 const nombreUnico = (base: string) => `${base} ${randomInt(1000, 9999)}`;
 const alta = (pagina: Page) => pagina.getByRole("form", { name: "Agregar adicional" });
 const fila = (pagina: Page, nombre: string) => pagina.getByRole("list", { name: "Catálogo" }).getByRole("listitem").filter({ hasText: nombre });
-const aviso = (pagina: Page, texto: string) => pagina.getByRole("status").filter({ hasText: texto });
 
 async function agregar(pagina: Page, nombre: string, precio: string, descripcion = "") {
   await alta(pagina).getByLabel(/^Nombre/).fill(nombre);
@@ -42,7 +42,7 @@ test.describe("en escritorio", () => {
     await alta(page).getByLabel(/^Descripción/).fill("N.º 5, cuero sintético");
     await alta(page).getByRole("button", { name: "Agregar al catálogo" }).click();
 
-    await expect(aviso(page, "Balón se agregó al catálogo.")).toBeVisible();
+    await expect(avisoFlotante(page, "Balón se agregó al catálogo.")).toBeVisible();
     await expect(fila(page, "Balón")).toContainText("N.º 5, cuero sintético");
     await expect(fila(page, "Balón")).toContainText("S/ 45.00");
   });
@@ -81,7 +81,7 @@ test.describe("en escritorio", () => {
     await edicion.getByLabel(/^Precio por unidad/).fill("50");
     await edicion.getByRole("button", { name: "Guardar cambios" }).click();
 
-    await expect(aviso(page, "Se guardaron los cambios de Pelota.")).toBeVisible();
+    await expect(avisoFlotante(page, "Se guardaron los cambios de Pelota.")).toBeVisible();
     await expect(fila(page, "Pelota")).toContainText("S/ 50.00");
     await page.getByText("Cambios recientes").click();
     await expect(page.getByText("editó Pelota: nombre Balón → Pelota · precio S/ 45.00 → S/ 50.00")).toBeVisible();
@@ -91,11 +91,11 @@ test.describe("en escritorio", () => {
     await abrirAdicionales(page);
 
     await fila(page, "Pelota").getByRole("button", { name: "Desactivar" }).click();
-    await expect(aviso(page, "Pelota quedó desactivado")).toBeVisible();
+    await expect(avisoFlotante(page, "Pelota quedó desactivado")).toBeVisible();
     await expect(fila(page, "Pelota").getByText("Desactivado")).toBeVisible();
     await fila(page, "Pelota").getByRole("button", { name: "Reactivar" }).click();
 
-    await expect(aviso(page, "Pelota vuelve a estar disponible.")).toBeVisible();
+    await expect(avisoFlotante(page, "Pelota vuelve a estar disponible.")).toBeVisible();
     await expect(fila(page, "Pelota").getByText("Desactivado")).toHaveCount(0);
   });
 
@@ -108,7 +108,7 @@ test.describe("en escritorio", () => {
     await fila(page, nombre).getByRole("button", { name: "Eliminar" }).click();
     await fila(page, nombre).getByRole("button", { name: "Sí, eliminar" }).click();
 
-    await expect(aviso(page, `${nombre} se eliminó.`)).toBeVisible();
+    await expect(avisoFlotante(page, `${nombre} se eliminó.`)).toBeVisible();
     await expect(fila(page, nombre)).toHaveCount(0);
   });
 });

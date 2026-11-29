@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ponerHora } from "../../soporte/horario-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // El horario y las tarifas son del local entero: las pruebas que guardan van en
 // orden y en un solo proyecto; en celular solo se comprueba que la pantalla se usa bien.
@@ -35,7 +36,7 @@ async function escribirTarifa(pagina: Page, nombre: string, valores: { dia: stri
   await tarjeta.getByLabel(/^Precio de noche/).fill(valores.noche);
   await ponerDuracion(tarjeta, valores.horas);
   await tarjeta.getByRole("button", { name: `Guardar tarifa de ${nombre.toLowerCase()}` }).click();
-  await expect(tarjeta.getByRole("status")).toBeVisible();
+  await expect(avisoFlotante(pagina, /^(Tarifa guardada|No había cambios: la tarifa)/)).toBeVisible();
 }
 
 test.describe("en escritorio", () => {
@@ -51,7 +52,7 @@ test.describe("en escritorio", () => {
     await ponerHora(page.getByRole("group", { name: "Sábado" }), "Noche desde", "17:00");
 
     await horario(page).getByRole("button", { name: "Guardar horario" }).click();
-    await expect(horario(page).getByRole("status")).toContainText("las reservas ya hechas no cambian");
+    await expect(avisoFlotante(page, "Horario guardado. Rige para las reservas nuevas; las ya hechas no cambian.")).toBeVisible();
     await page.reload();
 
     await expect(page.getByRole("button", { name: "Abre el domingo" })).toHaveAttribute("aria-pressed", "false");
@@ -76,7 +77,7 @@ test.describe("en escritorio", () => {
 
     await escribirTarifa(page, "Fútbol 7", { dia: "50", noche: "100", horas: 3 });
 
-    await expect(tarjetaDe(page, "Fútbol 7").getByRole("status")).toContainText("las reservas ya hechas mantienen su precio");
+    await expect(avisoFlotante(page, "Tarifa guardada. Rige para las reservas nuevas; las ya hechas mantienen su precio.")).toBeVisible();
     await page.reload();
     await page.getByRole("tab", { name: "Tarifas" }).click();
     const tarjeta = tarjetaDe(page, "Fútbol 7");
@@ -104,10 +105,10 @@ test.describe("en escritorio", () => {
     await abrirPantalla(page, "Tarifas");
 
     await escribirTarifa(page, "Fútbol 5", { dia: "60", noche: "60", horas: 1 });
-    await expect(tarjetaDe(page, "Fútbol 5").getByRole("status")).toContainText("Tarifa guardada");
+    await expect(avisoFlotante(page, "Tarifa guardada")).toBeVisible();
     await escribirTarifa(page, "Fútbol 5", { dia: "60.00", noche: "60", horas: 1 });
 
-    await expect(tarjetaDe(page, "Fútbol 5").getByRole("status")).toContainText("No había cambios");
+    await expect(avisoFlotante(page, "No había cambios: la tarifa sigue igual.")).toBeVisible();
   });
 
   test("la vista previa muestra los turnos seguidos del horario y la duración, cada uno con su precio", async ({ page }) => {
@@ -138,7 +139,7 @@ test.describe("en escritorio", () => {
     await expect(corto).toContainText("S/ 66.67");
 
     await tarjeta.getByRole("button", { name: "Guardar tarifa de fútbol 7" }).click();
-    await expect(tarjeta.getByRole("status")).toContainText("Tarifa guardada");
+    await expect(avisoFlotante(page, "Tarifa guardada")).toBeVisible();
   });
 
   test("cada cambio de tarifa queda en las anteriores con quién y cuándo", async ({ page }) => {

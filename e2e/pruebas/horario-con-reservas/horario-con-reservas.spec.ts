@@ -6,6 +6,7 @@ import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soport
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // Cambia el horario del local: corre al final de todo y en orden.
 test.describe.configure({ mode: "serial" });
@@ -72,7 +73,7 @@ test("guardarlo igual respeta las reservas y lo deja en el historial como import
 
   await avisoDeReservasFuera(pagina).getByRole("button", { name: "Guardar igual y respetar estas reservas" }).click();
 
-  await expect(horario(pagina).getByRole("status")).toContainText("Horario guardado.");
+  await expect(avisoFlotante(pagina, "Horario guardado.")).toBeVisible();
   expect((await datosDeReserva(codigo)).estado).toBe("pendiente_de_pago");
   await pagina.goto("/administracion/historial?categoria=HORARIO");
   const registro = pagina.getByRole("listitem").filter({ hasText: "cambió el horario de atención" }).first();

@@ -6,6 +6,7 @@ import type { ReglaConsultada } from "../servicios/cancelacion";
 import { FormularioDeRegla } from "./formulario-de-regla";
 import { ProveedorDeLaRegla } from "./proveedor-de-la-regla";
 import { SimuladorDeCancelacion } from "./simulador-de-cancelacion";
+import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 
 const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
@@ -28,6 +29,7 @@ function mostrar(consultada = CONSULTADA) {
       <FormularioDeRegla consultada={consultada} />
       <SimuladorDeCancelacion />
     </ProveedorDeLaRegla>,
+    { wrapper: ProveedorDeAvisos },
   );
 }
 
@@ -87,7 +89,7 @@ describe("Regla de cancelación", () => {
     expect(guardarRegla).not.toHaveBeenCalled();
   });
 
-  it("guarda la regla y avisa que las reservas ya hechas conservan la suya", async () => {
+  it("guarda la regla y avisa en un aviso flotante que las ya hechas conservan la suya", async () => {
     vi.mocked(guardarRegla).mockResolvedValue({ tipo: "guardada", cambio: true });
     const usuario = userEvent.setup();
     mostrar();
@@ -97,7 +99,7 @@ describe("Regla de cancelación", () => {
     await usuario.click(screen.getByRole("button", { name: "Guardar regla" }));
 
     expect(vi.mocked(guardarRegla).mock.calls[0][0].rangos[1]).toEqual({ desdeHoras: "1", porcentaje: "40", ofreceCredito: false });
-    expect(await screen.findByText(/las reservas ya hechas conservan la suya/)).toBeInTheDocument();
+    expect(await screen.findByText("Regla guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.")).toBeInTheDocument();
     expect(navegar.refresh).toHaveBeenCalled();
   });
 

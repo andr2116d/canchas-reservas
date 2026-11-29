@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // La regla de cancelación es una sola para el local: las pruebas que guardan van en orden y en un solo proyecto.
 test.describe.configure({ mode: "serial" });
@@ -28,7 +29,7 @@ test.describe("en escritorio", () => {
 
     await regla(page).getByRole("button", { name: "Guardar regla" }).click();
 
-    await expect(regla(page).getByRole("status")).toContainText("las reservas ya hechas conservan la suya");
+    await expect(avisoFlotante(page, "Regla guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.")).toBeVisible();
     await page.reload();
     await page.getByRole("tab", { name: "Cancelación" }).click();
     await expect(porcentaje(page, 2)).toHaveValue("40");
@@ -79,7 +80,7 @@ test.describe("en escritorio", () => {
     await abrirCancelacion(page);
     await regla(page).getByRole("button", { name: "Agregar rango" }).click();
     await regla(page).getByRole("button", { name: "Guardar regla" }).click();
-    await expect(regla(page).getByRole("status")).toContainText("Regla guardada");
+    await expect(avisoFlotante(page, "Regla guardada")).toBeVisible();
     await page.reload();
     await page.getByRole("tab", { name: "Cancelación" }).click();
 

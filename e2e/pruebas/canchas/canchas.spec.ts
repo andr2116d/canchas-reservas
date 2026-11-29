@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // Las canchas son del local: la primera vez necesita la lista vacía, así que el archivo va en orden.
 test.describe.configure({ mode: "serial" });
@@ -20,7 +21,6 @@ const nombreUnico = (base: string) => `${base} ${randomInt(1000, 9999)}`;
 const ficha = (pagina: Page, nombre: string) => pagina.getByRole("article", { name: nombre });
 const pestana = (pagina: Page, nombre: "Canchas" | "Mantenimiento") =>
   pagina.getByRole("navigation", { name: "Secciones de canchas" }).getByRole("link", { name: new RegExp(`^${nombre}`) });
-const aviso = (pagina: Page, texto: string) => pagina.getByRole("status").filter({ hasText: texto });
 
 async function agregarUna(pagina: Page, nombre: string) {
   await pagina.getByRole("button", { name: "Una", exact: true }).click();
@@ -44,7 +44,7 @@ test.describe("en escritorio", () => {
     await page.getByRole("button", { name: "Bancas" }).click();
     await page.getByRole("button", { name: "Agregar 3 canchas" }).click();
 
-    await expect(aviso(page, "Se agregaron 3 canchas, todas operativas.")).toBeVisible();
+    await expect(avisoFlotante(page, "Se agregaron 3 canchas, todas operativas.")).toBeVisible();
     await expect(page.getByText(/Estas son tus canchas/)).toBeVisible();
     await expect(page.getByText("¿Faltan canchas? Agrégalas aquí cuando quieras.")).toBeVisible();
     const tercera = ficha(page, "Cancha 3");
@@ -103,7 +103,7 @@ test.describe("en escritorio", () => {
     await page.getByRole("button", { name: /^Desactivadas/ }).click();
     await expect(page.getByRole("article")).toHaveCount(1);
     await cancha.getByRole("button", { name: "Reactivar" }).click();
-    await expect(aviso(page, `${nombre} vuelve a estar operativa.`)).toBeVisible();
+    await expect(avisoFlotante(page, `${nombre} vuelve a estar operativa.`)).toBeVisible();
 
     await page.getByRole("button", { name: /^Todas/ }).click();
     await cancha.getByRole("button", { name: "Eliminar" }).click();
@@ -150,7 +150,7 @@ test.describe("mantenimiento, en escritorio", () => {
     await page.getByLabel(/^Motivo/).fill("Peinado del césped.");
     await page.getByRole("button", { name: "Bloquear 1 cancha" }).click();
 
-    await expect(aviso(page, `${nombre} queda en mantenimiento en ese rango.`)).toBeVisible();
+    await expect(avisoFlotante(page, `${nombre} queda en mantenimiento en ese rango.`)).toBeVisible();
     const proximo = bloqueos(page).getByRole("region", { name: "Próximos" }).getByRole("listitem").filter({ hasText: nombre });
     await expect(proximo).toContainText("Peinado del césped.");
     await expect(page.getByRole("button", { name: nombre })).toHaveAttribute("aria-pressed", "true");
@@ -181,7 +181,7 @@ test.describe("mantenimiento, en escritorio", () => {
     await pestana(page, "Mantenimiento").click();
     await enCurso.getByRole("button", { name: "Liberar desde ahora" }).click();
     await enCurso.getByRole("button", { name: "Sí, liberar" }).click();
-    await expect(aviso(page, `${nombre} vuelve a estar disponible.`)).toBeVisible();
+    await expect(avisoFlotante(page, `${nombre} vuelve a estar disponible.`)).toBeVisible();
     await pestana(page, "Canchas").click();
     await expect(ficha(page, nombre).getByText("Operativa")).toBeVisible();
     await page.getByText("Cambios recientes").click();
@@ -199,7 +199,7 @@ test.describe("mantenimiento, en escritorio", () => {
     await proximo.getByRole("button", { name: "Quitar bloqueo" }).click();
     await proximo.getByRole("button", { name: "Sí, quitar" }).click();
 
-    await expect(aviso(page, `Se quitó el bloqueo de ${nombre}.`)).toBeVisible();
+    await expect(avisoFlotante(page, `Se quitó el bloqueo de ${nombre}.`)).toBeVisible();
     await expect(proximo).toHaveCount(0);
   });
 });

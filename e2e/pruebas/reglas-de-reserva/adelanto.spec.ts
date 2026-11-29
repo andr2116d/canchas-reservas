@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // El adelanto es uno solo para el local: solo este archivo lo guarda, en orden y en un solo proyecto.
 test.describe.configure({ mode: "serial" });
@@ -25,7 +26,7 @@ test.describe("en escritorio", () => {
     await expect(tarjeta(page).getByText("En un turno de S/ 100").locator("..")).toContainText(`S/ ${nuevo} al separar`);
     await tarjeta(page).getByRole("button", { name: "Guardar adelanto" }).click();
 
-    await expect(tarjeta(page).getByRole("status")).toContainText("las ya hechas no cambian");
+    await expect(avisoFlotante(page, "Adelanto guardado. Rige para las reservas nuevas; las ya hechas no cambian.")).toBeVisible();
     await page.reload();
     await page.getByRole("tab", { name: "Tarifas" }).click();
     await expect(porcentaje(page)).toHaveValue(nuevo);
