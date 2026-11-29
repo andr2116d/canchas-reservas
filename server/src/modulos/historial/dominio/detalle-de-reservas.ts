@@ -1,3 +1,4 @@
+import type { Accion } from './categorias-del-historial';
 import { enSoles, type LineaDeDetalle, rangoEnLima } from './linea-de-detalle';
 
 const NOMBRE_DEL_CANAL: Record<string, string> = {
@@ -55,4 +56,31 @@ export function detalleDeReserva(
       despues: canal && (NOMBRE_DEL_CANAL[canal] ?? canal),
     },
   ].filter((linea) => linea.despues !== null);
+}
+
+/** Una ausencia retiene lo pagado; su corrección dice por qué se confirmó de nuevo. */
+export function detalleDeAusencia(
+  accion: 'AUSENCIA' | 'CORRECCION_DE_AUSENCIA',
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  if (accion === 'AUSENCIA')
+    return [
+      { campo: 'Estado', antes: 'Confirmada', despues: 'Ausente' },
+      ...detalleDeReserva(detalle),
+    ];
+  return [
+    { campo: 'Estado', antes: 'Ausente', despues: 'Confirmada' },
+    { campo: 'Motivo', antes: null, despues: texto(detalle.motivo) },
+  ];
+}
+
+/** El detalle de cada acción sobre una reserva. */
+export function detalleDeReservas(
+  accion: Accion,
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'AUSENCIA' || accion === 'CORRECCION_DE_AUSENCIA')
+    return detalleDeAusencia(accion, detalle);
+  return detalleDeReserva(detalle);
 }
