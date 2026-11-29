@@ -248,6 +248,23 @@ describe('Mis reservas', () => {
       });
     });
 
+    it('una devolución de material sin cargo no rompe el detalle ni muestra un cargo', async () => {
+      const reserva = await guardar(aLas(-1, '19:00'), 'FINALIZADA');
+      await prisma.devolucionDeMaterial.create({
+        data: {
+          reservaId: reserva.id,
+          registradaPorId: jugadorId,
+          registradaEn: new Date(),
+          total: '0',
+          estadoDelCargo: 'SIN_CARGO',
+        },
+      });
+
+      const { body } = await detalle(reserva.codigo);
+
+      expect(body.cargoPorMaterial).toBeNull();
+    });
+
     it('una confirmada por jugar muestra su regla y ofrece cancelar', async () => {
       const reserva = await guardar(aLas(3, '19:00'), 'CONFIRMADA');
 
