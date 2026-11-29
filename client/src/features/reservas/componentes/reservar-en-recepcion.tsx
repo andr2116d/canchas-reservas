@@ -57,7 +57,7 @@ function ConfirmarEnRecepcion({ turno, cliente, resumen, alReservar, actualizar 
           </form>
         </FormProvider>
       </section>
-      <PlazosDeCancelacion plazos={resumen.plazos} nota="Informa esta regla al cliente antes de confirmar." />
+      <PlazosDeCancelacion plazos={resumen.plazos} nota="Informa esta regla al cliente antes de confirmar. Si no se presenta, no se devuelve lo pagado." />
     </>
   );
 }
