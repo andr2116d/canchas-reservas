@@ -112,12 +112,10 @@ describe("AjusteDeLaVentana", () => {
     expect(despues()).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("pliega las ventanas anteriores con sus minutos", async () => {
-    const usuario = userEvent.setup();
+  it("enlaza a los cambios de la ventana en el historial, en vez de listarlos aquí", () => {
     mostrar();
 
-    await usuario.click(screen.getByText("Ventanas anteriores (1)"));
-
-    expect(screen.getByText("20 min antes · 10 min después")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver cambios" })).toHaveAttribute("href", "/administracion/historial?categoria=VENTANA_DE_LLEGADA");
+    expect(screen.queryByText(/anteriores/)).not.toBeInTheDocument();
   });
 });

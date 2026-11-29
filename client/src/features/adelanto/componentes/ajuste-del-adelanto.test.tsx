@@ -116,12 +116,10 @@ describe("AjusteDelAdelanto", () => {
     expect(await screen.findByText("Usa un número entero de 1 a 100.")).toBeInTheDocument();
   });
 
-  it("pliega las versiones anteriores con su porcentaje", async () => {
-    const usuario = userEvent.setup();
+  it("enlaza a los cambios del adelanto en el historial, en vez de listarlos aquí", () => {
     mostrar();
 
-    await usuario.click(screen.getByText("Adelantos anteriores (1)"));
-
-    expect(screen.getByText("40 %")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver cambios" })).toHaveAttribute("href", "/administracion/historial?categoria=ADELANTO");
+    expect(screen.queryByText(/anteriores/)).not.toBeInTheDocument();
   });
 });

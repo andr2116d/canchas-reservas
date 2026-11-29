@@ -8,7 +8,6 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
 import type { ReglaConsultada } from "../servicios/cancelacion";
 import { FilaDelRango } from "./fila-del-rango";
-import { HistorialDeLaRegla } from "./historial-de-la-regla";
 import { LineaDeTiempo } from "./linea-de-tiempo";
 import { useReglaEnEdicion } from "./proveedor-de-la-regla";
 
@@ -27,7 +26,7 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
       id="regla"
       titulo="Regla de cancelación"
       descripcion="Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre."
-      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." />}
+      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Todavía no hay regla guardada: esta es una propuesta para empezar." categoria="CANCELACION" />}
     >
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
@@ -49,7 +48,6 @@ export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada 
           </button>
         </form>
       </FormProvider>
-      <HistorialDeLaRegla anteriores={consultada.historial.slice(1)} />
     </TarjetaDeRegla>
   );
 }

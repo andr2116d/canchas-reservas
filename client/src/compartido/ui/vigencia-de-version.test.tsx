@@ -10,6 +10,18 @@ describe("VigenciaDeVersion", () => {
     expect(screen.getByText(/Vigente desde/).querySelector("time")).toHaveAttribute("dateTime", "2026-11-28T15:10:00.000Z");
   });
 
+  it("enlaza a los cambios de su categoría en el historial", () => {
+    render(<VigenciaDeVersion vigente={{ guardadaEn: "2026-11-28T15:10:00.000Z", guardadaPor: "Valeria León" }} sinVersion="Sin guardar." categoria="PLAZO_DE_PAGO" />);
+
+    expect(screen.getByRole("link", { name: "Ver cambios" })).toHaveAttribute("href", "/administracion/historial?categoria=PLAZO_DE_PAGO");
+  });
+
+  it("sin versión guardada no hay cambios que ver", () => {
+    render(<VigenciaDeVersion sinVersion="Sin guardar." categoria="ADELANTO" />);
+
+    expect(screen.queryByRole("link", { name: "Ver cambios" })).not.toBeInTheDocument();
+  });
+
   it("sin versión resalta lo que falta", () => {
     render(<VigenciaDeVersion sinVersion="Todavía no hay horario guardado." />);
 

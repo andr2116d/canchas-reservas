@@ -63,6 +63,12 @@ describe("TarjetaDeTarifa", () => {
     expect(screen.getByText(/Vigente desde/)).toHaveTextContent("Vigente desde 22 nov 2026, 20:30 · por Valeria León");
   });
 
+  it("enlaza a los cambios de la tarifa en el historial", () => {
+    mostrar();
+
+    expect(screen.getByRole("link", { name: "Ver cambios" })).toHaveAttribute("href", "/administracion/historial?categoria=TARIFAS");
+  });
+
   it("avisa cuando el tipo todavía no tiene tarifa", () => {
     mostrar({ tipo: "FUTBOL_5", vigente: undefined, historial: [] });
 

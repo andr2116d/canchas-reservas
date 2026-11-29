@@ -3,7 +3,6 @@
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { digitosHasta } from "@/compartido/formulario/filtros-de-entrada";
 import { AjusteConTitulo, FormularioDeAjuste } from "@/compartido/formulario/formulario-de-ajuste";
-import { VersionesAnteriores } from "@/compartido/ui/versiones-anteriores";
 import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
 import { useAdelanto } from "../hooks/use-adelanto";
 import type { AdelantoConsultado } from "../servicios/adelanto";
@@ -20,14 +19,13 @@ export function AjusteDelAdelanto({ consultado }: { consultado: AdelantoConsulta
         enviar={enviar}
         textoDelBoton="Guardar adelanto"
         errorGeneral={errorGeneral}
-        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion="Sin guardar: los turnos muestran «Adelanto por definir»." />}
+        vigencia={<VigenciaDeVersion vigente={consultado.vigente} sinVersion="Sin guardar: los turnos muestran «Adelanto por definir»." categoria="ADELANTO" />}
       >
         <div className="w-44">
           <CampoDeTexto nombre="porcentaje" id="adelanto-porcentaje" etiqueta="Porcentaje del precio" ayuda="De 1 a 100." inputMode="numeric" autoComplete="off" filtrarEntrada={digitosHasta(3)} sufijo="%" destacado />
         </div>
         <RepartoDelPago />
       </FormularioDeAjuste>
-      <VersionesAnteriores titulo="Adelantos" versiones={consultado.historial.slice(1)} resumen={(version) => `${version.porcentaje} %`} />
     </AjusteConTitulo>
   );
 }

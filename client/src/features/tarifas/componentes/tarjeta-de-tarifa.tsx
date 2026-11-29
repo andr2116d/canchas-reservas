@@ -7,7 +7,6 @@ import { useTarifa } from "../hooks/use-tarifa";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import type { TarifaDelTipo } from "../servicios/tarifas";
 import { CamposDeTarifa } from "./campos-de-tarifa";
-import { HistorialDeTarifa } from "./historial-de-tarifa";
 import { TurnosPorDia } from "./turnos-por-dia";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
@@ -23,7 +22,7 @@ export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
     <section aria-labelledby={`${tarifa.tipo}-titulo`} className="flex w-full flex-col gap-5 rounded-2xl border border-linea bg-papel p-5 sm:w-[22rem]">
       <header className="flex flex-col gap-0.5">
         <h3 id={`${tarifa.tipo}-titulo`} className="font-titular text-2xl font-black text-tinta">{nombre}</h3>
-        <VigenciaDeVersion vigente={tarifa.vigente} sinVersion="Todavía no tiene tarifa: no se ofrecen sus turnos." />
+        <VigenciaDeVersion vigente={tarifa.vigente} sinVersion="Todavía no tiene tarifa: no se ofrecen sus turnos." categoria="TARIFAS" />
       </header>
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
@@ -35,7 +34,6 @@ export function TarjetaDeTarifa({ tarifa }: { tarifa: TarifaDelTipo }) {
           </button>
         </form>
       </FormProvider>
-      <HistorialDeTarifa anteriores={tarifa.historial.slice(1)} />
     </section>
   );
 }

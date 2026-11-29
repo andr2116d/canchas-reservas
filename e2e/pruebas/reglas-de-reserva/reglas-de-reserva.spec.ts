@@ -142,13 +142,13 @@ test.describe("en escritorio", () => {
     await expect(avisoFlotante(page, "Tarifa guardada")).toBeVisible();
   });
 
-  test("cada cambio de tarifa queda en las anteriores con quién y cuándo", async ({ page }) => {
+  test("cada cambio de tarifa queda en el historial, que se abre desde su tarjeta", async ({ page }) => {
     await abrirPantalla(page, "Tarifas");
-    const tarjeta = tarjetaDe(page, "Fútbol 7");
 
-    await tarjeta.getByText(/^Tarifas anteriores/).click();
+    await tarjetaDe(page, "Fútbol 7").getByRole("link", { name: "Ver cambios" }).click();
 
-    await expect(tarjeta.getByText("Día S/ 50.00 · Noche S/ 100.00 · Turno de 3 horas")).toBeVisible();
+    await expect(page).toHaveURL(/\/administracion\/historial\?categoria=TARIFAS/);
+    await expect(page.getByText(/(definió|cambió) la tarifa de/).first()).toBeVisible();
   });
 });
 

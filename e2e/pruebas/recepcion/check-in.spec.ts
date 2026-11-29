@@ -98,8 +98,9 @@ test("2. administración versiona la ventana y recepción oculta la acción fuer
     await tarjeta.getByLabel(/^Después del inicio/).fill("0");
     await tarjeta.getByRole("button", { name: "Guardar ventana" }).click();
     await expect(avisoFlotante(admin, "Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.")).toBeVisible();
-    await tarjeta.getByText(/Ventanas anteriores/).click();
-    await expect(tarjeta.getByText("120 min antes · 120 min después", { exact: true }).first()).toBeVisible();
+    await tarjeta.getByRole("link", { name: "Ver cambios" }).click();
+    await expect(admin).toHaveURL(/\/administracion\/historial\?categoria=VENTANA_DE_LLEGADA/);
+    await expect(admin.getByText(/cambió la ventana de check-in/).first()).toBeVisible();
     const { codigo } = await prepararReserva();
     await pagina.goto("/recepcion");
     await expect(fila(pagina, codigo)).toBeVisible();
