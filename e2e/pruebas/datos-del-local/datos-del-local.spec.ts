@@ -15,6 +15,7 @@ const VARIANTE_A = {
   celular: "987654321",
   fijo: "044123456",
   correo: "contacto@laprevia.pe",
+  horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
 };
 const VARIANTE_B = { ...VARIANTE_A, razonSocial: "La Previa E.I.R.L.", ruc: "10467793549" };
 const DIRECCION_COMPLETA = "Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad";
@@ -116,6 +117,12 @@ test("la web pública muestra la dirección, los teléfonos, el correo y la iden
   await expect(page.getByRole("link", { name: "(044) 123456" })).toHaveAttribute("href", "tel:+5144123456");
   await expect(page.getByRole("link", { name: "contacto@laprevia.pe" }).first()).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
   await expect(page.getByRole("contentinfo")).toContainText(`${local.razonSocial} · RUC ${local.ruc}`);
+
+  await expect(page.getByText("Lunes a viernes, de 08:00 a 16:00")).toBeVisible();
+
+  await page.goto("/libro-de-reclamaciones");
+  await expect(page.getByText("Atención en horario de oficina")).toBeVisible();
+  await expect(page.getByText("Lunes a viernes, de 08:00 a 16:00.")).toBeVisible();
 
   await page.goto("/legal/terminos");
   await expect(page.getByText(`El servicio lo presta ${local.razonSocial}, con RUC ${local.ruc}`)).toBeVisible();
