@@ -16,11 +16,14 @@ describe('Mis reservas', () => {
   let jugador: string;
   let jugadorId: number;
   let cancha: number;
+  let balonId: number;
 
   beforeEach(async () => {
     ({ app, prisma } = await crearAppDePrueba());
     await limpiarTablas(prisma);
-    cancha = (await prepararElLocal(app)).canchas[0].id;
+    const local = await prepararElLocal(app);
+    cancha = local.canchas[0].id;
+    balonId = local.balonId;
     jugador = await unJugadorMas(app, 1);
     jugadorId = (
       await prisma.usuario.findFirstOrThrow({ where: { rol: 'JUGADOR' } })
@@ -146,5 +149,112 @@ describe('Mis reservas', () => {
 
     expect(new Date(body.ahora).getTime()).toBeLessThanOrEqual(Date.now());
     expect(body.proximoCambio).toBe(reserva.fin.toISOString());
+  });
+
+  describe('el detalle de una reserva', () => {
+    const detalle = (codigo: string) =>
+      request(app.getHttpServer())
+        .get(`/api/reservas/${codigo}`)
+        .set('Cookie', jugador)
+        .expect(200);
+
+    it('trae cada pago, lo pagado, el saldo y el cargo por material', async () => {
+      const reserva = await guardar(aLas(-1, '19:00'), 'FINALIZADA');
+      const registradoEn = new Date();
+      await prisma.pago.create({
+        data: {
+          reservaId: reserva.id,
+          concepto: 'ADELANTO',
+          monto: '30.00',
+          metodo: 'YAPE',
+          numeroOperacion: '7001',
+          registradoPorId: jugadorId,
+          registradoEn,
+        },
+      });
+      await prisma.devolucionDeMaterial.create({
+        data: {
+          reservaId: reserva.id,
+          registradaPorId: jugadorId,
+          registradaEn: registradoEn,
+          total: '35.00',
+          estadoDelCargo: 'PENDIENTE',
+          decisionDelCargo: 'ACEPTADO',
+          materiales: {
+            create: [
+              {
+                adicionalId: balonId,
+                nombre: 'Balón',
+                cantidadEntregada: 1,
+                devueltasEnBuenEstado: 0,
+                unidadesConCargo: 1,
+                precioPorUnidad: '35.00',
+                subtotal: '35.00',
+              },
+            ],
+          },
+        },
+      });
+
+      const { body } = await detalle(reserva.codigo);
+
+      expect(body).toMatchObject({
+        pagos: [
+          {
+            concepto: 'ADELANTO',
+            monto: '30.00',
+            metodo: 'YAPE',
+            fecha: registradoEn.toISOString(),
+          },
+        ],
+        pagado: '30.00',
+        saldo: '30.00',
+        cargoPorMaterial: {
+          total: '35.00',
+          estado: 'POR_PAGAR',
+          materiales: [
+            {
+              nombre: 'Balón',
+              unidades: 1,
+              precioPorUnidad: '35.00',
+              subtotal: '35.00',
+            },
+          ],
+        },
+        ausencia: null,
+        plazos: [],
+        acciones: [],
+      });
+    });
+
+    it('una ausencia que pagó el total retiene el adelanto y dice cuánto se devuelve', async () => {
+      const reserva = await guardar(aLas(-1, '19:00'), 'AUSENTE');
+      await prisma.pago.create({
+        data: {
+          reservaId: reserva.id,
+          concepto: 'ADELANTO',
+          monto: '60.00',
+          metodo: 'EFECTIVO',
+          registradoPorId: jugadorId,
+          registradoEn: new Date(),
+        },
+      });
+
+      const { body } = await detalle(reserva.codigo);
+
+      expect(body.ausencia).toEqual({
+        retenido: '30.00',
+        porDevolver: '30.00',
+      });
+    });
+
+    it('una confirmada por jugar muestra su regla y ofrece cancelar', async () => {
+      const reserva = await guardar(aLas(3, '19:00'), 'CONFIRMADA');
+
+      const { body } = await detalle(reserva.codigo);
+
+      expect(body.acciones).toEqual(['CANCELAR']);
+      expect(body.plazos.length).toBeGreaterThan(0);
+    });
   });
 });

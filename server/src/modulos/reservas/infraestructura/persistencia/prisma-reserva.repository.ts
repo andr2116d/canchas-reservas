@@ -7,6 +7,7 @@ import { aMonto } from './monto-de-la-base';
 import { CodigoRepetidoError } from '../../dominio/codigo-repetido.error';
 import { LimiteDePendientesError } from '../../dominio/limite-de-pendientes.error';
 import type {
+  CargoPorMaterialGuardado,
   ReservaExpirada,
   ReservaGuardada,
   ReservaNueva,
@@ -21,6 +22,26 @@ const DETALLE = {
   adicionalesPedidos: {
     include: { adicional: { select: { nombre: true, precio: true } } },
     orderBy: { adicionalId: 'asc' },
+  },
+  pagos: {
+    select: { concepto: true, monto: true, metodo: true, registradoEn: true },
+    orderBy: [{ registradoEn: 'asc' }, { id: 'asc' }],
+  },
+  devolucionDeMaterial: {
+    select: {
+      total: true,
+      estadoDelCargo: true,
+      decisionDelCargo: true,
+      materiales: {
+        select: {
+          nombre: true,
+          unidadesConCargo: true,
+          precioPorUnidad: true,
+          subtotal: true,
+        },
+        orderBy: { adicionalId: 'asc' },
+      },
+    },
   },
 } as const satisfies Prisma.ReservaInclude;
 
@@ -171,6 +192,25 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
     adicionales: fila.adicionalesPedidos.map(({ adicional }) => ({
       nombre: adicional.nombre,
       precio: aMonto(adicional.precio),
+    })),
+    pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
+    cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
+  };
+}
+
+function aCargo(
+  devolucion: FilaDeReserva['devolucionDeMaterial'],
+): CargoPorMaterialGuardado | null {
+  if (!devolucion) return null;
+  return {
+    total: aMonto(devolucion.total),
+    estado: devolucion.estadoDelCargo,
+    decision: devolucion.decisionDelCargo,
+    materiales: devolucion.materiales.map((material) => ({
+      nombre: material.nombre,
+      unidadesConCargo: material.unidadesConCargo,
+      precioPorUnidad: aMonto(material.precioPorUnidad),
+      subtotal: aMonto(material.subtotal),
     })),
   };
 }

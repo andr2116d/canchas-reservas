@@ -3,6 +3,8 @@ import { CodigoRepetidoError } from '../../../src/modulos/reservas/dominio/codig
 import { LimiteDePendientesError } from '../../../src/modulos/reservas/dominio/limite-de-pendientes.error';
 import type {
   EstadoDeReserva,
+  CargoPorMaterialGuardado,
+  PagoDeLaReserva,
   ReservaExpirada,
   ReservaGuardada,
   ReservaNueva,
@@ -13,6 +15,8 @@ import { TurnoNoDisponibleError } from '../../../src/modulos/reservas/dominio/tu
 type ReservaEnMemoria = ReservaNueva & {
   estado: EstadoDeReserva;
   expiradaEn?: Date;
+  pagos?: PagoDeLaReserva[];
+  cargoPorMaterial?: CargoPorMaterialGuardado;
 };
 
 const vencida = (reserva: ReservaEnMemoria, ahora: Date) =>
@@ -76,6 +80,8 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
       cancha: { nombre: 'Cancha 1', tipo: 'FUTBOL_5', tieneIluminacion: true },
       rangos: [{ desdeHoras: 0, porcentaje: 100, ofreceCredito: false }],
       adicionales: [],
+      pagos: reserva.pagos ?? [],
+      cargoPorMaterial: reserva.cargoPorMaterial ?? null,
     });
   }
 

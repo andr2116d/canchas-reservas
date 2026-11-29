@@ -1,3 +1,4 @@
+import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
   enLima,
@@ -13,7 +14,7 @@ async function conUnaReservaSeparada() {
   await local.reservar.ejecutar(unPedido());
   const reloj = new RelojDePrueba(enLima('2026-11-27', '10:05'));
   const consultar = new ConsultarMiReservaUseCase(local.reservas, reloj);
-  return { consultar, reloj };
+  return { consultar, reloj, guardada: local.reservas.reservas[0] };
 }
 
 describe('Consultar la reserva propia', () => {
@@ -59,5 +60,159 @@ describe('Consultar la reserva propia', () => {
     await expect(consultar.ejecutar(JUGADOR, '7k3q9x\u0000')).rejects.toThrow(
       ReservaNoEncontradaError,
     );
+  });
+
+  it('suma lo pagado, con cada pago, y calcula el saldo sin contar el material', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    const registradoEn = enLima('2026-11-27', '10:07');
+    guardada.estado = 'CONFIRMADA';
+    guardada.pagos = [
+      {
+        concepto: 'ADELANTO',
+        monto: Monto.crear('40.00'),
+        metodo: 'YAPE',
+        registradoEn,
+      },
+      {
+        concepto: 'MATERIAL',
+        monto: Monto.crear('35.00'),
+        metodo: 'EFECTIVO',
+        registradoEn,
+      },
+    ];
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.pagos).toEqual([
+      {
+        concepto: 'ADELANTO',
+        monto: '40.00',
+        metodo: 'YAPE',
+        fecha: registradoEn,
+      },
+      {
+        concepto: 'MATERIAL',
+        monto: '35.00',
+        metodo: 'EFECTIVO',
+        fecha: registradoEn,
+      },
+    ]);
+    expect(reserva).toMatchObject({ pagado: '40.00', saldo: '40.00' });
+  });
+
+  it('muestra el cargo por material con su detalle y si falta pagarlo', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.cargoPorMaterial = {
+      total: Monto.crear('35.00'),
+      estado: 'PENDIENTE',
+      decision: 'ACEPTADO',
+      materiales: [
+        {
+          nombre: 'Balón',
+          unidadesConCargo: 1,
+          precioPorUnidad: Monto.crear('35.00'),
+          subtotal: Monto.crear('35.00'),
+        },
+      ],
+    };
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.cargoPorMaterial).toEqual({
+      total: '35.00',
+      estado: 'POR_PAGAR',
+      materiales: [
+        {
+          nombre: 'Balón',
+          unidades: 1,
+          precioPorUnidad: '35.00',
+          subtotal: '35.00',
+        },
+      ],
+    });
+  });
+
+  it.each([
+    ['COBRADO', 'ACEPTADO', 'PAGADO'],
+    ['PENDIENTE', 'RECHAZADO', 'NO_ACEPTADO'],
+  ] as const)(
+    'un cargo %s y %s se ve %s',
+    async (estado, decision, esperado) => {
+      const { consultar, guardada } = await conUnaReservaSeparada();
+      guardada.cargoPorMaterial = {
+        total: Monto.crear('10.00'),
+        estado,
+        decision,
+        materiales: [],
+      };
+
+      const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+      expect(reserva.cargoPorMaterial?.estado).toBe(esperado);
+    },
+  );
+
+  it('sin cargo por material no lo muestra', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.cargoPorMaterial = {
+      total: Monto.desdeCentimos(0),
+      estado: 'SIN_CARGO',
+      decision: null,
+      materiales: [],
+    };
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.cargoPorMaterial).toBeNull();
+  });
+
+  it('una ausencia dice cuánto se retuvo y cuánto le corresponde devolver', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.estado = 'AUSENTE';
+    guardada.pagos = [
+      {
+        concepto: 'ADELANTO',
+        monto: Monto.crear('40.00'),
+        metodo: 'YAPE',
+        registradoEn: enLima('2026-11-27', '10:07'),
+      },
+      {
+        concepto: 'SALDO',
+        monto: Monto.crear('40.00'),
+        metodo: 'EFECTIVO',
+        registradoEn: enLima('2026-11-27', '10:08'),
+      },
+    ];
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.ausencia).toEqual({
+      retenido: '40.00',
+      porDevolver: '40.00',
+    });
+  });
+
+  it('una reserva que no es ausente no trae cuentas de ausencia', async () => {
+    const { consultar } = await conUnaReservaSeparada();
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).ausencia).toBeNull();
+  });
+
+  it('da las acciones que permite su estado', async () => {
+    const { consultar } = await conUnaReservaSeparada();
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).acciones).toEqual([
+      'PAGAR_ADELANTO',
+      'CANCELAR',
+    ]);
+  });
+
+  it('una reserva cancelada no muestra la regla de cancelación ni acciones', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.estado = 'CANCELADA';
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva).toMatchObject({ plazos: [], acciones: [] });
   });
 });
