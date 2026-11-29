@@ -24,10 +24,12 @@ export const SECCIONES_DEL_PANEL: Record<Rol, Seccion[]> = {
   RECEPCIONISTA: [
     { ruta: "/recepcion", texto: "Agenda" },
     { ruta: "/recepcion/disponibilidad", texto: "Disponibilidad" },
+    { ruta: "/recepcion/cancelaciones", texto: "Cancelaciones" },
   ],
   ADMINISTRADOR: [
     { ruta: "/administracion", texto: "Resumen" },
     { ruta: "/administracion/agenda", texto: "Agenda" },
+    { ruta: "/administracion/cancelaciones", texto: "Cancelaciones" },
     { ruta: "/administracion/recepcionistas", texto: "Recepcionistas" },
     { ruta: "/administracion/reglas-de-reserva", texto: "Reglas de reserva" },
     { ruta: "/administracion/canchas", texto: "Canchas" },
