@@ -12,13 +12,25 @@ describe("describirAviso", () => {
     });
   });
 
-  it("una cancelación con devolución pendiente lleva a recepción a su agenda y a administración a las cancelaciones", () => {
+  it("una cancelación con devolución pendiente lleva al personal a lo que hay por devolver", () => {
     const aviso = { tipo: "CANCELACION_CON_DEVOLUCION", referencia: "7K3Q9X" } as const;
 
-    expect(describirAviso(aviso, "RECEPCIONISTA")).toEqual({ titulo: "Cancelación con devolución pendiente: 7K3Q9X", enlace: "/recepcion" });
-    expect(describirAviso(aviso, "ADMINISTRADOR")).toEqual({
-      titulo: "Cancelación con devolución pendiente: 7K3Q9X",
-      enlace: "/administracion/historial?categoria=RESERVAS&accion=CANCELACION",
+    expect(describirAviso(aviso, "RECEPCIONISTA")).toEqual({ titulo: "Cancelación con devolución pendiente: 7K3Q9X", enlace: "/recepcion/cancelaciones" });
+    expect(describirAviso(aviso, "ADMINISTRADOR").enlace).toBe("/administracion/cancelaciones");
+  });
+
+  it("al jugador le avisa que se canceló su reserva, que se registró su devolución o que tiene un crédito", () => {
+    expect(describirAviso({ tipo: "RESERVA_CANCELADA", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Se canceló tu reserva 7K3Q9X",
+      enlace: "/inicio/mis-reservas/7K3Q9X",
+    });
+    expect(describirAviso({ tipo: "DEVOLUCION_REGISTRADA", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Registramos una devolución de tu reserva 7K3Q9X",
+      enlace: "/inicio/mis-reservas/7K3Q9X",
+    });
+    expect(describirAviso({ tipo: "CREDITO_HABILITADO", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Ya tienes el crédito de tu reserva 7K3Q9X",
+      enlace: "/inicio/mis-reservas",
     });
   });
 
