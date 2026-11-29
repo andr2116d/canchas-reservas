@@ -3,7 +3,7 @@ import { RELOJ, type Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { validarCantidadEntregada } from '../dominio/cantidad-entregada';
-import type { CobroSolicitado } from '../dominio/cobro-de-reserva';
+import type { CobroSolicitado } from '../../../compartido/dominio/cobro';
 import { esCodigoDeReserva } from '../dominio/codigo-de-reserva';
 import { estadoALaVista } from '../dominio/reserva-a-la-vista';
 import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';

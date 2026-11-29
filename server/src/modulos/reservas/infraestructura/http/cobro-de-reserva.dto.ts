@@ -3,7 +3,7 @@ import {
   type CobroSolicitado,
   METODOS_DE_PAGO,
   type MetodoDePago,
-} from '../../dominio/cobro-de-reserva';
+} from '../../../../compartido/dominio/cobro';
 
 export class CobroDeReservaDto implements CobroSolicitado {
   @IsOptional()

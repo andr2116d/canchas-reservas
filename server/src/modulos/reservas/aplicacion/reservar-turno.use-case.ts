@@ -6,7 +6,7 @@ import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.e
 import {
   type CobroSolicitado,
   validarCobro,
-} from '../dominio/cobro-de-reserva';
+} from '../../../compartido/dominio/cobro';
 import { CodigoRepetidoError } from '../dominio/codigo-repetido.error';
 import { MontosCambiaronError } from '../dominio/montos-cambiaron.error';
 import { MAXIMO_DE_PENDIENTES_DE_PAGO } from '../dominio/reglas-de-la-reserva';
@@ -149,7 +149,10 @@ export class ReservarTurnoUseCase {
     };
   }
 
-  private async avisar(codigo: string, expiradas: { codigo: string; titularId: number }[]) {
+  private async avisar(
+    codigo: string,
+    expiradas: { codigo: string; titularId: number }[],
+  ) {
     await Promise.all([
       this.de.avisos.nuevaReserva(codigo),
       ...expiradas.map((vencida) =>
