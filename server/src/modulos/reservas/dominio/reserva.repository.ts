@@ -55,6 +55,9 @@ export interface CancelacionGuardada {
   devolucionEnDinero: Monto;
   devolucionEnCredito: Monto;
   retenido: Monto;
+  /** Lo ya entregado en dinero. */
+  entregado: Monto;
+  creditoHabilitado: boolean;
 }
 
 /** Una reserva guardada, con lo que su titular necesita ver. */

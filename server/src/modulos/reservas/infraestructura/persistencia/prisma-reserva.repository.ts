@@ -3,6 +3,7 @@ import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
+import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { CodigoRepetidoError } from '../../dominio/codigo-repetido.error';
 import { LimiteDePendientesError } from '../../dominio/limite-de-pendientes.error';
@@ -49,6 +50,8 @@ const DETALLE = {
       devolucionEnDinero: true,
       devolucionEnCredito: true,
       retenido: true,
+      devoluciones: { select: { monto: true } },
+      credito: { select: { reservaId: true } },
     },
   },
 } as const satisfies Prisma.ReservaInclude;
@@ -208,6 +211,13 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
       devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
       retenido: aMonto(fila.cancelacion.retenido),
+      entregado: Monto.desdeCentimos(
+        fila.cancelacion.devoluciones.reduce(
+          (suma, { monto }) => suma + aMonto(monto).centimos,
+          0,
+        ),
+      ),
+      creditoHabilitado: fila.cancelacion.credito !== null,
     },
   };
 }
