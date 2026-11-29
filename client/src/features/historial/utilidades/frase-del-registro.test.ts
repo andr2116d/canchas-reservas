@@ -28,6 +28,8 @@ describe("fraseDelRegistro", () => {
     { categoria: "DATOS_DEL_LOCAL", accion: "EDICION", sujeto: "Datos del local", verbo: "actualizó los datos del local", destacado: null },
     { categoria: "RESERVAS", accion: "CHECK_IN", sujeto: "Reserva 7K3Q9X", verbo: "hizo el check-in de la", destacado: "Reserva 7K3Q9X" },
     { categoria: "RESERVAS", accion: "CANCELACION", sujeto: "Reserva 7K3Q9X", verbo: "canceló la", destacado: "Reserva 7K3Q9X" },
+    { categoria: "RESERVAS", accion: "DEVOLUCION_ENTREGADA", sujeto: "Reserva 7K3Q9X", verbo: "entregó una devolución de la", destacado: "Reserva 7K3Q9X" },
+    { categoria: "RESERVAS", accion: "CREDITO_HABILITADO", sujeto: "Reserva 7K3Q9X", verbo: "habilitó el crédito de la", destacado: "Reserva 7K3Q9X" },
   ] as const)("$categoria · $accion", ({ categoria, accion, sujeto, verbo, destacado }) => {
     expect(fraseDelRegistro({ categoria, accion, sujeto })).toEqual({ verbo, sujeto: destacado });
   });
