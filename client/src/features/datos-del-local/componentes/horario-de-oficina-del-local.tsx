@@ -26,7 +26,6 @@ export function HorarioDeOficinaDelLocal() {
   return (
     <fieldset className="flex flex-col gap-3 border-t border-linea pt-4">
       <legend className="sr-only">Horario de oficina</legend>
-      <p className="text-sm text-grava">En este horario se atienden y responden los reclamos.</p>
       <Controller
         control={control}
         name="horarioDeOficina.dias"
@@ -39,6 +38,7 @@ export function HorarioDeOficinaDelLocal() {
         <HoraDeOficina nombre="horarioDeOficina.abre" id="oficina-abre" etiqueta="Desde" />
         <HoraDeOficina nombre="horarioDeOficina.cierra" id="oficina-cierra" etiqueta="Hasta" />
       </div>
+      <p className="text-sm text-grava">En este horario se atienden y responden los reclamos.</p>
     </fieldset>
   );
 }
