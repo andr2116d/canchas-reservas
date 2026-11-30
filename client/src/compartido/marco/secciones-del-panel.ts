@@ -25,6 +25,7 @@ export const SECCIONES_DEL_PANEL: Record<Rol, Seccion[]> = {
     { ruta: "/recepcion", texto: "Agenda" },
     { ruta: "/recepcion/disponibilidad", texto: "Disponibilidad" },
     { ruta: "/recepcion/cancelaciones", texto: "Cancelaciones" },
+    { ruta: "/recepcion/caja", texto: "Mi caja" },
   ],
   ADMINISTRADOR: [
     { ruta: "/administracion", texto: "Resumen" },
@@ -68,6 +69,7 @@ export const OPCIONES_DE_LA_CUENTA: Record<Rol, Seccion[]> = {
   ADMINISTRADOR: [
     { ruta: RUTA_DE_LA_CUENTA.ADMINISTRADOR, texto: "Ver mi cuenta" },
     { ruta: "/administracion/historial", texto: "Historial de cambios" },
+    { ruta: "/administracion/caja", texto: "Cierres de caja" },
     { ruta: "/administracion/datos-del-local", texto: "Datos del local" },
   ],
 };
