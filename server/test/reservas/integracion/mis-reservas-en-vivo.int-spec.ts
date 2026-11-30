@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { io, type Socket } from 'socket.io-client';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { RUTA_DEL_TIEMPO_REAL } from '../../../src/compartido/infraestructura/tiempo-real/ruta-del-tiempo-real';
+import { AvisosGateway } from '../../../src/modulos/avisos/infraestructura/tiempo-real/avisos.gateway';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { dentroDe } from '../../compartido/soporte/fechas-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
@@ -17,6 +18,7 @@ describe('Mis reservas en vivo', () => {
   let prisma: PrismaService;
   let titular: string;
   let otro: string;
+  let otroId: number;
   let reserva: Awaited<ReturnType<typeof guardarReserva>>;
   const sockets: Socket[] = [];
 
@@ -26,12 +28,13 @@ describe('Mis reservas en vivo', () => {
     const local = await prepararElLocal(app);
     titular = await unJugadorMas(app, 1);
     otro = await unJugadorMas(app, 2);
-    const titularId = (
-      await prisma.usuario.findFirstOrThrow({
-        where: { rol: 'JUGADOR' },
-        orderBy: { id: 'asc' },
-      })
-    ).id;
+    const jugadores = await prisma.usuario.findMany({
+      where: { rol: 'JUGADOR' },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    const titularId = jugadores[0].id;
+    otroId = jugadores[1].id;
     reserva = await guardarReserva(prisma, {
       canchaId: local.canchas[0].id,
       inicio: `${dentroDe(2)}T19:00:00-05:00`,
@@ -44,7 +47,7 @@ describe('Mis reservas en vivo', () => {
     await app.close();
   });
 
-  async function conectar(cookie: string): Promise<Socket> {
+  async function conectar(cookie: string, usuarioId: number): Promise<Socket> {
     const { port } = app.getHttpServer().address() as AddressInfo;
     const socket = io(`http://localhost:${port}/avisos`, {
       path: RUTA_DEL_TIEMPO_REAL,
@@ -53,7 +56,25 @@ describe('Mis reservas en vivo', () => {
       extraHeaders: { cookie },
     });
     sockets.push(socket);
-    await new Promise<void>((listo) => socket.once('connect', () => listo()));
+    // El transporte conecta antes de que el gateway valide la sesión y una el
+    // socket a su sala. Un aviso dirigido confirma que la sala está lista.
+    const gateway = app.get(AvisosGateway);
+    await new Promise<void>((listo, fallar) => {
+      const emitir = () => gateway.avisarA(usuarioId, 'avisos');
+      const intervalo = setInterval(emitir, 20);
+      const limite = setTimeout(() => {
+        clearInterval(intervalo);
+        socket.off('avisos', confirmar);
+        fallar(new Error('El socket no recibió el aviso de su sala.'));
+      }, 3000);
+      function confirmar() {
+        clearInterval(intervalo);
+        clearTimeout(limite);
+        listo();
+      }
+      socket.once('avisos', confirmar);
+      emitir();
+    });
     return socket;
   }
   const llega = (socket: Socket) =>
@@ -66,8 +87,8 @@ describe('Mis reservas en vivo', () => {
     });
 
   it('un pago nuevo avisa solo al titular de la reserva', async () => {
-    const delTitular = await conectar(titular);
-    const delOtro = await conectar(otro);
+    const delTitular = await conectar(titular, reserva.titularId);
+    const delOtro = await conectar(otro, otroId);
     const avisos = Promise.all([llega(delTitular), llega(delOtro)]);
 
     await prisma.pago.create({
@@ -85,7 +106,7 @@ describe('Mis reservas en vivo', () => {
   });
 
   it('un cambio de estado de la reserva avisa al titular', async () => {
-    const socket = await conectar(titular);
+    const socket = await conectar(titular, reserva.titularId);
     const aviso = llega(socket);
 
     await prisma.reserva.update({
@@ -97,7 +118,7 @@ describe('Mis reservas en vivo', () => {
   });
 
   it('el cargo por material avisa al titular', async () => {
-    const socket = await conectar(titular);
+    const socket = await conectar(titular, reserva.titularId);
     const aviso = llega(socket);
 
     await prisma.devolucionDeMaterial.create({
