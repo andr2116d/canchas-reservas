@@ -163,6 +163,38 @@ describe('Detalle de una ausencia y de su corrección', () => {
     ]);
   });
 
+  it('la reubicación dice de qué cancha a cuál pasó, el turno y el motivo', () => {
+    const descrito = describirRegistro({
+      categoria: 'RESERVAS',
+      accion: 'REUBICACION',
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: {
+        canchaAnterior: 'Cancha 2',
+        canchaNueva: 'Cancha 3',
+        inicio: '2026-11-28T19:00:00-05:00',
+        fin: '2026-11-28T20:00:00-05:00',
+        motivo: 'Se rompió el arco de la Cancha 2.',
+      },
+    });
+
+    expect(descrito).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        { campo: 'Cancha', antes: 'Cancha 2', despues: 'Cancha 3' },
+        {
+          campo: 'Turno',
+          antes: null,
+          despues: 'sáb 28 nov 2026, 19:00 – 20:00',
+        },
+        {
+          campo: 'Motivo',
+          antes: null,
+          despues: 'Se rompió el arco de la Cancha 2.',
+        },
+      ],
+    });
+  });
+
   it('la corrección dice que vuelve a confirmada y por qué', () => {
     const descrito = describirRegistro({
       categoria: 'RESERVAS',
