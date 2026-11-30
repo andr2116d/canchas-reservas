@@ -134,9 +134,8 @@ function exigirReubicable(reserva: ReservaParaReubicar, ahora: Date): void {
 function turnoDe(reserva: ReservaParaReubicar) {
   return {
     tipo: reserva.cancha.tipo,
-    fecha: fechaEnLima(reserva.inicio),
-    desde: horaEnLima(reserva.inicio),
-    hasta: horaDeFin(reserva),
+    inicio: reserva.inicio,
+    fin: reserva.fin,
   };
 }
 
@@ -184,16 +183,15 @@ export class ReubicarReservaUseCase {
     const ahora = this.reloj.ahora();
     exigirReubicable(reserva, ahora);
     const { canchas } = await this.canchas.delTurno(turnoDe(reserva));
-    const { fecha, desde, hasta } = turnoDe(reserva);
     return {
       reserva: {
         codigo: reserva.codigo,
         estado: estadoALaVista(reserva, ahora),
         cliente: reserva.cliente,
         cancha: reserva.cancha.nombre,
-        fecha,
-        desde,
-        hasta,
+        fecha: fechaEnLima(reserva.inicio),
+        desde: horaEnLima(reserva.inicio),
+        hasta: horaDeFin(reserva),
       },
       canchas: canchas
         .filter(

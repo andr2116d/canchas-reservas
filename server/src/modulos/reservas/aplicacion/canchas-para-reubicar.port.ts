@@ -2,12 +2,11 @@ import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
 
 export const CANCHAS_PARA_REUBICAR = Symbol('CANCHAS_PARA_REUBICAR');
 
-/** El turno de la reserva que se quiere pasar a otra cancha: su tipo, su día y sus horas. */
+/** El turno de la reserva que se quiere pasar a otra cancha: su tipo y su rango exacto. */
 export interface TurnoParaReubicar {
   tipo: TipoDeCancha;
-  fecha: string;
-  desde: string;
-  hasta: string;
+  inicio: Date;
+  fin: Date;
 }
 
 /** Por qué una cancha operativa del tipo no sirve en ese horario. */
