@@ -95,6 +95,8 @@ model Usuario {
   hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
   avisos                          Aviso[]
+  cierresDeCaja                   CierreDeCaja[]
+  reaperturasDeCaja               ReaperturaDeCaja[]
 
   @@unique([documentoHash, rol])
   @@index([rol, celularHash])
@@ -576,6 +578,7 @@ enum ConceptoDePago {
 
 /// Cobro efectuado en recepción y atribuible a la caja de quien lo registró.
 model Pago {
+  asignacionDeCaja PagoEnCierreDeCaja?
   id              Int            @id @default(autoincrement())
   reservaId       Int            @map("reserva_id")
   concepto        ConceptoDePago
@@ -594,6 +597,7 @@ model Pago {
 
 /// Cada entrega de dinero de una compensación: sale de la caja de quien la hizo y no pasa lo pendiente.
 model DevolucionEntregada {
+  asignacionDeCaja DevolucionEnCierreDeCaja?
   id              Int                  @id @default(autoincrement())
   reservaId       Int                  @map("reserva_id")
   monto           Decimal              @db.Decimal(14, 2)
@@ -622,6 +626,67 @@ model CreditoHabilitado {
 
   @@index([titularId])
   @@map("credito_habilitado")
+}
+
+model CierreDeCaja {
+  id               Int                   @id @default(autoincrement())
+  titularId        Int                   @map("titular_id")
+  cerradoEn        DateTime              @map("cerrado_en") @db.Timestamptz(3)
+  efectivoEsperado Decimal               @map("efectivo_esperado") @db.Decimal(14, 2)
+  efectivoContado  Decimal               @map("efectivo_contado") @db.Decimal(7, 2)
+  observacion      String?               @db.VarChar(300)
+  titular          Usuario               @relation(fields: [titularId], references: [id], onDelete: Restrict)
+  pagos            PagoEnCierreDeCaja[]
+  devoluciones     DevolucionEnCierreDeCaja[]
+  reaperturas      ReaperturaDeCaja[]
+
+  @@index([titularId, id])
+  @@index([cerradoEn, id])
+  @@map("cierre_de_caja")
+}
+
+model PagoEnCierreDeCaja {
+  pagoId   Int          @id @map("pago_id")
+  cierreId Int          @map("cierre_id")
+  pago     Pago         @relation(fields: [pagoId], references: [id], onDelete: Restrict)
+  cierre   CierreDeCaja @relation(fields: [cierreId], references: [id], onDelete: Restrict)
+
+  @@index([cierreId])
+  @@map("pago_en_cierre_de_caja")
+}
+
+model DevolucionEnCierreDeCaja {
+  devolucionId Int                 @id @map("devolucion_id")
+  cierreId     Int                 @map("cierre_id")
+  devolucion   DevolucionEntregada @relation(fields: [devolucionId], references: [id], onDelete: Restrict)
+  cierre       CierreDeCaja        @relation(fields: [cierreId], references: [id], onDelete: Restrict)
+
+  @@index([cierreId])
+  @@map("devolucion_en_cierre_de_caja")
+}
+
+model ReaperturaDeCaja {
+  id              Int               @id @default(autoincrement())
+  cierreId        Int               @map("cierre_id")
+  administradorId Int               @map("administrador_id")
+  reabiertoEn     DateTime          @map("reabierto_en") @db.Timestamptz(3)
+  motivo          String
+  cierre          CierreDeCaja      @relation(fields: [cierreId], references: [id], onDelete: Restrict)
+  administrador   Usuario          @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+  correccion      CorreccionDeCaja?
+
+  @@index([cierreId, id])
+  @@map("reapertura_de_caja")
+}
+
+model CorreccionDeCaja {
+  reaperturaId    Int              @id @map("reapertura_id")
+  corregidoEn     DateTime         @map("corregido_en") @db.Timestamptz(3)
+  efectivoContado Decimal          @map("efectivo_contado") @db.Decimal(7, 2)
+  observacion     String?          @db.VarChar(300)
+  reapertura      ReaperturaDeCaja @relation(fields: [reaperturaId], references: [id], onDelete: Restrict)
+
+  @@map("correccion_de_caja")
 }
 
 /// Por qué se canceló: a pedido del cliente se aplica la regla; por una falla del local, el 100 %.
