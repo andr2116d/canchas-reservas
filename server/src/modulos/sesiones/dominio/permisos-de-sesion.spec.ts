@@ -2,6 +2,15 @@ import { puedeAcceder } from './permisos-de-sesion';
 
 describe('Permisos de sesión', () => {
   it.each([
+    ['ADMINISTRADOR', true, false],
+    ['RECEPCIONISTA', false, true],
+    ['JUGADOR', false, false],
+  ] as const)('aplica los permisos de caja a %s', (rol, administra, cierra) => {
+    const acceso = { rol, requiereCambiarContrasena: false };
+    expect(puedeAcceder(acceso, 'caja:administrar')).toBe(administra);
+    expect(puedeAcceder(acceso, 'caja:cerrar-propia')).toBe(cierra);
+  });
+  it.each([
     ['ADMINISTRADOR', 'panel:administracion'],
     ['RECEPCIONISTA', 'panel:recepcion'],
     ['JUGADOR', 'panel:jugador'],
