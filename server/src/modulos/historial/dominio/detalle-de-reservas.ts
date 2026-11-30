@@ -136,6 +136,26 @@ export function detalleDeAusencia(
   ];
 }
 
+/** De qué cancha a cuál pasó la reserva por una falla del local, en qué turno y por qué. */
+export function detalleDeReubicacion(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const [inicio, fin] = [texto(detalle.inicio), texto(detalle.fin)];
+  return [
+    {
+      campo: 'Cancha',
+      antes: texto(detalle.canchaAnterior),
+      despues: texto(detalle.canchaNueva),
+    },
+    {
+      campo: 'Turno',
+      antes: null,
+      despues: inicio && fin ? rangoEnLima(inicio, fin) : null,
+    },
+    { campo: 'Motivo', antes: null, despues: texto(detalle.motivo) },
+  ].filter((linea) => linea.despues !== null);
+}
+
 /** Cómo se compensó una cancelación: en dinero, en crédito o con nada que devolver. */
 function compensacion(dinero: string | null, credito: string | null) {
   if (dinero && dinero !== '0.00') return 'Devolución en dinero';
@@ -218,6 +238,7 @@ export function detalleDeReservas(
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
   if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
+  if (accion === 'REUBICACION') return detalleDeReubicacion(detalle);
   if (accion === 'DEVOLUCION_ENTREGADA' || accion === 'CREDITO_HABILITADO')
     return detalleDeCompensacion(accion, detalle);
   if (accion === 'COBRO_DE_MATERIAL') return detalleDeCobroDeMaterial(detalle);
