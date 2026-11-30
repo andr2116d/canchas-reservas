@@ -21,7 +21,33 @@ import {
 import { detalleDeReclamo } from './detalle-de-reclamos';
 import { detalleDeDatosDelLocal } from './detalle-del-local';
 import { detalleDeReservas } from './detalle-de-reservas';
-import { type LineaDeDetalle, tamanoLegible } from './linea-de-detalle';
+import {
+  enSoles,
+  type LineaDeDetalle,
+  tamanoLegible,
+} from './linea-de-detalle';
+
+const CAMPOS_DE_CAJA = {
+  efectivoEsperado: 'Efectivo esperado',
+  efectivoContado: 'Efectivo contado',
+  observacion: 'Observación',
+  motivo: 'Motivo de reapertura',
+} as const;
+
+function detalleDeCaja(detalle: Record<string, unknown>): LineaDeDetalle[] {
+  return Object.entries(CAMPOS_DE_CAJA).flatMap(([clave, campo]) => {
+    const valor = detalle[clave];
+    return typeof valor === 'string'
+      ? [
+          {
+            campo,
+            antes: null,
+            despues: clave.startsWith('efectivo') ? enSoles(valor) : valor,
+          },
+        ]
+      : [];
+  });
+}
 
 /** Lo que trae cada registro antes de escribirlo para leerse. */
 export interface RegistroSinDescribir {
@@ -84,6 +110,8 @@ function lineas({
       return detalleDeReclamo(accion, detalle as Record<string, unknown>);
     case 'RESERVAS':
       return detalleDeReservas(accion, detalle as Record<string, unknown>);
+    case 'CAJA':
+      return detalleDeCaja(detalle as Record<string, unknown>);
     case 'DATOS_DEL_LOCAL':
       return detalleDeDatosDelLocal(accion, detalle as Record<string, unknown>);
     default:

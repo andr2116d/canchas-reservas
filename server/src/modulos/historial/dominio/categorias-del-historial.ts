@@ -14,6 +14,7 @@ export const CATEGORIAS = [
   'RESERVAS',
   'VENTANA_DE_LLEGADA',
   'DATOS_DEL_LOCAL',
+  'CAJA',
 ] as const;
 
 export type Categoria = (typeof CATEGORIAS)[number];
@@ -52,6 +53,9 @@ export const ACCIONES = [
   'CANCELACION',
   'DEVOLUCION_ENTREGADA',
   'CREDITO_HABILITADO',
+  'CIERRE_DE_CAJA',
+  'REAPERTURA_DE_CAJA',
+  'CORRECCION_DE_CAJA',
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number];
