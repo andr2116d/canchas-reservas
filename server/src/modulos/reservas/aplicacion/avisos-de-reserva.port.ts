@@ -11,6 +11,9 @@ export interface AvisosDeReserva {
   /** A su titular, cuando recepción marcó que no se presentó. */
   reservaAusente(codigo: string, titularId: number): Promise<void>;
 
+  /** A su titular, cuando recepción pasó su reserva a otra cancha por una falla del local. */
+  reservaReubicada(codigo: string, titularId: number): Promise<void>;
+
   /** A su titular, cuando el personal canceló su reserva. */
   reservaCancelada(codigo: string, titularId: number): Promise<void>;
 
