@@ -70,7 +70,7 @@ describe('La misma cuenta usada desde varios dispositivos a la vez', () => {
     ).toBe(1);
   });
 
-  it('confirmar los datos dos veces a la vez los guarda una vez y al otro le dice que ya están', async () => {
+  it('confirmar los datos dos veces a la vez los guarda una vez y rechaza la otra solicitud', async () => {
     const sesion = await administradorSinDatos(app);
 
     const respuestas = await Promise.all(
@@ -82,7 +82,11 @@ describe('La misma cuenta usada desde varios dispositivos a la vez', () => {
       ),
     );
 
-    expect(estados(respuestas)).toEqual([204, 409]);
+    const [exito, rechazo] = estados(respuestas);
+    expect(exito).toBe(204);
+    // Si la otra solicitud llega al control de permisos después de guardar,
+    // la sesión pierde el permiso de completar datos y recibe 403.
+    expect([403, 409]).toContain(rechazo);
     expect(
       await prisma.registroAuditoria.count({
         where: { accion: 'CONFIRMACION_DE_DATOS' },
