@@ -26,8 +26,9 @@ describe('ReubicarReservaUseCase: consultar', () => {
       desde: '05:30',
       hasta: '06:30',
     });
+    // Pregunta por el rango exacto de la reserva, no por un turno de la cuadrícula.
     expect(disponibles.pedidos).toEqual([
-      { tipo: 'FUTBOL_5', fecha: '2026-11-22', desde: '05:30', hasta: '06:30' },
+      { tipo: 'FUTBOL_5', inicio: A_LAS('05:30'), fin: A_LAS('06:30') },
     ]);
   });
 
@@ -53,8 +54,8 @@ describe('ReubicarReservaUseCase: consultar', () => {
       hasta: '24:00',
     });
     expect(disponibles.pedidos[0]).toMatchObject({
-      desde: '23:00',
-      hasta: '24:00',
+      inicio: new Date('2026-11-22T23:00:00.000-05:00'),
+      fin: new Date('2026-11-23T00:00:00.000-05:00'),
     });
   });
 

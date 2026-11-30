@@ -15,6 +15,7 @@ import {
   type TarifaRepository,
   TarifasModule,
 } from '../tarifas/api-tarifas';
+import { ConsultarCanchasDelRangoUseCase } from './aplicacion/consultar-canchas-del-rango.use-case';
 import {
   ConsultarDisponibilidadUseCase,
   type DependenciasDeLaConsulta,
@@ -73,7 +74,16 @@ const REGLAS_DEL_TURNO = Symbol('REGLAS_DEL_TURNO');
       ) => new ConsultarDisponibilidadUseCase({ ...reglas, ocupacion, reloj }),
       inject: [REGLAS_DEL_TURNO, OCUPACION_DEL_DIA, RELOJ],
     },
+    {
+      provide: ConsultarCanchasDelRangoUseCase,
+      useFactory: (
+        horarios: HorarioRepository,
+        ocupacion: OcupacionDelDia,
+        reloj: Reloj,
+      ) => new ConsultarCanchasDelRangoUseCase({ horarios, ocupacion, reloj }),
+      inject: [HORARIO_REPOSITORY, OCUPACION_DEL_DIA, RELOJ],
+    },
   ],
-  exports: [ConsultarDisponibilidadUseCase],
+  exports: [ConsultarDisponibilidadUseCase, ConsultarCanchasDelRangoUseCase],
 })
 export class DisponibilidadModule {}
