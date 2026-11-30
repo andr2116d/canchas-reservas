@@ -17,10 +17,11 @@ describe('accionesPermitidas', () => {
     ]);
   });
 
-  it('una en juego solo se finaliza', () => {
+  it('una en juego se gestiona, se finaliza o se reubica', () => {
     expect(accionesPermitidas('EN_JUEGO')).toEqual([
       'GESTIONAR_MATERIAL',
       'FINALIZAR',
+      'REUBICAR',
     ]);
   });
 

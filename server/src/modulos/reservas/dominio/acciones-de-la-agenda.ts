@@ -16,7 +16,8 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   // Con un pago por validar se espera su resultado antes de tocar la reserva.
   PENDIENTE_DE_VALIDACION: [],
   CONFIRMADA: ['CHECK_IN', 'MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
-  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR'],
+  // Una falla en pleno turno también se resuelve pasando la reserva a otra cancha.
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR', 'REUBICAR'],
   EXPIRADA: [],
   CANCELADA: [],
   // Solo administración corrige una ausencia marcada por error.

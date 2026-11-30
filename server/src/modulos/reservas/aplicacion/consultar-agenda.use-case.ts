@@ -18,6 +18,7 @@ import {
   leerFiltroDeLaAgenda,
 } from '../dominio/filtro-de-la-agenda';
 import { sinLlegar } from '../dominio/reglas-de-la-ausencia';
+import { turnoSigueEnPie } from '../dominio/reglas-de-la-reubicacion';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 import type {
@@ -56,6 +57,7 @@ interface AccionesDisponibles {
   gestionarMaterial: boolean;
   sinLlegar: boolean;
   corregirAusencia: boolean;
+  reubicar: boolean;
 }
 
 const DISPONIBLE: Record<
@@ -68,7 +70,7 @@ const DISPONIBLE: Record<
   CORREGIR_AUSENCIA: ({ corregirAusencia }) => corregirAusencia,
   FINALIZAR: ({ gestionarMaterial }) => gestionarMaterial,
   CANCELAR: () => true,
-  REUBICAR: () => true,
+  REUBICAR: ({ reubicar }) => reubicar,
 };
 
 /** La agenda de un día, con la hora del server y cuándo vuelve a cambiar sola. */
@@ -151,6 +153,26 @@ function llegadaDe(reserva: ReservaDeLaAgenda, ahora: Date) {
   };
 }
 
+/**
+ * Cuándo cambia sola la agenda por la llegada: al abrirse el check-in, al terminar la tolerancia
+ * y al cerrarse el check-in tardío que permite una ausencia corregida.
+ */
+function cambiosDeLaLlegada(
+  llegada: ReturnType<typeof llegadaDe>,
+  fin: Date,
+  ahora: Date,
+  { checkInHoy, esHoy }: { checkInHoy: boolean; esHoy: boolean },
+): number[] {
+  const cambios: number[] = [];
+  if (checkInHoy && ahora < llegada.desde)
+    cambios.push(llegada.desde.getTime());
+  if (esHoy && ahora <= llegada.hasta)
+    cambios.push(llegada.hasta.getTime() + 1);
+  if (checkInHoy && llegada.tardia && ahora > llegada.hasta)
+    cambios.push(fin.getTime());
+  return cambios;
+}
+
 function proximoCambioDeCierre(fin: Date, minutos: number | null) {
   return fin.getTime() + (minutos === null ? 0 : minutos + 1) * MS_POR_MINUTO;
 }
@@ -214,25 +236,23 @@ export class ConsultarAgendaUseCase {
     const cambios: number[] = [];
     const esHoy = fecha === fechaEnLima(ahora);
     const checkInHoy = puede.checkIn && esHoy;
+    const dia = { checkInHoy, esHoy };
     const turnos = reservas.map((reserva) => {
       const estado = estadoALaVista(reserva, ahora);
       const llegada =
         estado === 'CONFIRMADA' ? llegadaDe(reserva, ahora) : undefined;
-      if (llegada) {
-        // La agenda cambia sola al abrirse el check-in, al terminar la tolerancia y al cerrarse
-        // el check-in tardío que permite una ausencia corregida.
-        if (checkInHoy && ahora < llegada.desde)
-          cambios.push(llegada.desde.getTime());
-        if (esHoy && ahora <= llegada.hasta)
-          cambios.push(llegada.hasta.getTime() + 1);
-        if (checkInHoy && llegada.tardia && ahora > llegada.hasta)
-          cambios.push(reserva.fin.getTime());
-      }
+      if (llegada)
+        cambios.push(...cambiosDeLaLlegada(llegada, reserva.fin, ahora, dia));
+      // Solo recepción reubica, y solo mientras el turno no termine.
+      const reubicar = puede.checkIn && turnoSigueEnPie(reserva.fin, ahora);
+      if (reubicar && accionesPermitidas(estado).includes('REUBICAR'))
+        cambios.push(reserva.fin.getTime());
       const turno = aTurno(reserva, pagos.get(reserva.id) ?? SIN_PAGOS, ahora, {
         checkIn: checkInHoy && Boolean(llegada?.checkIn),
         gestionarMaterial: puede.checkIn,
         sinLlegar: Boolean(llegada?.sinLlegar),
         corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
+        reubicar,
       });
       if (turno.venceEn) cambios.push(turno.venceEn.getTime());
       if (puede.checkIn && estado === 'EN_JUEGO')

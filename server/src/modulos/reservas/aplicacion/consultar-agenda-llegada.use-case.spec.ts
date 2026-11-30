@@ -52,15 +52,19 @@ describe('ConsultarAgendaUseCase: llegada y ausencia', () => {
   it('pasada la tolerancia queda sin llegar y ofrece marcarla ausente a recepción y a administración', async () => {
     const agenda = crearAgenda([yaEmpezado()]);
 
-    for (const rol of [
-      [true, false],
-      [false, true],
+    // Solo recepción reubica.
+    for (const [rol, acciones] of [
+      [
+        [true, false],
+        ['MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
+      ],
+      [
+        [false, true],
+        ['MARCAR_AUSENTE', 'CANCELAR'],
+      ],
     ] as const) {
       const { turnos } = await agenda.ejecutar({}, ...rol);
-      expect(turnos[0]).toMatchObject({
-        sinLlegar: true,
-        acciones: ['MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
-      });
+      expect(turnos[0]).toMatchObject({ sinLlegar: true, acciones });
     }
   });
 
