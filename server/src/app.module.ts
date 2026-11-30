@@ -19,6 +19,7 @@ import { DisponibilidadModule } from './modulos/disponibilidad/disponibilidad.mo
 import { HistorialModule } from './modulos/historial/historial.module';
 import { HorarioModule } from './modulos/horario/horario.module';
 import { ReclamosModule } from './modulos/reclamos/reclamos.module';
+import { ReportesModule } from './modulos/reportes/reportes.module';
 import { ReservasModule } from './modulos/reservas/reservas.module';
 import { CompensacionesModule } from './modulos/compensaciones/compensaciones.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
@@ -51,6 +52,7 @@ const LIMITE_GENERAL = {
     DisponibilidadModule,
     ClubModule,
     ReclamosModule,
+    ReportesModule,
     AvisosModule,
     ReservasModule,
     CompensacionesModule,
