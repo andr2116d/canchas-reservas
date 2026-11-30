@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { consultarHorario } from "@/compartido/horario/horario.servidor";
 import { CargaDelPanel } from "@/compartido/marco/carga-del-panel";
+import { TARJETA } from "@/compartido/ui/estilos";
 import { PanelDelPersonal } from "@/features/acceso/componentes/panel-del-personal";
 import { consultarAdelanto } from "@/features/adelanto/servicios/adelanto.servidor";
 import { consultarRegla } from "@/features/cancelacion/servicios/cancelacion.servidor";
@@ -11,6 +12,8 @@ import { AvisoDeDatosDelLocal } from "@/features/resumen/componentes/aviso-de-da
 import { LoQueFaltaParaReservar } from "@/features/resumen/componentes/lo-que-falta-para-reservar";
 import { loQueFaltaParaReservar } from "@/features/resumen/utilidades/lo-que-falta-para-reservar";
 import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
+import { DashboardDelLocal } from "@/features/reportes/componentes/dashboard-del-local";
+import { consultarDashboard } from "@/features/reportes/servicios/dashboard.servidor";
 
 export const metadata: Metadata = { title: "Administración · La Previa" };
 
@@ -39,10 +42,19 @@ async function EstadoParaReservar() {
   );
 }
 
-export default function PaginaDeAdministracion() {
+type Parametros = Promise<Record<string, string | string[] | undefined>>;
+
+async function DashboardDeAdministracion({ parametros }: { parametros: Parametros }) {
+  return <DashboardDelLocal dashboard={await consultarDashboard(await parametros)} />;
+}
+
+export default function PaginaDeAdministracion({ searchParams }: { searchParams: Parametros }) {
   return (
     <Suspense fallback={<CargaDelPanel />}>
       <PanelDelPersonal rol="ADMINISTRADOR">
+        <Suspense fallback={<p role="status" className={`${TARJETA} font-semibold text-tinta`}>Cargando indicadores…</p>}>
+          <DashboardDeAdministracion parametros={searchParams} />
+        </Suspense>
         <EstadoParaReservar />
       </PanelDelPersonal>
     </Suspense>
