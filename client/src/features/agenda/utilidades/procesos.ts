@@ -21,6 +21,8 @@ export const PROCESOS_DE_LA_AGENDA: Partial<Record<AccionDeLaAgenda, ProcesoDeLa
   MARCAR_AUSENTE: { texto: "Marcar ausente", ruta: enLaReserva("ausencia") },
   CORREGIR_AUSENCIA: { texto: "Corregir ausencia", ruta: enLaReserva("ausencia") },
   CANCELAR: { texto: "Cancelar", ruta: enLaReserva("cancelacion") },
+  // Solo recepción reubica: el server no ofrece esta acción a administración.
+  REUBICAR: { texto: "Reubicar", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/reubicacion` },
 };
 
 /** El panel de una ruta de la agenda, como `/administracion/agenda` o `/recepcion`. */
