@@ -77,6 +77,12 @@ export interface VistaDeMiReserva {
     }[];
   } | null;
   ausencia: { retenido: string; porDevolver: string } | null;
+  /** Si recepción la pasó a otra cancha por una falla del local: de cuál, desde cuándo y por qué. */
+  reubicacion: {
+    canchaAnterior: string;
+    reubicadaEn: Date;
+    motivo: string;
+  } | null;
   /** Si se canceló: cuándo, lo retenido y lo que se devuelve, que atiende recepción. */
   cancelacion: {
     canceladaEn: Date;
@@ -121,6 +127,7 @@ export class ConsultarMiReservaUseCase {
       proximoCambio: primerCambio(reserva, estado, plazos, ahora),
       plazos,
       ...lasCuentas(reserva, estado),
+      reubicacion: reserva.reubicacion,
       cancelacion: laCancelacion(reserva.cancelacion),
       acciones: accionesDelJugador({ ...reserva, estado }, ahora),
     };

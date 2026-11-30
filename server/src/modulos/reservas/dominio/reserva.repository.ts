@@ -60,6 +60,13 @@ export interface CancelacionGuardada {
   creditoHabilitado: boolean;
 }
 
+/** El último cambio de cancha de la reserva: de dónde vino, cuándo y por qué. */
+export interface ReubicacionGuardada {
+  canchaAnterior: string;
+  reubicadaEn: Date;
+  motivo: string;
+}
+
 /** Una reserva guardada, con lo que su titular necesita ver. */
 export interface ReservaGuardada {
   codigo: string;
@@ -79,6 +86,8 @@ export interface ReservaGuardada {
   pagos: PagoDeLaReserva[];
   cargoPorMaterial: CargoPorMaterialGuardado | null;
   cancelacion: CancelacionGuardada | null;
+  /** Solo la última: el detalle de cada cambio queda en el historial. */
+  reubicacion: ReubicacionGuardada | null;
 }
 
 /** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */

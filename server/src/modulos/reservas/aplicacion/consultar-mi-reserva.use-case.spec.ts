@@ -187,6 +187,29 @@ describe('Consultar la reserva propia', () => {
     expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).ausencia).toBeNull();
   });
 
+  it('si recepción la pasó a otra cancha dice de cuál, desde cuándo y por qué', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.reubicacion = {
+      canchaAnterior: 'Cancha 2',
+      reubicadaEn: enLima('2026-11-27', '10:03'),
+      motivo: 'Se rompió el arco de la Cancha 2.',
+    };
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).reubicacion).toEqual({
+      canchaAnterior: 'Cancha 2',
+      reubicadaEn: enLima('2026-11-27', '10:03'),
+      motivo: 'Se rompió el arco de la Cancha 2.',
+    });
+  });
+
+  it('una reserva que nunca cambió de cancha no trae reubicación', async () => {
+    const { consultar } = await conUnaReservaSeparada();
+
+    expect(
+      (await consultar.ejecutar(JUGADOR, '7K3Q9X')).reubicacion,
+    ).toBeNull();
+  });
+
   it('da las acciones que permite su estado', async () => {
     const { consultar } = await conUnaReservaSeparada();
 

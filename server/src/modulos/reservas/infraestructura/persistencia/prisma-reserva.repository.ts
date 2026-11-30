@@ -44,6 +44,11 @@ const DETALLE = {
       },
     },
   },
+  reubicaciones: {
+    select: { canchaAnterior: true, reubicadaEn: true, motivo: true },
+    orderBy: [{ reubicadaEn: 'desc' }, { id: 'desc' }],
+    take: 1,
+  },
   cancelacion: {
     select: {
       canceladaEn: true,
@@ -206,6 +211,7 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
     })),
     pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
+    reubicacion: fila.reubicaciones[0] ?? null,
     cancelacion: fila.cancelacion && {
       canceladaEn: fila.cancelacion.canceladaEn,
       devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),

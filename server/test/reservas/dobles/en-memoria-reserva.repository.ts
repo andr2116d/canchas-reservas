@@ -6,6 +6,7 @@ import type {
   CancelacionGuardada,
   CargoPorMaterialGuardado,
   PagoDeLaReserva,
+  ReubicacionGuardada,
   ReservaExpirada,
   ReservaGuardada,
   ReservaNueva,
@@ -19,6 +20,7 @@ type ReservaEnMemoria = ReservaNueva & {
   pagos?: PagoDeLaReserva[];
   cargoPorMaterial?: CargoPorMaterialGuardado;
   cancelacion?: CancelacionGuardada;
+  reubicacion?: ReubicacionGuardada;
 };
 
 const vencida = (reserva: ReservaEnMemoria, ahora: Date) =>
@@ -85,6 +87,7 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
       pagos: reserva.pagos ?? [],
       cargoPorMaterial: reserva.cargoPorMaterial ?? null,
       cancelacion: reserva.cancelacion ?? null,
+      reubicacion: reserva.reubicacion ?? null,
     });
   }
 
