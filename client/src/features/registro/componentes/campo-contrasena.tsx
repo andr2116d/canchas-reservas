@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
-import { IndicadorDeSeguridad } from "./indicador-de-seguridad";
+import { IndicadorDeSeguridad } from "@/compartido/formulario/indicador-de-seguridad";
+
+// Los datos de la persona con los que la contraseña no debería parecerse.
+const DATOS_PERSONALES = ["nombres", "apellidos", "correo", "numeroDocumento", "celular", "fechaNacimiento"] as const;
 
 /** Contraseña nueva con un botón para mostrarla y un indicador de qué tan segura es. */
 export function CampoContrasena() {
@@ -32,7 +35,7 @@ export function CampoContrasena() {
           </button>
         }
       />
-      <IndicadorDeSeguridad />
+      <IndicadorDeSeguridad relacionados={DATOS_PERSONALES} />
     </div>
   );
 }

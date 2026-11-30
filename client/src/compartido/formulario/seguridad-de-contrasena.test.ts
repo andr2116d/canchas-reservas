@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analizarContrasena } from "./seguridad-contrasena";
+import { analizarContrasena } from "./seguridad-de-contrasena";
 
 describe("analizarContrasena", () => {
   it("califica como débil una de las contraseñas más usadas y explica por qué", async () => {

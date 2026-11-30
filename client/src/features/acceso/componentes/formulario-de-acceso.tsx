@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useFormularioDeAcceso } from "../hooks/use-formulario-de-acceso";
 import { guardarCorreoRecordado } from "../servicios/correo-recordado";
 import { BotonDeAcceso } from "./boton-de-acceso";
@@ -25,6 +26,13 @@ export function FormularioDeAcceso() {
       </div>
       <ErrorGeneral mensaje={error} />
       <BotonDeAcceso enviando={enviando} texto="Iniciar sesión" textoAlEnviar="Iniciando sesión…" />
+      {/* Debajo del botón: arriba empujaba "Iniciar sesión" fuera de una pantalla de 320×568. */}
+      <Link
+        href="/recuperar-contrasena"
+        className="inline-flex min-h-11 items-center justify-self-start rounded-sm text-sm font-bold text-botella underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botella"
+      >
+        Olvidé mi contraseña
+      </Link>
     </form>
   );
 }

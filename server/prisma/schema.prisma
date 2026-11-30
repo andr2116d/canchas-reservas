@@ -96,6 +96,7 @@ model Usuario {
   hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
   avisos                          Aviso[]
+  enlacesDeRecuperacion           EnlaceDeRecuperacion[]
   cierresDeCaja                   CierreDeCaja[]
   reaperturasDeCaja               ReaperturaDeCaja[]
 
@@ -122,6 +123,23 @@ model Sesion {
   @@map("sesion")
 }
 
+/// Enlace de un solo uso para cambiar la contraseña. Solo se guarda el hash del código.
+model EnlaceDeRecuperacion {
+  id            Int       @id @default(autoincrement())
+  usuarioId     Int       @map("usuario_id")
+  codigoHash    String    @unique @map("codigo_hash")
+  creadoEn      DateTime  @map("creado_en") @db.Timestamptz(3)
+  venceEn       DateTime  @map("vence_en") @db.Timestamptz(3)
+  /// Cuándo se cambió la contraseña con este enlace.
+  usadoEn       DateTime? @map("usado_en") @db.Timestamptz(3)
+  /// Cuándo la persona pidió otro enlace y este dejó de servir.
+  reemplazadoEn DateTime? @map("reemplazado_en") @db.Timestamptz(3)
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id])
+
+  @@index([usuarioId])
+  @@map("enlace_de_recuperacion")
+}
+
 model RegistroAcceso {
   id         Int      @id @default(autoincrement())
   usuarioId  Int      @map("usuario_id")
@@ -143,6 +161,8 @@ enum AccionAuditada {
   CAMBIO_DE_CONTRASENA           @map("cambio_de_contrasena")
   CAMBIO_DE_CORREO               @map("cambio_de_correo")
   CAMBIO_DE_DOCUMENTO            @map("cambio_de_documento")
+  PEDIDO_DE_RECUPERACION         @map("pedido_de_recuperacion")
+  CAMBIO_CON_ENLACE              @map("cambio_con_enlace")
 
   @@map("accion_auditada")
 }
@@ -581,16 +601,16 @@ enum ConceptoDePago {
 /// Cobro efectuado en recepción y atribuible a la caja de quien lo registró.
 model Pago {
   asignacionDeCaja PagoEnCierreDeCaja?
-  id              Int            @id @default(autoincrement())
-  reservaId       Int            @map("reserva_id")
-  concepto        ConceptoDePago
-  monto           Decimal        @db.Decimal(14, 2)
-  metodo          MetodoDePago
-  numeroOperacion String?        @unique @map("numero_operacion")
-  registradoPorId Int            @map("registrado_por_id")
-  registradoEn    DateTime       @map("registrado_en") @db.Timestamptz(3)
-  reserva         Reserva        @relation(fields: [reservaId], references: [id])
-  registradoPor   Usuario        @relation(fields: [registradoPorId], references: [id])
+  id               Int                 @id @default(autoincrement())
+  reservaId        Int                 @map("reserva_id")
+  concepto         ConceptoDePago
+  monto            Decimal             @db.Decimal(14, 2)
+  metodo           MetodoDePago
+  numeroOperacion  String?             @unique @map("numero_operacion")
+  registradoPorId  Int                 @map("registrado_por_id")
+  registradoEn     DateTime            @map("registrado_en") @db.Timestamptz(3)
+  reserva          Reserva             @relation(fields: [reservaId], references: [id])
+  registradoPor    Usuario             @relation(fields: [registradoPorId], references: [id])
 
   @@index([reservaId])
   @@index([registradoPorId, registradoEn])
@@ -600,15 +620,15 @@ model Pago {
 /// Cada entrega de dinero de una compensación: sale de la caja de quien la hizo y no pasa lo pendiente.
 model DevolucionEntregada {
   asignacionDeCaja DevolucionEnCierreDeCaja?
-  id              Int                  @id @default(autoincrement())
-  reservaId       Int                  @map("reserva_id")
-  monto           Decimal              @db.Decimal(14, 2)
-  metodo          MetodoDePago
-  numeroOperacion String?              @unique @map("numero_operacion")
-  entregadaPorId  Int                  @map("entregada_por_id")
-  entregadaEn     DateTime             @map("entregada_en") @db.Timestamptz(3)
-  cancelacion     CancelacionDeReserva @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
-  entregadaPor    Usuario              @relation("DevolucionesEntregadas", fields: [entregadaPorId], references: [id])
+  id               Int                       @id @default(autoincrement())
+  reservaId        Int                       @map("reserva_id")
+  monto            Decimal                   @db.Decimal(14, 2)
+  metodo           MetodoDePago
+  numeroOperacion  String?                   @unique @map("numero_operacion")
+  entregadaPorId   Int                       @map("entregada_por_id")
+  entregadaEn      DateTime                  @map("entregada_en") @db.Timestamptz(3)
+  cancelacion      CancelacionDeReserva      @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
+  entregadaPor     Usuario                   @relation("DevolucionesEntregadas", fields: [entregadaPorId], references: [id])
 
   @@index([reservaId])
   @@index([entregadaPorId, entregadaEn])
@@ -631,13 +651,13 @@ model CreditoHabilitado {
 }
 
 model CierreDeCaja {
-  id               Int                   @id @default(autoincrement())
-  titularId        Int                   @map("titular_id")
-  cerradoEn        DateTime              @map("cerrado_en") @db.Timestamptz(3)
-  efectivoEsperado Decimal               @map("efectivo_esperado") @db.Decimal(14, 2)
-  efectivoContado  Decimal               @map("efectivo_contado") @db.Decimal(7, 2)
-  observacion      String?               @db.VarChar(300)
-  titular          Usuario               @relation(fields: [titularId], references: [id], onDelete: Restrict)
+  id               Int                        @id @default(autoincrement())
+  titularId        Int                        @map("titular_id")
+  cerradoEn        DateTime                   @map("cerrado_en") @db.Timestamptz(3)
+  efectivoEsperado Decimal                    @map("efectivo_esperado") @db.Decimal(14, 2)
+  efectivoContado  Decimal                    @map("efectivo_contado") @db.Decimal(7, 2)
+  observacion      String?                    @db.VarChar(300)
+  titular          Usuario                    @relation(fields: [titularId], references: [id], onDelete: Restrict)
   pagos            PagoEnCierreDeCaja[]
   devoluciones     DevolucionEnCierreDeCaja[]
   reaperturas      ReaperturaDeCaja[]
@@ -674,7 +694,7 @@ model ReaperturaDeCaja {
   reabiertoEn     DateTime          @map("reabierto_en") @db.Timestamptz(3)
   motivo          String
   cierre          CierreDeCaja      @relation(fields: [cierreId], references: [id], onDelete: Restrict)
-  administrador   Usuario          @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+  administrador   Usuario           @relation(fields: [administradorId], references: [id], onDelete: Restrict)
   correccion      CorreccionDeCaja?
 
   @@index([cierreId, id])
@@ -1038,16 +1058,17 @@ model CorrelativoDeHoja {
 }
 
 enum TipoDeAviso {
-  NUEVO_RECLAMO              @map("nuevo_reclamo")
-  RECLAMO_RESPONDIDO         @map("reclamo_respondido")
-  NUEVA_RESERVA              @map("nueva_reserva")
-  RESERVA_VENCIDA            @map("reserva_vencida")
-  RESERVA_AUSENTE            @map("reserva_ausente")
-  CANCELACION_CON_DEVOLUCION @map("cancelacion_con_devolucion")
-  RESERVA_CANCELADA          @map("reserva_cancelada")
-  DEVOLUCION_REGISTRADA      @map("devolucion_registrada")
-  CREDITO_HABILITADO         @map("credito_habilitado")
-  RESERVA_REUBICADA          @map("reserva_reubicada")
+  NUEVO_RECLAMO               @map("nuevo_reclamo")
+  RECLAMO_RESPONDIDO          @map("reclamo_respondido")
+  NUEVA_RESERVA               @map("nueva_reserva")
+  RESERVA_VENCIDA             @map("reserva_vencida")
+  RESERVA_AUSENTE             @map("reserva_ausente")
+  CANCELACION_CON_DEVOLUCION  @map("cancelacion_con_devolucion")
+  RESERVA_CANCELADA           @map("reserva_cancelada")
+  DEVOLUCION_REGISTRADA       @map("devolucion_registrada")
+  CREDITO_HABILITADO          @map("credito_habilitado")
+  RESERVA_REUBICADA           @map("reserva_reubicada")
+  RESTABLECIMIENTO_SOLICITADO @map("restablecimiento_solicitado")
 
   @@map("tipo_de_aviso")
 }

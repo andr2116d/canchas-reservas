@@ -12,6 +12,7 @@ const NOMBRE_DE_LA_ACCION: Record<AccionAuditada, string> = {
   CAMBIO_DE_CONTRASENA: "Cambió su contraseña",
   CAMBIO_DE_CORREO: "Cambió su correo",
   CAMBIO_DE_DOCUMENTO: "Cambió su tipo de documento",
+  PEDIDO_DE_RECUPERACION: "Pidió restablecer su contraseña",
 };
 
 /** Acciones de la auditoría sobre la cuenta, de la más reciente a la más antigua. */
