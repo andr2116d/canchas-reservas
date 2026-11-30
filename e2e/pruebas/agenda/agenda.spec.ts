@@ -105,7 +105,7 @@ test("una confirmada con saldo dice cuánto falta cobrar", async ({ page, browse
   await expect(turno(page, reserva.codigo)).toContainText("Falta cobrar S/ 60.00");
 });
 
-test("solo muestra acciones de procesos que existen: «Cancelar» en una confirmada y ninguna en una expirada", async ({ page, browser }) => {
+test("solo muestra acciones de procesos que existen: «Cancelar» y «Reubicar» en una confirmada y ninguna en una expirada", async ({ page, browser }) => {
   const confirmada = await separarTurno(browser, canchas["Disp Uno"], "07:30");
   const vencida = await separarTurno(browser, canchas["Disp Dos"], "07:30");
   await cambiarEstadoDeReserva(confirmada.codigo, "confirmada");
@@ -116,9 +116,10 @@ test("solo muestra acciones de procesos que existen: «Cancelar» en una confirm
 
   await expect(turno(page, vencida.codigo)).toContainText("Expirada");
   await expect(turno(page, confirmada.codigo).getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", `/recepcion/reservas/${confirmada.codigo}/cancelacion`);
-  await expect(turno(page, vencida.codigo).getByRole("link", { name: /cancelar/i })).toHaveCount(0);
+  await expect(turno(page, confirmada.codigo).getByRole("link", { name: "Reubicar" })).toHaveAttribute("href", `/recepcion/reservas/${confirmada.codigo}/reubicacion`);
+  await expect(turno(page, vencida.codigo).getByRole("link", { name: /cancelar|reubicar/i })).toHaveCount(0);
   for (const codigo of [confirmada.codigo, vencida.codigo]) {
-    await expect(turno(page, codigo).getByRole("link", { name: /check-in|ausente|reubicar|finalizar/i })).toHaveCount(0);
+    await expect(turno(page, codigo).getByRole("link", { name: /check-in|ausente|finalizar/i })).toHaveCount(0);
   }
 });
 
