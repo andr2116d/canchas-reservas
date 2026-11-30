@@ -43,6 +43,7 @@ const PERMISOS_POR_ROL = {
     'reservas:gestionar-en-recepcion',
     'reservas:hacer-check-in',
     'reservas:finalizar',
+    'reservas:reubicar',
     'reservas:marcar-ausente',
     'reservas:cancelar-en-recepcion',
     'compensaciones:atender',

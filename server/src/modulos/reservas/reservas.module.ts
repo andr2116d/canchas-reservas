@@ -104,6 +104,8 @@ import {
 } from './aplicacion/registro-de-cancelaciones.port';
 import { CorreccionDeAusenciaController } from './infraestructura/http/correccion-de-ausencia.controller';
 import { PrismaRegistroDeAusenciasAdapter } from './infraestructura/persistencia/prisma-registro-de-ausencias.adapter';
+import { ReubicacionDeReservaController } from './infraestructura/http/reubicacion-de-reserva.controller';
+import { PROVEEDORES_DE_REUBICACION } from './proveedores-de-reubicacion';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
 
 const LO_QUE_SE_OFRECE = Symbol('LO_QUE_SE_OFRECE');
@@ -148,6 +150,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     CorreccionDeAusenciaController,
     CancelacionDeReservaController,
     CancelacionEnRecepcionController,
+    ReubicacionDeReservaController,
   ],
   providers: [
     {
@@ -184,6 +187,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
       useClass: PrismaRegistroDeAusenciasAdapter,
     },
     AusenciaDeReservaUseCase,
+    ...PROVEEDORES_DE_REUBICACION,
     {
       provide: REGISTRO_DE_CANCELACIONES,
       useClass: PrismaRegistroDeCancelacionesAdapter,
