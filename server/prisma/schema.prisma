@@ -91,6 +91,7 @@ model Usuario {
   creditosHabilitados             CreditoHabilitado[]         @relation("CreditosHabilitados")
   creditosAFavor                  CreditoHabilitado[]         @relation("CreditosAFavor")
   ausenciasCorregidas             AusenciaDeReserva[]         @relation("AusenciasCorregidas")
+  reubicacionesHechas             ReubicacionDeReserva[]      @relation("ReubicacionesHechas")
   hojasDeReclamacion              HojaDeReclamacion[]
   hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
@@ -552,6 +553,7 @@ model Reserva {
   devolucionDeMaterial DevolucionDeMaterial?
   pagos                Pago[]
   ausencias            AusenciaDeReserva[]
+  reubicaciones        ReubicacionDeReserva[]
   cancelacion          CancelacionDeReserva?
 
   @@index([canchaId, inicio])
@@ -741,6 +743,24 @@ model AusenciaDeReserva {
 
   @@index([reservaId])
   @@map("ausencia_de_reserva")
+}
+
+/// Cada vez que recepción pasó una reserva a otra cancha por una falla del local, y por qué.
+/// Guarda los nombres de las canchas como estaban: renombrar o quitar una cancha no cambia el registro.
+/// No se edita ni se borra.
+model ReubicacionDeReserva {
+  id             Int      @id @default(autoincrement())
+  reservaId      Int      @map("reserva_id")
+  canchaAnterior String   @map("cancha_anterior")
+  canchaNueva    String   @map("cancha_nueva")
+  motivo         String
+  reubicadaEn    DateTime @map("reubicada_en") @db.Timestamptz(3)
+  reubicadaPorId Int      @map("reubicada_por_id")
+  reserva        Reserva  @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  reubicadaPor   Usuario  @relation("ReubicacionesHechas", fields: [reubicadaPorId], references: [id], onDelete: Restrict)
+
+  @@index([reservaId, id])
+  @@map("reubicacion_de_reserva")
 }
 
 /// Material que el jugador pidió que le tengan listo. No es un cobro.
@@ -1027,6 +1047,7 @@ enum TipoDeAviso {
   RESERVA_CANCELADA          @map("reserva_cancelada")
   DEVOLUCION_REGISTRADA      @map("devolucion_registrada")
   CREDITO_HABILITADO         @map("credito_habilitado")
+  RESERVA_REUBICADA          @map("reserva_reubicada")
 
   @@map("tipo_de_aviso")
 }
