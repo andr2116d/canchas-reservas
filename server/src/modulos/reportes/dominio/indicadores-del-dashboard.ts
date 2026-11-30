@@ -29,6 +29,7 @@ export interface ReservaDelReporte {
 export interface FuentesDelDashboard {
   turnos: (ReservaDelReporte & {
     precio: number;
+    pagado: number;
     motivo?: MotivoDeCancelacion;
   })[];
   pagos: {
@@ -63,7 +64,7 @@ function aportarTurnos(
   turnos: FuentesDelDashboard['turnos'],
   aportar: Aportar,
 ) {
-  for (const { precio, motivo, ...turno } of turnos) {
+  for (const { precio, pagado, motivo, ...turno } of turnos) {
     if (PROGRAMADAS.includes(turno.estado))
       aportar('turnos-programados', turno, 1);
     if (VENDIDAS.includes(turno.estado)) {
@@ -74,7 +75,8 @@ function aportarTurnos(
     }
     if (PROYECTADAS.includes(turno.estado)) {
       aportar('ingreso-proyectado', turno, precio);
-      aportar('saldo-por-cobrar', turno, precio);
+      const saldo = Math.max(0, precio - pagado);
+      if (saldo > 0) aportar('saldo-por-cobrar', turno, saldo);
     }
     if (turno.estado === 'EXPIRADA') aportar('turnos-expirados', turno, 1);
     if (turno.estado === 'CANCELADA' && motivo) {
@@ -98,12 +100,10 @@ function aportarMovimientos(
       aportar('cargos-material', reserva, centimos);
     } else {
       aportar('ingreso-cobrado', reserva, centimos);
-      aportar('saldo-por-cobrar', reserva, -centimos);
     }
   }
   for (const { reserva, centimos } of devoluciones) {
     aportar('ingreso-cobrado', reserva, -centimos);
-    aportar('saldo-por-cobrar', reserva, centimos);
   }
 }
 

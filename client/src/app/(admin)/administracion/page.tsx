@@ -12,7 +12,7 @@ import { AvisoDeDatosDelLocal } from "@/features/resumen/componentes/aviso-de-da
 import { LoQueFaltaParaReservar } from "@/features/resumen/componentes/lo-que-falta-para-reservar";
 import { loQueFaltaParaReservar } from "@/features/resumen/utilidades/lo-que-falta-para-reservar";
 import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
-import { DashboardDelLocal } from "@/features/reportes/componentes/dashboard-del-local";
+import { DashboardDelLocal, EncabezadoDelDashboard } from "@/features/reportes/componentes/dashboard-del-local";
 import { consultarDashboard } from "@/features/reportes/servicios/dashboard.servidor";
 
 export const metadata: Metadata = { title: "Administración · La Previa" };
@@ -45,7 +45,16 @@ async function EstadoParaReservar() {
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
 async function DashboardDeAdministracion({ parametros }: { parametros: Parametros }) {
-  return <DashboardDelLocal dashboard={await consultarDashboard(await parametros)} />;
+  const dashboard = await consultarDashboard(await parametros);
+  if ("error" in dashboard) {
+    return (
+      <section id="dashboard" className="space-y-4">
+        <EncabezadoDelDashboard />
+        <p role="alert" className={`${TARJETA} text-[#8F1D17]`}>{dashboard.error}</p>
+      </section>
+    );
+  }
+  return <DashboardDelLocal dashboard={dashboard} />;
 }
 
 export default function PaginaDeAdministracion({ searchParams }: { searchParams: Parametros }) {

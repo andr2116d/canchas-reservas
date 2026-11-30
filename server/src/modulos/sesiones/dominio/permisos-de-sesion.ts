@@ -13,6 +13,7 @@ const PERMISOS_SIN_DATOS = [
 const PERMISOS_POR_ROL = {
   ADMINISTRADOR: [
     'panel:administracion',
+    'reportes:consultar',
     'personal:gestionar-recepcionistas',
     'cuenta:propia',
     'tarifas:gestionar',

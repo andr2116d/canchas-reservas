@@ -16,6 +16,7 @@ const AGENDA = /pruebas\/agenda\/.*\.spec\.ts/;
 const RECEPCION = /pruebas\/recepcion\/.*\.spec\.ts/;
 const VENCIMIENTOS = /pruebas\/vencimientos\/.*\.spec\.ts/;
 const HORARIO_CON_RESERVAS = /pruebas\/horario-con-reservas\/.*\.spec\.ts/;
+const DASHBOARD = /pruebas\/reportes\/dashboard\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./pruebas",
@@ -32,11 +33,10 @@ export default defineConfig({
     locale: "es-PE",
     trace: "retain-on-failure",
   },
-  // La disponibilidad, las reservas, la agenda y los vencimientos usan y cambian reglas del local entero
-  // (horario, tarifas, regla, plazo y canchas): corren al final, una tras otra, en escritorio y celular.
+  // Los proyectos que cambian reglas del local corren en serie, después de escritorio y celular.
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS] },
-    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS] },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
+    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
     {
       name: "disponibilidad-escritorio",
       use: { ...devices["Desktop Chrome"] },
@@ -101,12 +101,25 @@ export default defineConfig({
       testMatch: VENCIMIENTOS,
       dependencies: ["vencimientos-escritorio"],
     },
-    // Cambiar el horario con reservas es de administración, en escritorio: corre una sola vez, al final.
+    // Cambiar el horario con reservas es de administración y corre una sola vez en escritorio.
     {
       name: "horario-con-reservas",
       use: { ...devices["Desktop Chrome"] },
       testMatch: HORARIO_CON_RESERVAS,
       dependencies: ["vencimientos-celular"],
+    },
+    {
+      // El fixture del dashboard configura la regla global de cancelación.
+      name: "dashboard-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: DASHBOARD,
+      dependencies: ["horario-con-reservas"],
+    },
+    {
+      name: "dashboard-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: DASHBOARD,
+      dependencies: ["dashboard-escritorio"],
     },
   ],
   webServer: [

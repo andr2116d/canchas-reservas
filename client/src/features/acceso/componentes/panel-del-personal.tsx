@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { RUTA_DEL_AVISO_DEL_PERSONAL } from "@/features/legal/ruta-del-aviso-del-personal";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { consultarApiPrivada, exigirPanel } from "@/compartido/sesion/sesion.servidor";
@@ -9,8 +8,6 @@ import { consultarApiPrivada, exigirPanel } from "@/compartido/sesion/sesion.ser
 const PANELES_DEL_PERSONAL = {
   ADMINISTRADOR: {
     recurso: "paneles/administracion",
-    titulo: "Administración",
-    descripcion: "El personal y la operación de La Previa, en un solo lugar.",
   },
 } as const;
 
@@ -30,7 +27,7 @@ function AccesoARecepcionistas() {
 
 /** Muestra el panel solo cuando la API confirma el permiso del personal; `children` va antes de los accesos. */
 export async function PanelDelPersonal({ rol, children }: { rol: keyof typeof PANELES_DEL_PERSONAL; children?: ReactNode }) {
-  const { recurso, titulo, descripcion } = PANELES_DEL_PERSONAL[rol];
+  const { recurso } = PANELES_DEL_PERSONAL[rol];
   const { cookie } = await exigirPanel(rol);
   const respuesta = await consultarApiPrivada(recurso, cookie);
   if (respuesta.status === 401) redirect(RUTA_DE_ACCESO);
@@ -39,7 +36,6 @@ export async function PanelDelPersonal({ rol, children }: { rol: keyof typeof PA
 
   return (
     <>
-      <EncabezadoDeSeccion titulo={titulo} descripcion={descripcion} />
       {children}
       <AccesoARecepcionistas />
       <p className="text-sm text-grava">
