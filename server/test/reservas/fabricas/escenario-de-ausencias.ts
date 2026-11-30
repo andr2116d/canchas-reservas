@@ -10,7 +10,7 @@ import { MANANA, prepararElLocal, unJugadorMas } from './local-listo';
 
 export const MOTIVO = 'El cliente llegó y esperaba en la puerta.';
 
-interface Escenario {
+export interface Escenario {
   app: NestExpressApplication;
   prisma: PrismaService;
   local: Awaited<ReturnType<typeof prepararElLocal>>;
