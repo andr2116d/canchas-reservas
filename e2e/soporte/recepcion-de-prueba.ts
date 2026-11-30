@@ -84,7 +84,13 @@ export function moverParaCheckIn(codigo: string, comienzo: Date, estado: EstadoP
 export function limpiarReservaDeRecepcion(codigo: string) {
   return enLaBase(async (db) => {
     await db.query("DELETE FROM ausencia_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
-    await db.query("DELETE FROM reubicacion_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+    // Las reubicaciones no se borran en el sistema: la prueba suelta la protección solo para limpiar.
+    await db.query("ALTER TABLE reubicacion_de_reserva DISABLE TRIGGER reubicacion_de_reserva_no_cambia");
+    try {
+      await db.query("DELETE FROM reubicacion_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+    } finally {
+      await db.query("ALTER TABLE reubicacion_de_reserva ENABLE TRIGGER reubicacion_de_reserva_no_cambia");
+    }
     await db.query("DELETE FROM pago WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
     await db.query("DELETE FROM reserva WHERE codigo = $1", [codigo]);
   });
