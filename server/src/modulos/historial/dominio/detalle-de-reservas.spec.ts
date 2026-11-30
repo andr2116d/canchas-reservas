@@ -163,6 +163,22 @@ describe('Detalle de una ausencia y de su corrección', () => {
     ]);
   });
 
+  it('el check-in dice con qué cancha empezó la reserva', () => {
+    const descrito = describirRegistro({
+      categoria: 'RESERVAS',
+      accion: 'CHECK_IN',
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: { cancha: 'Cancha 2', monto: '40.00', metodo: 'efectivo' },
+    });
+
+    expect(descrito.detalle).toEqual([
+      { campo: 'Estado', antes: 'Confirmada', despues: 'En juego' },
+      { campo: 'Cancha', antes: null, despues: 'Cancha 2' },
+      { campo: 'Saldo cobrado', antes: null, despues: 'S/ 40.00' },
+      { campo: 'Método de pago', antes: null, despues: 'Efectivo' },
+    ]);
+  });
+
   it('la reubicación dice de qué cancha a cuál pasó, el turno y el motivo', () => {
     const descrito = describirRegistro({
       categoria: 'RESERVAS',

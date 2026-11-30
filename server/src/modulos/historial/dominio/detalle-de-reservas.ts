@@ -81,8 +81,10 @@ export function detalleDelCheckIn(
 ): LineaDeDetalle[] {
   const monto = texto(detalle.monto);
   const metodo = texto(detalle.metodo);
+  const cancha = texto(detalle.cancha);
   return [
     { campo: 'Estado', antes: 'Confirmada', despues: 'En juego' },
+    ...(cancha ? [{ campo: 'Cancha', antes: null, despues: cancha }] : []),
     { campo: 'Saldo cobrado', antes: null, despues: enSoles(monto ?? '0.00') },
     ...(metodo
       ? [
