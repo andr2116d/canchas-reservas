@@ -72,6 +72,7 @@ const SIN_SUJETO: Partial<Record<Categoria, Verbos>> = {
     CAMBIO_DE_CONTRASENA: "cambió su contraseña",
     CAMBIO_DE_CORREO: "cambió su correo",
     CAMBIO_DE_DOCUMENTO: "cambió su tipo de documento",
+    PEDIDO_DE_RECUPERACION: "pidió restablecer su contraseña",
   },
 };
 

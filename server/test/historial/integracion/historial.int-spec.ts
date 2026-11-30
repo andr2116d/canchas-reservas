@@ -141,6 +141,27 @@ describe('Historial de cambios', () => {
     expect(accesos.total).toBe(1);
   });
 
+  it('el pedido de una recepcionista para restablecer su contraseña se filtra por su acción', async () => {
+    await comoAdministrador(
+      'post',
+      '/api/recepcionistas',
+      unaRecepcionistaValida(),
+    );
+    await api()
+      .post('/api/recuperaciones/pedido')
+      .send({ correo: 'rosa.quispe@laprevia.pe' })
+      .expect(200);
+
+    const { registros } = await consultar({
+      categoria: 'CUENTAS',
+      accion: 'PEDIDO_DE_RECUPERACION',
+    });
+
+    expect(registros.map((r) => [r.accion, r.sujeto, r.importante])).toEqual([
+      ['PEDIDO_DE_RECUPERACION', 'Rosa Quispe Lozano', false],
+    ]);
+  });
+
   it('combina filtros de categoría, acción, persona e importancia', async () => {
     await comoAdministrador('put', '/api/tarifas/FUTBOL_5', TARIFA);
     await comoAdministrador('post', '/api/canchas', {
