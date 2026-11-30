@@ -25,7 +25,8 @@ export type AccionAuditada =
   | "EDICION_PROPIA"
   | "CAMBIO_DE_CONTRASENA"
   | "CAMBIO_DE_CORREO"
-  | "CAMBIO_DE_DOCUMENTO";
+  | "CAMBIO_DE_DOCUMENTO"
+  | "PEDIDO_DE_RECUPERACION";
 
 export interface AccionDelHistorial {
   accion: AccionAuditada;

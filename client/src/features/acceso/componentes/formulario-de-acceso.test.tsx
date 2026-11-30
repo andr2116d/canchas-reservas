@@ -87,6 +87,12 @@ describe("FormularioDeAcceso", () => {
     expect(navegar.replace).not.toHaveBeenCalled();
   });
 
+  it("ofrece recuperar la contraseña si se olvidó", () => {
+    render(<FormularioDeAcceso />);
+
+    expect(screen.getByRole("link", { name: "Olvidé mi contraseña" })).toHaveAttribute("href", "/recuperar-contrasena");
+  });
+
   it("envía las credenciales una vez mientras espera la respuesta", async () => {
     vi.mocked(iniciarSesion).mockReturnValue(new Promise(() => undefined));
     const usuario = userEvent.setup();

@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "../api/enviar-json";
 import type { Rol } from "../sesion/destino-de-sesion";
 
-export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA";
+export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA" | "RESTABLECIMIENTO_SOLICITADO";
 
 export interface Aviso {
   id: number;
@@ -43,10 +43,17 @@ const CANCELACIONES_DEL_ROL: Record<Rol, string> = {
 };
 
 type Descripcion = { titulo: string; enlace: string };
+/** Nombre corto del personal por su cuenta, para los avisos que lo nombran. */
+export type NombresDelPersonal = Record<string, string>;
 const deLaReserva = (referencia: string) => `/inicio/mis-reservas/${referencia}`;
 
 /** Cada tipo de aviso dicho para quien lo recibe; la API solo manda el tipo y la referencia. */
-const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol) => Descripcion> = {
+const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol, nombres: NombresDelPersonal) => Descripcion> = {
+  // La referencia es la cuenta de la recepcionista; su nombre se pide aparte porque el aviso no guarda datos personales.
+  RESTABLECIMIENTO_SOLICITADO: (referencia, _rol, nombres) => ({
+    titulo: `${nombres[referencia] ?? "Una recepcionista"} pidió restablecer su contraseña`,
+    enlace: `/administracion/recepcionistas/${referencia}`,
+  }),
   NUEVA_RESERVA: (referencia, rol) => ({ titulo: `Nueva reserva ${referencia}`, enlace: RESERVAS_DEL_ROL[rol] }),
   CANCELACION_CON_DEVOLUCION: (referencia, rol) => ({ titulo: `Cancelación con devolución pendiente: ${referencia}`, enlace: CANCELACIONES_DEL_ROL[rol] }),
   RESERVA_VENCIDA: (referencia) => ({ titulo: `Tu reserva ${referencia} venció`, enlace: deLaReserva(referencia) }),
@@ -61,6 +68,6 @@ const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol) => Descr
 };
 
 /** El texto y el destino de cada tipo de aviso. */
-export function describirAviso({ tipo, referencia }: Pick<Aviso, "tipo" | "referencia">, rol: Rol): Descripcion {
-  return DESCRIPCIONES[tipo](referencia, rol);
+export function describirAviso({ tipo, referencia }: Pick<Aviso, "tipo" | "referencia">, rol: Rol, nombres: NombresDelPersonal = {}): Descripcion {
+  return DESCRIPCIONES[tipo](referencia, rol, nombres);
 }

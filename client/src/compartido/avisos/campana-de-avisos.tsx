@@ -6,6 +6,7 @@ import { useMenuDesplegable } from "../marco/use-menu-desplegable";
 import type { Rol } from "../sesion/destino-de-sesion";
 import { describirAviso } from "./avisos";
 import { useAvisos } from "./use-avisos";
+import { useNombresDelPersonal } from "./use-nombres-del-personal";
 
 const HACE = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const SEGUNDOS_DEL_AVISO_FLOTANTE = 6;
@@ -38,6 +39,7 @@ function AvisoQueLlega({ titulo, enlace, alCerrar }: { titulo: string; enlace: s
 /** Campana de la barra: cuántos avisos sin leer, la lista y marcar como leídos. Llegan en tiempo real. */
 export function CampanaDeAvisos({ rol }: { rol: Rol }) {
   const { avisos, sinLeer, nuevo, descartarNuevo, marcarLeido, marcarTodos } = useAvisos();
+  const nombres = useNombresDelPersonal(avisos);
   const { abierto, alternar, cerrarMenu, contenedor, boton } = useMenuDesplegable();
   const id = useId();
   const etiqueta = sinLeer > 0 ? `Avisos, ${sinLeer} sin leer` : "Avisos";
@@ -59,7 +61,7 @@ export function CampanaDeAvisos({ rol }: { rol: Rol }) {
           ) : (
             <ul className="flex max-h-[60vh] flex-col overflow-y-auto">
               {avisos.map((aviso) => {
-                const { titulo, enlace } = describirAviso(aviso, rol);
+                const { titulo, enlace } = describirAviso(aviso, rol, nombres);
                 return (
                   <li key={aviso.id}>
                     <Link href={enlace} onClick={() => { void marcarLeido(aviso.id); cerrarMenu(); }} className="menu-de-la-cuenta__opcion flex-col items-start gap-0.5">
@@ -77,7 +79,7 @@ export function CampanaDeAvisos({ rol }: { rol: Rol }) {
           )}
         </div>
       )}
-      {nuevo && <AvisoQueLlega {...describirAviso(nuevo, rol)} alCerrar={descartarNuevo} />}
+      {nuevo && <AvisoQueLlega {...describirAviso(nuevo, rol, nombres)} alCerrar={descartarNuevo} />}
     </div>
   );
 }

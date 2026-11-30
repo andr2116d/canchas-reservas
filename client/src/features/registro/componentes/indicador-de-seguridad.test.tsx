@@ -1,10 +1,10 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { campo, mostrarRegistro } from "../pruebas/pantalla-de-registro";
-import { analizarContrasena } from "../servicios/seguridad-contrasena";
+import { analizarContrasena } from "@/compartido/formulario/seguridad-de-contrasena";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
-vi.mock("../servicios/seguridad-contrasena", () => ({ analizarContrasena: vi.fn() }));
+vi.mock("@/compartido/formulario/seguridad-de-contrasena", () => ({ analizarContrasena: vi.fn() }));
 
 const analizarSimulado = vi.mocked(analizarContrasena);
 

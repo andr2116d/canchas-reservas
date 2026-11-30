@@ -55,6 +55,21 @@ describe("describirAviso", () => {
     });
   });
 
+  it("a administración le dice quién pidió restablecer su contraseña y la lleva a su ficha", () => {
+    const aviso = { tipo: "RESTABLECIMIENTO_SOLICITADO", referencia: "7" } as const;
+
+    expect(describirAviso(aviso, "ADMINISTRADOR", { "7": "Rosa Quispe" })).toEqual({
+      titulo: "Rosa Quispe pidió restablecer su contraseña",
+      enlace: "/administracion/recepcionistas/7",
+    });
+  });
+
+  it("mientras llega el nombre, el aviso dice «Una recepcionista»", () => {
+    expect(describirAviso({ tipo: "RESTABLECIMIENTO_SOLICITADO", referencia: "7" }, "ADMINISTRADOR").titulo).toBe(
+      "Una recepcionista pidió restablecer su contraseña",
+    );
+  });
+
   it("los reclamos siguen llevando a su hoja", () => {
     expect(describirAviso({ tipo: "NUEVO_RECLAMO", referencia: "000014-2026" }, "ADMINISTRADOR").enlace).toBe("/administracion/reclamos/000014-2026");
     expect(describirAviso({ tipo: "RECLAMO_RESPONDIDO", referencia: "000014-2026" }, "JUGADOR").enlace).toBe("/inicio/reclamos/000014-2026");
