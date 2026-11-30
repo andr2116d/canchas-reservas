@@ -35,6 +35,7 @@ describe("BarraDeNavegacion", () => {
     ruta.actual = "/recepcion/cuenta";
     render(<BarraDeNavegacion rol="RECEPCIONISTA" venceEn={VENCE} />);
     const boton = screen.getByRole("button", { name: "Mi cuenta" });
+    expect(screen.getByRole("link", { name: "Mi caja" })).toHaveAttribute("href", "/recepcion/caja");
 
     expect(boton).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(boton);
@@ -52,6 +53,7 @@ describe("BarraDeNavegacion", () => {
     await userEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
 
     expect(screen.getByRole("link", { name: "Historial de cambios" })).toHaveAttribute("href", "/administracion/historial");
+    expect(screen.getByRole("link", { name: "Cierres de caja" })).toHaveAttribute("href", "/administracion/caja");
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
   });
 

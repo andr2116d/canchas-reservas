@@ -1,4 +1,4 @@
-export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL";
+export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL" | "CAJA";
 
 export type Accion =
   | "ALTA"
@@ -33,7 +33,10 @@ export type Accion =
   | "CORRECCION_DE_AUSENCIA"
   | "CANCELACION"
   | "DEVOLUCION_ENTREGADA"
-  | "CREDITO_HABILITADO";
+  | "CREDITO_HABILITADO"
+  | "CIERRE_DE_CAJA"
+  | "REAPERTURA_DE_CAJA"
+  | "CORRECCION_DE_CAJA";
 
 export interface LineaDeDetalle {
   campo: string;
@@ -83,6 +86,7 @@ export const CATEGORIAS: { valor: Categoria; texto: string }[] = [
   { valor: "RESERVAS", texto: "Reservas" },
   { valor: "VENTANA_DE_LLEGADA", texto: "Ventana de check-in" },
   { valor: "DATOS_DEL_LOCAL", texto: "Datos del local" },
+  { valor: "CAJA", texto: "Caja" },
 ];
 
 export const ACCIONES: { valor: Accion; texto: string }[] = [
@@ -119,6 +123,9 @@ export const ACCIONES: { valor: Accion; texto: string }[] = [
   { valor: "CANCELACION", texto: "Cancelación" },
   { valor: "DEVOLUCION_ENTREGADA", texto: "Devolución entregada" },
   { valor: "CREDITO_HABILITADO", texto: "Crédito habilitado" },
+  { valor: "CIERRE_DE_CAJA", texto: "Cierre de caja" },
+  { valor: "REAPERTURA_DE_CAJA", texto: "Reapertura de caja" },
+  { valor: "CORRECCION_DE_CAJA", texto: "Corrección de caja" },
 ];
 
 /** Las acciones que puede tener cada categoría, para no ofrecer combinaciones vacías. */
@@ -148,6 +155,7 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "AUSENCIA", "CORRECCION_DE_AUSENCIA", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL", "COBRO_DE_MATERIAL", "FINALIZACION", "CANCELACION", "DEVOLUCION_ENTREGADA", "CREDITO_HABILITADO"],
   VENTANA_DE_LLEGADA: ["ALTA", "EDICION"],
   DATOS_DEL_LOCAL: ["ALTA", "EDICION"],
+  CAJA: ["CIERRE_DE_CAJA", "REAPERTURA_DE_CAJA", "CORRECCION_DE_CAJA"],
 };
 
 export const TEXTO_DE_CATEGORIA = Object.fromEntries(CATEGORIAS.map(({ valor, texto }) => [valor, texto])) as Record<Categoria, string>;

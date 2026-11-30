@@ -3,6 +3,11 @@ import type { Accion, Categoria, Registro } from "../servicios/historial";
 type Verbos = Partial<Record<Accion, string>>;
 
 const CON_SUJETO: Partial<Record<Categoria, Verbos>> = {
+  CAJA: {
+    CIERRE_DE_CAJA: "registró el",
+    REAPERTURA_DE_CAJA: "reabrió el",
+    CORRECCION_DE_CAJA: "corrigió el",
+  },
   CUENTAS: {
     ALTA: "creó la cuenta de",
     EDICION: "editó la cuenta de",
