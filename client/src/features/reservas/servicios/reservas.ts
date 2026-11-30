@@ -65,6 +65,8 @@ export interface MiReserva {
   /** Solo si no se presentó: lo retenido y lo que le corresponde devolver. */
   ausencia: { retenido: string; porDevolver: string } | null;
   acciones: AccionDelJugador[];
+  /** Si recepción la pasó a otra cancha por una falla del local: de cuál, desde cuándo y por qué. */
+  reubicacion: { canchaAnterior: string; reubicadaEn: string; motivo: string } | null;
   /** Si se canceló: cuándo, lo retenido y lo que se devuelve, que atiende recepción. */
   cancelacion: {
     canceladaEn: string;

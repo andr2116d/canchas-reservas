@@ -23,6 +23,7 @@ export function miReservaDePrueba(cambios: Partial<MiReserva> = {}): MiReserva {
     saldo: "80.00",
     cargoPorMaterial: null,
     ausencia: null,
+    reubicacion: null,
     acciones: ["PAGAR_ADELANTO", "CANCELAR"],
     cancelacion: null,
     ...cambios,
