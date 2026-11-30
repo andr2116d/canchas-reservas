@@ -41,6 +41,13 @@ describe("describirAviso", () => {
     });
   });
 
+  it("al jugador le avisa que le cambiaron la cancha y lo lleva a su reserva", () => {
+    expect(describirAviso({ tipo: "RESERVA_REUBICADA", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Cambiamos la cancha de tu reserva 7K3Q9X",
+      enlace: "/inicio/mis-reservas/7K3Q9X",
+    });
+  });
+
   it("al jugador marcado como ausente lo lleva al Libro de Reclamaciones por si no está de acuerdo", () => {
     expect(describirAviso({ tipo: "RESERVA_AUSENTE", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
       titulo: "Marcamos tu reserva 7K3Q9X como ausente. Si no estás de acuerdo, déjanos tu reclamo",

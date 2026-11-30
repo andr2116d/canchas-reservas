@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "../api/enviar-json";
 import type { Rol } from "../sesion/destino-de-sesion";
 
-export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO";
+export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA";
 
 export interface Aviso {
   id: number;
@@ -52,6 +52,7 @@ const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol) => Descr
   RESERVA_VENCIDA: (referencia) => ({ titulo: `Tu reserva ${referencia} venció`, enlace: deLaReserva(referencia) }),
   // Si no está de acuerdo, el aviso lo lleva al Libro de Reclamaciones.
   RESERVA_AUSENTE: (referencia) => ({ titulo: `Marcamos tu reserva ${referencia} como ausente. Si no estás de acuerdo, déjanos tu reclamo`, enlace: "/libro-de-reclamaciones" }),
+  RESERVA_REUBICADA: (referencia) => ({ titulo: `Cambiamos la cancha de tu reserva ${referencia}`, enlace: deLaReserva(referencia) }),
   RESERVA_CANCELADA: (referencia) => ({ titulo: `Se canceló tu reserva ${referencia}`, enlace: deLaReserva(referencia) }),
   DEVOLUCION_REGISTRADA: (referencia) => ({ titulo: `Registramos una devolución de tu reserva ${referencia}`, enlace: deLaReserva(referencia) }),
   CREDITO_HABILITADO: (referencia) => ({ titulo: `Ya tienes el crédito de tu reserva ${referencia}`, enlace: "/inicio/mis-reservas" }),

@@ -2,19 +2,21 @@
 
 import { useCuentaRegresiva } from "../hooks/use-cuenta-regresiva";
 import type { MiReserva } from "../servicios/reservas";
+import { CambioDeCancha } from "./cambio-de-cancha";
 import { CargoPorMaterial } from "./cargo-por-material";
 import { EstadoDeLaSeparacion } from "./estado-de-la-separacion";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { TurnoPorConfirmar } from "./turno-por-confirmar";
 
-/** El detalle de una reserva propia: el turno, los pagos, el material, la regla y su estado. */
+/** El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la regla y su estado. */
 export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
   const pagaEnLinea = reserva.acciones.includes("PAGAR_ADELANTO");
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   return (
     <div className="confirmar-reserva">
       <TurnoPorConfirmar cancha={reserva.cancha} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} />
+      {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
       <PagosDeMiReserva reserva={reserva} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
       {reserva.plazos.length > 0 && <PlazosDeCancelacion plazos={reserva.plazos} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
