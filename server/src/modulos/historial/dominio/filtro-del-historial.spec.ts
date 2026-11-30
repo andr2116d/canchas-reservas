@@ -98,6 +98,12 @@ describe('leerFiltroDelHistorial', () => {
     });
   });
 
+  it('acepta el pedido de restablecer la contraseña como acción', () => {
+    expect(
+      leerFiltroDelHistorial({ accion: 'PEDIDO_DE_RECUPERACION' }),
+    ).toMatchObject({ accion: 'PEDIDO_DE_RECUPERACION' });
+  });
+
   it('acepta valores vacíos como si no se hubieran enviado', () => {
     expect(
       leerFiltroDelHistorial({

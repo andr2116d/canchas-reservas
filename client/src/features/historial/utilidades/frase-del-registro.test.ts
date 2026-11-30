@@ -13,6 +13,7 @@ describe("fraseDelRegistro", () => {
     { categoria: "MANTENIMIENTO", accion: "BLOQUEO", sujeto: "Cancha 2", verbo: "bloqueó por mantenimiento", destacado: "Cancha 2" },
     { categoria: "ADICIONALES", accion: "EDICION", sujeto: "Balón", verbo: "editó el adicional", destacado: "Balón" },
     { categoria: "CUENTAS", accion: "CAMBIO_DE_CORREO", sujeto: "Valeria León", verbo: "cambió su correo", destacado: null },
+    { categoria: "CUENTAS", accion: "PEDIDO_DE_RECUPERACION", sujeto: "Rosa Quispe", verbo: "pidió restablecer su contraseña", destacado: null },
     { categoria: "ACCESOS", accion: "INICIO_DE_SESION", sujeto: null, verbo: "inició sesión", destacado: null },
     { categoria: "RECLAMOS", accion: "APERTURA", sujeto: "Hoja 000014-2026", verbo: "abrió la", destacado: "Hoja 000014-2026" },
     { categoria: "RECLAMOS", accion: "CLASIFICACION", sujeto: "Hoja 000014-2026", verbo: "clasificó la", destacado: "Hoja 000014-2026" },

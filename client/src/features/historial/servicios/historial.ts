@@ -12,6 +12,7 @@ export type Accion =
   | "CAMBIO_DE_CONTRASENA"
   | "CAMBIO_DE_CORREO"
   | "CAMBIO_DE_DOCUMENTO"
+  | "PEDIDO_DE_RECUPERACION"
   | "BLOQUEO"
   | "LIBERACION_DE_BLOQUEO"
   | "RETIRO_DE_BLOQUEO"
@@ -102,6 +103,7 @@ export const ACCIONES: { valor: Accion; texto: string }[] = [
   { valor: "CAMBIO_DE_CONTRASENA", texto: "Contraseña cambiada" },
   { valor: "CAMBIO_DE_CORREO", texto: "Correo cambiado" },
   { valor: "CAMBIO_DE_DOCUMENTO", texto: "Tipo de documento cambiado" },
+  { valor: "PEDIDO_DE_RECUPERACION", texto: "Restablecimiento pedido" },
   { valor: "BLOQUEO", texto: "Bloqueo" },
   { valor: "LIBERACION_DE_BLOQUEO", texto: "Liberación de bloqueo" },
   { valor: "RETIRO_DE_BLOQUEO", texto: "Retiro de bloqueo" },
@@ -143,6 +145,7 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
     "CAMBIO_DE_CONTRASENA",
     "CAMBIO_DE_CORREO",
     "CAMBIO_DE_DOCUMENTO",
+    "PEDIDO_DE_RECUPERACION",
   ],
   TARIFAS: ["ALTA", "EDICION"],
   HORARIO: ["ALTA", "EDICION"],
