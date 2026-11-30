@@ -12,6 +12,7 @@ import { CancelacionModule } from './modulos/cancelacion/cancelacion.module';
 import { AdicionalesModule } from './modulos/adicionales/adicionales.module';
 import { AvisosModule } from './modulos/avisos/avisos.module';
 import { CanchasModule } from './modulos/canchas/canchas.module';
+import { CajaModule } from './modulos/caja/caja.module';
 import { ClubModule } from './modulos/club/club.module';
 import { CorreoModule } from './modulos/correo/correo.module';
 import { DisponibilidadModule } from './modulos/disponibilidad/disponibilidad.module';
@@ -44,6 +45,7 @@ const LIMITE_GENERAL = {
     PlazoDePagoModule,
     DatosDelLocalModule,
     CanchasModule,
+    CajaModule,
     AdicionalesModule,
     HistorialModule,
     DisponibilidadModule,

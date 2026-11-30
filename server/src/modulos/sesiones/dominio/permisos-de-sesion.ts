@@ -26,6 +26,7 @@ const PERMISOS_POR_ROL = {
     'canchas:gestionar',
     'adicionales:gestionar',
     'historial:consultar',
+    'caja:administrar',
     'reclamos:gestionar',
     'agenda:consultar',
     'reservas:marcar-ausente',
@@ -35,6 +36,7 @@ const PERMISOS_POR_ROL = {
   ],
   RECEPCIONISTA: [
     'panel:recepcion',
+    'caja:cerrar-propia',
     'cuenta:propia',
     'tarifas:calcular',
     'agenda:consultar',
