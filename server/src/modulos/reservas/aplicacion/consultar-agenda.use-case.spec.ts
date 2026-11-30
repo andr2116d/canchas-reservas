@@ -236,10 +236,7 @@ describe('ConsultarAgendaUseCase', () => {
 
     const { turnos } = await agenda.ejecutar({});
 
-    expect(turnos.map((t) => t.acciones)).toEqual([
-      ['CANCELAR', 'REUBICAR'],
-      [],
-    ]);
+    expect(turnos.map((t) => t.acciones)).toEqual([['CANCELAR'], []]);
   });
 
   it('una pendiente de pago que ya venció se ve expirada y sin acciones', async () => {
