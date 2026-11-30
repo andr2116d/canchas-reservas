@@ -8,26 +8,40 @@ import { PorEmergencia } from "./por-emergencia";
 
 vi.mock("../../servicios/cancelaciones.api", () => ({ consultarEmergencias: vi.fn(), buscarReservasDelCliente: vi.fn() }));
 
+const AFECTADA = {
+  codigo: "7K3Q9X",
+  estado: "CONFIRMADA" as const,
+  cliente: { nombre: "Lucía Torres", celular: "987654321" },
+  cancha: "Cancha 1",
+  inicio: "2026-12-05T00:00:00.000Z",
+  fin: "2026-12-05T01:00:00.000Z",
+  bloqueo: { motivo: "Se rompió la malla del arco.", inicio: "2026-12-04T23:00:00.000Z", fin: "2026-12-05T03:00:00.000Z" },
+};
+
 describe("PorEmergencia", () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it("recepción puede reubicar la reserva afectada y volver después a «Cancelaciones»", async () => {
+    vi.mocked(consultarEmergencias).mockResolvedValue({ tipo: "consultado", valor: { afectadas: [AFECTADA] } });
+
+    render(<PorEmergencia panel="/recepcion" />);
+
+    const afectada = await screen.findByRole("article", { name: /7K3Q9X/ });
+    expect(within(afectada).getByRole("link", { name: "Reubicar" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/reubicacion?desde=cancelaciones");
+  });
+
+  it("administración no reubica: solo puede cancelar por falla del local", async () => {
+    vi.mocked(consultarEmergencias).mockResolvedValue({ tipo: "consultado", valor: { afectadas: [AFECTADA] } });
+
+    render(<PorEmergencia panel="/administracion" />);
+
+    const afectada = await screen.findByRole("article", { name: /7K3Q9X/ });
+    expect(within(afectada).queryByRole("link", { name: "Reubicar" })).not.toBeInTheDocument();
+    expect(within(afectada).getByRole("link", { name: "Cancelar por falla del local" })).toBeInTheDocument();
+  });
+
   it("muestra cada reserva afectada con el motivo del bloqueo y la lleva a cancelar por falla del local", async () => {
-    vi.mocked(consultarEmergencias).mockResolvedValue({
-      tipo: "consultado",
-      valor: {
-        afectadas: [
-          {
-            codigo: "7K3Q9X",
-            estado: "CONFIRMADA",
-            cliente: { nombre: "Lucía Torres", celular: "987654321" },
-            cancha: "Cancha 1",
-            inicio: "2026-12-05T00:00:00.000Z",
-            fin: "2026-12-05T01:00:00.000Z",
-            bloqueo: { motivo: "Se rompió la malla del arco.", inicio: "2026-12-04T23:00:00.000Z", fin: "2026-12-05T03:00:00.000Z" },
-          },
-        ],
-      },
-    });
+    vi.mocked(consultarEmergencias).mockResolvedValue({ tipo: "consultado", valor: { afectadas: [AFECTADA] } });
 
     render(<PorEmergencia panel="/recepcion" />);
 
