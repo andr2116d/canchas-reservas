@@ -28,8 +28,11 @@ test.beforeAll(async ({ browser }) => {
   jugador = await browser.newContext();
   await registrarPorApi(jugador.request);
   await entrarComoAdministrador(await administracion.newPage());
-  const titular = await entrarComoRecepcion(await recepcion.newPage());
-  reservas = await prepararDashboard(administracion.request, titular.id);
+  const recepcionista = await entrarComoRecepcion(await recepcion.newPage());
+  const cuenta = await jugador.request.get("/api/cuenta");
+  expect(cuenta.status()).toBe(200);
+  const { id } = await cuenta.json() as { id: number };
+  reservas = await prepararDashboard(administracion.request, recepcionista.id, id);
 });
 
 test.beforeEach(async () => { pagina = await administracion.newPage(); });
@@ -57,7 +60,7 @@ const codigo = (clave: Parameters<Awaited<ReturnType<typeof prepararDashboard>>[
 
 test("1. administración ve el dashboard y los otros roles reciben 403", async () => {
   await pagina.goto("/administracion");
-  await expect(pagina.getByRole("heading", { name: "Indicadores del local" })).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Administración", exact: true })).toBeVisible();
   for (const contexto of [recepcion, jugador]) {
     expect((await contexto.request.get(api)).status()).toBe(403);
     const vista = await contexto.newPage();
@@ -90,36 +93,42 @@ test("2. elige hoy, semana calendario o mes en Lima", async () => {
 
 test("conserva un mes elegido de otro año al abrir y cerrar el detalle", async () => {
   await pagina.goto("/administracion?periodo=mes");
-  const fecha = pagina.getByLabel("Fecha del mes");
-  await expect(fecha).toHaveValue(fechaDeLima());
-  await fecha.fill("2024-02-15");
-  await pagina.getByRole("button", { name: "Aplicar mes" }).click();
+  const fecha = pagina.getByRole("combobox", { name: "Mes" });
+  const anio = pagina.getByRole("combobox", { name: "Año" });
+  await expect(fecha).toHaveValue(fechaDeLima().slice(0, 7));
+  await anio.selectOption("2024");
+  await fecha.selectOption("2024-02");
+  await expect(fecha).toHaveValue("2024-02");
+  await pagina.getByRole("button", { name: "Aplicar", exact: true }).click();
   await expect(pagina.getByText("01/02/2024 al 29/02/2024 · Lima")).toBeVisible();
   await pagina.getByRole("link", { name: "Ver reservas de turnos programados" }).click();
-  await expect(fecha).toHaveValue("2024-02-01");
+  await expect(fecha).toHaveValue("2024-02");
   await expect(pagina.getByRole("heading", { name: "Detalle de turnos programados" })).toBeVisible();
   await pagina.getByRole("link", { name: "Cerrar detalle" }).click();
-  await expect(fecha).toHaveValue("2024-02-01");
+  await expect(fecha).toHaveValue("2024-02");
   await expect(pagina.getByRole("heading", { name: "Detalle de turnos programados" })).toHaveCount(0);
   expect(await reporte("?periodo=mes&mes=2024-02")).toMatchObject({ desde: "2024-02-01", hasta: "2024-02-29" });
   expect((await administracion.request.get(`${api}?periodo=mes&mes=2024-13`)).status()).toBe(400);
 });
 
-test("limita el calendario a hoy en Lima y rechaza meses futuros en la API", async () => {
+test("muestra los errores del servidor para meses futuros o inválidos", async () => {
   await pagina.goto("/administracion?periodo=mes");
-  const fecha = pagina.getByLabel("Fecha del mes");
+  const fecha = pagina.getByRole("combobox", { name: "Mes" });
+  const selectorDeAnio = pagina.getByRole("combobox", { name: "Año" });
   const hoy = fechaDeLima();
   const [anio, mes] = hoy.split("-").map(Number);
   const siguiente = new Date(Date.UTC(anio, mes, 1)).toISOString().slice(0, 7);
-  await expect(fecha).toHaveAttribute("max", hoy);
-  await fecha.fill(fechaDeLima(1));
-  await expect(pagina.getByRole("button", { name: "Aplicar mes" })).toBeDisabled();
-  await expect(pagina.getByText("Elige hoy o una fecha anterior.", { exact: true })).toBeVisible();
+  await expect(fecha).toHaveValue(hoy.slice(0, 7));
+  await expect(fecha.getByRole("option")).toHaveCount(mes);
+  await expect(selectorDeAnio.getByRole("option", { name: String(anio + 1), exact: true })).toHaveCount(0);
   const respuesta = await administracion.request.get(`${api}?periodo=mes&mes=${siguiente}`);
   expect(respuesta.status()).toBe(400);
   expect((await respuesta.json()).errores.mes).toBe("Elige el mes actual o uno anterior.");
   await pagina.goto(`/administracion?periodo=mes&mes=${siguiente}`);
-  await expect(fecha).toHaveValue(hoy);
+  await expect(pagina.getByRole("alert").filter({ hasText: "Elige el mes actual o uno anterior." })).toBeVisible();
+  await pagina.goto("/administracion?periodo=mes&mes=2024-13");
+  await expect(pagina.getByRole("alert").filter({ hasText: "Elige un mes válido en formato AAAA-MM." })).toBeVisible();
+  await expect(pagina.getByRole("article", { name: "Ingreso cobrado" })).toHaveCount(0);
 });
 
 test("3. los turnos programados tienen los estados y la fecha del turno indicados", async () => {
@@ -168,10 +177,13 @@ test("7. calcula el neto por fecha de movimiento y excluye créditos y devolucio
   expect(filas.has(codigo("finalizada"))).toBe(false);
 });
 
-test("8. saldo por cobrar es la diferencia exacta, con aportes negativos", async () => {
-  const { totales } = await reporte();
-  expect(totales["saldo-por-cobrar"]).toBe(totales["ingreso-proyectado"] - totales["ingreso-cobrado"]);
-  expect((await aportes("saldo-por-cobrar")).get(codigo("otroDia"))).toBe(-3000);
+test("8. saldo por cobrar concilia lo pendiente de cada turno del rango", async () => {
+  const filas = await aportes("saldo-por-cobrar");
+  expect(filas.get(codigo("enJuego"))).toBe(6000);
+  expect(filas.get(codigo("finalizada"))).toBe(3000);
+  for (const clave of ["confirmada", "otroDia", "ausente", "cliente", "local"] as const) {
+    expect(filas.has(codigo(clave))).toBe(false);
+  }
 });
 
 test("9. muestra los cargos de material aparte", async () => {
@@ -186,12 +198,17 @@ test("10. cada indicador explica el cálculo y permite abrir las reservas", asyn
   const tarjetas = panel.getByRole("article");
   await expect(tarjetas).toHaveCount(9);
   for (const tarjeta of await tarjetas.all()) {
-    await expect(tarjeta.locator("p").last()).toHaveText(/\S/);
-    await expect(tarjeta.getByRole("link", { name: /^Ver reservas de / })).toBeVisible();
+    const enlace = tarjeta.getByRole("link", { name: /^Ver reservas de / });
+    await expect(enlace).toBeVisible();
+    await expect(enlace).toHaveAttribute("title", /\S/);
     await expect(tarjeta.getByRole("button", { name: "Ver reservas" })).toHaveCount(0);
   }
   await pagina.screenshot({ path: testInfo.outputPath("dashboard-con-datos.png"), fullPage: true });
-  await panel.getByRole("link", { name: "Ver reservas de ingreso cobrado" }).click();
+  const ingreso = panel.getByRole("link", { name: "Ver reservas de ingreso cobrado" });
+  const explicacion = (await ingreso.getAttribute("title"))!;
+  await ingreso.locator("p").first().click();
+  const seccion = pagina.getByRole("region", { name: "Detalle de ingreso cobrado" });
+  await expect(seccion.getByText(explicacion, { exact: true })).toBeVisible();
   const detalle = pagina.getByRole("list", { name: "Reservas del indicador" });
   await expect(detalle.getByText(codigo("otroDia"), { exact: false })).toBeVisible();
   await pagina.getByRole("link", { name: "Cerrar detalle" }).click();
@@ -206,7 +223,22 @@ test("11. muestra importes en soles con céntimos e IGV y concilia el cobro con 
   await expect(fila.getByText("S/ 12.50")).toBeVisible();
   const caja = await recepcion.request.get("/api/recepcion/caja");
   expect(caja.status(), await caja.text()).toBe(200);
-  expect((await caja.json()).filas).toContainEqual({
+  const { filas } = await caja.json() as {
+    filas: { concepto: string; metodo: string; cobrado: number; devuelto: number; neto: number }[];
+  };
+  expect(filas).toContainEqual({
     concepto: "MATERIAL", metodo: "EFECTIVO", cobrado: 1250, devuelto: 0, neto: 1250,
   });
+
+  const netoEnCaja = filas
+    .filter(({ concepto }) => concepto !== "MATERIAL")
+    .reduce((suma, fila) => suma + fila.neto, 0);
+  const cobros = await aportes("ingreso-cobrado");
+  // El dashboard abarca todo el local y esta caja solo los movimientos de la recepcionista de la prueba.
+  const netoEnDashboard = [...reservas.values()]
+    .reduce((suma, reserva) => suma + (cobros.get(reserva.codigo) ?? 0), 0);
+  // Caja abierta incluye dos adelantos de ayer; el dashboard de hoy usa la fecha del movimiento.
+  const adelantosDeAyer = 2 * 3000;
+  expect(netoEnCaja).toBe(20000);
+  expect(netoEnDashboard).toBe(netoEnCaja - adelantosDeAyer);
 });

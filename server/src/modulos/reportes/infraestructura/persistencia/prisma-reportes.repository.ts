@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
+import {
+  PAGOS_DEL_TURNO,
+  pagadoDeLasFilas,
+} from '../../../reservas/infraestructura/persistencia/pagos-del-turno';
 import type { FuentesDelDashboard } from '../../dominio/indicadores-del-dashboard';
 
 const RESERVA = {
@@ -34,6 +38,7 @@ export class PrismaReportesRepository {
           select: {
             ...RESERVA,
             precio: true,
+            pagos: PAGOS_DEL_TURNO,
             cancelacion: { select: { motivo: true } },
           },
         }),
@@ -53,9 +58,10 @@ export class PrismaReportesRepository {
     );
 
     return {
-      turnos: turnos.map(({ precio, cancelacion, ...turno }) => ({
+      turnos: turnos.map(({ precio, pagos, cancelacion, ...turno }) => ({
         ...datosDelTurno(turno),
         precio: centimos(precio),
+        pagado: pagadoDeLasFilas(pagos).centimos,
         motivo: cancelacion?.motivo,
       })),
       pagos: pagos.map(({ concepto, monto, reserva }) => ({

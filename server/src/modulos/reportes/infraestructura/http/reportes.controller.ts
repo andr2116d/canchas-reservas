@@ -4,7 +4,7 @@ import { ConsultarDashboardUseCase } from '../../aplicacion/consultar-dashboard.
 import { FiltroDeDashboardDto } from './reportes.dto';
 
 @Controller('administracion/reportes')
-@RequerirPermiso('panel:administracion')
+@RequerirPermiso('reportes:consultar')
 export class ReportesController {
   constructor(private readonly dashboard: ConsultarDashboardUseCase) {}
 

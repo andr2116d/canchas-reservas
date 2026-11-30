@@ -15,9 +15,10 @@ const turno = (
   inicio: new Date('2026-11-29T14:00:00Z'),
   fin: new Date('2026-11-29T15:30:00Z'),
   precio: 9000,
+  pagado: 0,
 });
 
-const confirmada = turno('CONFIRMADA');
+const confirmada = { ...turno('CONFIRMADA'), pagado: 9000 };
 const ausente = turno('AUSENTE');
 const fueraDelRango = turno('CONFIRMADA', 'OTRO-DIA');
 const cancelada = {
@@ -30,7 +31,7 @@ const fuentes: FuentesDelDashboard = {
     turno('PENDIENTE_DE_PAGO'),
     turno('PENDIENTE_DE_VALIDACION'),
     confirmada,
-    turno('EN_JUEGO'),
+    { ...turno('EN_JUEGO'), pagado: 3000 },
     turno('FINALIZADA'),
     ausente,
     turno('EXPIRADA'),
@@ -55,7 +56,7 @@ const esperados: Record<Indicador, number> = {
   'turnos-expirados': 1,
   'ingreso-proyectado': 27000,
   'ingreso-cobrado': 32000,
-  'saldo-por-cobrar': -5000,
+  'saldo-por-cobrar': 15000,
   'cargos-material': 1550,
 };
 
@@ -91,5 +92,13 @@ describe('Indicadores del dashboard', () => {
     );
     expect(Object.values(totales).every((numero) => numero === 0)).toBe(true);
     expect(detalle?.reservas).toEqual([]);
+  });
+
+  it('solo muestra turnos del rango que tienen un saldo pendiente', () => {
+    const { detalle } = calcularDashboard(fuentes, 'saldo-por-cobrar');
+    expect(detalle?.reservas).toMatchObject([
+      { codigo: 'EN_JUEGO', aporte: 6000 },
+      { codigo: 'FINALIZADA', aporte: 9000 },
+    ]);
   });
 });

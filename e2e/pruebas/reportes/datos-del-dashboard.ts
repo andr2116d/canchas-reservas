@@ -19,7 +19,7 @@ const turnos = [
   ["otroDia", "confirmada", 1],
 ] as const;
 
-export async function prepararDashboard(admin: APIRequestContext, recepcionistaId: number) {
+export async function prepararDashboard(admin: APIRequestContext, recepcionistaId: number, jugadorId: number) {
   const regla = await admin.put("/api/cancelacion/regla", {
     data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] },
   });
@@ -35,9 +35,6 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
     const { rows: [reglaVigente] } = await db.query<{ id: number; autor_id: number }>(
       'SELECT id, guardada_por_id AS autor_id FROM regla_de_cancelacion ORDER BY guardada_en DESC, id DESC LIMIT 1',
     );
-    const { rows: [jugador] } = await db.query<{ id: number }>(
-      "SELECT id FROM usuario WHERE rol = 'jugador' ORDER BY id LIMIT 1",
-    );
     const reservas = new Map<(typeof turnos)[number][0], { id: number; codigo: string }>();
     for (const [indice, [clave, estado, dias]] of turnos.entries()) {
       const inicio = `${fechaDeLima(dias)}T${String(8 + indice).padStart(2, "0")}:00:00-05:00`;
@@ -48,7 +45,7 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
           $6::estado_de_reserva, 60, 50, 30, $7, 'recepcion',
           CASE WHEN $6::estado_de_reserva = 'pendiente_de_pago' THEN now() + interval '2 days' END, now())
         RETURNING id, codigo`,
-        [codigoNuevo(), canchaId, jugador.id, recepcionistaId, inicio, estado, reglaVigente.id],
+        [codigoNuevo(), canchaId, jugadorId, recepcionistaId, inicio, estado, reglaVigente.id],
       );
       reservas.set(clave, reserva);
     }
@@ -68,7 +65,7 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
       VALUES ($1, 'adelanto', 30, 'efectivo', $6, $7), ($1, 'saldo', 30, 'efectivo', $6, $7),
              ($2, 'adelanto', 30, 'efectivo', $6, $7), ($3, 'adelanto', 30, 'efectivo', $6, $7),
              ($4, 'material', 12.50, 'efectivo', $6, $7), ($5, 'adelanto', 30, 'efectivo', $6, $8),
-             ($9, 'adelanto', 30, 'efectivo', $6, $7)`,
+             ($9, 'adelanto', 30, 'efectivo', $6, $7), ($4, 'adelanto', 30, 'efectivo', $6, $8)`,
       [reservas.get("confirmada")!.id, reservas.get("ausente")!.id, reservas.get("otroDia")!.id,
         reservas.get("finalizada")!.id, falla.id, recepcionistaId, hoy, ayer, cancelada.id],
     );
@@ -80,7 +77,7 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
     await db.query(
       `INSERT INTO credito_habilitado (reserva_id, titular_id, monto, habilitado_por_id, habilitado_en)
         VALUES ($1, $2, 30, $3, $4)`,
-      [falla.id, jugador.id, recepcionistaId, hoy],
+      [falla.id, jugadorId, recepcionistaId, hoy],
     );
     return reservas;
   });
