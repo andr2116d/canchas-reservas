@@ -65,4 +65,15 @@ export class CampanaAvisosDeReservaAdapter implements AvisosDeReserva {
       this.registro.error(`No se pudo avisar la ausencia de ${codigo}.`, error);
     }
   }
+
+  async reservaReubicada(codigo: string, titularId: number): Promise<void> {
+    try {
+      await this.avisar.a(titularId, 'RESERVA_REUBICADA', codigo);
+    } catch (error) {
+      this.registro.error(
+        `No se pudo avisar el cambio de cancha de ${codigo}.`,
+        error,
+      );
+    }
+  }
 }

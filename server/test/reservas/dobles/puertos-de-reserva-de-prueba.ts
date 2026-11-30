@@ -40,11 +40,12 @@ export class CodigosDePrueba implements GeneradorDeCodigo {
   }
 }
 
-/** Guarda las reservas avisadas: las nuevas al personal; las vencidas y ausentes a su titular. */
+/** Guarda las reservas avisadas: las nuevas al personal; las vencidas, ausentes y reubicadas a su titular. */
 export class AvisosDeReservaDePrueba implements AvisosDeReserva {
   readonly nuevas: string[] = [];
   readonly vencidas: { codigo: string; titularId: number }[] = [];
   readonly ausentes: { codigo: string; titularId: number }[] = [];
+  readonly reubicadas: { codigo: string; titularId: number }[] = [];
   readonly cancelacionesConDevolucion: string[] = [];
   readonly canceladasPorElPersonal: { codigo: string; titularId: number }[] =
     [];
@@ -61,6 +62,11 @@ export class AvisosDeReservaDePrueba implements AvisosDeReserva {
 
   reservaAusente(codigo: string, titularId: number): Promise<void> {
     this.ausentes.push({ codigo, titularId });
+    return Promise.resolve();
+  }
+
+  reservaReubicada(codigo: string, titularId: number): Promise<void> {
+    this.reubicadas.push({ codigo, titularId });
     return Promise.resolve();
   }
 
