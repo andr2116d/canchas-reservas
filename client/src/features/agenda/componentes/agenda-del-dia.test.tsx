@@ -100,8 +100,10 @@ describe("AgendaDelDia", () => {
 
     expect(within(filas[0]).getByRole("link", { name: "Hacer check-in" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/check-in");
     expect(within(filas[0]).getByRole("link", { name: "Cancelar" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/cancelacion");
+    expect(within(filas[0]).getByRole("link", { name: "Reubicar" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/reubicacion");
     expect(within(filas[1]).queryByRole("link", { name: "Cancelar" })).not.toBeInTheDocument();
-    for (const fila of filas) expect(within(fila).queryByRole("link", { name: /ausente|reubicar|finalizar/i })).not.toBeInTheDocument();
+    expect(within(filas[1]).queryByRole("link", { name: "Reubicar" })).not.toBeInTheDocument();
+    for (const fila of filas) expect(within(fila).queryByRole("link", { name: /ausente|finalizar/i })).not.toBeInTheDocument();
     expect(within(filas[1]).queryByRole("link", { name: "Hacer check-in" })).not.toBeInTheDocument();
   });
 
