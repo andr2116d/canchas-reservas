@@ -11,16 +11,20 @@ import { avisoEnLugarDeLaLista, TarjetaDelCliente } from "./tarjeta-del-cliente"
 
 function Afectada({ reserva, panel }: { reserva: ReservaAfectada; panel: PanelDelPersonal }) {
   const cancelar = `${panel}/reservas/${encodeURIComponent(reserva.codigo)}/cancelacion?motivo=FALLA_DEL_LOCAL&desde=cancelaciones`;
+  const reubicar = `/recepcion/reservas/${encodeURIComponent(reserva.codigo)}/reubicacion?desde=cancelaciones`;
   return (
     <TarjetaDelCliente codigo={reserva.codigo} cliente={reserva.cliente}>
       <p className="text-sm text-grava">{`Reserva ${reserva.codigo} · ${reserva.cancha} · ${momentoDelLocal(reserva.inicio)}`}</p>
       <p className="rounded-lg bg-error-fondo px-3 py-2 text-sm text-error">{`Emergencia: ${reserva.bloqueo.motivo}`}</p>
-      <Link href={cancelar} className={`${BOTON_SECUNDARIO} self-start`}>Cancelar por falla del local</Link>
+      <div className="flex flex-wrap gap-2">
+        {panel === "/recepcion" && <Link href={reubicar} className={`${BOTON_SECUNDARIO} self-start`}>Reubicar</Link>}
+        <Link href={cancelar} className={`${BOTON_SECUNDARIO} self-start`}>Cancelar por falla del local</Link>
+      </div>
     </TarjetaDelCliente>
   );
 }
 
-/** Las reservas por jugar que una emergencia dejó sin cancha: se cancelan por falla del local con el 100 %. */
+/** Las reservas por jugar que una emergencia dejó sin cancha: recepción las pasa a otra cancha o se cancelan por falla del local con el 100 %. */
 export function PorEmergencia({ panel }: { panel: PanelDelPersonal }) {
   const { valor, error } = useListaDelPersonal(consultarEmergencias);
   const aviso = avisoEnLugarDeLaLista(valor?.afectadas, error, { carga: "Buscando reservas afectadas…", vacia: "Ninguna reserva por jugar se cruza con un bloqueo de emergencia." });
