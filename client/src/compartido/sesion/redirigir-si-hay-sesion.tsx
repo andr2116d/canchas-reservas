@@ -1,12 +1,16 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { destinoDeSesion } from "@/compartido/sesion/destino-de-sesion";
-import { consultarSesionEnServidor } from "@/compartido/sesion/sesion.servidor";
-import { destinoConTurno, leerTurnoElegido } from "@/compartido/sesion/turno-elegido";
-import type { ParametrosDeAcceso } from "./aviso-de-inactividad";
+import { destinoDeSesion } from "./destino-de-sesion";
+import { consultarSesionEnServidor } from "./sesion.servidor";
+import { destinoConTurno, leerTurnoElegido } from "./turno-elegido";
+
+type Valor = string | string[] | undefined;
+
+/** Parámetros de la dirección que pueden traer el turno elegido en el mapa. */
+export type ParametrosConTurno = Promise<{ cancha?: Valor; fecha?: Valor; desde?: Valor }>;
 
 /** Lleva a su panel, o al turno que eligió, a quien ya tiene una sesión abierta. No muestra nada. */
-export async function RedirigirSiHaySesion({ parametros }: { parametros: ParametrosDeAcceso }) {
+export async function RedirigirSiHaySesion({ parametros }: { parametros: ParametrosConTurno }) {
   const sesion = await consultarSesionEnServidor((await cookies()).toString());
   if (!sesion) return null;
   const { cancha, fecha, desde } = await parametros;
