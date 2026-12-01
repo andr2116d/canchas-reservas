@@ -123,6 +123,24 @@ describe('Seguridad de la recuperación de contraseña', () => {
     expect(Number(bloqueado.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('limita los intentos de cambio con enlace desde una misma conexión', async () => {
+    for (let intento = 1; intento <= 20; intento++) {
+      await cambiar({ codigo: `inventado-${intento}`, contrasena: 'nueva2026' })
+        .set('X-Forwarded-For', '198.51.100.7')
+        .expect(400);
+    }
+
+    const bloqueo = await cambiar({
+      codigo: 'inventado-21',
+      contrasena: 'nueva2026',
+    }).set('X-Forwarded-For', '198.51.100.7');
+
+    expect(bloqueo.status).toBe(429);
+    expect(bloqueo.body.mensaje).toBe(
+      'Hubo demasiados intentos. Espera un momento y vuelve a intentarlo.',
+    );
+  });
+
   it('el enlace de una cuenta desactivada no sirve', async () => {
     const jugador = await prisma.usuario.findFirstOrThrow();
     await dejarEnlace(jugador.id, 'codigo-de-prueba');
