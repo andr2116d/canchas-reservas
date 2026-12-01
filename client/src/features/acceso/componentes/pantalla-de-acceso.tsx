@@ -4,7 +4,7 @@ import { FondoDeCancha } from "@/compartido/ui/fondo-de-cancha";
 import { CAMBIO_DE_ACCESO, TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
 import { AvisoDeInactividad, type ParametrosDeAcceso } from "./aviso-de-inactividad";
 import { FormularioDeAcceso } from "./formulario-de-acceso";
-import { RedirigirSiHaySesion } from "./redirigir-si-hay-sesion";
+import { RedirigirSiHaySesion } from "@/compartido/sesion/redirigir-si-hay-sesion";
 import { TarjetaDeAcceso } from "./tarjeta-de-acceso";
 
 /**
