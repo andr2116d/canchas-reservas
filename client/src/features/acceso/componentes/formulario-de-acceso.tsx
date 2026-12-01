@@ -6,17 +6,15 @@ import { guardarCorreoRecordado } from "../servicios/correo-recordado";
 import { BotonDeAcceso } from "./boton-de-acceso";
 import { CampoDeAcceso } from "./campo-de-acceso";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
-import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
+import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
 
 /** Permite iniciar sesión con correo y contraseña. */
 export function FormularioDeAcceso() {
   const { enviar, campoCorreo, campoRecordar, enviando, error } = useFormularioDeAcceso();
-  const paginaActiva = usePaginaActiva();
 
   return (
     <form onSubmit={enviar}>
-      {/* Hasta que la página se activa, el navegador enviaría la contraseña en la dirección: los campos esperan deshabilitados. */}
-      <fieldset disabled={!paginaActiva} className="m-0 grid min-w-0 gap-4 border-0 p-0 sm:gap-5">
+      <CamposHastaActivar className="grid gap-4 sm:gap-5">
         <CampoDeAcceso id="correo" name="correo" etiqueta="Correo" type="email" autoComplete="username" maxLength={254} ref={campoCorreo} />
         <CampoDeAcceso id="contrasena" name="contrasena" etiqueta="Contraseña" type="password" autoComplete="current-password" maxLength={64} />
         <div>
@@ -37,7 +35,7 @@ export function FormularioDeAcceso() {
         >
           Olvidé mi contraseña
         </Link>
-      </fieldset>
+      </CamposHastaActivar>
     </form>
   );
 }

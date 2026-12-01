@@ -2,8 +2,8 @@
 
 import type { FormEventHandler, ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
-import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
+import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
 import { CamposDelDocumento } from "@/compartido/formulario/campos-del-documento";
 import { filtrarCelular, filtrarDorsal } from "@/compartido/formulario/filtros-de-entrada";
 import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
@@ -67,12 +67,10 @@ export interface FormularioRegistroProps {
 /** Datos de la cuenta agrupados por para qué sirven. */
 export function FormularioRegistro({ alEnviarRegistro, errorGeneral }: FormularioRegistroProps) {
   const { formState } = useFormContext<DatosRegistro>();
-  const paginaActiva = usePaginaActiva();
 
   return (
     <form noValidate onSubmit={alEnviarRegistro}>
-      {/* Hasta que la página se activa, lo escrito se perdería: los campos esperan deshabilitados. */}
-      <fieldset disabled={!paginaActiva} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
+      <CamposHastaActivar className="flex flex-col gap-6">
         <GrupoDelJugador />
         <GrupoDeContactoYAcceso />
         <AceptacionLegalDelRegistro />
@@ -90,7 +88,7 @@ export function FormularioRegistro({ alEnviarRegistro, errorGeneral }: Formulari
           <TextoDeEnvio enviando={formState.isSubmitting} texto="Crear mi cuenta" textoAlEnviar="Creando tu cuenta…" />
         </button>
         <p className="-mt-3 text-center text-sm text-grava">Guardamos tus datos personales cifrados.</p>
-      </fieldset>
+      </CamposHastaActivar>
     </form>
   );
 }
