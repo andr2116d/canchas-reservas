@@ -30,7 +30,7 @@ test.describe("Registro de jugador", () => {
     await expect(page.getByRole("heading", { name: "Hola, Valeria." })).toBeVisible();
   });
 
-  test("lleva al inicio si el enlace apunta a una reserva que aún no existe", async ({ page }) => {
+  test("ignora un destino puesto en la dirección y lleva al inicio", async ({ page }) => {
     await abrirRegistro(page, "/registro?siguiente=/reservar/la-popular");
     await llenarRegistro(page, unJugadorNuevo());
 
