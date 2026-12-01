@@ -58,7 +58,7 @@ describe('Omitir el cambio de la contraseña temporal', () => {
     });
   });
 
-  it('cada inicio de sesión nuevo vuelve a pedir el cambio', async () => {
+  it('tras omitirlo, el siguiente inicio de sesión vuelve a pedir el cambio', async () => {
     await omitir(cookieDe(await iniciarSesion(app, CORREO, TEMPORAL))).expect(
       204,
     );
