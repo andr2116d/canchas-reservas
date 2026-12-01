@@ -219,7 +219,7 @@ describe('POST /api/jugadores', () => {
       });
     });
 
-    it('rechaza a un menor de 18 años', async () => {
+    it('responde 400 si aún no cumple 18 años y no crea la cuenta', async () => {
       const respuesta = await registrar(
         unJugadorValido({ fechaNacimiento: '2012-03-10' }),
       );
