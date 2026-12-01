@@ -9,6 +9,7 @@ import { CampoDeContrasenaTemporal } from "./campo-de-contrasena-temporal";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
+import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
 
 interface FormularioDeContrasenaTemporalProps {
   /** Correo de la recepcionista, para copiar sus datos de acceso. */
@@ -33,23 +34,25 @@ export function FormularioDeContrasenaTemporal({
 
   return (
     <FormProvider {...formulario}>
-      <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
-        <CampoDeContrasenaTemporal />
-        <ErrorGeneral mensaje={errorGeneral} />
-        {entregable && (
-          <div className="flex flex-col gap-3 rounded-lg bg-tiza px-4 py-3 text-sm text-tinta">
-            <p>
-              Entrégale la nueva contraseña temporal:{" "}
-              <strong className="font-mono text-base tracking-wide">{entregable}</strong>
-            </p>
-            <BotonDeCopiar
-              texto={() => datosParaEntregar({ correo, contrasena: entregable, sitio: window.location.origin })}
-            />
-          </div>
-        )}
-        <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
-          <TextoDeEnvio enviando={isSubmitting} texto={textoDelBoton} textoAlEnviar={textoAlEnviar} />
-        </button>
+      <form noValidate onSubmit={enviar}>
+        <CamposHastaActivar className="flex flex-col gap-4">
+          <CampoDeContrasenaTemporal />
+          <ErrorGeneral mensaje={errorGeneral} />
+          {entregable && (
+            <div className="flex flex-col gap-3 rounded-lg bg-tiza px-4 py-3 text-sm text-tinta">
+              <p>
+                Entrégale la nueva contraseña temporal:{" "}
+                <strong className="font-mono text-base tracking-wide">{entregable}</strong>
+              </p>
+              <BotonDeCopiar
+                texto={() => datosParaEntregar({ correo, contrasena: entregable, sitio: window.location.origin })}
+              />
+            </div>
+          )}
+          <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
+            <TextoDeEnvio enviando={isSubmitting} texto={textoDelBoton} textoAlEnviar={textoAlEnviar} />
+          </button>
+        </CamposHastaActivar>
       </form>
     </FormProvider>
   );
