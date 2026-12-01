@@ -18,6 +18,7 @@ import {
   LimiteDeRecuperaciones,
 } from './limite-de-recuperaciones';
 import { CambiarConEnlaceDto, PedirRecuperacionDto } from './recuperacion.dto';
+import { LIMITE_DE_INICIOS_POR_IP } from './limite-de-inicios';
 
 // Todo pedido tarda al menos esto, exista o no la cuenta: el correo sale aparte, por la bandeja
 // de salida, y lo que cambia entre un caso y otro no debe notarse desde fuera.
@@ -55,9 +56,11 @@ export class RecuperacionController {
     return { mensaje: MENSAJE_DE_PEDIDO_RECIBIDO };
   }
 
+  // Mismo límite por IP que los demás cambios de contraseña.
   @Post('cambio')
   @Publico()
   @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(LIMITE_DE_INICIOS_POR_IP)
   @Header('Cache-Control', 'no-store')
   async cambiar(@Body() datos: CambiarConEnlaceDto): Promise<void> {
     await this.cambiarConEnlace.ejecutar(datos.codigo, datos.contrasena);
