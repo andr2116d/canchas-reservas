@@ -26,6 +26,12 @@ export interface RecuperacionRepository {
   registrarPedido(usuarioId: number, ocurridoEn: Date): Promise<void>;
 
   /**
+   * Si el enlace sirve en ese momento, sin gastarlo. Es una consulta barata para no calcular
+   * el hash de la contraseña nueva con un código inventado.
+   */
+  sirveElEnlace(codigoHash: string, ahora: Date): Promise<boolean>;
+
+  /**
    * Si el enlace sirve (no usado, no reemplazado, no vencido y de un jugador activo), lo
    * gasta, cambia la contraseña, cierra todas sus sesiones y lo deja en la auditoría.
    * Dos cambios a la vez con el mismo enlace: solo uno se aplica. Devuelve el correo de la

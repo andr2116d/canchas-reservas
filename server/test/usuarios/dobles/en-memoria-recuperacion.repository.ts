@@ -33,20 +33,17 @@ export class EnMemoriaRecuperacionRepository implements RecuperacionRepository {
     return Promise.resolve();
   }
 
+  sirveElEnlace(codigoHash: string, ahora: Date): Promise<boolean> {
+    return Promise.resolve(this.vigente(codigoHash, ahora) !== undefined);
+  }
+
   cambiarConEnlace({
     codigoHash,
     contrasenaHashNueva,
     ahora,
   }: CambioConEnlace): Promise<string | undefined> {
-    const enlace = this.enlaces.find((e) => e.codigoHash === codigoHash);
-    if (
-      !enlace ||
-      enlace.usadoEn ||
-      enlace.reemplazadoEn ||
-      enlace.venceEn <= ahora
-    ) {
-      return Promise.resolve(undefined);
-    }
+    const enlace = this.vigente(codigoHash, ahora);
+    if (!enlace) return Promise.resolve(undefined);
     enlace.usadoEn = ahora;
     this.contrasenasCambiadas.push({
       usuarioId: enlace.usuarioId,
@@ -54,12 +51,20 @@ export class EnMemoriaRecuperacionRepository implements RecuperacionRepository {
     });
     return Promise.resolve(this.correos.get(enlace.usuarioId));
   }
+
+  private vigente(codigoHash: string, ahora: Date): EnlaceGuardado | undefined {
+    const enlace = this.enlaces.find((e) => e.codigoHash === codigoHash);
+    const sirve =
+      enlace &&
+      !enlace.usadoEn &&
+      !enlace.reemplazadoEn &&
+      enlace.venceEn > ahora;
+    return sirve ? enlace : undefined;
+  }
 }
 
 /** Códigos predecibles (`codigo-1`, `codigo-2`…) y un hash que deja ver de qué código viene. */
-export class GeneradorDeCodigoDePrueba
-  implements GeneradorDeCodigoDeRecuperacion
-{
+export class GeneradorDeCodigoDePrueba implements GeneradorDeCodigoDeRecuperacion {
   private siguiente = 1;
 
   generar(): string {
