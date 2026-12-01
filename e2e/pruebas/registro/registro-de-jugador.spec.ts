@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { type JugadorDePrueba, llenarRegistro, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
+import { type JugadorDePrueba, llenarRegistro, registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 
 // La etiqueta visible termina en asterisco; se busca por su comienzo.
 const campo = (pagina: Page, nombre: string) => pagina.getByLabel(new RegExp(`^${nombre}`));
@@ -156,6 +156,14 @@ test.describe("Registro de jugador", () => {
       await page.waitForTimeout(1000);
       expect(await desbordeHorizontal()).toBe(0);
     }
+  });
+
+  test("con la sesión abierta, el registro lleva al panel en vez de crear otra cuenta", async ({ page }) => {
+    await registrarPorApi(page.request);
+
+    await page.goto("/registro");
+
+    await expect(page).toHaveURL("/inicio");
   });
 
   test("sin sesión, el inicio lleva a iniciar sesión", async ({ page }) => {
