@@ -33,7 +33,7 @@ describe('POST /api/jugadores · seguridad', () => {
     );
   });
 
-  it('rechaza un envío desde otro sitio (CSRF) con 403', async () => {
+  it('rechaza con 403 un envío desde otro sitio, como un ataque CSRF', async () => {
     const respuesta = await registrar(unJugadorValido()).set(
       'Sec-Fetch-Site',
       'cross-site',
