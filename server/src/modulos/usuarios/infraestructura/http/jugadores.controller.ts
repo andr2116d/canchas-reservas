@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Headers,
   HttpCode,
   HttpStatus,
   Inject,
@@ -17,6 +18,7 @@ import {
 import {
   escribirCookieDeSesion,
   Publico,
+  resumirDispositivo,
 } from '../../../sesiones/api-sesiones';
 import { RegistrarJugadorUseCase } from '../../aplicacion/registrar-jugador.use-case';
 import { RegistrarJugadorDto } from './registrar-jugador.dto';
@@ -44,9 +46,13 @@ export class JugadoresController {
   @Throttle(LIMITE_DE_REGISTROS)
   async registrar(
     @Body() datos: RegistrarJugadorDto,
+    @Headers('user-agent') agente: string | undefined,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<{ nombres: string }> {
-    const { nombres, sesion } = await this.registrarJugador.ejecutar(datos);
+    const { nombres, sesion } = await this.registrarJugador.ejecutar(
+      datos,
+      resumirDispositivo(agente),
+    );
     escribirCookieDeSesion(respuesta, sesion, this.configuracion.cookieSegura);
     return { nombres };
   }

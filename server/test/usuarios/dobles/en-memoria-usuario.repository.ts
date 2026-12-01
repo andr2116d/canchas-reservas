@@ -7,6 +7,7 @@ import type { DocumentoIdentidad } from '../../../src/compartido/dominio/documen
 import { Usuario } from '../../../src/modulos/usuarios/dominio/usuario.entity';
 import type {
   CambioPropio,
+  DatosDelAlta,
   UsuarioRepository,
 } from '../../../src/modulos/usuarios/dominio/usuario.repository';
 
@@ -21,6 +22,8 @@ export class EnMemoriaUsuarioRepository implements UsuarioRepository {
   }[] = [];
   /** Tokens de las sesiones que quedaron abiertas tras el último cambio, si cerró las demás. */
   sesionConservada?: string;
+  /** Sesión y aceptación legal guardadas con cada cuenta nueva. */
+  readonly altas: DatosDelAlta[] = [];
 
   existeConDocumento(
     documento: DocumentoIdentidad,
@@ -44,7 +47,7 @@ export class EnMemoriaUsuarioRepository implements UsuarioRepository {
     return Promise.resolve(this.usuarios.find((u) => u.id === id));
   }
 
-  async crear(usuario: Usuario): Promise<number> {
+  async crear(usuario: Usuario, alta?: DatosDelAlta): Promise<number> {
     const [documentoUsado, correoUsado] = await Promise.all([
       usuario.documento &&
         this.existeConDocumento(usuario.documento, usuario.rol),
@@ -55,6 +58,7 @@ export class EnMemoriaUsuarioRepository implements UsuarioRepository {
 
     const id = this.usuarios.length + 1;
     this.usuarios.push(Usuario.restaurar({ ...usuario.estadoGuardado, id }));
+    if (alta) this.altas.push(alta);
     return id;
   }
 

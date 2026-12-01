@@ -85,6 +85,14 @@ describe('RegistrarJugadorUseCase', () => {
     });
   });
 
+  it('guarda el dispositivo en la sesión que abre el registro', async () => {
+    const { usuarios, registrar } = prepararRegistro();
+
+    await registrar.ejecutar(unJugadorValido(), 'Chrome en Windows');
+
+    expect(usuarios.altas[0].sesion.dispositivo).toBe('Chrome en Windows');
+  });
+
   it('guarda el hash de la contraseña, nunca el texto', async () => {
     const { usuarios, registrar } = prepararRegistro();
 

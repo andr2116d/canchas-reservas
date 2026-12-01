@@ -45,8 +45,14 @@ export class RegistrarJugadorUseCase {
     private readonly contexto: ContextoDeCuentas,
   ) {}
 
-  /** Valida todos los datos, comprueba que no estén repetidos y guarda la cuenta. */
-  async ejecutar(datos: DatosRegistroJugador): Promise<JugadorRegistrado> {
+  /**
+   * Valida todos los datos, comprueba que no estén repetidos y guarda la cuenta
+   * con su sesión abierta en el dispositivo desde el que se registró.
+   */
+  async ejecutar(
+    datos: DatosRegistroJugador,
+    dispositivo?: string,
+  ): Promise<JugadorRegistrado> {
     const campos = validarDatosDeRegistro(datos, this.contexto);
     await this.verificarQueNoTengaCuenta(campos.numeroDocumento, campos.correo);
 
@@ -60,7 +66,8 @@ export class RegistrarJugadorUseCase {
       dorsal: campos.dorsal,
       contrasenaHash: await this.hasheador.hashear(campos.contrasena),
     });
-    const { datosDeSesion, credencial } = this.abrirSesion.preparar();
+    const { datosDeSesion, credencial } =
+      this.abrirSesion.preparar(dispositivo);
     const id = await this.usuarios.crear(jugador, {
       sesion: datosDeSesion,
       aceptacion: {
