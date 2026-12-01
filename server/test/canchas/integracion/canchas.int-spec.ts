@@ -73,7 +73,7 @@ describe('Canchas', () => {
     expect(await prisma.cancha.count()).toBe(0);
   });
 
-  it('si el nombre ya existe no guarda y lo dice', async () => {
+  it('si el nombre de la cancha ya existe no guarda ninguna y lo dice', async () => {
     await registrar([unaCanchaValida({ nombre: 'Peña' })]).expect(201);
 
     const { body } = await registrar([
@@ -87,7 +87,7 @@ describe('Canchas', () => {
     expect(await prisma.cancha.count()).toBe(1);
   });
 
-  it('dos altas al mismo tiempo con el mismo nombre guardan solo una', async () => {
+  it('dos altas de canchas al mismo tiempo con el mismo nombre guardan solo una', async () => {
     const respuestas = await Promise.all(
       Array.from({ length: 4 }, () =>
         registrar([unaCanchaValida({ nombre: 'Cancha 9' })]),

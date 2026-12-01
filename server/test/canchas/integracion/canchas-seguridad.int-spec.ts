@@ -39,7 +39,7 @@ describe('Canchas · seguridad', () => {
     }
   });
 
-  it('un jugador recibe 403 en cada ruta', async () => {
+  it('un jugador no puede consultar ni cambiar las canchas: 403 en cada ruta', async () => {
     const jugador = await sesionDeJugador(app);
 
     for (const [metodo, ruta] of RUTAS) {
