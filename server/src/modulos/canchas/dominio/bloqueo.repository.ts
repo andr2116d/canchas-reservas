@@ -15,8 +15,15 @@ export interface BloqueoRepository {
   /** Bloqueos de esas canchas que se cruzan con alguno de los rangos. */
   chocan(canchaIds: number[], rangos: Rango[]): Promise<BloqueoDeLaCancha[]>;
 
-  /** Guarda todos o ninguno. */
-  registrar(bloqueos: Bloqueo[], autoria: Autoria): Promise<Bloqueo[]>;
+  /**
+   * Guarda todos o ninguno, con las canchas bloqueadas mientras escribe. Con
+   * `sinReservas`, si alguna reserva se cruza lanza `ReservasQueImpidenError`.
+   */
+  registrar(
+    bloqueos: Bloqueo[],
+    autoria: Autoria,
+    condiciones?: { sinReservas?: boolean },
+  ): Promise<Bloqueo[]>;
 
   buscar(id: number): Promise<BloqueoDeLaCancha | undefined>;
 

@@ -26,6 +26,12 @@ export interface CambioAuditado extends Autoria {
   detalle?: CambiosDeCancha;
 }
 
+/** Lo que debe comprobarse al escribir, con la cancha bloqueada. */
+export interface CondicionesDelGuardado {
+  /** Sin reservas por jugar desde ese momento; si aparecen, lanza `ReservasQueImpidenError`. */
+  sinReservasPorJugarDesde?: Date;
+}
+
 /** Un cambio leído de la auditoría, con los nombres para mostrarlo. */
 export interface CambioRegistrado {
   accion: AccionSobreCancha;
@@ -52,9 +58,13 @@ export interface CanchaRepository {
   /** Crea todas las canchas o ninguna. */
   registrar(canchas: Cancha[], autoria: Autoria): Promise<Cancha[]>;
 
-  guardar(cancha: Cancha, cambio: CambioAuditado): Promise<void>;
+  guardar(
+    cancha: Cancha,
+    cambio: CambioAuditado,
+    condiciones?: CondicionesDelGuardado,
+  ): Promise<void>;
 
-  /** Borra la cancha; la auditoría conserva su nombre. */
+  /** Borra la cancha; la auditoría conserva su nombre. Si tuvo reservas, lanza `ReservasQueImpidenError`. */
   eliminar(cancha: Cancha, autoria: Autoria): Promise<void>;
 
   /** Los cambios más recientes primero. */

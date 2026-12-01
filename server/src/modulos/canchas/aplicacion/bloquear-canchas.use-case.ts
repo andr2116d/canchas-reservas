@@ -5,8 +5,9 @@ import {
 } from '../../../compartido/dominio/dominio.error';
 import { Bloqueo } from '../dominio/bloqueo.entity';
 import type { BloqueoRepository } from '../dominio/bloqueo.repository';
-import type { CanchaRepository } from '../dominio/cancha.repository';
+import type { Autoria, CanchaRepository } from '../dominio/cancha.repository';
 import { type Rango, rangosDelBloqueo } from '../dominio/repeticion';
+import { ReservasQueImpidenError } from '../dominio/reservas-que-impiden.error';
 import {
   type DatosParaBloquear,
   leerPedidoDeBloqueo,
@@ -22,6 +23,8 @@ import {
 export type { DatosParaBloquear };
 
 const MAXIMO_DE_BLOQUEOS_POR_PEDIDO = 500;
+const CHOCA_CON_RESERVAS =
+  'Choca con reservas: reubícalas o cancélalas antes, o elige otras horas.';
 
 export interface DependenciasDelBloqueo {
   canchas: Pick<CanchaRepository, 'listar'>;
@@ -35,6 +38,9 @@ export interface ResultadoDelBloqueo {
   /** Solo en una emergencia: reservas que quedan afectadas y que el jugador debe resolver. */
   reservasAfectadas: VistaDeReservaAfectada[];
 }
+
+const chocaConReservas = (reservas: VistaDeReservaAfectada[]) =>
+  new ConflictoError(CHOCA_CON_RESERVAS, {}, { reservas });
 
 /**
  * Bloquea una o varias canchas operativas por mantenimiento, una vez o con
@@ -58,12 +64,8 @@ export class BloquearCanchasUseCase {
     const nombres = await this.canchasOperativas(canchaIds);
     await this.exigirSinCruces(canchaIds, rangos, ahora);
     const afectadas = await this.reservasAfectadas(canchaIds, rangos, nombres);
-    if (afectadas.length > 0 && datos.tipo === 'PROGRAMADO')
-      throw new ConflictoError(
-        'Choca con reservas: reubícalas o cancélalas antes, o elige otras horas.',
-        {},
-        { reservas: afectadas },
-      );
+    const programado = datos.tipo === 'PROGRAMADO';
+    if (afectadas.length > 0 && programado) throw chocaConReservas(afectadas);
     const nuevos = canchaIds.flatMap((canchaId) =>
       rangos.map(({ inicio, fin }) =>
         Bloqueo.crear({
@@ -75,9 +77,9 @@ export class BloquearCanchasUseCase {
         }),
       ),
     );
-    const guardados = await this.dependencias.bloqueos.registrar(nuevos, {
-      ejecutadoPorId: administradorId,
-      ocurridoEn: ahora,
+    const guardados = await this.registrar(nuevos, nombres, {
+      autoria: { ejecutadoPorId: administradorId, ocurridoEn: ahora },
+      sinReservas: programado,
     });
     return {
       bloqueos: guardados.map((bloqueo) =>
@@ -88,6 +90,24 @@ export class BloquearCanchasUseCase {
       ),
       reservasAfectadas: afectadas,
     };
+  }
+
+  /** Guarda los bloqueos; si al escribir apareció una reserva que choca, la informa igual que la revisión. */
+  private registrar(
+    nuevos: Bloqueo[],
+    nombres: Map<number, string>,
+    { autoria, sinReservas }: { autoria: Autoria; sinReservas: boolean },
+  ): Promise<Bloqueo[]> {
+    return this.dependencias.bloqueos
+      .registrar(nuevos, autoria, { sinReservas })
+      .catch((error: unknown) => {
+        if (!(error instanceof ReservasQueImpidenError)) throw error;
+        throw chocaConReservas(
+          error.reservas.map((reserva) =>
+            aVistaDeReservaAfectada(reserva, nombres.get(reserva.canchaId)!),
+          ),
+        );
+      });
   }
 
   private async canchasOperativas(ids: number[]): Promise<Map<number, string>> {

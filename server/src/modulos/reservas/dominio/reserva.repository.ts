@@ -13,6 +13,8 @@ export type EstadoDeReserva =
 export interface ReservaNueva {
   codigo: string;
   canchaId: number;
+  /** La cancha tal como se vio al elegir el turno: al guardar debe seguir así. */
+  canchaElegida: { tipo: TipoDeCancha; tieneIluminacion: boolean };
   titularId: number;
   creadaPorId: number;
   inicio: Date;

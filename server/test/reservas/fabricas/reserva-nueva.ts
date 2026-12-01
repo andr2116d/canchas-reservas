@@ -8,6 +8,7 @@ export function unaReservaNueva(
   return {
     codigo: 'ABCDEF',
     canchaId: 1,
+    canchaElegida: { tipo: 'FUTBOL_5', tieneIluminacion: true },
     titularId: 7,
     creadaPorId: 7,
     inicio: new Date('2026-11-23T00:00:00.000Z'),

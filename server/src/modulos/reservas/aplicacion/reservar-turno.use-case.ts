@@ -137,6 +137,10 @@ export class ReservarTurnoUseCase {
     const venceEn = plazo.vencimiento(ahora, turno.inicio);
     return {
       canchaId: turno.cancha.id,
+      canchaElegida: {
+        tipo: turno.cancha.tipo,
+        tieneIluminacion: turno.cancha.tieneIluminacion,
+      },
       titularId: pedido.titularId,
       inicio: turno.inicio,
       fin: turno.fin,
