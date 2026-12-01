@@ -67,6 +67,18 @@ describe('CambiarConEnlaceUseCase', () => {
     );
   });
 
+  it('con un enlace que no sirve no calcula el hash de la contraseña nueva', async () => {
+    const { caso } = armar();
+    const calcular = jest.spyOn(hasheador, 'hashear');
+
+    await expect(caso.ejecutar('inventado', 'nueva2026')).rejects.toThrow(
+      ENLACE_INVALIDO,
+    );
+
+    expect(calcular).not.toHaveBeenCalled();
+    calcular.mockRestore();
+  });
+
   it('el enlace sirve una sola vez', async () => {
     const { caso, recuperacion, correos, darEnlace } = armar();
     await darEnlace();
@@ -98,7 +110,9 @@ describe('CambiarConEnlaceUseCase', () => {
     await expect(caso.ejecutar('codigo-1', 'nueva2026')).rejects.toThrow(
       ENLACE_INVALIDO,
     );
-    await expect(caso.ejecutar('codigo-2', 'nueva2026')).resolves.toBeUndefined();
+    await expect(
+      caso.ejecutar('codigo-2', 'nueva2026'),
+    ).resolves.toBeUndefined();
   });
 
   it('un código desconocido no sirve y no envía correo', async () => {
@@ -113,7 +127,11 @@ describe('CambiarConEnlaceUseCase', () => {
 
   it.each([
     ['corta', 'abc1', 'La contraseña debe tener al menos 8 caracteres.'],
-    ['sin número', 'sinnumeros', 'La contraseña debe incluir al menos un número.'],
+    [
+      'sin número',
+      'sinnumeros',
+      'La contraseña debe incluir al menos un número.',
+    ],
   ])(
     'una contraseña %s se rechaza sin gastar el enlace',
     async (_caso, contrasena, mensaje) => {

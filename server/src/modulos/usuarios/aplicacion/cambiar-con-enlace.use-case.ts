@@ -8,7 +8,8 @@ import type { PiezasDeRecuperacion } from './piezas-de-recuperacion';
 
 /**
  * Cambia la contraseña con el enlace que llegó por correo. Una contraseña que no cumple las
- * reglas se rechaza antes de gastar el enlace, para que se pueda corregir y reintentar.
+ * reglas se rechaza antes de gastar el enlace, para que se pueda corregir y reintentar; un
+ * enlace que no sirve se rechaza antes de calcular el hash, que es caro.
  */
 export class CambiarConEnlaceUseCase {
   constructor(
@@ -21,14 +22,20 @@ export class CambiarConEnlaceUseCase {
     const { contrasena } = validarCampos({
       contrasena: () => Contrasena.crear(nueva),
     });
+    const codigoHash = generador.hashear(codigo);
+    const ahora = reloj.ahora();
+    if (!(await recuperacion.sirveElEnlace(codigoHash, ahora)))
+      throw enlaceInvalido();
+    // El cambio vuelve a comprobar el enlace al gastarlo: dos pedidos a la vez aplican uno solo.
     const correo = await recuperacion.cambiarConEnlace({
-      codigoHash: generador.hashear(codigo),
+      codigoHash,
       contrasenaHashNueva: await this.hasheador.hashear(contrasena),
-      ahora: reloj.ahora(),
+      ahora,
     });
-    if (!correo) {
-      throw new ReglaInvalidaError({ enlace: MENSAJE_DE_ENLACE_INVALIDO });
-    }
+    if (!correo) throw enlaceInvalido();
     await correos.ejecutar(correoDeContrasenaCambiada(correo));
   }
 }
+
+const enlaceInvalido = () =>
+  new ReglaInvalidaError({ enlace: MENSAJE_DE_ENLACE_INVALIDO });

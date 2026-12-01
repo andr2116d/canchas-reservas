@@ -56,6 +56,19 @@ export class PrismaRecuperacionRepository implements RecuperacionRepository {
     });
   }
 
+  async sirveElEnlace(codigoHash: string, ahora: Date): Promise<boolean> {
+    const vigentes = await this.prisma.enlaceDeRecuperacion.count({
+      where: {
+        codigoHash,
+        usadoEn: null,
+        reemplazadoEn: null,
+        venceEn: { gt: ahora },
+        usuario: { rol: 'JUGADOR', estado: 'ACTIVO' },
+      },
+    });
+    return vigentes > 0;
+  }
+
   cambiarConEnlace(cambio: CambioConEnlace): Promise<string | undefined> {
     return this.prisma.$transaction(async (base) => {
       const cuenta = await buscarCuentaDelEnlace(base, cambio.codigoHash);
