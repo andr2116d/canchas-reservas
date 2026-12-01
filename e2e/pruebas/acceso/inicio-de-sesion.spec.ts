@@ -120,6 +120,14 @@ test("lleva al panel aunque el panel tarde en cargar", async ({ page, request })
   await expect(page).toHaveURL("/inicio", { timeout: 15_000 });
 });
 
+test("con la sesión abierta, el inicio de sesión lleva al panel sin pedir los datos de nuevo", async ({ page }) => {
+  await registrarPorApi(page.request);
+
+  await page.goto(RUTA_DE_ACCESO);
+
+  await expect(page).toHaveURL("/inicio");
+});
+
 test("rechaza credenciales inválidas con un mensaje genérico", async ({ page }) => {
   await page.goto(RUTA_DE_ACCESO);
   await iniciar(page, "nadie@externo.test", "incorrecta1");
