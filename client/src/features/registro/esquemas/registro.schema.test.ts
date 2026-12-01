@@ -50,7 +50,7 @@ describe("esquemaRegistro", () => {
   });
 
   describe("fecha de nacimiento", () => {
-    it("acepta a quien cumple 18 años hoy", () => {
+    it("no marca error en la fecha de quien cumple 18 años hoy", () => {
       expect(errorDe("fechaNacimiento", { fechaNacimiento: "2008-11-22" })).toBeUndefined();
     });
 
