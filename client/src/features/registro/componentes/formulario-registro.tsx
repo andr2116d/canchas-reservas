@@ -2,7 +2,7 @@
 
 import type { FormEventHandler, ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
-import { usePaginaActiva } from "../hooks/use-pagina-activa";
+import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CamposDelDocumento } from "@/compartido/formulario/campos-del-documento";
 import { filtrarCelular, filtrarDorsal } from "@/compartido/formulario/filtros-de-entrada";
