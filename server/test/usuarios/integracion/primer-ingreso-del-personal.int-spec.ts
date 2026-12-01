@@ -116,6 +116,29 @@ describe('Primer ingreso del personal', () => {
     });
   });
 
+  it('rechaza campos que no son del primer ingreso, como el rol o el correo', async () => {
+    const sesion = await administradorSinDatos(app);
+
+    const { body } = await api()
+      .post('/api/cuenta/datos')
+      .set('Cookie', sesion)
+      .send({
+        ...datosDelAdministrador(),
+        rol: 'JUGADOR',
+        correo: 'otro@laprevia.pe',
+      })
+      .expect(400);
+
+    expect(body.errores).toEqual({
+      rol: 'Este campo no está permitido.',
+      correo: 'Este campo no está permitido.',
+    });
+    const fila = await prisma.usuario.findFirstOrThrow({
+      where: { rol: 'ADMINISTRADOR' },
+    });
+    expect(fila.datosConfirmadosEn).toBeNull();
+  });
+
   it('confirmar dos veces no se puede: el paso ya no está disponible', async () => {
     const sesion = await administradorSinDatos(app);
     await api()
