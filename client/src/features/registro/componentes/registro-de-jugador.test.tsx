@@ -150,7 +150,7 @@ describe("RegistroDeJugador", () => {
       expect(screen.getByRole("button", { name: "Creando tu cuenta…" })).toBeDisabled();
     });
 
-    it("lleva al inicio aunque el enlace apunte a una reserva que aún no existe", async () => {
+    it("ignora un destino puesto en la dirección y lleva al inicio", async () => {
       window.history.replaceState({}, "", "/registro?siguiente=/reservar/la-popular");
       registrarJugadorSimulado.mockResolvedValue({ tipo: "registrado", nombres: "Valeria" });
       const persona = mostrarRegistro();
