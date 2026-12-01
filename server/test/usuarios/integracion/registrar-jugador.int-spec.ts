@@ -6,6 +6,8 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 
 const RUTA = '/api/jugadores';
+const CHROME_WINDOWS =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 describe('POST /api/jugadores', () => {
   let app: NestExpressApplication;
@@ -54,6 +56,13 @@ describe('POST /api/jugadores', () => {
 
       expect(respuesta.status).toBe(201);
       expect(respuesta.body).toEqual({ nombres: 'Valeria' });
+    });
+
+    it('guarda el navegador y el sistema en la sesión que abre el registro', async () => {
+      await registrar(unJugadorValido()).set('User-Agent', CHROME_WINDOWS);
+
+      const sesion = await prisma.sesion.findFirstOrThrow();
+      expect(sesion.dispositivo).toBe('Chrome en Windows');
     });
 
     it('guarda el dorsal elegido, sin cifrar porque no es un dato personal', async () => {
