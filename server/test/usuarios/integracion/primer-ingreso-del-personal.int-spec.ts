@@ -116,6 +116,34 @@ describe('Primer ingreso del personal', () => {
     });
   });
 
+  it('al cambiar la contraseña temporal cierra las demás sesiones y renueva la actual', async () => {
+    const sesion = await administradorSinDatos(app);
+    await api()
+      .post('/api/cuenta/datos')
+      .set('Cookie', sesion)
+      .send(datosDelAdministrador())
+      .expect(204);
+    const otra = cookieDe(
+      await iniciarSesion(app, 'jefa@laprevia.pe', CONTRASENA_TEMPORAL),
+    );
+
+    const cambio = await api()
+      .patch('/api/sesiones/contrasena-temporal')
+      .set('Cookie', sesion)
+      .send({ contrasena: 'definitiva2026' })
+      .expect(200);
+
+    const renovada = cookieDe(cambio);
+    expect(renovada).not.toBe(sesion);
+    await api()
+      .get('/api/paneles/administracion')
+      .set('Cookie', renovada)
+      .expect(200);
+    await api().get('/api/sesiones/actual').set('Cookie', sesion).expect(401);
+    await api().get('/api/sesiones/actual').set('Cookie', otra).expect(401);
+    expect(await prisma.sesion.count()).toBe(1);
+  });
+
   it('rechaza campos que no son del primer ingreso, como el rol o el correo', async () => {
     const sesion = await administradorSinDatos(app);
 
