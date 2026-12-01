@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CIFRADOR,
+  type Cifrador,
+} from '../../../../compartido/aplicacion/cifrador.port';
 import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
 import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/exclusion-violada';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
@@ -13,6 +17,8 @@ import type {
   Autoria,
 } from '../../dominio/cancha.repository';
 import type { Rango } from '../../dominio/repeticion';
+import { ReservasQueImpidenError } from '../../dominio/reservas-que-impiden.error';
+import { reservasEnRangos } from '../reservas/consultas-de-reservas';
 
 const CON_CANCHA = {
   cancha: { select: { nombre: true } },
@@ -46,10 +52,35 @@ function rechazarCruce(error: unknown): never {
   throw error;
 }
 
+/**
+ * Bloquea las canchas en orden de id, así dos pedidos con varias canchas no se esperan
+ * entre sí; una reserva que se esté guardando en ellas termina antes de seguir.
+ */
+async function bloquearCanchasOperativas(
+  tx: Prisma.TransactionClient,
+  canchaIds: number[],
+): Promise<void> {
+  const ids = [...new Set(canchaIds)].sort((a, b) => a - b);
+  const filas = await tx.$queryRaw<{ estado: string }[]>`
+    SELECT estado::text AS estado FROM cancha
+    WHERE id = ANY(${ids}::int[]) ORDER BY id FOR UPDATE`;
+  if (
+    filas.length !== ids.length ||
+    filas.some((f) => f.estado !== 'operativa')
+  )
+    throw new ConflictoError(
+      'Una de las canchas cambió mientras se guardaba. Recarga para ver lo último.',
+      {},
+    );
+}
+
 /** Bloqueos sobre PostgreSQL; una restricción de exclusión impide que se pisen. */
 @Injectable()
 export class PrismaBloqueoRepository implements BloqueoRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+  ) {}
 
   async chocan(
     canchaIds: number[],
@@ -70,9 +101,19 @@ export class PrismaBloqueoRepository implements BloqueoRepository {
     return filas.map(aBloqueo);
   }
 
-  registrar(bloqueos: Bloqueo[], autoria: Autoria): Promise<Bloqueo[]> {
+  registrar(
+    bloqueos: Bloqueo[],
+    autoria: Autoria,
+    condiciones: { sinReservas?: boolean } = {},
+  ): Promise<Bloqueo[]> {
     return this.prisma
       .$transaction(async (tx) => {
+        await bloquearCanchasOperativas(
+          tx,
+          bloqueos.map((b) => b.ficha.canchaId),
+        );
+        if (condiciones.sinReservas)
+          await this.exigirSinReservas(tx, bloqueos, autoria.ocurridoEn);
         const filas = await tx.bloqueoDeCancha.createManyAndReturn({
           data: bloqueos.map((b) => ({
             ...b.ficha,
@@ -88,6 +129,26 @@ export class PrismaBloqueoRepository implements BloqueoRepository {
         return guardados.map((g) => g.bloqueo);
       })
       .catch(rechazarCruce);
+  }
+
+  /** Con las canchas bloqueadas, ninguna reserva nueva puede colarse después de esta revisión. */
+  private async exigirSinReservas(
+    tx: Prisma.TransactionClient,
+    bloqueos: Bloqueo[],
+    ahora: Date,
+  ): Promise<void> {
+    const consultas = bloqueos.map(({ ficha }) => ({
+      canchaId: ficha.canchaId,
+      inicio: ficha.inicio,
+      fin: ficha.fin,
+    }));
+    const reservas = await reservasEnRangos(
+      tx,
+      this.cifrador,
+      consultas,
+      ahora,
+    );
+    if (reservas.length > 0) throw new ReservasQueImpidenError(reservas);
   }
 
   async buscar(id: number): Promise<BloqueoDeLaCancha | undefined> {

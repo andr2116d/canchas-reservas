@@ -1,10 +1,14 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import type { CanchaRepository } from '../dominio/cancha.repository';
 import {
+  avisarReservasQueImpiden,
   buscarCancha,
   exigirSinReservasPorJugar,
 } from './comprobaciones-de-cancha';
 import type { ReservasDeCancha } from './reservas-de-cancha.port';
+
+const CON_RESERVAS =
+  'No se puede desactivar: la cancha tiene reservas por jugar.';
 
 /**
  * Desactiva una cancha: deja de aparecer en la disponibilidad y no admite
@@ -24,13 +28,19 @@ export class DesactivarCanchaUseCase {
       reservas: this.reservas,
       canchaId: id,
       desde: ahora,
-      mensaje: 'No se puede desactivar: la cancha tiene reservas por jugar.',
+      mensaje: CON_RESERVAS,
     });
     cancha.desactivar();
-    await this.canchas.guardar(cancha, {
-      accion: 'DESACTIVACION',
-      ejecutadoPorId: administradorId,
-      ocurridoEn: ahora,
-    });
+    await this.canchas
+      .guardar(
+        cancha,
+        {
+          accion: 'DESACTIVACION',
+          ejecutadoPorId: administradorId,
+          ocurridoEn: ahora,
+        },
+        { sinReservasPorJugarDesde: ahora },
+      )
+      .catch(avisarReservasQueImpiden(CON_RESERVAS));
   }
 }

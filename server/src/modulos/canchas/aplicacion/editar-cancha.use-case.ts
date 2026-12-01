@@ -7,12 +7,16 @@ import type {
 } from '../dominio/cancha.entity';
 import type { CanchaRepository } from '../dominio/cancha.repository';
 import {
+  avisarReservasQueImpiden,
   buscarCancha,
   exigirSinReservasPorJugar,
   nombreOcupado,
 } from './comprobaciones-de-cancha';
 import type { ReservasDeCancha } from './reservas-de-cancha.port';
 import { aVista, type VistaDeCancha } from './vista-de-cancha';
+
+const CON_RESERVAS =
+  'No se puede cambiar el tamaño ni quitar la iluminación: la cancha tiene reservas por jugar.';
 
 /** Cambiar el tamaño o quitar la luz altera lo que se reservó. */
 function afectaReservas(cambios: CambiosDeCancha): boolean {
@@ -45,12 +49,18 @@ export class EditarCanchaUseCase {
     if (Object.keys(cambios).length > 0) {
       const ahora = this.reloj.ahora();
       await this.comprobar(cancha, cambios, ahora);
-      await this.canchas.guardar(cancha, {
-        accion: 'EDICION',
-        detalle: cambios,
-        ejecutadoPorId: administradorId,
-        ocurridoEn: ahora,
-      });
+      await this.canchas
+        .guardar(
+          cancha,
+          {
+            accion: 'EDICION',
+            detalle: cambios,
+            ejecutadoPorId: administradorId,
+            ocurridoEn: ahora,
+          },
+          afectaReservas(cambios) ? { sinReservasPorJugarDesde: ahora } : {},
+        )
+        .catch(avisarReservasQueImpiden(CON_RESERVAS));
     }
     const conReservas = await this.reservas.conReservas([id]);
     return aVista(cancha, !conReservas.has(id));
@@ -76,8 +86,7 @@ export class EditarCanchaUseCase {
         reservas: this.reservas,
         canchaId: cancha.id!,
         desde: ahora,
-        mensaje:
-          'No se puede cambiar el tamaño ni quitar la iluminación: la cancha tiene reservas por jugar.',
+        mensaje: CON_RESERVAS,
       });
   }
 }

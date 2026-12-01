@@ -15,6 +15,7 @@ import type {
   ReservaRepository,
 } from '../../dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error';
+import { exigirCanchaComoSeEligio } from './cancha-de-la-reserva';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 
 const DETALLE = {
@@ -122,6 +123,7 @@ export class PrismaReservaRepository implements ReservaRepository {
   ): Promise<ReservaExpirada[]> {
     const { titularId, canchaId, inicio, fin, creadaEn } = reserva;
     await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${titularId} FOR UPDATE`;
+    await exigirCanchaComoSeEligio(tx, reserva);
     const expiradas = await tx.reserva.updateManyAndReturn({
       where: {
         estado: 'PENDIENTE_DE_PAGO',
@@ -155,6 +157,7 @@ export class PrismaReservaRepository implements ReservaRepository {
 
 function aFila({
   adicionalIds,
+  canchaElegida: _comoSeEligio,
   precio,
   adelanto,
   creadaEn,

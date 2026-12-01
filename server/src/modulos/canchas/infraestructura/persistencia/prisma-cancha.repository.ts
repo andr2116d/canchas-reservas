@@ -19,7 +19,10 @@ import type {
   CambioAuditado,
   CambioRegistrado,
   CanchaRepository,
+  CondicionesDelGuardado,
 } from '../../dominio/cancha.repository';
+import { ReservasQueImpidenError } from '../../dominio/reservas-que-impiden.error';
+import { reservasPorJugar } from '../reservas/consultas-de-reservas';
 
 type FilaDeCancha = Prisma.CanchaGetPayload<object>;
 
@@ -54,6 +57,14 @@ function rechazarNombreRepetido(error: unknown): never {
 }
 
 type Transaccion = Prisma.TransactionClient;
+
+/**
+ * Bloquea la fila de la cancha hasta el final de la transacción: una reserva que se
+ * esté guardando en ella termina antes, y una nueva espera a que esta escritura termine.
+ */
+async function bloquearCancha(tx: Transaccion, id: number): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM cancha WHERE id = ${id} FOR UPDATE`;
+}
 
 /** Canchas sobre PostgreSQL; cada escritura deja su cambio en la auditoría en la misma transacción. */
 @Injectable()
@@ -113,10 +124,16 @@ export class PrismaCanchaRepository implements CanchaRepository {
   }
 
   /** Guarda solo si nadie la cambió desde que se leyó; si no, avisa en vez de pisar ese cambio. */
-  async guardar(cancha: Cancha, cambio: CambioAuditado): Promise<void> {
+  async guardar(
+    cancha: Cancha,
+    cambio: CambioAuditado,
+    condiciones: CondicionesDelGuardado = {},
+  ): Promise<void> {
     const version = this.versiones.de(cancha);
     await this.prisma
       .$transaction(async (tx) => {
+        await bloquearCancha(tx, cancha.id!);
+        await this.exigirSinReservasPorJugar(tx, cancha.id!, condiciones);
         const { count } = await tx.cancha.updateMany({
           where: { id: cancha.id, version },
           data: { ...aFila(cancha), version: { increment: 1 } },
@@ -133,6 +150,9 @@ export class PrismaCanchaRepository implements CanchaRepository {
   async eliminar(cancha: Cancha, autoria: Autoria): Promise<void> {
     const version = this.versiones.de(cancha);
     await this.prisma.$transaction(async (tx) => {
+      await bloquearCancha(tx, cancha.id!);
+      if (await tx.reserva.count({ where: { canchaId: cancha.id } }))
+        throw new ReservasQueImpidenError([]);
       const { count } = await tx.cancha.deleteMany({
         where: { id: cancha.id, version },
       });
@@ -141,6 +161,17 @@ export class PrismaCanchaRepository implements CanchaRepository {
         data: this.cambio(cancha, { ...autoria, accion: 'ELIMINACION' }),
       });
     });
+  }
+
+  /** Con la cancha ya bloqueada, ninguna reserva nueva puede colarse después de esta revisión. */
+  private async exigirSinReservasPorJugar(
+    tx: Transaccion,
+    canchaId: number,
+    { sinReservasPorJugarDesde: desde }: CondicionesDelGuardado,
+  ): Promise<void> {
+    if (!desde) return;
+    const reservas = await reservasPorJugar(tx, this.cifrador, canchaId, desde);
+    if (reservas.length > 0) throw new ReservasQueImpidenError(reservas);
   }
 
   /** Otro dispositivo la eliminó o la cambió entre la lectura y la escritura. */
