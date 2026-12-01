@@ -67,6 +67,15 @@ test.describe("Acceso sin JavaScript", () => {
     await expect(page.getByRole("heading", { name: "Inicia sesión" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   });
+
+  test("antes de que cargue la página, el formulario espera y la contraseña no va en la dirección", async ({ page }) => {
+    await page.goto(RUTA_DE_ACCESO);
+
+    await expect(page.getByLabel("Correo")).toBeDisabled();
+    await expect(page.getByLabel("Contraseña", { exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Iniciar sesión" }).click({ force: true });
+    expect(page.url()).not.toContain("contrasena=");
+  });
 });
 
 test("recuerda el correo al cerrar sesión y permite que el navegador complete la contraseña", async ({ page }) => {
