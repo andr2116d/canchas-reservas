@@ -33,6 +33,7 @@ const PROHIBIDOS = [
   [/(^|\/)(dist|\.next|coverage|node_modules)\//, 'carpetas generadas'],
   [/^server\/src\/generated\//, 'el cliente generado de Prisma'],
   [/\.tsbuildinfo$/, 'archivos .tsbuildinfo'],
+  [/\.tfstate(\.backup)?$|\.tfplan$|(^|\/)\.terraform[^/]*\//, 'estado, planes o carpetas locales de Terraform'],
   [/(^|\/)(pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/, 'lockfiles de otro gestor (solo npm)'],
 ];
 
