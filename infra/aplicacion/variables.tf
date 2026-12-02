@@ -18,8 +18,15 @@ variable "red" {
 }
 
 variable "correo_remitente" {
-  description = "Correo desde el que salen los mensajes; AWS le envía un enlace para verificarlo."
+  description = "Correo desde el que salen los mensajes."
   type        = string
+  default     = "no-responder@laprevia.pe"
+}
+
+variable "verificar_remitente" {
+  description = "Pide a SES verificar el remitente: AWS le envía un enlace. Solo con un buzón real."
+  type        = bool
+  default     = false
 }
 
 variable "dominio_corporativo" {
