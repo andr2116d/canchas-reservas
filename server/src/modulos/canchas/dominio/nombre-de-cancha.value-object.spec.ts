@@ -33,9 +33,18 @@ describe('NombreDeCancha', () => {
     );
   });
 
-  it('distingue el signo de grados del º de N.º, que se ven iguales', () => {
-    expect(() => NombreDeCancha.crear('#Gmail(previa)°')).toThrow(
-      "No se puede usar «°». Usa solo letras, números, espacios y los signos . - # ' ( ) y el º de «N.º».",
+  it('acepta el signo de grados y lo guarda como el º de N.º, que se ve igual', () => {
+    const nombre = NombreDeCancha.crear('#Gmail(previa)°');
+
+    expect(nombre.valor).toBe('#Gmail(previa)º');
+    expect(NombreDeCancha.crear('Cancha N° 2').normalizado).toBe(
+      NombreDeCancha.crear('Cancha Nº 2').normalizado,
+    );
+  });
+
+  it('dice qué signo no se puede usar, como la arroba', () => {
+    expect(() => NombreDeCancha.crear('Cancha @previa')).toThrow(
+      "No se puede usar «@». Usa solo letras, números, espacios y los signos . - # ' ( ) y el º de «N.º».",
     );
   });
 
