@@ -970,6 +970,9 @@ model HojaDeReclamacion {
   representanteDomicilioCifrado String?           @map("representante_domicilio_cifrado")
   representanteTelefonoCifrado  String?           @map("representante_telefono_cifrado")
   representanteCorreoCifrado    String?           @map("representante_correo_cifrado")
+  /// Hash de cada correo que recibe la copia: cuenta las copias de un mismo correo sin descifrarlo.
+  correoHash                    String?           @map("correo_hash")
+  representanteCorreoHash       String?           @map("representante_correo_hash")
   servicio                      ServicioReclamado
   montoReclamado                Decimal?          @map("monto_reclamado") @db.Decimal(10, 2)
   descripcionDelServicioCifrada String?           @map("descripcion_del_servicio_cifrada")
@@ -1007,6 +1010,9 @@ model HojaDeReclamacion {
   @@unique([anio, correlativo])
   @@index([estado, fechaLimite])
   @@index([titularId])
+  @@index([correoHash, registradaEn])
+  @@index([representanteCorreoHash, registradaEn])
+  @@index([registradaEn])
   @@map("hoja_de_reclamacion")
 }
 
@@ -1069,6 +1075,7 @@ enum TipoDeAviso {
   CREDITO_HABILITADO          @map("credito_habilitado")
   RESERVA_REUBICADA           @map("reserva_reubicada")
   RESTABLECIMIENTO_SOLICITADO @map("restablecimiento_solicitado")
+  PICO_DE_HOJAS               @map("pico_de_hojas")
 
   @@map("tipo_de_aviso")
 }
