@@ -1,10 +1,11 @@
 name: Despliegue
 
-# Al mezclar en dev se despliega pruebas; al mezclar en main, produccion. Cada ambiente de
-# GitHub solo acepta su rama, y AWS solo confía en el ambiente con su mismo nombre (OIDC).
+# Al mezclar en dev se despliega pruebas. Producción no está levantada: cuando exista, se agrega
+# main aquí. Cada ambiente de GitHub solo acepta su rama, y AWS solo confía en el ambiente con
+# su mismo nombre (OIDC).
 on:
   push:
-    branches: [dev, main]
+    branches: [dev]
   workflow_dispatch:
 
 concurrency:
