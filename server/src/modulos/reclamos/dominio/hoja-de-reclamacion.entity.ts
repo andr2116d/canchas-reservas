@@ -190,6 +190,14 @@ export class HojaDeReclamacion {
   get consumidor() {
     return this.propiedades.consumidor;
   }
+  /** Los correos que reciben la copia: el de quien reclama y el de quien lo representa, sin repetir. */
+  get correos(): string[] {
+    const { consumidor, representante } = this.propiedades;
+    return [...new Set([consumidor.correo, representante?.correo])].filter(
+      (correo): correo is string => Boolean(correo),
+    );
+  }
+
   get representante() {
     return this.propiedades.representante;
   }

@@ -8,6 +8,7 @@ import type {
   Autoria,
   CambioDeLaHoja,
   CambioRegistrado,
+  HojaRegistrada,
   HojaRepository,
   PaginaDeHojas,
   RegistroDeHoja,
@@ -45,7 +46,24 @@ export class EnMemoriaHojaRepository implements HojaRepository {
   registrar(
     hoja: HojaDeReclamacion,
     registro: RegistroDeHoja,
-  ): Promise<NumeroDeHoja> {
+  ): Promise<HojaRegistrada> {
+    const anteriores = (correo: string) =>
+      this.guardadas.filter(
+        (g) =>
+          g.hoja.registradaEn > registro.copiasDesde &&
+          g.hoja.correos.includes(correo),
+      ).length;
+    const anterioresPorCorreo = new Map(
+      hoja.correos.map((correo) => [correo, anteriores(correo)]),
+    );
+    const numero = this.guardarNueva(hoja, registro);
+    const recientes = this.guardadas.filter(
+      (g) => g.hoja.registradaEn > registro.picoDesde,
+    ).length;
+    return Promise.resolve({ numero, anterioresPorCorreo, recientes });
+  }
+
+  private guardarNueva(hoja: HojaDeReclamacion, registro: RegistroDeHoja) {
     const anio = Number(fechaEnLima(hoja.registradaEn).slice(0, 4));
     const delAnio = this.guardadas.filter((g) => g.numero.anio === anio).length;
     const numero = NumeroDeHoja.de(anio, delAnio + 1);
@@ -55,7 +73,7 @@ export class EnMemoriaHojaRepository implements HojaRepository {
       hoja.datos,
     );
     this.guardadas.push({ ...registro, numero, hoja: guardada });
-    return Promise.resolve(numero);
+    return numero;
   }
 
   buscarPorSeguimiento(numero: NumeroDeHoja, codigo: string) {
@@ -151,7 +169,9 @@ export class EnMemoriaHojaRepository implements HojaRepository {
     return Promise.resolve();
   }
 
-  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>> {
+  registroDe(
+    hoja: HojaDeReclamacion,
+  ): Promise<Pick<RegistroDeHoja, 'titularId' | 'datosDelLocalId'>> {
     const guardada = this.guardadas.find((g) => g.hoja.id === hoja.id);
     return Promise.resolve({
       titularId: guardada?.titularId ?? null,
