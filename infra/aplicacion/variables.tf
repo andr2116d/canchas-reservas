@@ -35,10 +35,10 @@ variable "dominio_corporativo" {
   default     = "laprevia.pe"
 }
 
-variable "repositorio_github" {
-  description = "Repositorio que despliega, como dueño/nombre."
+variable "sujeto_github" {
+  description = "Inicio del «sub» de los tokens de GitHub: el repo usa el formato inmutable, con los ids de la cuenta y del repositorio."
   type        = string
-  default     = "andr2116d/canchas-reservas"
+  default     = "repo:andr2116d@168318341/canchas-reservas@1418390797"
 }
 
 variable "tamano" {
