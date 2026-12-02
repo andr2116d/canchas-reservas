@@ -87,6 +87,21 @@ describe('Canchas', () => {
     expect(await prisma.cancha.count()).toBe(1);
   });
 
+  it('acepta el signo de grados en el nombre y no deja otra cancha que se ve igual', async () => {
+    const { body } = await registrar([
+      unaCanchaValida({ nombre: 'Cancha N° 2' }),
+    ]).expect(201);
+
+    const repetida = await registrar([
+      unaCanchaValida({ nombre: 'cancha nº 2' }),
+    ]).expect(409);
+
+    expect(body[0].nombre).toBe('Cancha Nº 2');
+    expect(repetida.body.errores).toEqual({
+      'canchas.0.nombre': 'Ya existe una cancha llamada «cancha nº 2».',
+    });
+  });
+
   it('dos altas de canchas al mismo tiempo con el mismo nombre guardan solo una', async () => {
     const respuestas = await Promise.all(
       Array.from({ length: 4 }, () =>

@@ -24,7 +24,8 @@ export class NombreDeCancha {
   private constructor(readonly valor: string) {}
 
   static crear(texto: string): NombreDeCancha {
-    const valor = texto.trim().replace(/\s+/g, ' ');
+    // El signo de grados se ve igual que el º de «N.º»: se guarda como º para no tener dos nombres iguales a la vista.
+    const valor = texto.trim().replace(/\s+/g, ' ').replace(/°/g, 'º');
     if (valor === '')
       throw new ValorInvalidoError('Ingresa el nombre de la cancha.');
     if (valor.length > LARGO_MAXIMO)
