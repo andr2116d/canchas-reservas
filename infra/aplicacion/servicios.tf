@@ -79,5 +79,6 @@ resource "aws_ecs_service" "web" {
     rollback = true
   }
   lifecycle { ignore_changes = [task_definition] }
-  depends_on = [aws_lb_listener.http]
+  # Las tareas de la web reciben la dirección «api» al arrancar: la API debe existir antes.
+  depends_on = [aws_lb_listener.http, aws_ecs_service.api]
 }
