@@ -32,9 +32,11 @@ jobs:
       - run: npm test -w ${{ matrix.workspace }}
       - run: npm run build -w ${{ matrix.workspace }}
 
-  e2e:
-    name: e2e
+  # Pruebas de integración: la API completa contra PostgreSQL real y Mailpit.
+  integracion:
+    name: integracion
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17
@@ -49,7 +51,7 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-      # Servidor de correo de prueba: las pruebas de integración leen lo que envía la API.
+      # Servidor de correo de prueba: las pruebas leen lo que envía la API.
       correo:
         image: axllent/mailpit:v1.33.1
         ports:
@@ -72,3 +74,51 @@ jobs:
         run: node scripts/ci/verificar-migraciones.mjs
       - name: Pruebas de integración
         run: npm run test:integracion -w server
+
+  # Punta a punta: Playwright en escritorio y celular contra la web y la API reales.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: laprevia
+          POSTGRES_PASSWORD: laprevia
+          POSTGRES_DB: laprevia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U laprevia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      # Servidor de correo de prueba: las pruebas leen lo que envía la API.
+      correo:
+        image: axllent/mailpit:v1.33.1
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      DATABASE_URL: postgresql://laprevia:laprevia@localhost:5432/laprevia
+      CLAVE_CIFRADO: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      CLAVE_HASH: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Navegador de Playwright
+        run: npm exec -w e2e -- playwright install --with-deps chromium
+      - name: Pruebas de punta a punta
+        run: npm run test:e2e
+      - name: Trazas de las pruebas que fallaron
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trazas-e2e
+          path: e2e/test-results/
+          retention-days: 7
