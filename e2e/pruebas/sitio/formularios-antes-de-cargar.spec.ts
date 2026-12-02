@@ -26,6 +26,7 @@ test("antes de que cargue la página, ningún formulario con contraseña o datos
   // Esta pantalla dibuja su formulario recién al leer el código del enlace, ya activa.
   await page.goto("/restablecer-contrasena");
   await expect(page.locator('input[name="contrasena"]')).toHaveCount(0);
+  await esperarCamposDeshabilitados(page, "/recuperar-contrasena", "correo");
   await entrarConContrasenaTemporal(page);
   await esperarCamposDeshabilitados(page, "/completar-datos", "numeroDocumento");
   await completarDatosDelAdministrador(page);

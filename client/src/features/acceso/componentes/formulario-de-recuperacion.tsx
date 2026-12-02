@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { usePedirRecuperacion } from "../hooks/use-pedir-recuperacion";
@@ -20,11 +21,13 @@ export function FormularioDeRecuperacion() {
           {respuesta}
         </p>
       ) : (
-        <form onSubmit={enviar} className="grid gap-4 sm:gap-5">
-          <p className="text-sm text-grava">Escribe el correo de tu cuenta y te enviaremos un enlace para cambiar tu contraseña.</p>
-          <CampoDeAcceso id="correo" name="correo" etiqueta="Correo" type="email" autoComplete="username" maxLength={254} />
-          <ErrorGeneral mensaje={error} />
-          <BotonDeAcceso enviando={enviando} texto="Enviar enlace" textoAlEnviar="Enviando…" />
+        <form onSubmit={enviar}>
+          <CamposHastaActivar className="grid gap-4 sm:gap-5">
+            <p className="text-sm text-grava">Escribe el correo de tu cuenta y te enviaremos un enlace para cambiar tu contraseña.</p>
+            <CampoDeAcceso id="correo" name="correo" etiqueta="Correo" type="email" autoComplete="username" maxLength={254} />
+            <ErrorGeneral mensaje={error} />
+            <BotonDeAcceso enviando={enviando} texto="Enviar enlace" textoAlEnviar="Enviando…" />
+          </CamposHastaActivar>
         </form>
       )}
       <p className="text-sm text-grava">
