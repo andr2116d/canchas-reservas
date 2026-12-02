@@ -1,18 +1,26 @@
 # Andreé revisa solo lo compartido. El resto se mergea solo cuando pasan los checks.
+# Misma lista que .github/scripts/zonas-sensibles.mjs.
 /.github/ @andr2116d
+/.husky/ @andr2116d
 /scripts/ @andr2116d
+/infra/ @andr2116d
 /docker-compose.yml @andr2116d
+Dockerfile @andr2116d
+/.dockerignore @andr2116d
 package.json @andr2116d
+/commitlint.config.mjs @andr2116d
+/.lintstagedrc.mjs @andr2116d
+/e2e/playwright.config.ts @andr2116d
+/client/next.config.ts @andr2116d
 /server/prisma/ @andr2116d
 /server/prisma.config.ts @andr2116d
 /server/src/main.ts @andr2116d
 /server/src/app.module.ts @andr2116d
-/server/src/configurar-app.ts @andr2116d
-/server/src/common/ @andr2116d
-/server/src/prisma/ @andr2116d
-/server/src/modules/auth/ @andr2116d
+/server/src/compartido/infraestructura/ @andr2116d
+/server/src/modulos/sesiones/ @andr2116d
 /client/src/app/layout.tsx @andr2116d
 /client/src/app/globals.css @andr2116d
-/client/src/lib/ @andr2116d
-/client/src/components/ui/ @andr2116d
-/client/src/features/auth/ @andr2116d
+/client/src/compartido/ui/ @andr2116d
+/client/src/compartido/sesion/ @andr2116d
+/client/src/compartido/api/ @andr2116d
+/client/src/features/acceso/ @andr2116d
