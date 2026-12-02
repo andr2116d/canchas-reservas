@@ -33,30 +33,30 @@ describe('Canchas', () => {
     ).body as { accion: string; nombreDeLaCancha: string }[];
 
   it('registra varias canchas a la vez, operativas y con sus datos', async () => {
+    // Lo que envía «Varias a la vez»: cada nombre y tamaño, con la misma luz y los mismos detalles.
+    const comun = { tieneIluminacion: true, caracteristicas: ['BANCAS'] };
     const { body } = await registrar([
-      unaCanchaValida({ nombre: 'Cancha 1' }),
-      unaCanchaValida({
-        nombre: 'La Grande',
-        tipo: 'FUTBOL_7',
-        tieneIluminacion: false,
-        caracteristicas: ['GRADERIAS', 'TECHADA'],
-        nota: 'Junto al estacionamiento.',
-      }),
+      { nombre: 'Cancha 1', tipo: 'FUTBOL_5', ...comun },
+      { nombre: 'Cancha 2', tipo: 'FUTBOL_5', ...comun },
+      { nombre: 'La Siete', tipo: 'FUTBOL_7', ...comun },
     ]).expect(201);
 
-    expect(body[1]).toEqual({
-      id: 2,
-      nombre: 'La Grande',
-      tipo: 'FUTBOL_7',
-      tieneIluminacion: false,
-      caracteristicas: ['TECHADA', 'GRADERIAS'],
-      nota: 'Junto al estacionamiento.',
+    const comoQuedaron = {
+      tieneIluminacion: true,
+      caracteristicas: ['BANCAS'],
+      nota: null,
       estado: 'OPERATIVA',
       sePuedeEliminar: true,
-    });
+    };
+    expect(body).toEqual([
+      { id: 1, nombre: 'Cancha 1', tipo: 'FUTBOL_5', ...comoQuedaron },
+      { id: 2, nombre: 'Cancha 2', tipo: 'FUTBOL_5', ...comoQuedaron },
+      { id: 3, nombre: 'La Siete', tipo: 'FUTBOL_7', ...comoQuedaron },
+    ]);
     expect((await listar()).map((c) => c.nombre)).toEqual([
       'Cancha 1',
-      'La Grande',
+      'Cancha 2',
+      'La Siete',
     ]);
   });
 
