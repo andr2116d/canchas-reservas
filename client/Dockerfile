@@ -16,9 +16,10 @@ RUN npm run build -w client
 
 FROM base AS produccion
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
-COPY --from=compilacion /app/client/.next/standalone ./
-COPY --from=compilacion /app/client/.next/static client/.next/static
-COPY --from=compilacion /app/client/public client/public
+# Los archivos son del usuario node: Next guarda en .next/cache las imágenes que optimiza.
+COPY --chown=node:node --from=compilacion /app/client/.next/standalone ./
+COPY --chown=node:node --from=compilacion /app/client/.next/static client/.next/static
+COPY --chown=node:node --from=compilacion /app/client/public client/public
 USER node
 EXPOSE 3000
 CMD ["node", "client/server.js"]
