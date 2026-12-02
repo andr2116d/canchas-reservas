@@ -12,6 +12,18 @@ export interface RegistroDeHoja {
   titularId: number | null;
   /** La versión de los datos del local vigente al registrarse, si había. */
   datosDelLocalId: number | null;
+  /** Desde cuándo (sin incluirlo) se cuentan las hojas anteriores de cada correo y las recientes. */
+  copiasDesde: Date;
+  picoDesde: Date;
+}
+
+/** El número de la hoja guardada y lo que se contó al guardarla, en la misma transacción. */
+export interface HojaRegistrada {
+  numero: NumeroDeHoja;
+  /** Por cada correo de la hoja, cuántas hojas anteriores lo nombran desde `copiasDesde`. */
+  anterioresPorCorreo: Map<string, number>;
+  /** Hojas registradas desde `picoDesde`, contando esta. */
+  recientes: number;
 }
 
 export type AccionSobreHoja =
@@ -46,11 +58,14 @@ export interface PaginaDeHojas {
 
 /** Puerto de las hojas del Libro de Reclamaciones. Las hojas no se borran. */
 export interface HojaRepository {
-  /** La guarda con el siguiente correlativo del año en que se registró y devuelve su número. */
+  /**
+   * La guarda con el siguiente correlativo del año y cuenta, en la misma transacción y con
+   * cada correo bloqueado, las hojas anteriores de sus correos y las recientes.
+   */
   registrar(
     hoja: HojaDeReclamacion,
     registro: RegistroDeHoja,
-  ): Promise<NumeroDeHoja>;
+  ): Promise<HojaRegistrada>;
 
   /** La hoja con ese número solo si el código de seguimiento coincide. */
   buscarPorSeguimiento(
@@ -82,7 +97,9 @@ export interface HojaRepository {
   guardar(hoja: HojaDeReclamacion, cambio: CambioDeLaHoja): Promise<void>;
 
   /** Con qué cuenta y con qué datos del local se registró. */
-  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>>;
+  registroDe(
+    hoja: HojaDeReclamacion,
+  ): Promise<Pick<RegistroDeHoja, 'titularId' | 'datosDelLocalId'>>;
 
   /** La auditoría de la hoja, del más antiguo al más reciente. */
   cambiosDe(hoja: HojaDeReclamacion): Promise<CambioRegistrado[]>;

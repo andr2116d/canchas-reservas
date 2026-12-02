@@ -138,4 +138,65 @@ describe('RegistrarHojaUseCase', () => {
       },
     ]);
   });
+
+  describe('tope de copias por correo', () => {
+    const registrarConCorreo = (correo: string) =>
+      registrar.ejecutar(unaHojaValida({ correo }), null);
+
+    it('desde la cuarta hoja en 24 horas a un mismo correo, la registra pero no le envía la copia', async () => {
+      for (let i = 0; i < 3; i++) await registrarConCorreo('victima@gmail.com');
+
+      const cuarta = await registrarConCorreo('VICTIMA@gmail.com');
+
+      expect(hojas.guardadas).toHaveLength(4);
+      expect(correos.enviados).toHaveLength(3);
+      expect(cuarta.correosSinCopia).toEqual(['victima@gmail.com']);
+    });
+
+    it('cuenta el correo también cuando es el de quien representa a un menor', async () => {
+      const conRepresentante = (i: number) =>
+        registrar.ejecutar(
+          unaHojaValida({
+            esMenorDeEdad: true,
+            ...unRepresentante(),
+            correo: `menor${i}@gmail.com`,
+            representanteCorreo: 'victima@gmail.com',
+          }),
+          null,
+        );
+      for (let i = 0; i < 3; i++) await conRepresentante(i);
+
+      const cuarta = await conRepresentante(3);
+
+      expect(cuarta.correosSinCopia).toEqual(['victima@gmail.com']);
+      expect(correos.enviados.at(-1)?.para).toBe('menor3@gmail.com');
+    });
+
+    it('pasadas 24 horas vuelve a enviar la copia', async () => {
+      for (let i = 0; i < 3; i++) await registrarConCorreo('victima@gmail.com');
+      reloj.avanzarMinutos(24 * 60);
+
+      const otra = await registrarConCorreo('victima@gmail.com');
+
+      expect(otra.correosSinCopia).toEqual([]);
+      expect(correos.enviados).toHaveLength(4);
+    });
+  });
+
+  it('avisa a administración una sola vez cuando en una hora se llega a 20 hojas', async () => {
+    for (let i = 0; i < 21; i++) {
+      await registrar.ejecutar(
+        unaHojaValida({ correo: `c${i}@gmail.com` }),
+        null,
+      );
+    }
+
+    expect(avisos.enviados.filter((a) => a.tipo === 'PICO_DE_HOJAS')).toEqual([
+      {
+        para: 'ADMINISTRADOR',
+        tipo: 'PICO_DE_HOJAS',
+        referencia: '000020-2026',
+      },
+    ]);
+  });
 });

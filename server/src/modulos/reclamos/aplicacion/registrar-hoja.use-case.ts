@@ -6,6 +6,11 @@ import {
   HojaDeReclamacion,
 } from '../dominio/hoja-de-reclamacion.entity';
 import type { HojaRepository } from '../dominio/hoja.repository';
+import {
+  COPIAS_POR_CORREO,
+  HOJAS_DE_UN_PICO,
+  ventanasDelLibro,
+} from '../dominio/limites-del-libro';
 import { formatearCodigo } from '../dominio/codigo-de-seguimiento';
 import { redactarCopiaDeLaHoja } from './copia-de-la-hoja';
 import type { DatosDelProveedor, Proveedor } from './datos-del-proveedor.port';
@@ -30,11 +35,14 @@ export interface Constancia {
   fechaLimite: string;
   proveedor: Proveedor;
   hoja: VistaDeLaHoja;
+  /** Correos que ya recibieron el tope de copias en 24 horas: esta copia no se les envió. */
+  correosSinCopia: string[];
 }
 
 /**
  * Registra una hoja sin pedir cuenta ni pago (DS 011-2011-PCM, art. 6): le da número y código de
- * seguimiento y envía la copia al correo de quien reclama y, si es menor de edad, de quien lo representa.
+ * seguimiento y envía la copia al correo de quien reclama y, si es menor de edad, de quien lo
+ * representa, salvo a un correo que ya recibió el tope de copias del día.
  */
 export class RegistrarHojaUseCase {
   constructor(private readonly d: DependenciasDelRegistro) {}
@@ -46,11 +54,16 @@ export class RegistrarHojaUseCase {
     const hoja = HojaDeReclamacion.registrar(datos, this.d.reloj.ahora());
     const codigo = this.d.generador.generar();
     const { version, ...proveedor } = await this.d.proveedor.vigente();
-    const numero = await this.d.hojas.registrar(hoja, {
-      codigo,
-      titularId,
-      datosDelLocalId: version,
-    });
+    const { numero, anterioresPorCorreo, recientes } =
+      await this.d.hojas.registrar(hoja, {
+        codigo,
+        titularId,
+        datosDelLocalId: version,
+        ...ventanasDelLibro(hoja.registradaEn),
+      });
+    const correosSinCopia = hoja.correos.filter(
+      (correo) => (anterioresPorCorreo.get(correo) ?? 0) >= COPIAS_POR_CORREO,
+    );
     const constancia: Constancia = {
       numero: numero.texto,
       codigo: formatearCodigo(codigo),
@@ -58,22 +71,28 @@ export class RegistrarHojaUseCase {
       fechaLimite: hoja.fechaLimite,
       proveedor,
       hoja: verHoja(hoja),
+      correosSinCopia,
     };
-    await this.enviarCopias(constancia);
-    await this.d.avisos.alRol(
-      'ADMINISTRADOR',
-      'NUEVO_RECLAMO',
-      constancia.numero,
-    );
+    await this.enviarCopias(constancia, hoja.correos);
+    await this.avisar(constancia.numero, recientes);
     return constancia;
   }
 
-  private async enviarCopias(constancia: Constancia): Promise<void> {
+  private async enviarCopias(
+    constancia: Constancia,
+    correos: string[],
+  ): Promise<void> {
     const copia = redactarCopiaDeLaHoja(constancia);
-    const { consumidor, representante } = constancia.hoja;
-    const destinatarios = new Set([consumidor.correo, representante?.correo]);
-    for (const para of destinatarios) {
-      if (para) await this.d.correos.ejecutar({ para, ...copia });
+    for (const para of correos) {
+      if (!constancia.correosSinCopia.includes(para))
+        await this.d.correos.ejecutar({ para, ...copia });
     }
+  }
+
+  /** Avisa de cada hoja nueva y, una sola vez por pico, de muchas hojas en una hora. */
+  private async avisar(numero: string, recientes: number): Promise<void> {
+    await this.d.avisos.alRol('ADMINISTRADOR', 'NUEVO_RECLAMO', numero);
+    if (recientes === HOJAS_DE_UN_PICO)
+      await this.d.avisos.alRol('ADMINISTRADOR', 'PICO_DE_HOJAS', numero);
   }
 }

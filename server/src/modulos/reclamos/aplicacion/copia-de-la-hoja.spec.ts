@@ -18,6 +18,7 @@ function unaConstancia(
     fechaLimite: hoja.fechaLimite,
     proveedor: { razonSocial: null, ruc: null, direccion: null },
     hoja: verHoja(hoja),
+    correosSinCopia: [],
   };
 }
 

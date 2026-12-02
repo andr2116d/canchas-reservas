@@ -18,6 +18,7 @@ import type {
   Autoria,
   CambioDeLaHoja,
   CambioRegistrado,
+  HojaRegistrada,
   HojaRepository,
   PaginaDeHojas,
   RegistroDeHoja,
@@ -49,26 +50,73 @@ export class PrismaHojaRepository implements HojaRepository {
 
   async registrar(
     hoja: HojaDeReclamacion,
-    { codigo, titularId, datosDelLocalId }: RegistroDeHoja,
-  ): Promise<NumeroDeHoja> {
+    registro: RegistroDeHoja,
+  ): Promise<HojaRegistrada> {
     const anio = Number(fechaEnLima(hoja.registradaEn).slice(0, 4));
     return this.prisma.$transaction(async (tx) => {
-      // Un solo UPDATE sube el correlativo: dos hojas a la vez nunca reciben el mismo número.
+      // Un solo UPDATE sube el correlativo: dos hojas a la vez nunca reciben el mismo número. La
+      // fila queda bloqueada hasta confirmar, así que lo que se cuenta después ve las hojas previas.
       const [{ ultimo }] = await tx.$queryRaw<{ ultimo: number }[]>`
         INSERT INTO correlativo_de_hoja (anio, ultimo) VALUES (${anio}, 1)
         ON CONFLICT (anio) DO UPDATE SET ultimo = correlativo_de_hoja.ultimo + 1
         RETURNING ultimo`;
-      await tx.hojaDeReclamacion.create({
-        data: {
-          anio,
-          correlativo: ultimo,
-          codigoSeguimientoHash: this.cifrador.hashParaBuscar(codigo),
-          titularId,
-          datosDelLocalId,
-          ...this.mapper.aColumnas(hoja),
-        },
+      const anterioresPorCorreo = await this.anterioresPorCorreo(
+        tx,
+        hoja.correos,
+        registro.copiasDesde,
+      );
+      await this.crear(tx, hoja, registro, { anio, correlativo: ultimo });
+      const recientes = await tx.hojaDeReclamacion.count({
+        where: { registradaEn: { gt: registro.picoDesde } },
       });
-      return NumeroDeHoja.de(anio, ultimo);
+      return {
+        numero: NumeroDeHoja.de(anio, ultimo),
+        anterioresPorCorreo,
+        recientes,
+      };
+    });
+  }
+
+  /** Cuántas hojas nombran cada correo, como consumidor o representante, desde ese momento. */
+  private async anterioresPorCorreo(
+    tx: Prisma.TransactionClient,
+    correos: string[],
+    desde: Date,
+  ): Promise<Map<string, number>> {
+    const conteos = await Promise.all(
+      correos.map(async (correo) => {
+        const hash = this.cifrador.hashParaBuscar(correo);
+        const anteriores = await tx.hojaDeReclamacion.count({
+          where: {
+            registradaEn: { gt: desde },
+            OR: [{ correoHash: hash }, { representanteCorreoHash: hash }],
+          },
+        });
+        return [correo, anteriores] as const;
+      }),
+    );
+    return new Map(conteos);
+  }
+
+  private async crear(
+    tx: Prisma.TransactionClient,
+    hoja: HojaDeReclamacion,
+    { codigo, titularId, datosDelLocalId }: RegistroDeHoja,
+    numero: { anio: number; correlativo: number },
+  ): Promise<void> {
+    const { consumidor, representante } = hoja.datos;
+    await tx.hojaDeReclamacion.create({
+      data: {
+        ...numero,
+        codigoSeguimientoHash: this.cifrador.hashParaBuscar(codigo),
+        titularId,
+        datosDelLocalId,
+        correoHash: this.cifrador.hashParaBuscar(consumidor.correo),
+        representanteCorreoHash: representante
+          ? this.cifrador.hashParaBuscar(representante.correo)
+          : null,
+        ...this.mapper.aColumnas(hoja),
+      },
     });
   }
 
@@ -180,7 +228,9 @@ export class PrismaHojaRepository implements HojaRepository {
     this.versiones.recordar(hoja, version + 1);
   }
 
-  registroDe(hoja: HojaDeReclamacion): Promise<Omit<RegistroDeHoja, 'codigo'>> {
+  registroDe(
+    hoja: HojaDeReclamacion,
+  ): Promise<Pick<RegistroDeHoja, 'titularId' | 'datosDelLocalId'>> {
     return this.prisma.hojaDeReclamacion.findUniqueOrThrow({
       where: { id: hoja.id! },
       select: { titularId: true, datosDelLocalId: true },
