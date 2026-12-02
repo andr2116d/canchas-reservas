@@ -1,6 +1,7 @@
-# Correo con Amazon SES. AWS envía un enlace de verificación al remitente. Mientras la cuenta
-# esté en el sandbox de SES, solo llega a direcciones verificadas.
+# Correo con Amazon SES. Sin un remitente verificado, los correos quedan en la bandeja de salida
+# como fallidos y se reintentan. En el sandbox de SES solo llegan a direcciones verificadas.
 resource "aws_sesv2_email_identity" "remitente" {
+  count          = var.verificar_remitente ? 1 : 0
   email_identity = var.correo_remitente
 }
 
