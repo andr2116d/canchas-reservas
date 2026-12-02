@@ -26,3 +26,9 @@ server/src/generated/
 # Resultados de Playwright
 test-results/
 playwright-report/
+
+# Terraform: el estado vive en S3; aquí solo quedan los archivos de trabajo locales.
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfplan
