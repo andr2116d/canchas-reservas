@@ -5,6 +5,7 @@ import { HOJA_REPOSITORY } from '../../../src/modulos/reclamos/dominio/hoja.repo
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
+import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
 const RUTA = '/api/libro-de-reclamaciones';
 
@@ -87,11 +88,27 @@ describe('POST /api/libro-de-reclamaciones · seguridad', () => {
     expect(texto).not.toMatch(/"id"|titularId|Hash|cifrad/i);
   });
 
-  it('limita las hojas por hora desde una misma IP', async () => {
-    for (let i = 0; i < 10; i++) {
+  it('limita a 3 las hojas por hora desde una misma IP', async () => {
+    for (let i = 0; i < 3; i++) {
       expect((await registrar(unaHojaValida())).status).toBe(201);
     }
 
     expect((await registrar(unaHojaValida())).status).toBe(429);
+  });
+
+  it('limita a 10 las hojas por día desde una misma IP aunque el límite por hora sea mayor', async () => {
+    await app.close();
+    const restaurarLimites = sinLimitesDeHojasPorIp();
+    process.env.LIMITE_HOJAS_POR_DIA = '10';
+    try {
+      ({ app, prisma } = await crearAppDePrueba());
+      for (let i = 0; i < 10; i++) {
+        expect((await registrar(unaHojaValida())).status).toBe(201);
+      }
+
+      expect((await registrar(unaHojaValida())).status).toBe(429);
+    } finally {
+      restaurarLimites();
+    }
   });
 });
