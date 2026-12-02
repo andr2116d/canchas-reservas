@@ -1,15 +1,17 @@
 "use client";
 
 import { NOMBRE_DEL_TIPO, TIPOS_DE_CANCHA, type TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
-import { type AltaEnGrupo, type CanchaPropuesta, MAXIMO_POR_TIPO } from "../utilidades/preparar-alta";
+import { type AltaEnGrupo, type CanchaPropuesta, MAXIMO_POR_ALTA } from "../utilidades/preparar-alta";
 
 interface ContadorProps {
   tipo: TipoDeCancha;
   cantidad: number;
+  /** Ya se eligieron todas las canchas que entran en un alta. */
+  lleno: boolean;
   alCambiar: (cantidad: number) => void;
 }
 
-function Contador({ tipo, cantidad, alCambiar }: ContadorProps) {
+function Contador({ tipo, cantidad, lleno, alCambiar }: ContadorProps) {
   const nombre = NOMBRE_DEL_TIPO[tipo];
   return (
     <div className="contador-de-canchas">
@@ -17,7 +19,7 @@ function Contador({ tipo, cantidad, alCambiar }: ContadorProps) {
       <span className="flex items-center gap-1">
         <button type="button" aria-label={`Una menos de ${nombre.toLowerCase()}`} disabled={cantidad === 0} onClick={() => alCambiar(cantidad - 1)}>−</button>
         <span aria-live="polite" className="cantidad-de-canchas">{cantidad}</span>
-        <button type="button" aria-label={`Una más de ${nombre.toLowerCase()}`} disabled={cantidad === MAXIMO_POR_TIPO} onClick={() => alCambiar(cantidad + 1)}>+</button>
+        <button type="button" aria-label={`Una más de ${nombre.toLowerCase()}`} disabled={lleno} onClick={() => alCambiar(cantidad + 1)}>+</button>
       </span>
     </div>
   );
@@ -25,11 +27,13 @@ function Contador({ tipo, cantidad, alCambiar }: ContadorProps) {
 
 /** Cuántas canchas de cada tamaño se agregan. */
 export function ContadoresDeCanchas({ grupo, alCambiar, error }: { grupo: AltaEnGrupo; alCambiar: (cantidad: AltaEnGrupo["cantidad"]) => void; error?: string }) {
+  const lleno = TIPOS_DE_CANCHA.reduce((total, tipo) => total + grupo.cantidad[tipo], 0) >= MAXIMO_POR_ALTA;
   return (
     <div className="flex flex-col gap-2">
       {TIPOS_DE_CANCHA.map((tipo) => (
-        <Contador key={tipo} tipo={tipo} cantidad={grupo.cantidad[tipo]} alCambiar={(cantidad) => alCambiar({ ...grupo.cantidad, [tipo]: cantidad })} />
+        <Contador key={tipo} tipo={tipo} cantidad={grupo.cantidad[tipo]} lleno={lleno} alCambiar={(cantidad) => alCambiar({ ...grupo.cantidad, [tipo]: cantidad })} />
       ))}
+      {lleno && <p className="text-sm text-grava">Se agregan como máximo {MAXIMO_POR_ALTA} canchas a la vez.</p>}
       <p aria-live="polite" className="text-sm font-medium text-error empty:hidden">{error}</p>
     </div>
   );
