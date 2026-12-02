@@ -5,6 +5,7 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
+import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
 const RUTA = '/api/libro-de-reclamaciones';
 const VICTIMA = 'victima@gmail.com';
@@ -12,16 +13,16 @@ const VICTIMA = 'victima@gmail.com';
 describe('Libro de Reclamaciones · tope de copias y pico de hojas', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
-  const limiteOriginal = process.env.LIMITE_HOJAS_POR_HORA;
+  let restaurarLimites: () => void;
 
   beforeEach(async () => {
     // Este archivo prueba los topes del libro, no el límite por IP.
-    process.env.LIMITE_HOJAS_POR_HORA = '100';
+    restaurarLimites = sinLimitesDeHojasPorIp();
     ({ app, prisma } = await crearAppDePrueba());
     await limpiarTablas(prisma);
   });
   afterEach(async () => {
-    process.env.LIMITE_HOJAS_POR_HORA = limiteOriginal;
+    restaurarLimites();
     await app.close();
   });
 

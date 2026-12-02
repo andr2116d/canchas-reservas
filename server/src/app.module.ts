@@ -32,10 +32,18 @@ const LIMITE_GENERAL = {
   limit: () => leerLimiteGeneral(process.env),
 };
 
+// Contador por día de cada IP. Sin límite en la mayoría de las rutas: lo fija la que lo necesita,
+// como el Libro de Reclamaciones.
+const LIMITE_DIARIO = {
+  name: 'diario',
+  ttl: 24 * 60 * 60 * 1000,
+  limit: Number.MAX_SAFE_INTEGER,
+};
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([LIMITE_GENERAL]),
+    ThrottlerModule.forRoot([LIMITE_GENERAL, LIMITE_DIARIO]),
     ScheduleModule.forRoot(),
     CompartidoModule,
     CorreoModule,

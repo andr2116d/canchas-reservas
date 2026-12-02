@@ -13,12 +13,17 @@ import {
 import { SeguirHojaUseCase } from '../../aplicacion/seguir-hoja.use-case';
 import type { VistaDeSeguimiento } from '../../aplicacion/vista-de-seguimiento';
 import { HojaDto } from './hoja.dto';
-import { leerLimiteDeHojas } from './limite-de-hojas';
+import { leerLimiteDeHojas, leerLimiteDiarioDeHojas } from './limite-de-hojas';
 import { SeguimientoDto } from './seguimiento.dto';
 
-// Pocas hojas por hora desde una misma IP (10 por defecto), para frenar envíos automatizados.
+// Pocas hojas desde una misma IP (3 por hora y 10 por día por defecto), para frenar envíos
+// automatizados: una persona presenta una o dos.
 const LIMITE_DE_HOJAS = {
   default: { limit: () => leerLimiteDeHojas(process.env), ttl: 60 * 60 * 1000 },
+  diario: {
+    limit: () => leerLimiteDiarioDeHojas(process.env),
+    ttl: 24 * 60 * 60 * 1000,
+  },
 };
 
 // Pocos intentos de seguimiento cada 15 minutos desde una IP: el código no se adivina probando.

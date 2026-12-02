@@ -11,6 +11,7 @@ import {
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
+import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
 const RUTA = '/api/libro-de-reclamaciones';
 const ANIO = fechaEnLima(new Date()).slice(0, 4);
@@ -117,9 +118,12 @@ describe('POST /api/libro-de-reclamaciones', () => {
   });
 
   it('varias hojas a la vez reciben números distintos y seguidos', async () => {
+    await app.close();
+    const restaurarLimites = sinLimitesDeHojasPorIp();
+    ({ app, prisma } = await crearAppDePrueba());
     const respuestas = await Promise.all(
       Array.from({ length: 5 }, () => registrar(unaHojaValida())),
-    );
+    ).finally(restaurarLimites);
 
     const numeros = respuestas
       .map((r) => String(r.body.numero))
