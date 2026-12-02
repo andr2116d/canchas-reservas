@@ -1,9 +1,11 @@
-# Balanceador: /api/* (con WebSocket) a la API y todo lo demás a la web.
+# Balanceador: /api/* (con WebSocket) a la API y todo lo demás a la web. Es interno: no tiene
+# dirección en internet y solo CloudFront llega a él, por su VPC origin (cloudfront.tf).
 resource "aws_lb" "principal" {
   name                       = local.nombre
+  internal                   = true
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.balanceador.id]
-  subnets                    = aws_subnet.publicas[*].id
+  subnets                    = aws_subnet.privadas[*].id
   drop_invalid_header_fields = true
 }
 

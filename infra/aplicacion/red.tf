@@ -1,6 +1,6 @@
 # Red propia en dos zonas. Las tareas de ECS van en subredes públicas con IP pública para
 # descargar imágenes y secretos sin un NAT; sus grupos de seguridad solo aceptan tráfico del
-# balanceador. La base va en subredes privadas, sin salida a internet.
+# balanceador. El balanceador y la base van en subredes privadas, sin salida a internet.
 resource "aws_vpc" "principal" {
   cidr_block           = var.red
   enable_dns_support   = true
