@@ -1,0 +1,18 @@
+# Lo que no entra a las imágenes: dependencias y builds locales, secretos y archivos de pruebas.
+**/node_modules
+**/dist
+**/.next
+**/.next-e2e
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+server/src/generated
+e2e
+infra
+.git
+.github
+.husky
+**/test-results
+**/playwright-report

@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const apiUrl = process.env.API_URL ?? "http://localhost:3001";
@@ -31,6 +32,11 @@ const CABECERAS_DE_SEGURIDAD = [
 const nextConfig: NextConfig = {
   // Las pruebas de punta a punta compilan en otra carpeta para no pisar el servidor de desarrollo.
   distDir: process.env.CARPETA_DE_BUILD ?? ".next",
+  // La imagen de Docker usa la salida standalone; en local y en las pruebas se usa next start.
+  ...(process.env.SALIDA_STANDALONE && {
+    output: "standalone" as const,
+    outputFileTracingRoot: path.join(__dirname, ".."),
+  }),
   // Evita que next dev agregue archivos de instrucciones al proyecto.
   agentRules: false,
   cacheComponents: true,
