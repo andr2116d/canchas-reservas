@@ -70,7 +70,7 @@ export function AltaDeCanchas({ existentes, tiposSinTarifa, alCrear, senal }: Al
       </div>
       <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
         {alta.modo === "una" ? <CamposDeUna alta={alta} conPasos={primeraVez} /> : <CamposDeVarias alta={alta} conPasos={primeraVez} />}
-        <AvisoDeTarifa tipos={tiposSinTarifa.filter((tipo) => tipos.includes(tipo))} />
+    
         {alta.errores.general && <p role="alert" className="text-sm font-medium text-error">{alta.errores.general}</p>}
         <button type="submit" disabled={alta.enviando} className={`${BOTON_PRINCIPAL} w-fit`}>
           <TextoDeEnvio enviando={alta.enviando} texto={textoDelBoton(alta)} textoAlEnviar="Agregando…" />
