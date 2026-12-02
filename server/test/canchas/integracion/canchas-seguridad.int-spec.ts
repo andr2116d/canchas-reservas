@@ -33,7 +33,7 @@ describe('Canchas · seguridad', () => {
 
   const api = () => request(app.getHttpServer());
 
-  it('sin sesión responde 401 en cada ruta', async () => {
+  it('sin sesión responde 401 en cada ruta de canchas', async () => {
     for (const [metodo, ruta] of RUTAS) {
       await api()[metodo](ruta).expect(401);
     }

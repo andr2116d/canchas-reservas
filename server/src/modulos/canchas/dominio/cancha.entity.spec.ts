@@ -43,7 +43,7 @@ describe('Cancha', () => {
     expect(ficha.caracteristicas).toEqual(['TECHADA', 'MALLA_ALTA']);
   });
 
-  it('informa a la vez cada dato que falta o no es válido', () => {
+  it('informa a la vez cada dato de la cancha que falta o no es válido', () => {
     const errores = erroresAlCrear(
       unaCanchaValida({
         nombre: '',
