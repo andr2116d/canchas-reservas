@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, type ReactNode, useContext, useState } from "react";
+import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
 import { ListaDePestanas } from "@/compartido/ui/lista-de-pestanas";
 
 export type Pestana = "horario" | "tarifas" | "cancelacion" | "turnos";
@@ -24,8 +25,10 @@ const VISIBILIDAD: Record<Pestana | "simulador", (activa: Pestana) => string> = 
   simulador: (activa) => (activa === "cancelacion" ? "" : "hidden"),
 };
 
+const PESTANA_INICIAL: Pestana = "horario";
+
 export function ProveedorDePestanas({ children }: { children: ReactNode }) {
-  const [activa, elegir] = useState<Pestana>("horario");
+  const [activa, elegir] = useState<Pestana>(PESTANA_INICIAL);
   return <ContextoDePestana.Provider value={{ activa, elegir }}>{children}</ContextoDePestana.Provider>;
 }
 
@@ -41,9 +44,14 @@ export function PestanasDeHorarioYTarifas() {
   return <ListaDePestanas etiqueta="Secciones de las reglas de reserva" pestanas={PESTANAS} activa={activa} alElegir={elegir} />;
 }
 
-/** Contenido de una pestaña. Queda montado aunque no se vea, para no perder lo que se está editando. */
+/**
+ * Contenido de una pestaña. Queda montado aunque no se vea, para no perder lo que se está editando.
+ * Las pestañas cargan antes que los paneles: hasta activarse, el panel se ve como llegó del servidor
+ * y luego muestra la pestaña ya elegida, aunque se haya tocado mientras cargaba.
+ */
 export function PanelDePestana({ pestana, className = "", children }: { pestana: Pestana | "simulador"; className?: string; children: ReactNode }) {
-  const { activa } = usePestana();
+  const elegida = usePestana().activa;
+  const activa = usePaginaActiva() ? elegida : PESTANA_INICIAL;
   const deLaPestana = pestana === "simulador" ? "cancelacion" : pestana;
   return (
     <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${deLaPestana}`} className={`${VISIBILIDAD[pestana](activa)} ${className}`}>
