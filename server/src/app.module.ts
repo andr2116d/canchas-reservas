@@ -21,6 +21,7 @@ import { HorarioModule } from './modulos/horario/horario.module';
 import { ReclamosModule } from './modulos/reclamos/reclamos.module';
 import { ReportesModule } from './modulos/reportes/reportes.module';
 import { ReservasModule } from './modulos/reservas/reservas.module';
+import { SaludModule } from './modulos/salud/salud.module';
 import { CompensacionesModule } from './modulos/compensaciones/compensaciones.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
 import { UsuariosModule } from './modulos/usuarios/usuarios.module';
@@ -56,6 +57,7 @@ const LIMITE_GENERAL = {
     AvisosModule,
     ReservasModule,
     CompensacionesModule,
+    SaludModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
