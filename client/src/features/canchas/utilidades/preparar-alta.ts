@@ -3,7 +3,8 @@ import { type CanchaEnEdicion, erroresDeCancha } from "../esquemas/cancha.schema
 import type { Caracteristica, DatosDeCancha } from "../servicios/canchas";
 import { nombresSugeridos, normalizarNombre } from "./nombres-sugeridos";
 
-export const MAXIMO_POR_TIPO = 20;
+/** Canchas por alta, sumando los dos tamaños: el server rechaza más. */
+export const MAXIMO_POR_ALTA = 20;
 
 /** Una cancha en el alta individual; el nombre vacío de inicio toma el sugerido. */
 export interface AltaIndividual extends CanchaEnEdicion {

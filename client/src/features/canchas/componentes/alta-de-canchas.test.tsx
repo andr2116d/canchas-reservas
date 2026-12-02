@@ -51,6 +51,20 @@ describe("AltaDeCanchas", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Se agregaron 3 canchas, todas operativas.");
   });
 
+  it("no deja pasar de 20 canchas en una sola alta, sumando los dos tamaños", async () => {
+    const { usuario } = mostrar();
+    const masDeFutbol5 = screen.getByRole("button", { name: "Una más de fútbol 5" });
+    const masDeFutbol7 = screen.getByRole("button", { name: "Una más de fútbol 7" });
+
+    for (let vez = 0; vez < 13; vez++) await usuario.click(masDeFutbol5);
+    for (let vez = 0; vez < 5; vez++) await usuario.click(masDeFutbol7);
+
+    expect(masDeFutbol5).toBeDisabled();
+    expect(masDeFutbol7).toBeDisabled();
+    expect(screen.getByText("Se agregan como máximo 20 canchas a la vez.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agregar 20 canchas" })).toBeInTheDocument();
+  });
+
   it("pide la luz y marca los nombres repetidos sin llamar al server", async () => {
     const { usuario } = mostrar();
     const segunda = screen.getByLabelText("Nombre de la cancha 2 de fútbol 5");
