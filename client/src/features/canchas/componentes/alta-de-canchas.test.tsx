@@ -78,6 +78,20 @@ describe("AltaDeCanchas", () => {
     expect(registrarCanchas).not.toHaveBeenCalled();
   });
 
+  it("marca un nombre que ya existe aunque se escriba sin espacios", async () => {
+    const { usuario } = mostrar({ existentes: ["Cancha 123"] });
+    await usuario.click(screen.getByRole("button", { name: "Varias a la vez" }));
+    const segunda = screen.getByLabelText("Nombre de la cancha 2 de fútbol 5");
+    await usuario.clear(segunda);
+    await usuario.type(segunda, "cancha123");
+
+    await usuario.click(screen.getByRole("button", { name: "Con luz" }));
+    await usuario.click(screen.getByRole("button", { name: "Agregar 2 canchas" }));
+
+    expect(screen.getByText("Ya hay una cancha con este nombre.")).toBeInTheDocument();
+    expect(registrarCanchas).not.toHaveBeenCalled();
+  });
+
   it("muestra junto a cada nombre el error que devuelve el server", async () => {
     vi.mocked(registrarCanchas).mockResolvedValue({
       tipo: "datos-rechazados",
