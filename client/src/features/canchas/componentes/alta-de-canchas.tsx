@@ -59,7 +59,7 @@ export function AltaDeCanchas({ existentes, tiposSinTarifa, alCrear, senal }: Al
       <div className="alta-de-canchas__cabeza">
         {senal}
         <h2 id="titulo-del-alta" className="font-titular text-3xl leading-none font-black text-tinta">
-          {primeraVez ? "Agrega las canchas del local" : "Agregar canchas"}
+          {primeraVez ? "Agrega las canchas del local" : "Registrar canchas"}
         </h2>
         <p className="text-sm text-grava">
           {primeraVez
