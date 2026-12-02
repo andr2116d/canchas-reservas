@@ -1,9 +1,14 @@
 import { normalizarNombre } from '../../../compartido/dominio/normalizar-nombre';
+import {
+  gradosComoOrdinal,
+  signosNoPermitidos,
+} from '../../../compartido/dominio/signos-de-un-nombre';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 
 const LARGO_MAXIMO = 40;
 // Letras (con tildes y ñ), números, espacios y signos que suelen llevar los nombres de material.
 const PERMITIDOS = /^[\p{L}\p{N} .,\-/#'()º]+$/u;
+const UN_PERMITIDO = /^[\p{L}\p{N} .,\-/#'()º]$/u;
 
 /**
  * Nombre con el que el local identifica un adicional. Dos nombres que solo
@@ -13,7 +18,7 @@ export class NombreDeAdicional {
   private constructor(readonly valor: string) {}
 
   static crear(texto: string): NombreDeAdicional {
-    const valor = texto.trim().replace(/\s+/g, ' ');
+    const valor = gradosComoOrdinal(texto.trim().replace(/\s+/g, ' '));
     if (valor === '')
       throw new ValorInvalidoError('Ingresa el nombre del adicional.');
     if (valor.length > LARGO_MAXIMO)
@@ -22,7 +27,7 @@ export class NombreDeAdicional {
       );
     if (!PERMITIDOS.test(valor))
       throw new ValorInvalidoError(
-        "Usa solo letras, números, espacios y los signos . , - / # ' ( ) º.",
+        `No se puede usar ${signosNoPermitidos(valor, UN_PERMITIDO)}. Usa solo letras, números, espacios y los signos . , - / # ' ( ) y el º de «N.º».`,
       );
     return new NombreDeAdicional(valor);
   }

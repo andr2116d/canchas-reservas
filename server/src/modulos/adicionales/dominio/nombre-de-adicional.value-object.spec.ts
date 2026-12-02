@@ -14,6 +14,10 @@ describe('NombreDeAdicional', () => {
     ).not.toThrow();
   });
 
+  it('acepta el signo de grados en un adicional y lo guarda como el º de N.º', () => {
+    expect(NombreDeAdicional.crear('Balón N° 5').valor).toBe('Balón Nº 5');
+  });
+
   it('considera iguales dos nombres que solo difieren en mayúsculas o tildes', () => {
     expect(NombreDeAdicional.crear('BALON').normalizado).toBe(
       NombreDeAdicional.crear('balón').normalizado,
@@ -26,7 +30,7 @@ describe('NombreDeAdicional', () => {
     ['x'.repeat(41), 'Usa como máximo 40 caracteres.'],
     [
       '<b>Balón</b>',
-      "Usa solo letras, números, espacios y los signos . , - / # ' ( ) º.",
+      "No se puede usar «<» ni «>». Usa solo letras, números, espacios y los signos . , - / # ' ( ) y el º de «N.º».",
     ],
   ])('rechaza «%s»', (texto, mensaje) => {
     expect(() => NombreDeAdicional.crear(texto)).toThrow(
