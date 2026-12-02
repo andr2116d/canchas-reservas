@@ -79,7 +79,7 @@ describe('Recuperar la contraseña', () => {
     ).toBeLessThan(250);
   });
 
-  it('al jugador le llega un enlace con el código después de «#»', async () => {
+  it('el correo del jugador trae el enlace con el código después de «#»', async () => {
     const codigo = await pedirYLeerCodigo();
 
     const [recibido] = await esperarCorreos(correo);
