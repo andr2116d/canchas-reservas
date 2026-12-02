@@ -27,9 +27,15 @@ describe('NombreDeCancha', () => {
     );
   });
 
-  it('rechaza signos que no son parte de un nombre', () => {
+  it('rechaza signos que no son parte de un nombre y dice cuáles son', () => {
     expect(() => NombreDeCancha.crear('<b>Cancha</b>')).toThrow(
-      "Usa solo letras, números, espacios y los signos . - # ' ( ) º.",
+      "No se puede usar «<», «>» ni «/». Usa solo letras, números, espacios y los signos . - # ' ( ) y el º de «N.º».",
+    );
+  });
+
+  it('distingue el signo de grados del º de N.º, que se ven iguales', () => {
+    expect(() => NombreDeCancha.crear('#Gmail(previa)°')).toThrow(
+      "No se puede usar «°». Usa solo letras, números, espacios y los signos . - # ' ( ) y el º de «N.º».",
     );
   });
 

@@ -4,6 +4,17 @@ import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.e
 const LARGO_MAXIMO = 40;
 // Letras (con tildes y ñ), números, espacios y signos que suelen llevar los nombres de canchas.
 const PERMITIDOS = /^[\p{L}\p{N} .\-#'()º]+$/u;
+const UN_PERMITIDO = /^[\p{L}\p{N} .\-#'()º]$/u;
+
+/** Los signos que no se aceptan, sin repetir y en el orden en que aparecen: «<», «>» ni «/». */
+function signosNoPermitidos(texto: string): string {
+  const signos = [...new Set(texto)]
+    .filter((signo) => !UN_PERMITIDO.test(signo))
+    .map((signo) => `«${signo}»`);
+  return signos.length === 1
+    ? signos[0]
+    : `${signos.slice(0, -1).join(', ')} ni ${signos.at(-1)}`;
+}
 
 /**
  * Nombre con el que el local identifica una cancha. Dos nombres que solo
@@ -22,7 +33,7 @@ export class NombreDeCancha {
       );
     if (!PERMITIDOS.test(valor))
       throw new ValorInvalidoError(
-        "Usa solo letras, números, espacios y los signos . - # ' ( ) º.",
+        `No se puede usar ${signosNoPermitidos(valor)}. Usa solo letras, números, espacios y los signos . - # ' ( ) y el º de «N.º».`,
       );
     return new NombreDeCancha(valor);
   }
