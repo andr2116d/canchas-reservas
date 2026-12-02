@@ -87,6 +87,19 @@ describe('Canchas', () => {
     expect(await prisma.cancha.count()).toBe(1);
   });
 
+  it('no deja registrar el mismo nombre escrito sin espacios', async () => {
+    await registrar([unaCanchaValida({ nombre: 'Cancha 123' })]).expect(201);
+
+    const { body } = await registrar([
+      unaCanchaValida({ nombre: 'cancha123' }),
+    ]).expect(409);
+
+    expect(body.errores).toEqual({
+      'canchas.0.nombre': 'Ya existe una cancha llamada «cancha123».',
+    });
+    expect(await prisma.cancha.count()).toBe(1);
+  });
+
   it('acepta el signo de grados en el nombre y no deja otra cancha que se ve igual', async () => {
     const { body } = await registrar([
       unaCanchaValida({ nombre: 'Cancha N° 2' }),

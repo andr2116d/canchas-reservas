@@ -1,6 +1,6 @@
-/** Forma de comparar nombres: sin mayúsculas, tildes ni espacios de más. */
+/** Forma de comparar nombres, igual que el server: sin mayúsculas, tildes ni espacios. */
 export function normalizarNombre(nombre: string): string {
-  return nombre.trim().replace(/\s+/g, " ").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es");
+  return nombre.replace(/\s+/g, "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es");
 }
 
 /** Los siguientes nombres «Cancha N» libres, para proponerlos en el alta. */
