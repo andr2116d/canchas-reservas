@@ -29,6 +29,7 @@ playwright-report/
 
 # Terraform: el estado vive en S3; aquí solo quedan los archivos de trabajo locales.
 infra/**/.terraform/
+infra/**/.terraform-*/
 infra/**/*.tfstate
 infra/**/*.tfstate.*
 infra/**/*.tfplan
