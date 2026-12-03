@@ -1,0 +1,82 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mapaDePrueba } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
+import { escucharCambios } from "@/compartido/disponibilidad/avisos-de-cambios";
+import type { MapaDelDia } from "../../servicios/disponibilidad";
+import { consultarMapa } from "../../servicios/disponibilidad.api";
+import { ArmaTuPartido } from "./arma-tu-partido";
+import { ProveedorDelPartido } from "./contexto-del-partido";
+
+vi.mock("../../servicios/disponibilidad.api", () => ({ consultarMapa: vi.fn() }));
+vi.mock("@/compartido/disponibilidad/avisos-de-cambios", () => ({ escucharCambios: vi.fn() }));
+
+function mostrar(mapa: MapaDelDia = mapaDePrueba()) {
+  vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa });
+  render(<ProveedorDelPartido><ArmaTuPartido /></ProveedorDelPartido>);
+}
+
+const panel = () => screen.findByRole("form", { name: "Arma tu partido" });
+const horas = () => screen.getByRole("group", { name: "Hora de inicio" });
+
+describe("ArmaTuPartido", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(escucharCambios).mockReturnValue(() => undefined);
+  });
+
+  it("dice cuántas canchas quedan libres a la hora elegida y lleva a elegirla con todo lo elegido", async () => {
+    mostrar();
+
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 17:00");
+    expect(screen.getByText("S/ 60.00 el turno · separas con S/ 30.00")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
+  });
+
+  it("cada hora dice cuántas canchas quedan; una llena no se puede elegir", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await usuario.click(within(await panel()).getByRole("button", { name: /^De noche/ }));
+
+    expect(within(horas()).getByRole("button", { name: "18:00, 1 libre" })).toBeEnabled();
+    expect(within(horas()).getByRole("button", { name: "20:00, lleno" })).toBeDisabled();
+    await usuario.click(within(horas()).getByRole("button", { name: "18:00, 1 libre" }));
+    expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=18%3A00&cancha=1");
+  });
+
+  it("muestra la semana desde hoy y al elegir otro día lo consulta", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    const dias = within(await panel()).getByRole("group", { name: "Día" });
+
+    expect(within(dias).getAllByRole("button")).toHaveLength(7);
+    expect(within(dias).getByRole("button", { name: /25 de noviembre/ })).toHaveAttribute("aria-pressed", "true");
+    await usuario.click(within(dias).getByRole("button", { name: /28 de noviembre/ }));
+
+    expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-28", expect.any(AbortSignal));
+  });
+
+  it("un día que el local no abre lo dice y no ofrece elegir cancha", async () => {
+    mostrar(mapaDePrueba({ local: "CERRADO" }));
+
+    expect(await panel()).toHaveTextContent("El local no abre este día. Elige otro.");
+    expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
+  });
+
+  it("un tipo de cancha sin precio lo dice en vez de decir que está lleno", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(within(await panel()).getByRole("button", { name: "Fútbol 7" }));
+
+    expect(await panel()).toHaveTextContent("Fútbol 7 todavía no tiene precio: pronto se podrá reservar.");
+    expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
+  });
+
+  it("si no se pudo consultar lo dice dentro del panel", async () => {
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "error", mensaje: "No hay conexión con el servidor." });
+    render(<ProveedorDelPartido><ArmaTuPartido /></ProveedorDelPartido>);
+
+    expect(await within(await panel()).findByRole("alert")).toHaveTextContent("No hay conexión con el servidor.");
+  });
+});

@@ -12,6 +12,7 @@
 @import "../features/historial/componentes/historial.css";
 @import "../features/disponibilidad/componentes/disponibilidad.css";
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
+@import "../features/disponibilidad/componentes/partido/partido.css";
 @import "../features/reservas/componentes/reservas.css";
 @import "../compartido/sitio/sitio.css";
 @import "../features/portada/componentes/portada.css";
