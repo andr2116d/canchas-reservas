@@ -16,5 +16,6 @@ output "variables_de_github" {
     TAREA_MIGRACIONES  = aws_ecs_task_definition.migraciones.family
     SUBREDES           = join(",", aws_subnet.publicas[*].id)
     GRUPO_DE_SEGURIDAD = aws_security_group.servicios.id
+    URL_PUBLICA        = local.url_publica
   }
 }
