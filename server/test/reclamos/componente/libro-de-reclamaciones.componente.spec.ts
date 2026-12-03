@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { crearComponenteDePrueba } from '../../compartido/soporte/crear-componente-de-prueba';
+import { RESUELTO } from '../dobles/verificador-de-prueba';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 describe('Libro de Reclamaciones · componente', () => {
@@ -15,7 +16,7 @@ describe('Libro de Reclamaciones · componente', () => {
   const registrar = (cuerpo: object, cookie?: string) => {
     const pedido = componente.api().post('/api/libro-de-reclamaciones');
     if (cookie) pedido.set('Cookie', cookie);
-    return pedido.send(cuerpo);
+    return pedido.send({ desafio: RESUELTO, ...cuerpo });
   };
 
   it('responde 201 con la constancia y deja la copia en la bandeja de salida', async () => {

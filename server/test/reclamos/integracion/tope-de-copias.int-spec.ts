@@ -4,6 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
@@ -26,13 +27,15 @@ describe('Libro de Reclamaciones · tope de copias y pico de hojas', () => {
     await app.close();
   });
 
-  const registrar = (correo: string) =>
-    request(app.getHttpServer()).post(RUTA).send(unaHojaValida({ correo }));
+  const registrar = async (correo: string) => {
+    const hoja = await conDesafio(app, unaHojaValida({ correo }));
+    return request(app.getHttpServer()).post(RUTA).send(hoja).expect(201);
+  };
 
   it('desde la cuarta hoja en 24 horas a un mismo correo la registra pero no le envía la copia', async () => {
-    for (let i = 0; i < 3; i++) await registrar(VICTIMA).expect(201);
+    for (let i = 0; i < 3; i++) await registrar(VICTIMA);
 
-    const { body } = await registrar('Victima@Gmail.com').expect(201);
+    const { body } = await registrar('Victima@Gmail.com');
 
     expect(body.correosSinCopia).toEqual([VICTIMA]);
     expect(await prisma.hojaDeReclamacion.count()).toBe(4);
@@ -40,7 +43,7 @@ describe('Libro de Reclamaciones · tope de copias y pico de hojas', () => {
   });
 
   it('guarda el correo de la hoja solo como hash para contar sus copias', async () => {
-    await registrar(VICTIMA).expect(201);
+    await registrar(VICTIMA);
 
     const fila = await prisma.hojaDeReclamacion.findFirstOrThrow();
 
@@ -53,13 +56,12 @@ describe('Libro de Reclamaciones · tope de copias y pico de hojas', () => {
       Array.from({ length: 5 }, () => registrar(VICTIMA)),
     );
 
-    expect(respuestas.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);
     expect(await prisma.correoSaliente.count()).toBe(3);
   });
 
   it('avisa a administración una sola vez cuando en una hora llegan 20 hojas', async () => {
     const administrador = await sesionDeAdministrador(app);
-    for (let i = 0; i < 21; i++) await registrar(`c${i}@gmail.com`).expect(201);
+    for (let i = 0; i < 21; i++) await registrar(`c${i}@gmail.com`);
 
     const { body } = await request(app.getHttpServer())
       .get('/api/avisos')

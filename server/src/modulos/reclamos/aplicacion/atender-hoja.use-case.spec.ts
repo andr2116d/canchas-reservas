@@ -1,3 +1,7 @@
+import {
+  RESUELTO,
+  VerificadorDePrueba,
+} from '../../../../test/reclamos/dobles/verificador-de-prueba';
 import { AvisosDePrueba } from '../../../../test/avisos/dobles/avisos-de-prueba';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { CorreosDePrueba } from '../../../../test/correo/dobles/correos-de-prueba';
@@ -41,6 +45,7 @@ describe('atención de las hojas por administración', () => {
     avisos = new AvisosDePrueba();
     registrar = new RegistrarHojaUseCase({
       hojas,
+      verificador: new VerificadorDePrueba(),
       generador: new GeneradorDeCodigoDePrueba(),
       proveedor,
       correos,
@@ -52,7 +57,7 @@ describe('atención de las hojas por administración', () => {
   const nuevas = (
     cambios: Parameters<typeof unaHojaValida>[0] = {},
     titularId: number | null = null,
-  ) => registrar.ejecutar(unaHojaValida(cambios), titularId);
+  ) => registrar.ejecutar(unaHojaValida(cambios), titularId, RESUELTO);
   const dias = (n: number) => reloj.avanzarMinutos(n * 24 * 60);
 
   describe('ConsultarHojasUseCase', () => {

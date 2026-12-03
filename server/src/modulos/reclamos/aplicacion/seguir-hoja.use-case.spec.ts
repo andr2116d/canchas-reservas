@@ -1,3 +1,7 @@
+import {
+  RESUELTO,
+  VerificadorDePrueba,
+} from '../../../../test/reclamos/dobles/verificador-de-prueba';
 import { AvisosDePrueba } from '../../../../test/avisos/dobles/avisos-de-prueba';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { CorreosDePrueba } from '../../../../test/correo/dobles/correos-de-prueba';
@@ -31,6 +35,7 @@ describe('seguimiento de las hojas', () => {
     reloj = new RelojDePrueba(new Date('2026-11-25T15:00:00.000Z'));
     registrar = new RegistrarHojaUseCase({
       hojas,
+      verificador: new VerificadorDePrueba(),
       generador: new GeneradorDeCodigoDePrueba(),
       proveedor: new ProveedorDePrueba(),
       correos: new CorreosDePrueba(),
@@ -43,7 +48,7 @@ describe('seguimiento de las hojas', () => {
 
   describe('SeguirHojaUseCase', () => {
     it('con número y código muestra el estado, el plazo y lo reclamado', async () => {
-      await registrar.ejecutar(unaHojaValida(), null);
+      await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
       reloj.avanzarMinutos(60 * 24 * 7);
 
       const seguimiento = await seguir.ejecutar('1-2026', 'k7qp-4zmd');
@@ -69,7 +74,7 @@ describe('seguimiento de las hojas', () => {
     });
 
     it('una hoja respondida muestra la respuesta y ya no cuenta días', async () => {
-      await registrar.ejecutar(unaHojaValida(), null);
+      await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
       await new ResponderHojaUseCase({
         hojas,
         correos: new CorreosDePrueba(),
@@ -90,7 +95,7 @@ describe('seguimiento de las hojas', () => {
     });
 
     it('no devuelve los datos personales de quien reclamó', async () => {
-      await registrar.ejecutar(unaHojaValida(), null);
+      await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
       const texto = JSON.stringify(
         await seguir.ejecutar('000001-2026', 'K7QP4ZMD'),
@@ -108,7 +113,7 @@ describe('seguimiento de las hojas', () => {
     });
 
     it('con un código que no coincide responde lo mismo que si la hoja no existiera', async () => {
-      await registrar.ejecutar(unaHojaValida(), null);
+      await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
       await expect(seguir.ejecutar('000001-2026', 'AAAA-AAAA')).rejects.toThrow(
         new NoEncontradoError(NO_ENCONTRADA),
@@ -130,11 +135,16 @@ describe('seguimiento de las hojas', () => {
 
   describe('MisHojasUseCase', () => {
     it('lista las hojas del jugador, la más reciente primero, con un resumen', async () => {
-      await registrar.ejecutar(unaHojaValida({ tipo: 'QUEJA' }), JUGADOR);
-      await registrar.ejecutar(unaHojaValida(), OTRO_JUGADOR);
+      await registrar.ejecutar(
+        unaHojaValida({ tipo: 'QUEJA' }),
+        JUGADOR,
+        undefined,
+      );
+      await registrar.ejecutar(unaHojaValida(), OTRO_JUGADOR, undefined);
       await registrar.ejecutar(
         unaHojaValida({ detalle: 'a'.repeat(300) }),
         JUGADOR,
+        undefined,
       );
 
       const lista = await mias.listar(JUGADOR);
@@ -151,8 +161,8 @@ describe('seguimiento de las hojas', () => {
     });
 
     it('muestra el detalle de una hoja propia y no el de una ajena', async () => {
-      await registrar.ejecutar(unaHojaValida(), OTRO_JUGADOR);
-      await registrar.ejecutar(unaHojaValida(), JUGADOR);
+      await registrar.ejecutar(unaHojaValida(), OTRO_JUGADOR, undefined);
+      await registrar.ejecutar(unaHojaValida(), JUGADOR, undefined);
 
       expect((await mias.ver(JUGADOR, '000002-2026')).numero).toBe(
         '000002-2026',

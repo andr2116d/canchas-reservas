@@ -1,3 +1,7 @@
+import {
+  RESUELTO,
+  VerificadorDePrueba,
+} from '../../../../test/reclamos/dobles/verificador-de-prueba';
 import { AvisosDePrueba } from '../../../../test/avisos/dobles/avisos-de-prueba';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { CorreosDePrueba } from '../../../../test/correo/dobles/correos-de-prueba';
@@ -22,6 +26,7 @@ describe('VerHojaUseCase con los datos del proveedor', () => {
     proveedor = new ProveedorDePrueba();
     registrar = new RegistrarHojaUseCase({
       hojas,
+      verificador: new VerificadorDePrueba(),
       generador: new GeneradorDeCodigoDePrueba(),
       proveedor,
       correos: new CorreosDePrueba(),
@@ -30,7 +35,7 @@ describe('VerHojaUseCase con los datos del proveedor', () => {
     });
   });
 
-  const nuevas = () => registrar.ejecutar(unaHojaValida(), null);
+  const nuevas = () => registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
   it('muestra los datos del proveedor con que se registró la hoja', async () => {
     proveedor.guardar({

@@ -8,6 +8,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 const RUTA = '/api/libro-de-reclamaciones';
@@ -27,9 +28,10 @@ describe('seguimiento y «Mis reclamos»', () => {
 
   const api = () => request(app.getHttpServer());
   const registrar = async (cookie?: string) => {
+    const hoja = await conDesafio(app, unaHojaValida());
     const pedido = api().post(RUTA);
     if (cookie) pedido.set('Cookie', cookie);
-    return (await pedido.send(unaHojaValida())).body as {
+    return (await pedido.send(hoja)).body as {
       numero: string;
       codigo: string;
     };

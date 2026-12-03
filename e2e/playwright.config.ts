@@ -138,6 +138,12 @@ export default defineConfig({
         LIMITE_GENERAL_POR_MINUTO: "100000",
         LIMITE_HOJAS_POR_HORA: "1000",
         LIMITE_HOJAS_POR_DIA: "1000",
+        LIMITE_DESAFIOS_POR_MINUTO: "1000",
+        // El desafío anti-bots se resuelve al instante en las pruebas.
+        COSTO_DEL_DESAFIO: "1",
+        LIMITE_DESAFIOS_POR_MINUTO: "1000",
+        // El desafío anti-bots se resuelve al instante en las pruebas.
+        COSTO_DEL_DESAFIO: "1",
         LIMITE_RECUPERACIONES_POR_HORA: "1000",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
