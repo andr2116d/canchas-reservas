@@ -4,7 +4,7 @@ import type { ResultadoEnVivo } from "@/compartido/disponibilidad/use-consulta-e
 import type { FormaDeDevolucion } from "@/compartido/reservas/cancelacion";
 import type { DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import type { ClienteConReservas, CompensacionPendiente, MotivoDeCancelacion, PrevisionEnRecepcion, ReservaAfectada } from "./cancelaciones";
-import type { MetodoDePago } from "./reservas";
+import type { MetodoDelLocal } from "./reservas";
 
 const ruta = (codigo: string) => `/api/recepcion/reservas/${encodeURIComponent(codigo)}/cancelacion`;
 const deLaCompensacion = (codigo: string, accion: string) => `/api/compensaciones/${encodeURIComponent(codigo)}/${accion}`;
@@ -48,7 +48,7 @@ export const consultarEmergencias = (senal?: AbortSignal): Promise<ResultadoEnVi
   consultarEnVivo("/api/compensaciones/emergencias", senal);
 
 /** Una entrega de dinero: monto, método y, con Yape o Plin, número de operación. */
-export function registrarDevolucion(codigo: string, entrega: { monto: string; metodo: MetodoDePago; numeroOperacion?: string }): Promise<RespuestaDeLaApi<unknown>> {
+export function registrarDevolucion(codigo: string, entrega: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string }): Promise<RespuestaDeLaApi<unknown>> {
   return enviarJson(deLaCompensacion(codigo, "devoluciones"), "POST", entrega);
 }
 

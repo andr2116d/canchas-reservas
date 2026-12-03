@@ -1,5 +1,5 @@
 import type { EstadoDeCompensacion, FormaDeDevolucion, PrevisionDeCancelacion } from "@/compartido/reservas/cancelacion";
-import type { MetodoDePago, ReservaEnMiLista } from "./reservas";
+import type { MetodoDelLocal, ReservaEnMiLista } from "./reservas";
 
 export type MotivoDeCancelacion = "A_PEDIDO_DEL_CLIENTE" | "FALLA_DEL_LOCAL";
 
@@ -27,7 +27,7 @@ export interface CompensacionPendiente {
   entregado: string;
   pendiente: string;
   estado: EstadoDeCompensacion;
-  metodoDelPago: MetodoDePago | null;
+  metodoDelPago: MetodoDelLocal | null;
 }
 
 /** Una reserva por jugar que una emergencia dejó sin cancha. */

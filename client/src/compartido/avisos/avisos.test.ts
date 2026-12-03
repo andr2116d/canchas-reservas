@@ -12,6 +12,13 @@ describe("describirAviso", () => {
     });
   });
 
+  it("un pago en línea lleva al titular a su reserva y al personal a donde sigue las reservas", () => {
+    const aviso = { tipo: "RESERVA_PAGADA", referencia: "7K3Q9X" } as const;
+
+    expect(describirAviso(aviso, "JUGADOR")).toEqual({ titulo: "Recibimos el pago de tu reserva 7K3Q9X", enlace: "/inicio/mis-reservas/7K3Q9X" });
+    expect(describirAviso(aviso, "RECEPCIONISTA")).toEqual({ titulo: "Pago en línea de la reserva 7K3Q9X", enlace: "/recepcion" });
+  });
+
   it("una cancelación con devolución pendiente lleva al personal a lo que hay por devolver", () => {
     const aviso = { tipo: "CANCELACION_CON_DEVOLUCION", referencia: "7K3Q9X" } as const;
 
