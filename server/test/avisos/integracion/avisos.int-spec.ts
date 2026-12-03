@@ -11,6 +11,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
+import { conDesafio } from '../../reclamos/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../../reclamos/fabricas/datos-de-hoja';
 
 const PRIMERA = `000001-${fechaEnLima(new Date()).slice(0, 4)}`;
@@ -43,10 +44,11 @@ describe('avisos en la campana', () => {
         leido: boolean;
       }[];
     };
-  const registrar = (cookie?: string) => {
+  const registrar = async (cookie?: string) => {
+    const hoja = await conDesafio(app, unaHojaValida());
     const pedido = api().post('/api/libro-de-reclamaciones');
     if (cookie) pedido.set('Cookie', cookie);
-    return pedido.send(unaHojaValida()).expect(201);
+    return pedido.send(hoja).expect(201);
   };
   function conectar(cookie?: string): Socket {
     const { port } = app.getHttpServer().address() as AddressInfo;

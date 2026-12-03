@@ -7,6 +7,7 @@ import { esperarCorreos } from '../../compartido/soporte/bandeja-de-mailpit';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 const HOY = fechaEnLima(new Date());
@@ -26,8 +27,12 @@ describe('atención de las hojas por administración', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const registrar = (cambios: Parameters<typeof unaHojaValida>[0] = {}) =>
-    api().post('/api/libro-de-reclamaciones').send(unaHojaValida(cambios));
+  const registrar = async (
+    cambios: Parameters<typeof unaHojaValida>[0] = {},
+  ) => {
+    const hoja = await conDesafio(app, unaHojaValida(cambios));
+    return api().post('/api/libro-de-reclamaciones').send(hoja);
+  };
   const como = <T extends request.Test>(pedido: T) =>
     pedido.set('Cookie', administracion);
 

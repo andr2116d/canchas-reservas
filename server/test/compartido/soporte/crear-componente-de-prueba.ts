@@ -52,6 +52,7 @@ import { RelojDePrueba } from '../dobles/reloj-de-prueba';
 import { BANDEJA_DE_SALIDA } from '../../../src/modulos/correo/aplicacion/bandeja-de-salida.port';
 import { ENVIADOR_DE_CORREO } from '../../../src/modulos/correo/aplicacion/enviador-de-correo.port';
 import { HOJA_REPOSITORY } from '../../../src/modulos/reclamos/dominio/hoja.repository';
+import { VERIFICADOR_DE_PERSONAS } from '../../../src/modulos/reclamos/aplicacion/verificador-de-personas.port';
 import { AVISO_REPOSITORY } from '../../../src/modulos/avisos/dominio/aviso';
 import {
   ESCUCHA_DE_AVISOS,
@@ -61,6 +62,7 @@ import { EnMemoriaAvisoRepository } from '../../avisos/dobles/en-memoria-aviso.r
 import { EnMemoriaBandejaDeSalida } from '../../correo/dobles/en-memoria-bandeja-de-salida';
 import { EnviadorDeCorreoDePrueba } from '../../correo/dobles/enviador-de-correo-de-prueba';
 import { EnMemoriaHojaRepository } from '../../reclamos/dobles/en-memoria-hoja.repository';
+import { VerificadorDePrueba } from '../../reclamos/dobles/verificador-de-prueba';
 
 const CLAVE = Buffer.alloc(32, 7).toString('base64');
 
@@ -81,6 +83,7 @@ function crearDobles() {
     bandeja: new EnMemoriaBandejaDeSalida(reloj),
     enviador: new EnviadorDeCorreoDePrueba(),
     hojas: new EnMemoriaHojaRepository(),
+    verificador: new VerificadorDePrueba(),
     avisos: new EnMemoriaAvisoRepository(),
     escuchaDeAvisos: new EscuchaDeCambiosDePrueba(),
     canchas: new EnMemoriaCanchaRepository(),
@@ -113,6 +116,7 @@ function dobleDeCadaPuerto(dobles: Dobles): [symbol, unknown][] {
     [BANDEJA_DE_SALIDA, dobles.bandeja],
     [ENVIADOR_DE_CORREO, dobles.enviador],
     [HOJA_REPOSITORY, dobles.hojas],
+    [VERIFICADOR_DE_PERSONAS, dobles.verificador],
     [AVISO_REPOSITORY, dobles.avisos],
     [ESCUCHA_DE_AVISOS, dobles.escuchaDeAvisos],
     [ESCUCHA_DE_RESERVAS, new EscuchaDeCambiosDePrueba()],

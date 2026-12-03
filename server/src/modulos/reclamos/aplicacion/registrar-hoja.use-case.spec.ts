@@ -9,6 +9,10 @@ import {
 } from '../../../../test/reclamos/fabricas/datos-de-hoja';
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { ProveedorDePrueba } from '../../../../test/reclamos/dobles/proveedor-de-prueba';
+import {
+  RESUELTO,
+  VerificadorDePrueba,
+} from '../../../../test/reclamos/dobles/verificador-de-prueba';
 import { RegistrarHojaUseCase } from './registrar-hoja.use-case';
 
 const JUGADOR = 12;
@@ -20,6 +24,7 @@ describe('RegistrarHojaUseCase', () => {
   let avisos: AvisosDePrueba;
   let registrar: RegistrarHojaUseCase;
   let proveedor: ProveedorDePrueba;
+  let verificador: VerificadorDePrueba;
 
   beforeEach(() => {
     hojas = new EnMemoriaHojaRepository();
@@ -27,8 +32,10 @@ describe('RegistrarHojaUseCase', () => {
     reloj = new RelojDePrueba(new Date('2026-11-25T15:00:00.000Z'));
     avisos = new AvisosDePrueba();
     proveedor = new ProveedorDePrueba();
+    verificador = new VerificadorDePrueba();
     registrar = new RegistrarHojaUseCase({
       hojas,
+      verificador,
       generador: new GeneradorDeCodigoDePrueba(),
       proveedor,
       correos,
@@ -38,7 +45,11 @@ describe('RegistrarHojaUseCase', () => {
   });
 
   it('da la constancia con el número correlativo del año, el código y la fecha límite', async () => {
-    const constancia = await registrar.ejecutar(unaHojaValida(), null);
+    const constancia = await registrar.ejecutar(
+      unaHojaValida(),
+      null,
+      RESUELTO,
+    );
 
     expect(constancia).toMatchObject({
       numero: '000001-2026',
@@ -62,7 +73,11 @@ describe('RegistrarHojaUseCase', () => {
       direccion: 'Av. América Sur 1234, Trujillo',
     });
 
-    const constancia = await registrar.ejecutar(unaHojaValida(), null);
+    const constancia = await registrar.ejecutar(
+      unaHojaValida(),
+      null,
+      RESUELTO,
+    );
 
     expect(constancia.proveedor).toEqual({
       razonSocial: 'La Previa S.A.C.',
@@ -73,21 +88,21 @@ describe('RegistrarHojaUseCase', () => {
   });
 
   it('sin datos del local guardados, la hoja no apunta a ninguna versión', async () => {
-    await registrar.ejecutar(unaHojaValida(), null);
+    await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
     expect(hojas.guardadas[0]).toMatchObject({ datosDelLocalId: null });
   });
 
   it('numera las hojas una tras otra', async () => {
-    await registrar.ejecutar(unaHojaValida(), null);
+    await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
-    const segunda = await registrar.ejecutar(unaHojaValida(), null);
+    const segunda = await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
     expect(segunda.numero).toBe('000002-2026');
   });
 
   it('guarda la hoja con su código y, si reclamó con su cuenta, con el jugador', async () => {
-    await registrar.ejecutar(unaHojaValida(), JUGADOR);
+    await registrar.ejecutar(unaHojaValida(), JUGADOR, undefined);
 
     expect(hojas.guardadas[0]).toMatchObject({
       codigo: 'K7QP4ZMD',
@@ -96,7 +111,7 @@ describe('RegistrarHojaUseCase', () => {
   });
 
   it('envía la copia de la hoja al correo de quien reclama', async () => {
-    await registrar.ejecutar(unaHojaValida(), null);
+    await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
     expect(correos.enviados).toHaveLength(1);
     expect(correos.enviados[0]).toMatchObject({
@@ -110,6 +125,7 @@ describe('RegistrarHojaUseCase', () => {
     await registrar.ejecutar(
       unaHojaValida({ esMenorDeEdad: true, ...unRepresentante() }),
       null,
+      RESUELTO,
     );
 
     expect(correos.enviados.map((c) => c.para)).toEqual([
@@ -120,7 +136,7 @@ describe('RegistrarHojaUseCase', () => {
 
   it('con datos inválidos no guarda nada ni envía correos', async () => {
     await expect(
-      registrar.ejecutar(unaHojaValida({ detalle: '' }), null),
+      registrar.ejecutar(unaHojaValida({ detalle: '' }), null, RESUELTO),
     ).rejects.toThrow(ReglaInvalidaError);
 
     expect(hojas.guardadas).toHaveLength(0);
@@ -128,7 +144,7 @@ describe('RegistrarHojaUseCase', () => {
   });
 
   it('avisa a administración que llegó una hoja nueva', async () => {
-    await registrar.ejecutar(unaHojaValida(), null);
+    await registrar.ejecutar(unaHojaValida(), null, RESUELTO);
 
     expect(avisos.enviados).toEqual([
       {
@@ -139,9 +155,41 @@ describe('RegistrarHojaUseCase', () => {
     ]);
   });
 
+  describe('desafío anti-bots', () => {
+    it('sin sesión de jugador no registra la hoja si el desafío no se resolvió', async () => {
+      verificador.acepta = false;
+
+      const error = await registrar
+        .ejecutar(unaHojaValida(), null, 'resuelto-a-medias')
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ReglaInvalidaError);
+      expect((error as ReglaInvalidaError).errores).toEqual({
+        desafio:
+          'Espera a que termine la verificación y vuelve a enviar la hoja.',
+      });
+      expect(hojas.guardadas).toHaveLength(0);
+      expect(correos.enviados).toHaveLength(0);
+    });
+
+    it('sin sesión de jugador y sin solución tampoco la registra', async () => {
+      await expect(
+        registrar.ejecutar(unaHojaValida(), null, undefined),
+      ).rejects.toThrow(ReglaInvalidaError);
+      expect(verificador.verificadas).toEqual([]);
+    });
+
+    it('con sesión de jugador no pide el desafío', async () => {
+      await registrar.ejecutar(unaHojaValida(), JUGADOR, undefined);
+
+      expect(hojas.guardadas).toHaveLength(1);
+      expect(verificador.verificadas).toEqual([]);
+    });
+  });
+
   describe('tope de copias por correo', () => {
     const registrarConCorreo = (correo: string) =>
-      registrar.ejecutar(unaHojaValida({ correo }), null);
+      registrar.ejecutar(unaHojaValida({ correo }), null, RESUELTO);
 
     it('desde la cuarta hoja en 24 horas a un mismo correo, la registra pero no le envía la copia', async () => {
       for (let i = 0; i < 3; i++) await registrarConCorreo('victima@gmail.com');
@@ -163,6 +211,7 @@ describe('RegistrarHojaUseCase', () => {
             representanteCorreo: 'victima@gmail.com',
           }),
           null,
+          RESUELTO,
         );
       for (let i = 0; i < 3; i++) await conRepresentante(i);
 
@@ -188,6 +237,7 @@ describe('RegistrarHojaUseCase', () => {
       await registrar.ejecutar(
         unaHojaValida({ correo: `c${i}@gmail.com` }),
         null,
+        RESUELTO,
       );
     }
 

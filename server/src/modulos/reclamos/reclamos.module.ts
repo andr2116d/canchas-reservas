@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
+import {
+  CONFIGURACION,
+  type Configuracion,
+} from '../../compartido/infraestructura/configuracion/configuracion';
+import { PrismaService } from '../../compartido/infraestructura/prisma/prisma.service';
 import { AvisarUseCase } from '../avisos/aplicacion/avisar.use-case';
 import { AvisosModule } from '../avisos/avisos.module';
 import { CorreoModule } from '../correo/correo.module';
@@ -22,6 +27,12 @@ import { MisHojasUseCase } from './aplicacion/mis-hojas.use-case';
 import { ResponderHojaUseCase } from './aplicacion/responder-hoja.use-case';
 import { VerHojaUseCase } from './aplicacion/ver-hoja.use-case';
 import { RegistrarHojaUseCase } from './aplicacion/registrar-hoja.use-case';
+import {
+  VERIFICADOR_DE_PERSONAS,
+  type VerificadorDePersonas,
+} from './aplicacion/verificador-de-personas.port';
+import { AltchaVerificadorDePersonas } from './infraestructura/desafio/altcha-verificador-de-personas.adapter';
+import { leerCostoDelDesafio } from './infraestructura/desafio/costo-del-desafio';
 import { SeguirHojaUseCase } from './aplicacion/seguir-hoja.use-case';
 import {
   HOJA_REPOSITORY,
@@ -51,6 +62,17 @@ import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
     { provide: HOJA_REPOSITORY, useClass: PrismaHojaRepository },
     { provide: GENERADOR_DE_CODIGO, useClass: CryptoGeneradorDeCodigoAdapter },
     { provide: DATOS_DEL_PROVEEDOR, useClass: DatosDelLocalProveedorAdapter },
+    {
+      provide: VERIFICADOR_DE_PERSONAS,
+      useFactory: (prisma: PrismaService, reloj: Reloj, c: Configuracion) =>
+        new AltchaVerificadorDePersonas(
+          prisma,
+          reloj,
+          c.claveHash,
+          leerCostoDelDesafio(process.env),
+        ),
+      inject: [PrismaService, RELOJ, CONFIGURACION],
+    },
     ...[
       SeguirHojaUseCase,
       MisHojasUseCase,
@@ -88,8 +110,9 @@ import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
     {
       provide: RegistrarHojaUseCase,
       useFactory: (
-        ...[hojas, generador, proveedor, correos, avisos, reloj]: [
+        ...[hojas, verificador, generador, proveedor, correos, avisos, reloj]: [
           HojaRepository,
+          VerificadorDePersonas,
           GeneradorDeCodigo,
           DatosDelProveedor,
           EnviarCorreoUseCase,
@@ -99,6 +122,7 @@ import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
       ) =>
         new RegistrarHojaUseCase({
           hojas,
+          verificador,
           generador,
           proveedor,
           correos,
@@ -107,6 +131,7 @@ import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
         }),
       inject: [
         HOJA_REPOSITORY,
+        VERIFICADOR_DE_PERSONAS,
         GENERADOR_DE_CODIGO,
         DATOS_DEL_PROVEEDOR,
         EnviarCorreoUseCase,

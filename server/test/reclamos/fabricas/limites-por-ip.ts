@@ -1,4 +1,8 @@
-const LIMITES = ['LIMITE_HOJAS_POR_HORA', 'LIMITE_HOJAS_POR_DIA'] as const;
+const LIMITES = [
+  'LIMITE_HOJAS_POR_HORA',
+  'LIMITE_HOJAS_POR_DIA',
+  'LIMITE_DESAFIOS_POR_MINUTO',
+] as const;
 
 /**
  * Sube los límites de hojas por IP para las pruebas que registran muchas, como las de numeración

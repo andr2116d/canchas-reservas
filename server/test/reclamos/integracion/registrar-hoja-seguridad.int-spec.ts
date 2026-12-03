@@ -4,6 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { HOJA_REPOSITORY } from '../../../src/modulos/reclamos/dominio/hoja.repository';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
@@ -19,8 +20,10 @@ describe('POST /api/libro-de-reclamaciones · seguridad', () => {
   });
   afterEach(() => app.close());
 
-  const registrar = (cuerpo: object) =>
-    request(app.getHttpServer()).post(RUTA).send(cuerpo);
+  const registrar = async (cuerpo: object) => {
+    const hoja = await conDesafio(app, cuerpo);
+    return request(app.getHttpServer()).post(RUTA).send(hoja);
+  };
 
   it('rechaza campos que no son del formato, como el titular o el estado', async () => {
     const respuesta = await registrar({

@@ -5,6 +5,7 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
 import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 describe('Proveedor de cada hoja', () => {
@@ -26,13 +27,12 @@ describe('Proveedor de cada hoja', () => {
       .set('Cookie', administrador)
       .send(unosDatosDelLocal(cambios))
       .expect(200);
-  const registrarHoja = async () =>
-    (
-      await api()
-        .post('/api/libro-de-reclamaciones')
-        .send(unaHojaValida())
-        .expect(201)
+  const registrarHoja = async () => {
+    const hoja = await conDesafio(app, unaHojaValida());
+    return (
+      await api().post('/api/libro-de-reclamaciones').send(hoja).expect(201)
     ).body;
+  };
   const verHoja = async (numero: string) =>
     (
       await api()

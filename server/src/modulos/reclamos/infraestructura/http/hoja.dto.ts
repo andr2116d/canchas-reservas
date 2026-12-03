@@ -28,4 +28,7 @@ export class HojaDto implements DatosDeLaHoja {
   @IsString(COMO_TEXTO) detalle: string;
   @IsString(COMO_TEXTO) pedido: string;
   @IsString(COMO_TEXTO) medioDeRespuesta: string;
+
+  /** Solución del desafío anti-bots; sin sesión de jugador es obligatoria. No es parte de la hoja. */
+  @IsOptional() @IsString(COMO_TEXTO) desafio?: string;
 }

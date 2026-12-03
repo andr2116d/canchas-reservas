@@ -10,6 +10,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
+import { conDesafio } from '../fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 
@@ -26,10 +27,11 @@ describe('POST /api/libro-de-reclamaciones', () => {
   });
   afterEach(() => app.close());
 
-  const registrar = (cuerpo: object, cookie?: string) => {
+  const registrar = async (cuerpo: object, cookie?: string) => {
+    const hoja = await conDesafio(app, cuerpo);
     const pedido = request(app.getHttpServer()).post(RUTA);
     if (cookie) pedido.set('Cookie', cookie);
-    return pedido.send(cuerpo);
+    return pedido.send(hoja);
   };
 
   it('sin cuenta registra la hoja y responde 201 con su constancia', async () => {
