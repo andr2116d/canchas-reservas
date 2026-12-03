@@ -1,0 +1,148 @@
+import { ConflictoError } from '../../../compartido/dominio/dominio.error';
+import { Monto } from '../../../compartido/dominio/monto.value-object';
+import { validarCampos } from '../../../compartido/dominio/validar-campos';
+import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import {
+  type MedioEnLinea,
+  type MontosDeLaReserva,
+  type ObjetivoDelPago,
+  conceptosDeLaParte,
+  creditoAplicable,
+  estadoTrasElPago,
+  porPagar,
+  validarParte,
+} from './plan-de-pago';
+
+/** La reserva y lo pagado al momento de pedir un cobro, leídos con la reserva bloqueada. */
+export interface SituacionDelPago extends MontosDeLaReserva {
+  estado: string;
+  canal: 'WEB' | 'RECEPCION';
+  venceEn: Date | null;
+  pagado: Monto;
+  cobrosAprobados: number;
+  creditoDisponible: Monto;
+}
+
+/** Lo que envía quien paga: qué completa, con qué medio, cuánto y el token de la pasarela. */
+export interface PedidoDePago {
+  objetivo: ObjetivoDelPago;
+  medio: MedioEnLinea;
+  monto: string;
+  token: string;
+  aceptaCondiciones: boolean;
+  versionDeCondiciones: string;
+}
+
+export type AperturaDelCobro =
+  | {
+      tipo: 'COBRAR';
+      objetivo: ObjetivoDelPago;
+      medio: MedioEnLinea;
+      monto: Monto;
+      credito: Monto;
+    }
+  | {
+      tipo: 'CONFIRMAR_CON_CREDITO';
+      objetivo: ObjetivoDelPago;
+      credito: Monto;
+    };
+
+const sumar = (a: Monto, b: Monto) =>
+  Monto.desdeCentimos(a.centimos + b.centimos);
+
+function exigirQueEspereElPago(situacion: SituacionDelPago, ahora: Date) {
+  if (situacion.estado === 'PENDIENTE_DE_VALIDACION')
+    throw new ConflictoError(
+      'Ya hay un pago en curso de esta reserva. Espera su resultado.',
+      {},
+    );
+  if (situacion.estado !== 'PENDIENTE_DE_PAGO' || situacion.canal !== 'WEB')
+    throw new ConflictoError(
+      'Esta reserva no tiene un pago en línea pendiente.',
+      {},
+    );
+  if (situacion.venceEn && situacion.venceEn <= ahora)
+    throw new ConflictoError('La reserva venció. Crea una nueva.', {});
+}
+
+/** Valida la aceptación, la parte y el token juntos; sin nada por cobrar, la parte es cero. */
+function validarPedido(
+  pedido: PedidoDePago,
+  falta: Monto,
+  cobrosAprobados: number,
+): Monto {
+  const { medio } = pedido;
+  return validarCampos({
+    aceptaCondiciones: () => {
+      if (!pedido.aceptaCondiciones)
+        throw new ValorInvalidoError(
+          'Acepta la regla de cancelación de esta reserva.',
+        );
+    },
+    monto: () => {
+      if (falta.centimos === 0) return falta;
+      const parte = Monto.crear(pedido.monto);
+      validarParte({ monto: parte, medio, falta, cobrosAprobados });
+      return parte;
+    },
+    token: () => {
+      if (falta.centimos > 0 && !pedido.token.trim())
+        throw new ValorInvalidoError('Vuelve a ingresar los datos del pago.');
+    },
+  }).monto;
+}
+
+/**
+ * Decide qué hacer con un pedido de pago: confirmar con el crédito si alcanza o cobrar la parte
+ * a la pasarela. Exige aceptar la regla de cancelación en la versión vigente.
+ */
+export function decidirApertura(
+  situacion: SituacionDelPago,
+  pedido: PedidoDePago,
+  contexto: { ahora: Date; versionVigente: string },
+): AperturaDelCobro {
+  exigirQueEspereElPago(situacion, contexto.ahora);
+  if (
+    pedido.aceptaCondiciones &&
+    pedido.versionDeCondiciones !== contexto.versionVigente
+  )
+    throw new ConflictoError(
+      'Las condiciones cambiaron. Recarga la página y revísalas.',
+      {},
+    );
+  const { pagado, creditoDisponible, cobrosAprobados } = situacion;
+  const credito = creditoAplicable(creditoDisponible, situacion, pagado);
+  const { objetivo, medio } = pedido;
+  const falta = porPagar(objetivo, situacion, sumar(pagado, credito));
+  const monto = validarPedido(pedido, falta, cobrosAprobados);
+  if (falta.centimos === 0)
+    return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };
+  return { tipo: 'COBRAR', objetivo, medio, monto, credito };
+}
+
+export interface ResultadoDelCobro {
+  estado: 'CONFIRMADA' | 'PENDIENTE_DE_PAGO' | 'EXPIRADA';
+  pagos: { concepto: 'ADELANTO' | 'SALDO'; monto: Monto }[];
+}
+
+/** Con la respuesta de la pasarela: qué pagos se guardan y en qué estado queda la reserva. */
+export function decidirResultado(
+  situacion: SituacionDelPago,
+  cobro: { objetivo: ObjetivoDelPago; monto: Monto },
+  respuesta: { aprobado: boolean; ahora: Date },
+): ResultadoDelCobro {
+  const pagos = respuesta.aprobado
+    ? conceptosDeLaParte(cobro.monto, situacion, situacion.pagado)
+    : [];
+  const pagado = respuesta.aprobado
+    ? sumar(situacion.pagado, cobro.monto)
+    : situacion.pagado;
+  const vencida = !!situacion.venceEn && situacion.venceEn <= respuesta.ahora;
+  const estado = estadoTrasElPago({
+    objetivo: cobro.objetivo,
+    reserva: situacion,
+    pagado,
+    vencida,
+  });
+  return { estado, pagos };
+}
