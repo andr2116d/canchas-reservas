@@ -47,6 +47,8 @@ describe("DocumentoLegal", () => {
     expect(encargados).toHaveTextContent("Amazon Web Services");
     expect(encargados).toHaveTextContent("Amazon Simple Email Service");
     expect(encargados).toHaveTextContent("Estados Unidos");
+    expect(encargados).toHaveTextContent("En el Perú y en el extranjero");
+    expect(within(encargados).getByRole("link", { name: "política de privacidad de Culqi" })).toHaveAttribute("href", "https://culqi.com/static/files/proteccion_de_datos_personales.pdf");
     expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
   });
 
@@ -54,6 +56,13 @@ describe("DocumentoLegal", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(null)} />);
 
     expect(screen.getAllByText("se configura en administración").length).toBeGreaterThan(0);
+  });
+
+  it("las cancelaciones dicen en cuántos días hábiles se devuelve", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByText(/en un máximo de 15 días hábiles/)).toBeInTheDocument();
+    expect(screen.queryByText(/se precisan antes de publicar/)).not.toBeInTheDocument();
   });
 
   it("sin regla guardada no inventa porcentajes", () => {
