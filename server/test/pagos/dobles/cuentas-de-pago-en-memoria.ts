@@ -4,6 +4,7 @@ import type {
   AperturaGuardada,
   CobroResuelto,
   CuentasDePago,
+  ReservaParaPagar,
 } from '../../../src/modulos/pagos/aplicacion/cuentas-de-pago.port';
 import type { RespuestaDeLaPasarela } from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
 import type {
@@ -47,6 +48,22 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
   readonly intentos: IntentoEnMemoria[] = [];
 
   constructor(readonly reservas: ReservaEnMemoria[]) {}
+
+  paraPagar(
+    titularId: number,
+    codigo: string,
+  ): Promise<ReservaParaPagar | undefined> {
+    const reserva = this.reservas.find(
+      (r) => r.codigo === codigo && r.titularId === titularId,
+    );
+    if (!reserva) return Promise.resolve(undefined);
+    return Promise.resolve({
+      ...this.situacion(reserva),
+      codigo,
+      versionDeLaCuenta: reserva.versionAceptada ?? '2026-11-24',
+      regla: [{ desdeHoras: 0, porcentaje: 100, ofreceCredito: true }],
+    });
+  }
 
   private situacion(reserva: ReservaEnMemoria): SituacionDelPago {
     const aprobados = this.intentos.filter(

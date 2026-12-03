@@ -13,7 +13,7 @@ export const MEDIOS_EN_LINEA: readonly MedioEnLinea[] = ['TARJETA', 'YAPE'];
 
 export const MAXIMO_DE_COBROS = 3;
 // Tope que Culqi fija a cada pago con Yape.
-const MAXIMO_POR_COBRO_CON_YAPE = Monto.desdeCentimos(200_000);
+export const MAXIMO_POR_COBRO_CON_YAPE = Monto.desdeCentimos(200_000);
 
 export interface MontosDeLaReserva {
   precio: Monto;
