@@ -1,0 +1,122 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mapaDePrueba } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
+import { escucharCambios } from "@/compartido/disponibilidad/avisos-de-cambios";
+import type { MapaDelDia } from "../../servicios/disponibilidad";
+import { consultarMapa } from "../../servicios/disponibilidad.api";
+import type { ContextoDelMapa } from "../tu-turno";
+import { ElegirTurno, type ElegirTurnoProps } from "./elegir-turno";
+
+vi.mock("../../servicios/disponibilidad.api", () => ({ consultarMapa: vi.fn() }));
+vi.mock("@/compartido/disponibilidad/avisos-de-cambios", () => ({ escucharCambios: vi.fn() }));
+
+function mostrar(mapa: MapaDelDia = mapaDePrueba(), contexto: ContextoDelMapa = "publico", extra: Partial<ElegirTurnoProps> = {}) {
+  vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa });
+  render(<ElegirTurno contexto={contexto} {...extra} />);
+}
+
+const horas = () => screen.getByRole("group", { name: "Hora de inicio" });
+const canchas = () => screen.getByRole("group", { name: /^Canchas a las/ });
+const tuTurno = () => screen.getByRole("complementary", { name: "Tu turno" });
+const TURNO_EN_LA_DIRECCION = "cancha=1&fecha=2026-11-25&desde=17%3A00";
+
+describe("ElegirTurno", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(escucharCambios).mockReturnValue(() => undefined);
+  });
+
+  it("muestra cada hora con su precio y cuántas canchas quedan libres", async () => {
+    mostrar();
+
+    const hora17 = await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { name: /^17:00/ });
+    expect(hora17).toHaveAccessibleName("17:00 a 18:00 · S/ 60.00 · 1 de 2 canchas libres");
+    expect(hora17).toHaveAttribute("aria-pressed", "true");
+    expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
+    expect(within(horas()).getByText("De noche · desde las 18:00")).toBeInTheDocument();
+  });
+
+  it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {
+    mostrar();
+
+    const sugerida = await within(await screen.findByRole("group", { name: "Canchas a las 17:00" })).findByRole("button", { name: /Cancha 1/ });
+    expect(sugerida).toHaveAttribute("aria-pressed", "true");
+    expect(sugerida).toHaveTextContent("Sugerida");
+    expect(tuTurno()).toHaveTextContent("Cancha 117:00–18:00");
+    expect(tuTurno()).toHaveTextContent("S/ 60.00");
+  });
+
+  it("sin cuenta, lleva a ingresar o crear la cuenta con el turno elegido", async () => {
+    mostrar();
+
+    const ingresar = await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByRole("link", { name: "Ingresar para reservar" });
+    expect(ingresar).toHaveAttribute("href", `/iniciar-sesion?${TURNO_EN_LA_DIRECCION}`);
+    expect(within(tuTurno()).getByRole("link", { name: "Crear cuenta" })).toHaveAttribute("href", `/registro?${TURNO_EN_LA_DIRECCION}`);
+  });
+
+  it("con la cuenta de jugador lleva a confirmar ese turno", async () => {
+    mostrar(mapaDePrueba(), "jugador");
+
+    const reservar = await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByRole("link", { name: "Reservar Cancha 1 · 17:00–18:00" });
+    expect(reservar).toHaveAttribute("href", `/inicio/reservar/confirmar?${TURNO_EN_LA_DIRECCION}`);
+  });
+
+  it("las canchas que no están libres se ven plegadas y no se pueden elegir", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await usuario.click(await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { name: /^18:00/ }));
+
+    expect(within(canchas()).queryByRole("button", { name: /Cancha 2/ })).not.toBeInTheDocument();
+    await usuario.click(within(canchas()).getByRole("button", { name: "Ver también la que no está libre" }));
+
+    expect(within(canchas()).getByRole("button", { name: /Cancha 2, sin luz/ })).toBeDisabled();
+  });
+
+  it("el filtro de canchas techadas aparece solo si hay alguna y sugiere entre ellas", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba(), "publico", { caracteristicas: { 1: ["TECHADA"] } });
+
+    await usuario.click(await screen.findByRole("button", { name: "Solo techadas" }));
+
+    expect(screen.getByRole("button", { name: "Solo techadas" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(canchas()).getByRole("button", { name: /Cancha 1/ })).toHaveTextContent("Techada");
+  });
+
+  it("sin canchas techadas no ofrece el filtro", async () => {
+    mostrar();
+
+    await screen.findByRole("group", { name: "Hora de inicio" });
+    expect(screen.queryByRole("button", { name: "Solo techadas" })).not.toBeInTheDocument();
+  });
+
+  it("cuenta los turnos que ya empezaron en vez de mostrarlos", async () => {
+    mostrar(mapaDePrueba({ ahora: "2026-11-25T21:30:00.000Z" }));
+
+    expect(await screen.findByText("Ya empezó 1 turno de hoy.")).toBeInTheDocument();
+    expect(within(horas()).queryByRole("button", { name: /^16:00/ })).not.toBeInTheDocument();
+  });
+
+  it("un día que el local no abre lo dice en vez de mostrar horas", async () => {
+    mostrar(mapaDePrueba({ local: "CERRADO" }));
+
+    expect(await screen.findByText("El local no abre este día. Elige otra fecha.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Hora de inicio" })).not.toBeInTheDocument();
+  });
+
+  it("un tipo de cancha sin precio dice que aún no se puede reservar", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole("button", { name: "Fútbol 7 · 0 libres" }));
+
+    expect(screen.getByText("Fútbol 7 todavía no tiene precio: sus turnos aún no se pueden reservar.")).toBeInTheDocument();
+  });
+
+  it("si la consulta falla lo dice", async () => {
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "error", mensaje: "No hay conexión con el servidor." });
+    render(<ElegirTurno contexto="publico" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No hay conexión con el servidor.");
+  });
+});
