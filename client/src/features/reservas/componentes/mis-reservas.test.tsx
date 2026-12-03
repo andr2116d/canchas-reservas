@@ -47,7 +47,7 @@ describe("MisReservas", () => {
     mostrar(misReservasDePrueba({ proximas: [], historial: { reservas: [], total: 0, pagina: 1, porPagina: 10 } }));
 
     expect(await screen.findByText("Aún no tienes reservas")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver turnos libres" })).toHaveAttribute("href", "/inicio/reservar");
+    expect(screen.getByRole("link", { name: "Ver turnos libres" })).toHaveAttribute("href", "/reservar");
     expect(screen.queryByRole("region", { name: "Historial" })).not.toBeInTheDocument();
   });
 
@@ -55,7 +55,7 @@ describe("MisReservas", () => {
     mostrar(misReservasDePrueba({ proximas: [] }));
 
     expect(within(await seccion("Próximas")).getByText("No tienes turnos por jugar.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Reservar un turno" })).toHaveAttribute("href", "/inicio/reservar");
+    expect(screen.getByRole("link", { name: "Reservar un turno" })).toHaveAttribute("href", "/reservar");
   });
 
   it("el historial pasa de página con enlaces", async () => {

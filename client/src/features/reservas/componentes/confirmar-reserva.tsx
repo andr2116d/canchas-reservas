@@ -11,6 +11,7 @@ import { MaterialDelLocal } from "./material-del-local";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { TotalDeLaReserva } from "./total-de-la-reserva";
 import { TurnoPorConfirmar } from "./turno-por-confirmar";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 /** Cuando el turno ya no se puede separar: por qué y cómo elegir otro. */
 export function TurnoNoDisponible({ mensaje }: { mensaje: string }) {
@@ -18,7 +19,7 @@ export function TurnoNoDisponible({ mensaje }: { mensaje: string }) {
     <section role="alert" className={`${TARJETA} flex max-w-xl flex-col items-start gap-4`}>
       <h2 className="font-titular text-3xl font-black text-cancha">Este turno no se puede separar</h2>
       <p>{mensaje}</p>
-      <Link href="/inicio/reservar" className={BOTON_PRINCIPAL}>Elegir otro turno</Link>
+      <Link href={RUTA_DE_RESERVAR} className={BOTON_PRINCIPAL}>Elegir otro turno</Link>
     </section>
   );
 }

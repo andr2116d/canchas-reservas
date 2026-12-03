@@ -32,7 +32,7 @@ export function marcarTodosLeidos(): Promise<RespuestaDeLaApi<undefined>> {
 const RESERVAS_DEL_ROL: Record<Rol, string> = {
   RECEPCIONISTA: "/recepcion",
   ADMINISTRADOR: "/administracion/historial?categoria=RESERVAS",
-  JUGADOR: "/inicio/reservar",
+  JUGADOR: "/reservar",
 };
 
 /** Dónde atiende cada rol lo pendiente por devolver o acreditar. */

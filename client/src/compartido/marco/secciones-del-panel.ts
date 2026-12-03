@@ -18,7 +18,7 @@ export const NOMBRE_DEL_PANEL: Record<Rol, string> = {
 export const SECCIONES_DEL_PANEL: Record<Rol, Seccion[]> = {
   JUGADOR: [
     { ruta: "/inicio", texto: "Inicio" },
-    { ruta: "/inicio/reservar", texto: "Reservar" },
+    { ruta: "/reservar", texto: "Reservar" },
     { ruta: "/inicio/mis-reservas", texto: "Mis reservas" },
   ],
   RECEPCIONISTA: [

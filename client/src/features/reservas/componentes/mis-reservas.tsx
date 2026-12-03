@@ -9,6 +9,7 @@ import { useMisReservas } from "../hooks/use-mis-reservas";
 import type { MisReservas as Reservas, ReservaEnMiLista } from "../servicios/reservas";
 import { CreditoDisponible } from "./credito-disponible";
 import { TarjetaDeMiReserva } from "./tarjeta-de-mi-reserva";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 const RUTA = "/inicio/mis-reservas";
 const enlaceA = (pagina: number) => (pagina <= 1 ? RUTA : `${RUTA}?pagina=${pagina}`);
@@ -39,7 +40,7 @@ function SinReservas() {
     <div className="flex flex-col items-start gap-3 rounded-2xl border border-white/80 bg-papel/90 p-6 shadow-sm">
       <p className="font-titular text-3xl font-black text-cancha">Aún no tienes reservas</p>
       <p className="text-grava">Elige un turno libre en el mapa y sepáralo en un minuto.</p>
-      <Link href="/inicio/reservar" className={BOTON_PRINCIPAL}>Ver turnos libres</Link>
+      <Link href={RUTA_DE_RESERVAR} className={BOTON_PRINCIPAL}>Ver turnos libres</Link>
     </div>
   );
 }
@@ -55,7 +56,7 @@ function Contenido({ reservas }: { reservas: Reservas }) {
           <Lista reservas={proximas} porJugar />
         ) : (
           <p className="text-grava">
-            No tienes turnos por jugar. <Link href="/inicio/reservar" className="font-bold text-botella underline underline-offset-4">Reservar un turno</Link>
+            No tienes turnos por jugar. <Link href={RUTA_DE_RESERVAR} className="font-bold text-botella underline underline-offset-4">Reservar un turno</Link>
           </p>
         )}
       </Seccion>

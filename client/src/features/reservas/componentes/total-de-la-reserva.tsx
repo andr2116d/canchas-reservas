@@ -5,6 +5,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import type { ResumenDeReserva } from "../servicios/reservas";
 import { saldoEnElLocal } from "../utilidades/textos-de-la-reserva";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 interface TotalDeLaReservaProps {
   resumen: ResumenDeReserva;
@@ -34,7 +35,7 @@ export function TotalDeLaReserva({ resumen, enviando, aviso, separar }: TotalDeL
         <button type="button" onClick={separar} disabled={enviando} className={BOTON_PRINCIPAL}>
           <TextoDeEnvio enviando={enviando} texto={`Separar ${cancha.nombre} · ${desde}–${hasta}`} textoAlEnviar="Separando tu turno…" />
         </button>
-        <Link href="/inicio/reservar" className={BOTON_SECUNDARIO}>Elegir otro turno</Link>
+        <Link href={RUTA_DE_RESERVAR} className={BOTON_SECUNDARIO}>Elegir otro turno</Link>
       </div>
     </section>
   );
