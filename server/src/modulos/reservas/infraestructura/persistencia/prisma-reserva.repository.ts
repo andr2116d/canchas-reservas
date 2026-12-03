@@ -17,6 +17,7 @@ import type {
 import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error';
 import { exigirCanchaComoSeEligio } from './cancha-de-la-reserva';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { vencerPendientes } from './vencer-pendientes';
 
 const DETALLE = {
   cancha: { select: { nombre: true, tipo: true, tieneIluminacion: true } },
@@ -64,9 +65,6 @@ const DETALLE = {
 
 type FilaDeReserva = Prisma.ReservaGetPayload<{ include: typeof DETALLE }>;
 
-// Solo lo que hace falta para avisar a quien tenía la reserva.
-const EXPIRADA = { codigo: true, titularId: true } as const;
-
 /** Reservas sobre PostgreSQL: la base impide que dos reservas que retienen su turno se pisen. */
 @Injectable()
 export class PrismaReservaRepository implements ReservaRepository {
@@ -94,11 +92,7 @@ export class PrismaReservaRepository implements ReservaRepository {
   }
 
   expirarVencidas(ahora: Date): Promise<ReservaExpirada[]> {
-    return this.prisma.reserva.updateManyAndReturn({
-      where: { estado: 'PENDIENTE_DE_PAGO', venceEn: { lte: ahora } },
-      data: { estado: 'EXPIRADA', expiradaEn: ahora },
-      select: EXPIRADA,
-    });
+    return this.prisma.$transaction((tx) => vencerPendientes(tx, {}, ahora));
   }
 
   async delTitular(
@@ -124,18 +118,16 @@ export class PrismaReservaRepository implements ReservaRepository {
     const { titularId, canchaId, inicio, fin, creadaEn } = reserva;
     await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${titularId} FOR UPDATE`;
     await exigirCanchaComoSeEligio(tx, reserva);
-    const expiradas = await tx.reserva.updateManyAndReturn({
-      where: {
-        estado: 'PENDIENTE_DE_PAGO',
-        venceEn: { lte: creadaEn },
+    const expiradas = await vencerPendientes(
+      tx,
+      {
         OR: [
           { titularId },
           { canchaId, inicio: { lt: fin }, fin: { gt: inicio } },
         ],
       },
-      data: { estado: 'EXPIRADA', expiradaEn: creadaEn },
-      select: EXPIRADA,
-    });
+      creadaEn,
+    );
     if (!reserva.cobro) {
       const pendientes = await tx.reserva.count({
         where: { titularId, estado: 'PENDIENTE_DE_PAGO' },
