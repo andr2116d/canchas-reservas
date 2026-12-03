@@ -4,3 +4,7 @@ export {
   type ReservaEnMiLista,
 } from './aplicacion/listar-mis-reservas.use-case';
 export { ReservasModule } from './reservas.module';
+export {
+  PAGOS_DEL_TURNO,
+  pagadoDeLasFilas,
+} from './infraestructura/persistencia/pagos-del-turno';

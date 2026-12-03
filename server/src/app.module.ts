@@ -23,6 +23,7 @@ import { ReportesModule } from './modulos/reportes/reportes.module';
 import { ReservasModule } from './modulos/reservas/reservas.module';
 import { SaludModule } from './modulos/salud/salud.module';
 import { CompensacionesModule } from './modulos/compensaciones/compensaciones.module';
+import { PagosModule } from './modulos/pagos/pagos.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
 import { UsuariosModule } from './modulos/usuarios/usuarios.module';
 
@@ -65,6 +66,7 @@ const LIMITE_DIARIO = {
     AvisosModule,
     ReservasModule,
     CompensacionesModule,
+    PagosModule,
     SaludModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

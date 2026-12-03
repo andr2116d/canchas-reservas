@@ -14,6 +14,7 @@ import {
   COLUMNAS_DEL_CLIENTE,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
+import { creditoDisponible } from '../../../../compartido/infraestructura/prisma/credito-disponible';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
@@ -183,12 +184,8 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
     });
   }
 
-  async creditoDisponible(titularId: number): Promise<Monto> {
-    const { _sum } = await this.prisma.creditoHabilitado.aggregate({
-      where: { titularId },
-      _sum: { monto: true },
-    });
-    return _sum.monto ? aMonto(_sum.monto) : Monto.desdeCentimos(0);
+  creditoDisponible(titularId: number): Promise<Monto> {
+    return creditoDisponible(this.prisma, titularId);
   }
 
   /** La otra persona que atiende la misma compensación espera este bloqueo antes de leer. */
