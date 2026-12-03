@@ -1,7 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuDelSitio } from "./menu-del-sitio";
+import { SECCIONES_DEL_JUGADOR } from "./rutas-del-sitio";
+
+const ruta = vi.hoisted(() => ({ actual: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => ruta.actual }));
 
 describe("MenuDelSitio", () => {
   afterEach(cleanup);
@@ -37,6 +41,24 @@ describe("MenuDelSitio", () => {
 
     await usuario.click(ingresar);
     expect(boton).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("reservar es su propia página y se marca cuando se está en ella", () => {
+    ruta.actual = "/reservar";
+    render(<MenuDelSitio />);
+
+    expect(screen.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", "/reservar");
+    expect(screen.getByRole("link", { name: "Reservar" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Canchas" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("con la cuenta de jugador lleva a reservar, a su previa y a sus reservas", () => {
+    ruta.actual = "/inicio/mis-reservas/LP-123";
+    render(<MenuDelSitio secciones={SECCIONES_DEL_JUGADOR} />);
+
+    expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Reservar", "Mi previa", "Mis reservas"]);
+    expect(screen.getByRole("link", { name: "Mis reservas" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Mi previa" })).not.toHaveAttribute("aria-current");
   });
 
   it("no muestra «Ingresar» en el menú móvil cuando ya hay sesión", () => {

@@ -5,6 +5,7 @@ import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { leerTurnoElegido } from "@/compartido/sesion/turno-elegido";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { ConfirmarReserva, TurnoNoDisponible } from "@/features/reservas/componentes/confirmar-reserva";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 export const metadata: Metadata = { title: "Confirma tu reserva · La Previa" };
 
@@ -24,7 +25,7 @@ export default function PaginaDeConfirmacion({ searchParams }: { searchParams: P
       <EncabezadoDeSeccion
         titulo="Confirma tu reserva"
         descripcion="Revisa el turno, la regla de cancelación y lo que pagas antes de separarlo."
-        accion={<Link href="/inicio/reservar" className="font-bold text-capitan underline underline-offset-2">Volver al mapa</Link>}
+        accion={<Link href={RUTA_DE_RESERVAR} className="font-bold text-capitan underline underline-offset-2">Volver al mapa</Link>}
       />
       <Suspense fallback={<CargaDeContenido texto="Cargando tu turno…" />}>
         <TurnoDeLaDireccion parametros={searchParams} />

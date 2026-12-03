@@ -1,8 +1,6 @@
 import { TIPOS_DE_CANCHA, type TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import type { EleccionInicial } from "../hooks/use-eleccion-del-turno";
-
-/** La página pública donde se elige el turno. */
-export const RUTA_DE_RESERVAR = "/reservar";
 
 // Los mismos topes que la API: fechas AAAA-MM-DD, horas HH:MM e ids `integer` de PostgreSQL.
 const MAXIMO_ID = 2_147_483_647;

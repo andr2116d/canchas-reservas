@@ -45,7 +45,7 @@ describe("ReservaSeparada", () => {
     act(() => vi.advanceTimersByTime(3000));
 
     expect(screen.getByRole("heading", { name: "La reserva venció" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Reservar otro turno" })).toHaveAttribute("href", "/inicio/reservar");
+    expect(screen.getByRole("link", { name: "Reservar otro turno" })).toHaveAttribute("href", "/reservar");
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 

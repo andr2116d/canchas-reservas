@@ -8,6 +8,7 @@ import { CancelacionDeLaReserva } from "./cancelacion-de-la-reserva";
 import { CancelarReserva } from "./cancelar-reserva";
 import { PagoEnLinea } from "./pago-en-linea";
 import { cubreElAdelanto } from "../utilidades/parte-del-pago";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 const TITULO_DEL_ESTADO: Record<MiReserva["estado"], string> = {
   PENDIENTE_DE_PAGO: "Turno separado",
@@ -49,7 +50,7 @@ function Vencida({ pagado }: { pagado: string }) {
   return (
     <>
       <p>{`Pasó el tiempo para pagar el adelanto: el turno quedó libre otra vez y ${loPagado}.`}</p>
-      <Link href="/inicio/reservar" className={BOTON_PRINCIPAL}>Reservar otro turno</Link>
+      <Link href={RUTA_DE_RESERVAR} className={BOTON_PRINCIPAL}>Reservar otro turno</Link>
     </>
   );
 }
