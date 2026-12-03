@@ -8,7 +8,8 @@ function turno(desde: string, hasta: string, estados: [EstadoDelTurno, EstadoDel
     franja: noche ? "NOCHE" : "DIA",
     precio: noche ? "80.00" : "60.00",
     adelanto: noche ? "40.00" : "30.00",
-    inicio: `2026-11-25T${String(Number(desde.slice(0, 2)) + 5).padStart(2, "0")}:00:00.000Z`,
+    // Lima es UTC−5: las 20:00 del 25 son la 01:00 del 26 en UTC.
+    inicio: new Date(Date.UTC(2026, 10, 25, Number(desde.slice(0, 2)) + 5)).toISOString(),
     canchas: [
       { canchaId: 1, estado: estados[0] },
       { canchaId: 2, estado: estados[1] },
