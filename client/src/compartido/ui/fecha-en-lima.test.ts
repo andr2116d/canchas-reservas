@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fechaEnLima, horaEnLima, sumarDias } from "./fecha-en-lima";
+import { diaEnLima, fechaEnLima, horaEnLima, sumarDias } from "./fecha-en-lima";
 
 describe("fechaEnLima", () => {
   it("escribe la fecha y la hora del local", () => {
@@ -20,5 +20,12 @@ describe("sumarDias", () => {
     expect(sumarDias("2026-11-30", 1)).toBe("2026-12-01");
     expect(sumarDias("2027-01-01", -1)).toBe("2026-12-31");
     expect(sumarDias("2026-11-28", -29)).toBe("2026-10-30");
+  });
+});
+
+describe("diaEnLima", () => {
+  it("da el día del local aunque en UTC ya sea el siguiente", () => {
+    expect(diaEnLima("2026-12-04T02:30:00.000Z")).toBe("2026-12-03");
+    expect(diaEnLima("2026-12-04T05:00:00.000Z")).toBe("2026-12-04");
   });
 });

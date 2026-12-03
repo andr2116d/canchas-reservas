@@ -21,6 +21,13 @@ export function horaEnLima(instante: string | Date): string {
   return HORA.format(new Date(instante));
 }
 
+const DIA = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** El día del local en ese instante, como `AAAA-MM-DD`: a las 22:00 de Lima ya es otro día en UTC. */
+export function diaEnLima(instante: string | Date): string {
+  return DIA.format(new Date(instante));
+}
+
 /** Suma (o resta, con días negativos) días a una fecha `AAAA-MM-DD` del calendario, sin husos horarios. */
 export function sumarDias(fecha: string, dias: number): string {
   const momento = new Date(`${fecha}T12:00:00.000Z`);
