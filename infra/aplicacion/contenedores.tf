@@ -23,6 +23,8 @@ locals {
     SMTP_SERVIDOR       = "email-smtp.${var.region}.amazonaws.com"
     SMTP_PUERTO         = "587"
     CORREO_REMITENTE    = "La Previa <${var.correo_remitente}>"
+    # Sin llaves de la pasarela, se cobra en demostración: la web lo dice y no mueve dinero.
+    PASARELA_DE_PAGOS = "demostracion"
   }
 
   contenedor_api = {
