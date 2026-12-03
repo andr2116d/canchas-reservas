@@ -24,10 +24,10 @@ export function TotalDeLaReserva({ resumen, enviando, aviso, separar }: TotalDeL
       </div>
       <dl className="grid gap-2 text-sm">
         <div className="flex justify-between gap-4"><dt className="text-grava">Adelanto para confirmarla ({porcentajeDeAdelanto} %)</dt><dd className="font-bold tabular-nums">{enSoles(adelanto)}</dd></div>
-        <div className="flex justify-between gap-4"><dt className="text-grava">El resto, en el local</dt><dd className="font-bold tabular-nums">{enSoles(saldoEnElLocal(precio, adelanto))}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-grava">Si pagas solo el adelanto, el resto en el local</dt><dd className="font-bold tabular-nums">{enSoles(saldoEnElLocal(precio, adelanto))}</dd></div>
       </dl>
       <p className="rounded-xl bg-tiza px-3 py-2.5 text-sm">
-        Al separarlo, el turno queda guardado <strong>{minutosDeRetencion} minutos</strong>. Hoy no se cobra nada: el pago en línea llega pronto.
+        Al separarlo, el turno queda guardado <strong>{minutosDeRetencion} minutos</strong>. En ese tiempo pagas en línea el adelanto o el total, con tarjeta o Yape.
       </p>
       <div aria-live="polite"><ErrorGeneral mensaje={aviso} /></div>
       <div className="flex flex-col gap-2">
