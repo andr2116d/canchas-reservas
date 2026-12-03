@@ -1,9 +1,8 @@
-/** Secciones de la portada, con la ruta completa para que sirvan desde cualquier página. */
+/** Lo que lleva la barra: reservar es su propia página; lo demás, partes de la portada desde cualquier página. */
 export const SECCIONES_DE_LA_PORTADA = [
+  { ruta: "/reservar", texto: "Reservar" },
   { ruta: "/#canchas", texto: "Canchas" },
   { ruta: "/#precios", texto: "Precios" },
-  { ruta: "/#turnos", texto: "Turnos libres" },
-  { ruta: "/#como-reservar", texto: "Cómo reservar" },
   { ruta: "/#preguntas", texto: "Preguntas" },
   { ruta: "/#contacto", texto: "Contacto" },
 ] as const;

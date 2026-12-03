@@ -55,8 +55,7 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
     <div className="eleccion-del-turno flex flex-col gap-5">
       <ControlesDeLaEleccion
         mapa={mapa} tipo={tipo?.tipo} conexion={eleccion.conexion} cargando={eleccion.cargando}
-        soloTechadas={hayTechadas ? soloTechadas : undefined}
-        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha} alCambiarTechadas={() => setSoloTechadas(!soloTechadas)}
+        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
       />
       {eleccion.error && <p role="alert" className="font-semibold text-error">{eleccion.error}</p>}
       {motivo && <Aviso texto={motivo} />}
@@ -68,9 +67,14 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
           </section>
           {hora && (
             <section aria-labelledby="canchas-de-la-hora" className="flex min-w-0 flex-col gap-3">
-              <h2 id="canchas-de-la-hora" className="font-titular text-4xl leading-none font-black text-cancha">
-                {NOMBRE_DEL_TIPO[tipo.tipo]} a las {hora.desde}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="canchas-de-la-hora" className="font-titular text-4xl leading-none font-black text-cancha">
+                  {NOMBRE_DEL_TIPO[tipo.tipo]} a las {hora.desde}
+                </h2>
+                {hayTechadas && (
+                  <button type="button" aria-pressed={soloTechadas} onClick={() => setSoloTechadas(!soloTechadas)} className="filtro-de-eleccion">Solo techadas</button>
+                )}
+              </div>
               <CanchasDeLaHora tipo={tipo.tipo} desde={hora.desde} canchas={canchas} elegidaId={elegida?.id} esSugerida={eleccion.esSugerida} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />
             </section>
           )}
@@ -78,7 +82,6 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
             contexto={contexto} fecha={mapa.fecha} porcentaje={mapa.adelanto} aviso={eleccion.aviso}
             elegido={hora && elegida && { tipo: tipo.tipo, turno: hora, cancha: elegida }}
             sinTurno={hora ? "A esta hora no queda ninguna cancha que cumpla lo que buscas. Prueba otra hora." : "Elige una hora con canchas libres."}
-            alCerrar={() => undefined}
           />
         </div>
       )}

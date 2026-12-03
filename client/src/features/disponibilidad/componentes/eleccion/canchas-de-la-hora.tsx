@@ -31,7 +31,7 @@ function FichaDeLaCancha({ tipo, item, elegida, sugerida, detalles, alElegir }: 
     <button type="button" disabled={!libre} aria-pressed={elegida} aria-label={`${cancha.nombre}, ${TEXTO_DEL_ESTADO[estado].toLowerCase()}`} onClick={alElegir} data-estado={estado} className="ficha-de-eleccion">
       <PlantaDeCancha tipo={tipo} tieneIluminacion={cancha.tieneIluminacion} juntoALaPared={detalles.includes("JUNTO_A_LA_PARED")} className="ficha-de-eleccion__planta" />
       {sugerida && <span className="ficha-de-eleccion__sugerida">Sugerida</span>}
-      <span className="font-titular text-2xl leading-none font-black">{cancha.nombre}</span>
+      <span className="font-titular text-xl leading-none font-black">{cancha.nombre}</span>
       <span className="flex flex-wrap items-center gap-1 text-xs text-grava">
         <span className="font-semibold">{libre ? (cancha.tieneIluminacion ? "Libre · con luz" : "Libre · solo de día") : TEXTO_DEL_ESTADO[estado]}</span>
         {detalles.map((d) => <span key={d} className="rounded-full bg-tiza px-2 py-0.5 font-bold text-botella">{TEXTO_DE_CARACTERISTICA[d]}</span>)}
@@ -47,7 +47,7 @@ export function CanchasDeLaHora({ tipo, desde, canchas, elegidaId, esSugerida, c
   const visibles = verTodas ? canchas : canchas.filter((c) => c.estado === "DISPONIBLE");
   return (
     <div role="group" aria-label={`Canchas a las ${desde}`} className="flex flex-col gap-3">
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,100%),1fr))] gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.75rem,100%),1fr))] gap-3">
         {visibles.map((item) => (
           <li key={item.cancha.id} className="flex">
             <FichaDeLaCancha
