@@ -13,6 +13,12 @@
   padding-inline: max(1.25rem, env(safe-area-inset-left, 0px));
 }
 
+/* Encabezado de una página del sitio: franjas de césped oscuro bajo la barra de vidrio. */
+.cabecera-de-cancha {
+  background-color: var(--color-cancha);
+  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
+}
+
 /* Barra */
 .barra-del-sitio {
   position: fixed;

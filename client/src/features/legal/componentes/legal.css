@@ -1,9 +1,4 @@
 /* Páginas legales: encabezado sobre la cancha oscura, índice fijo al costado y texto de lectura. */
-.documento-legal__cabecera {
-  background-color: var(--color-cancha);
-  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
-}
-
 .documento-legal__cuerpo {
   display: grid;
   grid-template-columns: 15rem minmax(0, 46rem);
