@@ -24,7 +24,8 @@ interface TuTurnoProps {
   aviso?: string;
   /** Qué hacer mientras no hay turno elegido; por defecto, tocar uno libre del mapa. */
   sinTurno?: string;
-  alCerrar: () => void;
+  /** Sin esto no se ofrece «Cerrar»: el turno queda siempre a la vista. */
+  alCerrar?: () => void;
 }
 
 /** Qué se puede hacer con el turno elegido según quién mira el mapa. */
@@ -34,7 +35,7 @@ function QueHacer({ contexto, fecha, elegido }: { contexto: ContextoDelMapa; fec
   if (contexto === "publico") {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-grava">Para reservar necesitas tu cuenta de jugador. Volverás a este mismo turno.</p>
+        <p className="tu-turno__detalle text-sm text-grava">Para reservar necesitas tu cuenta de jugador. Volverás a este mismo turno.</p>
         <div className="flex flex-wrap gap-2">
           <Link href={conElTurno(RUTA_DE_ACCESO, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>Ingresar para reservar</Link>
           <Link href={conElTurno("/registro", elegidoEnLaDireccion)} className={BOTON_SECUNDARIO}>Crear cuenta</Link>
@@ -48,7 +49,7 @@ function QueHacer({ contexto, fecha, elegido }: { contexto: ContextoDelMapa; fec
         <Link href={conElTurno(RUTA_DE_CONFIRMACION, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>
           Reservar {cancha.nombre} · {turno.desde}–{turno.hasta}
         </Link>
-        <p className="text-xs text-grava">Antes de confirmar ves la regla de cancelación. Todavía no se cobra nada.</p>
+        <p className="tu-turno__detalle text-xs text-grava">Antes de confirmar ves la regla de cancelación. Todavía no se cobra nada.</p>
       </div>
     );
   }
@@ -68,8 +69,8 @@ function Detalle({ fecha, porcentaje, elegido }: { fecha: string; porcentaje: nu
         <div className="flex justify-between gap-3"><dt className="text-grava">Cancha</dt><dd className="font-semibold">{NOMBRE_DEL_TIPO[tipo]} · {cancha.tieneIluminacion ? "con luz" : "solo luz natural"}</dd></div>
       </dl>
       <div>
-        <p className="font-titular text-5xl leading-none font-black text-cancha tabular-nums">{enSoles(turno.precio)}</p>
-        <p className="text-sm text-grava">Precio final del turno, con IGV.</p>
+        <p className="tu-turno__precio font-titular text-5xl leading-none font-black text-cancha tabular-nums">{enSoles(turno.precio)}</p>
+        <p className="tu-turno__detalle text-sm text-grava">Precio final del turno, con IGV.</p>
       </div>
       <p className="tu-turno__detalle rounded-xl bg-tiza px-3 py-2 text-sm">
         {turno.adelanto && porcentaje !== null ? (
@@ -100,7 +101,7 @@ export function TuTurno({ contexto, fecha, porcentaje, elegido, aviso, sinTurno,
         )}
       </div>
       {elegido && <QueHacer contexto={contexto} fecha={fecha} elegido={elegido} />}
-      {elegido && <button type="button" onClick={alCerrar} className={`${BOTON_SECUNDARIO} lg:hidden`}>Cerrar</button>}
+      {elegido && alCerrar && <button type="button" onClick={alCerrar} className={`${BOTON_SECUNDARIO} lg:hidden`}>Cerrar</button>}
     </aside>
   );
 }

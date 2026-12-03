@@ -108,7 +108,7 @@ describe("ElegirTurno", () => {
     const usuario = userEvent.setup();
     mostrar();
 
-    await usuario.click(await screen.findByRole("button", { name: "Fútbol 7 · 0 libres" }));
+    await usuario.click(await screen.findByRole("button", { name: "Fútbol 7: 0 turnos libres" }));
 
     expect(screen.getByText("Fútbol 7 todavía no tiene precio: sus turnos aún no se pueden reservar.")).toBeInTheDocument();
   });

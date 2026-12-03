@@ -41,14 +41,26 @@
   }
 
   .eleccion-del-turno .tu-turno h2 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
+  }
+
+  /* Cancha y hora en una sola línea, y el precio más chico: la barra no tapa la lista. */
+  .eleccion-del-turno .tu-turno h2 span {
+    display: inline;
+    margin-left: 0.4ch;
+  }
+
+  .eleccion-del-turno .tu-turno__precio {
+    font-size: 1.9rem;
   }
 }
 
 .selector-de-tipo {
+  flex: 1;
   min-height: 2.75rem;
-  border-radius: 999px;
-  padding: 0 1rem;
+  border-radius: 1.1rem;
+  padding: 0.3rem 1rem;
+  line-height: 1.2;
   font-weight: 700;
   color: var(--color-botella);
   white-space: nowrap;
@@ -193,8 +205,8 @@
 
 .ficha-de-eleccion__sugerida {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: 0.85rem;
+  right: 0.85rem;
   border-radius: 999px;
   padding: 0.15rem 0.55rem;
   background: var(--color-capitan);
