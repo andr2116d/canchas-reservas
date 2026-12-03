@@ -1,0 +1,84 @@
+import { type Browser, type Page, expect, test } from "@playwright/test";
+import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { registrarPorApi } from "../../soporte/jugador-de-prueba";
+import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
+import { separarPorApi } from "../../soporte/reserva-de-prueba";
+import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+
+// La misma regla que deja la prueba de cancelar: todo hasta 24 h antes; después, nada.
+const REGLA = { rangos: [{ desdeHoras: "24", porcentaje: "100", ofreceCredito: true }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false }] };
+
+let canchas: CanchasDelLocal;
+let fecha: string;
+
+test.beforeAll(async ({ browser }, informacion) => {
+  canchas = await prepararElLocal(browser);
+  const administracion = await browser.newContext();
+  await entrarComoAdministrador(await administracion.newPage());
+  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  await administracion.close();
+  fecha = fechaDeLima(informacion.project.name.includes("celular") ? 23 : 22);
+});
+
+async function unaReservaPorPagar(navegador: Browser, desde: string) {
+  const contexto = await navegador.newContext();
+  await registrarPorApi(contexto.request);
+  const codigo = await separarPorApi(contexto.request, { canchaId: canchas["Disp Uno"], fecha, desde });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`/inicio/mis-reservas/${codigo}`);
+  await expect(pagina.getByText("Modo de prueba: no se cobra dinero.")).toBeVisible();
+  return { contexto, pagina };
+}
+
+const aceptar = (pagina: Page) => pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación de esta reserva/ }).check();
+const aprobar = (pagina: Page) => pagina.getByRole("button", { name: /Simular pago aprobado/ }).click();
+
+test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) => {
+  const { contexto, pagina } = await unaReservaPorPagar(browser, "10:30");
+  await expect(pagina.getByRole("radio", { name: /Adelanto/ })).toBeChecked();
+  await expect(pagina.getByText("Si cancelas después de pagar")).toBeVisible();
+  for (const documento of ["Términos y condiciones", "Cancelaciones y devoluciones", "Privacidad", "Libro de Reclamaciones"])
+    await expect(pagina.getByRole("link", { name: documento, exact: true }).last()).toHaveAttribute("target", "_blank");
+  await aceptar(pagina);
+
+  await aprobar(pagina);
+
+  await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
+  await expect(pagina.getByText(/Pagaste el adelanto con tarjeta/)).toBeVisible();
+  await contexto.close();
+});
+
+test("el total se paga en partes, con Yape y con tarjeta", async ({ browser }) => {
+  const { contexto, pagina } = await unaReservaPorPagar(browser, "12:30");
+  await pagina.getByText(/^Total · /).click();
+  await pagina.getByText("Yape", { exact: true }).click();
+  await pagina.getByLabel("Monto de este pago").fill("10");
+  await aceptar(pagina);
+
+  await aprobar(pagina);
+  await expect(avisoFlotante(pagina, "Pago de S/ 10 recibido.")).toBeVisible();
+  await pagina.getByText("Tarjeta", { exact: true }).click();
+  await aprobar(pagina);
+
+  await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible();
+  const montos = pagina.getByRole("region", { name: "Lo que pagas" });
+  await expect(montos).toContainText("con Yape");
+  await expect(montos).toContainText("Falta pagarPagada");
+  await contexto.close();
+});
+
+test("un pago rechazado muestra el motivo y se puede volver a intentar", async ({ browser }) => {
+  const { contexto, pagina } = await unaReservaPorPagar(browser, "14:30");
+
+  await pagina.getByRole("button", { name: "Simular pago rechazado" }).click();
+  await expect(pagina.getByText("Acepta la regla de cancelación de esta reserva.")).toBeVisible();
+  await aceptar(pagina);
+  await pagina.getByRole("button", { name: "Simular pago rechazado" }).click();
+  await expect(pagina.getByText("Pago de prueba rechazado. No se cobró nada.")).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Turno separado" })).toBeVisible();
+  await aprobar(pagina);
+
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
+  await contexto.close();
+});

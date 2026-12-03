@@ -145,6 +145,7 @@ export default defineConfig({
         // El desafío anti-bots se resuelve al instante en las pruebas.
         COSTO_DEL_DESAFIO: "1",
         LIMITE_RECUPERACIONES_POR_HORA: "1000",
+        LIMITE_COBROS_POR_IP: "1000",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
       },
