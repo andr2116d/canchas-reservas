@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
-import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
-import { MapaDeTurnos } from "@/features/disponibilidad/componentes/mapa-de-turnos";
-import { ProximosTurnos } from "@/features/disponibilidad/componentes/proximos-turnos";
-import { contextoDeLaVisita } from "@/features/disponibilidad/utilidades/contexto-de-la-visita";
-import { CanchasDelClub } from "@/features/portada/componentes/canchas-del-club";
+import { ArmaTuPartido } from "@/features/disponibilidad/componentes/partido/arma-tu-partido";
+import { ProveedorDelPartido } from "@/features/disponibilidad/componentes/partido/contexto-del-partido";
+import { PlanoDelLocal } from "@/features/disponibilidad/componentes/partido/plano-del-local";
 import { ComoReservar } from "@/features/portada/componentes/como-reservar";
 import { ContactoDelClub } from "@/features/portada/componentes/contacto-del-club";
 import { PreciosDelClub } from "@/features/portada/componentes/precios-del-club";
@@ -14,26 +12,24 @@ import { Presentacion } from "@/features/portada/componentes/presentacion";
 import { Promesas } from "@/features/portada/componentes/promesas";
 import { SeccionDeLaPortada } from "@/features/portada/componentes/seccion-de-la-portada";
 
-/** Las secciones que dependen de lo que guardó administración; el mapa deja reservar si entra un jugador. */
+/** Las secciones que dependen de lo que guardó administración. */
 async function SeccionesDelClub() {
-  const [club, sesion] = await Promise.all([consultarElClub(), sesionDeLaVisita()]);
+  const club = await consultarElClub();
+  const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
   return (
     <>
       <Promesas adelanto={club.adelanto} />
-      <SeccionDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="¿Cuántos juegan?" bajada="Cinco contra cinco o siete contra siete. Cada cancha te dice si tiene luz para jugar de noche." conFranjas>
-        <CanchasDelClub canchas={club.canchas} />
+      <SeccionDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las canchas que brillan están libres a la hora que elegiste arriba. Toca una para reservarla." oscura>
+        <PlanoDelLocal caracteristicas={caracteristicas} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="De día y bajo los reflectores." bajada="Precio de un turno completo por cancha, con IGV incluido. Divídelo entre tu equipo.">
+      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido. Divídelo entre tu equipo.">
         <PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={club.adelanto} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="turnos" antetitulo="En vivo" titulo="Turnos libres." bajada="Elige el día y toca un turno libre. Para mirar no necesitas cuenta." conFranjas>
-        <MapaDeTurnos contexto={contextoDeLaVisita(sesion)} />
-      </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="como-reservar" antetitulo="Cómo reservar" titulo="De la previa al pitazo.">
-        <ComoReservar />
-      </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="preguntas" antetitulo="Antes del pitazo" titulo="Preguntas frecuentes." conFranjas>
-        <PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />
+      <SeccionDeLaPortada id="preguntas" antetitulo="Antes del pitazo" titulo="Cómo reservar y lo que se pregunta." conFranjas>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <ComoReservar />
+          <PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />
+        </div>
       </SeccionDeLaPortada>
       <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos.">
         <ContactoDelClub horario={club.horario} local={club.local} />
@@ -42,14 +38,14 @@ async function SeccionesDelClub() {
   );
 }
 
-/** Portada pública: presenta el club y deja ver los turnos libres sin iniciar sesión. */
+/** Portada pública: arma el partido sobre la foto, mira el local en vivo y reserva sin iniciar sesión para mirar. */
 export default function Inicio() {
   return (
-    <>
-      <Presentacion proximos={<ProximosTurnos />} />
+    <ProveedorDelPartido>
+      <Presentacion panel={<ArmaTuPartido />} />
       <Suspense fallback={<CargaDeContenido texto="Cargando La Previa…" />}>
         <SeccionesDelClub />
       </Suspense>
-    </>
+    </ProveedorDelPartido>
   );
 }
