@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unaConstancia } from "../../../../test/features/libro-de-reclamaciones/constancia-de-prueba";
@@ -7,6 +8,26 @@ import { FormularioDelLibro } from "./formulario-del-libro";
 
 vi.mock("../servicios/libro.api", () => ({ registrarHoja: vi.fn() }));
 const registrarSimulado = vi.mocked(registrarHoja);
+
+// El widget anti-bots corre en el navegador real; aquí deja la solución en su campo oculto,
+// al aparecer o, si la prueba lo pide, un rato después.
+const desafio = vi.hoisted(() => ({ tardaMs: 0 }));
+vi.mock("./desafio-anti-bots", () => ({
+  DesafioAntiBots: function DesafioDePrueba() {
+    const [solucion, setSolucion] = useState(desafio.tardaMs ? "" : "desafio-resuelto");
+    useEffect(() => {
+      if (!desafio.tardaMs) return;
+      const espera = setTimeout(() => setSolucion("desafio-resuelto"), desafio.tardaMs);
+      return () => clearTimeout(espera);
+    }, []);
+    return (
+      <>
+        <p>Verificación anti-bots</p>
+        <input type="hidden" name="altcha" value={solucion} />
+      </>
+    );
+  },
+}));
 
 const campo = (etiqueta: string) => screen.getByLabelText(new RegExp(`^${etiqueta}`));
 const continuar = (persona: UserEvent) => persona.click(screen.getByRole("button", { name: "Continuar" }));
@@ -33,7 +54,10 @@ async function llegarAlUltimoPaso(persona: UserEvent) {
 }
 
 describe("FormularioDelLibro", () => {
-  beforeEach(() => registrarSimulado.mockReset());
+  beforeEach(() => {
+    registrarSimulado.mockReset();
+    desafio.tardaMs = 0;
+  });
 
   it("no avanza al siguiente paso si faltan datos y dice cuáles", async () => {
     const persona = userEvent.setup();
@@ -113,5 +137,66 @@ describe("FormularioDelLibro", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos conectar con La Previa.");
     expect(campo("¿Qué pasó\\?")).toHaveValue("La cancha estaba ocupada.");
+  });
+
+  describe("desafío anti-bots", () => {
+    it("sin sesión de jugador envía la hoja con el desafío resuelto", async () => {
+      const persona = userEvent.setup();
+      registrarSimulado.mockResolvedValue({ tipo: "aceptado", cuerpo: unaConstancia() });
+      render(<FormularioDelLibro />);
+      await llegarAlUltimoPaso(persona);
+
+      expect(screen.getByText("Verificación anti-bots")).toBeInTheDocument();
+      await persona.click(screen.getByRole("button", { name: "Enviar hoja" }));
+
+      expect(registrarSimulado).toHaveBeenCalledWith(expect.objectContaining({ desafio: "desafio-resuelto" }));
+    });
+
+    it("si se envía mientras la verificación sigue, espera a que termine y la envía", async () => {
+      const persona = userEvent.setup();
+      desafio.tardaMs = 600;
+      registrarSimulado.mockResolvedValue({ tipo: "aceptado", cuerpo: unaConstancia() });
+      render(<FormularioDelLibro />);
+      await llegarAlUltimoPaso(persona);
+
+      await persona.click(screen.getByRole("button", { name: "Enviar hoja" }));
+
+      expect(await screen.findByRole("heading", { name: "Registramos tu hoja" }, { timeout: 3000 })).toBeInTheDocument();
+      expect(registrarSimulado).toHaveBeenCalledWith(expect.objectContaining({ desafio: "desafio-resuelto" }));
+    });
+
+    it("con sesión de jugador no muestra la verificación ni la envía", async () => {
+      const persona = userEvent.setup();
+      registrarSimulado.mockResolvedValue({ tipo: "aceptado", cuerpo: unaConstancia() });
+      render(<FormularioDelLibro cuenta={{ nombres: "Valeria", correo: "valeria.leon@gmail.com", numeroDocumento: "45871236" }} />);
+      await persona.type(campo("Apellidos"), "León Paredes");
+      await persona.type(campo("Domicilio"), "Av. América Sur 1250, Trujillo");
+      await persona.type(campo("Teléfono"), "987654321");
+      await continuar(persona);
+      await persona.click(screen.getByLabelText("Reserva de cancha"));
+      await continuar(persona);
+      await persona.click(screen.getByRole("radio", { name: /Reclamo/ }));
+      await persona.type(campo("¿Qué pasó\\?"), "La cancha estaba ocupada.");
+      await persona.type(campo("¿Qué pides\\?"), "Que devuelvan el adelanto.");
+      await persona.click(screen.getByLabelText("Por correo"));
+      await persona.click(screen.getByRole("checkbox", { name: /Confirmo que mis datos son correctos/ }));
+
+      await persona.click(screen.getByRole("button", { name: "Enviar hoja" }));
+
+      expect(screen.queryByText("Verificación anti-bots")).not.toBeInTheDocument();
+      expect(registrarSimulado.mock.calls[0][0]).not.toHaveProperty("desafio");
+    });
+  });
+
+  it("si el correo ya recibió el tope de copias del día, dice que no se envió y que se puede imprimir", async () => {
+    const persona = userEvent.setup();
+    registrarSimulado.mockResolvedValue({ tipo: "aceptado", cuerpo: unaConstancia({ correosSinCopia: ["valeria.leon@gmail.com"] }) });
+    render(<FormularioDelLibro />);
+    await llegarAlUltimoPaso(persona);
+
+    await persona.click(screen.getByRole("button", { name: "Enviar hoja" }));
+
+    expect(await screen.findByText(/No enviamos otra copia a v•••@gmail.com: ese correo ya recibió 3 hojas en las últimas 24 horas\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Te enviamos una copia/)).not.toBeInTheDocument();
   });
 });

@@ -27,6 +27,8 @@ export interface DatosDeLaHoja {
   detalle: string;
   pedido: string;
   medioDeRespuesta: MedioDeRespuesta;
+  /** Solución del desafío anti-bots; solo sin sesión de jugador. */
+  desafio?: string;
 }
 
 export interface Proveedor {
@@ -48,6 +50,8 @@ export interface Constancia {
   registradaEn: string;
   fechaLimite: string;
   proveedor: Proveedor;
+  /** Correos que ya recibieron el tope de copias en 24 horas: a ellos no se envió esta. */
+  correosSinCopia: string[];
   hoja: {
     consumidor: {
       documento: { tipo: TipoDocumento; numero: string };

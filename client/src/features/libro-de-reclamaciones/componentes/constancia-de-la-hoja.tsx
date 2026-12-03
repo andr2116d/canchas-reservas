@@ -26,14 +26,19 @@ function DatoGrande({ titulo, valor, pequeno = false }: { titulo: string; valor:
 /** Lo que ve quien acaba de registrar su hoja: número, código, plazo y la hoja completa plegada. */
 export function ConstanciaDeLaHoja({ constancia }: { constancia: Constancia }) {
   const titulo = useRef<HTMLHeadingElement>(null);
-  const { numero, codigo, fechaLimite, hoja } = constancia;
+  const { numero, codigo, fechaLimite, hoja, correosSinCopia } = constancia;
+  const sinCopia = correosSinCopia.includes(hoja.consumidor.correo);
   useEffect(() => titulo.current?.focus(), []);
 
   return (
     <div className="flex flex-col gap-5">
       <div role="status" className="flex flex-col gap-1 rounded-2xl bg-[#e3f2e8] px-5 py-4 text-[#1f5c3d]">
         <h2 ref={titulo} tabIndex={-1} className="font-titular text-3xl leading-none font-black outline-none">Registramos tu hoja</h2>
-        <p className="text-sm">Te enviamos una copia a {correoOculto(hoja.consumidor.correo)}.</p>
+        <p className="text-sm">
+          {sinCopia
+            ? `No enviamos otra copia a ${correoOculto(hoja.consumidor.correo)}: ese correo ya recibió 3 hojas en las últimas 24 horas. Imprímela o guárdala en PDF aquí.`
+            : `Te enviamos una copia a ${correoOculto(hoja.consumidor.correo)}.`}
+        </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <DatoGrande titulo="Número de hoja" valor={numero} />
