@@ -614,6 +614,20 @@ enum ObjetivoDelPago {
   @@map("objetivo_del_pago")
 }
 
+enum MotivoDeDevolucionEnLinea {
+  VENCIMIENTO @map("vencimiento")
+
+  @@map("motivo_de_devolucion_en_linea")
+}
+
+enum EstadoDeDevolucionEnLinea {
+  PENDIENTE @map("pendiente")
+  DEVUELTA  @map("devuelta")
+  FALLIDA   @map("fallida")
+
+  @@map("estado_de_devolucion_en_linea")
+}
+
 enum EstadoDeIntentoDePago {
   EN_CURSO  @map("en_curso")
   APROBADO  @map("aprobado")
@@ -638,9 +652,32 @@ model IntentoDePago {
   resueltoEn    DateTime?             @map("resuelto_en") @db.Timestamptz(3)
   reserva       Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
   pagos         Pago[]
+  devoluciones  DevolucionEnLinea[]
 
   @@index([reservaId])
   @@map("intento_de_pago")
+}
+
+/// Lo cobrado en línea que se devuelve por la pasarela al mismo medio, guardado antes de pedirlo.
+model DevolucionEnLinea {
+  id                 Int                       @id @default(autoincrement())
+  intentoDePagoId    Int                       @map("intento_de_pago_id")
+  motivo             MotivoDeDevolucionEnLinea
+  monto              Decimal                   @db.Decimal(14, 2)
+  estado             EstadoDeDevolucionEnLinea @default(PENDIENTE)
+  intentos           Int                       @default(0)
+  ultimoIntentoEn    DateTime?                 @map("ultimo_intento_en") @db.Timestamptz(3)
+  /// Lo que respondió la pasarela la última vez que falló.
+  mensaje            String?
+  /// El código de la devolución en la pasarela, cuando se hizo.
+  codigoDeDevolucion String?                   @unique @map("codigo_de_devolucion")
+  creadaEn           DateTime                  @default(now()) @map("creada_en") @db.Timestamptz(3)
+  resueltaEn         DateTime?                 @map("resuelta_en") @db.Timestamptz(3)
+  intentoDePago      IntentoDePago             @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+
+  @@unique([intentoDePagoId, motivo])
+  @@index([estado])
+  @@map("devolucion_en_linea")
 }
 
 model Pago {
