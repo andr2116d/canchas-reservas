@@ -213,7 +213,7 @@ test("al separar, retiene el turno 15 minutos y muestra el código, el estado, c
   await expect(page.getByRole("heading", { name: "Turno separado" })).toBeVisible();
   await expect(page.getByText(codigo, { exact: true })).toBeVisible();
   await expect(page.getByRole("timer", { name: "Tiempo que queda" })).toHaveText(/^1[45]:\d{2}$/);
-  await expect(page.getByText(/el turno se libera solo y no se cobra nada/)).toBeVisible();
+  await expect(page.getByText(/el turno se libera solo y lo que hayas pagado se devuelve/)).toBeVisible();
   expect((await datosDeReserva(codigo)).minutosDeRetencion).toBe(15);
   const publico = await (await browser.newContext()).newPage();
   await abrirElDia(publico, fecha);
