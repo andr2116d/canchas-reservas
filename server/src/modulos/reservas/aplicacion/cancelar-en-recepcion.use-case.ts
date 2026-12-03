@@ -14,7 +14,7 @@ import {
   preverCancelacionEnRecepcion,
 } from '../dominio/cancelacion-en-recepcion';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import type { AvisosDeReserva } from './avisos-de-reserva.port';
 import {
   aReservaCancelada,

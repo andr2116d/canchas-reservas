@@ -2,7 +2,7 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { RegistroDeFinalizacionDePrueba } from '../../../../test/reservas/dobles/registro-de-finalizacion-de-prueba';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import { FinalizarTurnoUseCase } from './finalizar-turno.use-case';
 
 const RECEPCIONISTA = 9;

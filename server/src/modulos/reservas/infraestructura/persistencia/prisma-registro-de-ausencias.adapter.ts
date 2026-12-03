@@ -16,7 +16,7 @@ import type {
   RegistroDeAusencias,
   ReservaParaAusencia,
 } from '../../aplicacion/ausencia-de-reserva.use-case';
-import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 
 const CAMPOS = {

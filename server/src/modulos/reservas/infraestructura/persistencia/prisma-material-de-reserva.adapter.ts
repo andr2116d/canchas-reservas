@@ -10,7 +10,7 @@ import type {
   SolicitudDeDevolucion,
   SolicitudDeRetiro,
 } from '../../aplicacion/entregar-material.use-case';
-import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import type { SolicitudDeCobroDeMaterial } from '../../aplicacion/cobrar-material';
 import { cobrarMaterialEnPrisma } from './cobrar-material-en-prisma';
 

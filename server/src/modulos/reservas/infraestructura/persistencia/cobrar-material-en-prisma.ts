@@ -4,7 +4,7 @@ import {
   type SolicitudDeCobroDeMaterial,
   validarCobroDeMaterial,
 } from '../../aplicacion/cobrar-material';
-import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 
 export async function cobrarMaterialEnPrisma(

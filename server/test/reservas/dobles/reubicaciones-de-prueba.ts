@@ -8,7 +8,7 @@ import type {
   RegistroDeReubicaciones,
   ReservaParaReubicar,
 } from '../../../src/modulos/reservas/aplicacion/reubicar-reserva.use-case';
-import { ReservaNoEncontradaError } from '../../../src/modulos/reservas/dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../src/compartido/dominio/reserva-no-encontrada.error';
 import type { ReservaExpirada } from '../../../src/modulos/reservas/dominio/reserva.repository';
 
 /** Una sola reserva en memoria: guarda cada pedido que `exigir` deja pasar. */

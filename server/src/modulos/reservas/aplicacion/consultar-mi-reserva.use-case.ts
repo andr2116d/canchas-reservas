@@ -26,7 +26,7 @@ import {
   seCobraElSaldo,
 } from '../dominio/cuentas-de-la-reserva';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import type {
   CancelacionGuardada,
   CargoPorMaterialGuardado,

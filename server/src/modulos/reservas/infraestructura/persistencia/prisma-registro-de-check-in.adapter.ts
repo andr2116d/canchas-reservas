@@ -5,7 +5,7 @@ import type {
   RegistroDeCheckIn,
   ReservaParaCheckIn,
 } from '../../aplicacion/check-in-de-reserva.use-case';
-import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';

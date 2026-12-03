@@ -1,4 +1,4 @@
-import { NoEncontradoError } from '../../../compartido/dominio/dominio.error';
+import { NoEncontradoError } from './dominio.error';
 
 export class ReservaNoEncontradaError extends NoEncontradoError {
   constructor() {

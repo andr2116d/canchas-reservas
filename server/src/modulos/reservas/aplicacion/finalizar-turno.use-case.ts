@@ -5,7 +5,7 @@ import {
   type RevisionDelCierre,
   revisarCierre,
 } from '../dominio/finalizacion-del-turno';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import type { RegistroDeFinalizacion } from './registro-de-finalizacion.port';
 
 /** Recepción revisa lo que falta y cierra el turno en juego con su hora real de término. */

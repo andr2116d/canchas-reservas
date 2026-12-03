@@ -2,7 +2,7 @@ import {
   ConflictoError,
   ReglaInvalidaError,
 } from '../../../compartido/dominio/dominio.error';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import {
   type AdicionalParaEntregar,
   EntregarMaterialUseCase,

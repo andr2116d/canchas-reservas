@@ -17,7 +17,7 @@ import type {
   ReservaParaReubicar,
   ReubicacionGuardada,
 } from '../../aplicacion/reubicar-reserva.use-case';
-import { ReservaNoEncontradaError } from '../../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 
 const CAMPOS = {
   id: true,
