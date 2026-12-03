@@ -1094,3 +1094,13 @@ model Aviso {
   @@index([destinatarioId, creadoEn])
   @@map("aviso")
 }
+
+/// Desafíos anti-bots del Libro de Reclamaciones ya resueltos: cada solución sirve una sola vez.
+/// Se guarda la firma del desafío, sin datos de quien lo resolvió, hasta que vence.
+model DesafioUsado {
+  firma   String   @id
+  venceEn DateTime @map("vence_en") @db.Timestamptz(3)
+
+  @@index([venceEn])
+  @@map("desafio_usado")
+}
