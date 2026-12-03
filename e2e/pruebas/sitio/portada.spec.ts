@@ -34,6 +34,9 @@ test("el pie enlaza cada página legal y cada una dice desde cuándo rige", asyn
     await expect(page.getByText(/^Vigente desde el \d+ de \w+ de \d{4}\.$/)).toBeVisible();
   }
   await expect(pie(page).getByRole("link", { name: /Libro de Reclamaciones/ })).toHaveAttribute("href", "/libro-de-reclamaciones");
+  const medios = pie(page).getByRole("list", { name: "Medios de pago aceptados" });
+  for (const marca of ["Visa", "Mastercard", "American Express", "Diners Club", "Yape"])
+    await expect(medios.getByRole("img", { name: marca })).toBeVisible();
 });
 
 test.describe("aviso de cookies", () => {

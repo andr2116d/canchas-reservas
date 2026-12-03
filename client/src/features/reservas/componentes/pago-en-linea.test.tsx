@@ -45,6 +45,14 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ })).not.toBeChecked();
   });
 
+  it("cada medio de pago muestra sus logos", async () => {
+    await mostrar();
+
+    const tarjeta = screen.getByRole("radio", { name: /Tarjeta/ });
+    expect(tarjeta.closest("label")).toContainElement(screen.getByRole("img", { name: "Visa" }));
+    expect(screen.getByRole("radio", { name: /Yape/ }).closest("label")).toContainElement(screen.getByRole("img", { name: "Yape" }));
+  });
+
   it("sin aceptar la regla no envía nada", async () => {
     const usuario = await mostrar();
 
