@@ -11,7 +11,9 @@ RUN npm ci --workspace client --include-workspace-root=false --ignore-scripts
 # Salida standalone: Next copia solo lo que la web usa al ejecutarse.
 FROM dependencias AS compilacion
 COPY client client
-ENV NEXT_TELEMETRY_DISABLED=1 SALIDA_STANDALONE=1
+# La dirección pública arma los enlaces absolutos de la metadata (imagen al compartir).
+ARG URL_PUBLICA
+ENV NEXT_TELEMETRY_DISABLED=1 SALIDA_STANDALONE=1 URL_PUBLICA=$URL_PUBLICA
 RUN npm run build -w client
 
 FROM base AS produccion

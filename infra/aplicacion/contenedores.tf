@@ -46,6 +46,7 @@ locals {
       { name = "API_URL", value = "http://api:3001" },
       { name = "SALTOS_PROXY", value = "2" },
       { name = "DOMINIO_CORPORATIVO", value = var.dominio_corporativo },
+      { name = "URL_PUBLICA", value = local.url_publica },
     ]
     logConfiguration = local.registros["web"]
   }

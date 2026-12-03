@@ -24,6 +24,19 @@ test("la portada presenta el club con sus secciones y el menú lleva a cada una"
   expect(ancho).toBeLessThanOrEqual(visible);
 });
 
+test("la web lleva el logo del club y se comparte con su nombre, su descripción y una imagen", async ({ page, request }) => {
+  await page.goto("/");
+
+  await expect(page).toHaveTitle("La Previa · Canchas de fútbol 5 y 7 en Trujillo");
+  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", /opengraph-image/);
+  await expect(page.locator('meta[property="og:locale"]').first()).toHaveAttribute("content", "es_PE");
+  const icono = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href");
+  expect((await request.get(icono!)).headers()["content-type"]).toContain("image/svg+xml");
+  const manifiesto = await request.get(await page.locator('link[rel="manifest"]').getAttribute("href") ?? "");
+  expect(await manifiesto.json()).toMatchObject({ name: "La Previa", theme_color: "#0e3b2e" });
+  expect((await request.get("/iconos/icono-512.png")).ok()).toBe(true);
+});
+
 test("el pie enlaza cada página legal y cada una dice desde cuándo rige", async ({ page }) => {
   for (const { enlace, ruta } of PAGINAS_LEGALES) {
     await page.goto("/");
