@@ -66,7 +66,7 @@ describe("PagoEnLinea", () => {
     await aprobar(usuario, /Simular pago aprobado de S\/ 30/);
 
     expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", {
-      objetivo: "TOTAL", medio: "YAPE", monto: "30", token: "demostracion-aprobado", aceptaCondiciones: true, versionDeCondiciones: "2026-11-24",
+      objetivo: "TOTAL", medio: "YAPE", monto: "30", token: "demostracion-aprobado", aceptaCondiciones: true, versionDeCondiciones: "2026-12-03",
     });
     expect(await screen.findByRole("status")).toHaveTextContent("Pago de S/ 30 recibido.");
     expect(consultarPago).toHaveBeenCalledTimes(2);

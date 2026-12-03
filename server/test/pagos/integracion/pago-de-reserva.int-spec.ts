@@ -50,12 +50,39 @@ describe('Pagar una reserva en línea', () => {
       falta: { ADELANTO: '30.00', TOTAL: '60.00' },
       maximoDeCobros: 3,
       modo: 'DEMOSTRACION',
-      condiciones: { version: '2026-11-24', aceptarTerminos: false },
+      condiciones: { version: '2026-12-03', aceptarTerminos: false },
     });
     expect(body.condiciones.regla).toEqual([
       { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
     ]);
+  });
+
+  it('una cuenta que aceptó documentos anteriores los acepta de nuevo al pagar', async () => {
+    await prisma.usuario.update({
+      where: { id: escenario.titularId },
+      data: { versionLegalAceptada: '2026-11-24' },
+    });
+    const { body } = await api()
+      .get(`/api/reservas/${reserva.codigo}/pago`)
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+    expect(body.condiciones).toMatchObject({
+      version: '2026-12-03',
+      aceptarTerminos: true,
+    });
+
+    await pagar(unaParte()).expect(200);
+
+    expect(
+      await prisma.usuario.findUniqueOrThrow({
+        where: { id: escenario.titularId },
+        select: { versionLegalAceptada: true, canalAceptacionLegal: true },
+      }),
+    ).toEqual({
+      versionLegalAceptada: '2026-12-03',
+      canalAceptacionLegal: 'web',
+    });
   });
 
   it('un pago aprobado del adelanto confirma la reserva, guarda el pago y avisa', async () => {
@@ -73,7 +100,7 @@ describe('Pagar una reserva en línea', () => {
     expect(fila).toMatchObject({
       estado: 'CONFIRMADA',
       venceEn: null,
-      versionDeCondiciones: '2026-11-24',
+      versionDeCondiciones: '2026-12-03',
     });
     expect(fila.intentosDePago).toEqual([
       expect.objectContaining({

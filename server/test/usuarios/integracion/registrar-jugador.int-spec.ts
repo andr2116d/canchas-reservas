@@ -27,13 +27,13 @@ describe('POST /api/jugadores', () => {
     it('guarda la versión aceptada, el momento y el canal del registro', async () => {
       const respuesta = await registrar({
         ...unJugadorValido(),
-        versionLegalAceptada: '2026-11-24',
+        versionLegalAceptada: '2026-12-03',
       });
 
       expect(respuesta.status).toBe(201);
       const usuario = await prisma.usuario.findFirstOrThrow();
       expect(usuario).toMatchObject({
-        versionLegalAceptada: '2026-11-24',
+        versionLegalAceptada: '2026-12-03',
         canalAceptacionLegal: 'web',
         aceptacionLegalEn: expect.any(Date),
       });

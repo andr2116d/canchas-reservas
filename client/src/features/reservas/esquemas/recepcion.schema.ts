@@ -4,7 +4,7 @@ import { campoCon, camposDeDatosPersonales, reglaDeCorreo, reglasDeDatosPersonal
 import { enSoles } from "@/compartido/ui/textos-del-local";
 
 // Versión de la política de privacidad informada en recepción.
-export const VERSION_DEL_AVISO = "2026-11-24";
+export const VERSION_DEL_AVISO = "2026-12-03";
 
 export const esquemaDeAlta = z.object({
   ...camposDeDatosPersonales("ajena"),

@@ -39,6 +39,17 @@ describe("DocumentoLegal", () => {
     expect(screen.getAllByRole("link", { name: "contacto@laprevia.pe" })[0]).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
   });
 
+  it("la privacidad nombra a quienes tratan los datos por encargo y dónde los guardan", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="3 de diciembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
+    expect(encargados).toHaveTextContent("Culqi");
+    expect(encargados).toHaveTextContent("Amazon Web Services");
+    expect(encargados).toHaveTextContent("Amazon Simple Email Service");
+    expect(encargados).toHaveTextContent("Estados Unidos");
+    expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
+  });
+
   it("sin datos del local, los legales dicen que se configuran en administración", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(null)} />);
 
