@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { leerEntero } from '../../../../compartido/infraestructura/configuracion/configuracion';
 import {
   RequerirPermiso,
   SesionDeLaSolicitud,
@@ -9,8 +10,14 @@ import { ConsultarPagoUseCase } from '../../aplicacion/consultar-pago.use-case';
 import { PagarReservaUseCase } from '../../aplicacion/pagar-reserva.use-case';
 import { PagoDeReservaDto } from './pago-de-reserva.dto';
 
-// Frena a quien prueba tarjetas una tras otra: 10 cobros cada 10 minutos desde una IP.
-const LIMITE_DE_COBROS = { default: { limit: 10, ttl: 10 * 60 * 1000 } };
+// Frena a quien prueba tarjetas una tras otra: 10 cobros cada 10 minutos desde una IP por defecto.
+const COBROS_POR_IP = 10;
+const LIMITE_DE_COBROS = {
+  default: {
+    limit: () => leerEntero(process.env, 'LIMITE_COBROS_POR_IP', COBROS_POR_IP),
+    ttl: 10 * 60 * 1000,
+  },
+};
 
 /** El titular ve lo que falta pagar y paga una parte de su reserva en línea. */
 @Controller('reservas/:codigo/pago')
