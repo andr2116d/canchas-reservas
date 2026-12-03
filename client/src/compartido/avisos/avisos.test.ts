@@ -70,6 +70,13 @@ describe("describirAviso", () => {
     );
   });
 
+  it("a administración le avisa de un pico de hojas y la lleva a los reclamos por responder", () => {
+    expect(describirAviso({ tipo: "PICO_DE_HOJAS", referencia: "000020-2026" }, "ADMINISTRADOR")).toEqual({
+      titulo: "Llegaron muchas hojas de reclamación en una hora: revisa si son reales",
+      enlace: "/administracion/reclamos",
+    });
+  });
+
   it("los reclamos siguen llevando a su hoja", () => {
     expect(describirAviso({ tipo: "NUEVO_RECLAMO", referencia: "000014-2026" }, "ADMINISTRADOR").enlace).toBe("/administracion/reclamos/000014-2026");
     expect(describirAviso({ tipo: "RECLAMO_RESPONDIDO", referencia: "000014-2026" }, "JUGADOR").enlace).toBe("/inicio/reclamos/000014-2026");

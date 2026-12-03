@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "../api/enviar-json";
 import type { Rol } from "../sesion/destino-de-sesion";
 
-export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA" | "RESTABLECIMIENTO_SOLICITADO";
+export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA" | "RESTABLECIMIENTO_SOLICITADO" | "PICO_DE_HOJAS";
 
 export interface Aviso {
   id: number;
@@ -64,6 +64,7 @@ const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol, nombres:
   DEVOLUCION_REGISTRADA: (referencia) => ({ titulo: `Registramos una devolución de tu reserva ${referencia}`, enlace: deLaReserva(referencia) }),
   CREDITO_HABILITADO: (referencia) => ({ titulo: `Ya tienes el crédito de tu reserva ${referencia}`, enlace: "/inicio/mis-reservas" }),
   NUEVO_RECLAMO: (referencia) => ({ titulo: `Nueva hoja de reclamación ${referencia}`, enlace: `/administracion/reclamos/${referencia}` }),
+  PICO_DE_HOJAS: () => ({ titulo: "Llegaron muchas hojas de reclamación en una hora: revisa si son reales", enlace: "/administracion/reclamos" }),
   RECLAMO_RESPONDIDO: (referencia) => ({ titulo: `Respondimos tu hoja ${referencia}`, enlace: `/inicio/reclamos/${referencia}` }),
 };
 

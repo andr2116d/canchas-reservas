@@ -8,6 +8,7 @@ export function unaConstancia(cambios: Partial<Constancia> = {}): Constancia {
     registradaEn: "2026-11-25T15:00:00.000Z",
     fechaLimite: "2026-12-16",
     proveedor: { razonSocial: null, ruc: null, direccion: null },
+    correosSinCopia: [],
     hoja: {
       consumidor: {
         documento: { tipo: "DNI", numero: "45871236" },
