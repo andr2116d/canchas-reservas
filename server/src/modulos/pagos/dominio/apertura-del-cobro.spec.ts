@@ -1,0 +1,173 @@
+import { Monto } from '../../../compartido/dominio/monto.value-object';
+import {
+  ConflictoError,
+  ReglaInvalidaError,
+} from '../../../compartido/dominio/dominio.error';
+import {
+  type PedidoDePago,
+  type SituacionDelPago,
+  decidirApertura,
+  decidirResultado,
+} from './apertura-del-cobro';
+
+const soles = (texto: string) => Monto.crear(texto);
+const cero = Monto.desdeCentimos(0);
+const AHORA = new Date('2026-12-10T15:00:00Z');
+const VERSION = '2026-11-24';
+
+const unaSituacion = (
+  cambios: Partial<SituacionDelPago> = {},
+): SituacionDelPago => ({
+  estado: 'PENDIENTE_DE_PAGO',
+  canal: 'WEB',
+  precio: soles('60'),
+  adelanto: soles('30'),
+  venceEn: new Date('2026-12-10T15:10:00Z'),
+  pagado: cero,
+  cobrosAprobados: 0,
+  creditoDisponible: cero,
+  ...cambios,
+});
+
+const unPedido = (cambios: Partial<PedidoDePago> = {}): PedidoDePago => ({
+  objetivo: 'ADELANTO',
+  medio: 'TARJETA',
+  monto: '30',
+  token: 'tkn_test_123',
+  aceptaCondiciones: true,
+  versionDeCondiciones: VERSION,
+  ...cambios,
+});
+
+const abrir = (situacion = unaSituacion(), pedido = unPedido()) =>
+  decidirApertura(situacion, pedido, { ahora: AHORA, versionVigente: VERSION });
+
+const mensajeDe = (accion: () => unknown) => {
+  try {
+    accion();
+  } catch (error) {
+    if (error instanceof ReglaInvalidaError) return error.errores;
+    if (error instanceof ConflictoError) return error.message;
+    throw error;
+  }
+  throw new Error('No lanzó ningún error');
+};
+
+describe('Apertura del cobro', () => {
+  it('cobra la parte pedida a la pasarela', () => {
+    const apertura = abrir();
+
+    expect(apertura.tipo).toBe('COBRAR');
+    expect(apertura.tipo === 'COBRAR' && apertura.monto.enSoles()).toBe(
+      '30.00',
+    );
+  });
+
+  it('usa primero el crédito y cobra solo lo que falta', () => {
+    const apertura = abrir(
+      unaSituacion({ creditoDisponible: soles('20') }),
+      unPedido({ monto: '10' }),
+    );
+
+    expect(apertura.credito.enSoles()).toBe('20.00');
+    expect(apertura.tipo === 'COBRAR' && apertura.monto.enSoles()).toBe(
+      '10.00',
+    );
+  });
+
+  it('si el crédito cubre lo elegido confirma sin pasar por la pasarela', () => {
+    const apertura = abrir(unaSituacion({ creditoDisponible: soles('40') }));
+
+    expect(apertura.tipo).toBe('CONFIRMAR_CON_CREDITO');
+    expect(apertura.credito.enSoles()).toBe('30.00');
+  });
+
+  it('pide aceptar la regla de cancelación de la reserva', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(unaSituacion(), unPedido({ aceptaCondiciones: false })),
+      ),
+    ).toEqual({
+      aceptaCondiciones: 'Acepta la regla de cancelación de esta reserva.',
+    });
+  });
+
+  it('pide recargar si las condiciones cambiaron', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(unaSituacion(), unPedido({ versionDeCondiciones: '2020-01-01' })),
+      ),
+    ).toBe('Las condiciones cambiaron. Recarga la página y revísalas.');
+  });
+
+  it('reúne los errores de cada campo', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(unaSituacion(), unPedido({ monto: '31', token: ' ' })),
+      ),
+    ).toEqual({
+      monto: 'El monto no puede pasar de S/ 30.00, lo que falta pagar.',
+      token: 'Vuelve a ingresar los datos del pago.',
+    });
+  });
+
+  it('no cobra una reserva vencida', () => {
+    expect(mensajeDe(() => abrir(unaSituacion({ venceEn: AHORA })))).toBe(
+      'La reserva venció. Crea una nueva.',
+    );
+  });
+
+  it('no cobra mientras otro cobro de la reserva espera respuesta', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(unaSituacion({ estado: 'PENDIENTE_DE_VALIDACION' })),
+      ),
+    ).toBe('Ya hay un pago en curso de esta reserva. Espera su resultado.');
+  });
+
+  it('no cobra en línea una reserva que no espera pago o que se separó en el local', () => {
+    const mensaje = 'Esta reserva no tiene un pago en línea pendiente.';
+
+    expect(mensajeDe(() => abrir(unaSituacion({ estado: 'CONFIRMADA' })))).toBe(
+      mensaje,
+    );
+    expect(mensajeDe(() => abrir(unaSituacion({ canal: 'RECEPCION' })))).toBe(
+      mensaje,
+    );
+  });
+});
+
+describe('Resultado del cobro', () => {
+  const unCobro = { objetivo: 'ADELANTO' as const, monto: soles('30') };
+
+  it('un cobro aprobado se guarda como adelanto y confirma la reserva', () => {
+    const resultado = decidirResultado(unaSituacion(), unCobro, {
+      aprobado: true,
+      ahora: AHORA,
+    });
+
+    expect(resultado.estado).toBe('CONFIRMADA');
+    expect(resultado.pagos.map(({ concepto }) => concepto)).toEqual([
+      'ADELANTO',
+    ]);
+  });
+
+  it('un cobro rechazado no guarda pagos y la reserva sigue esperando', () => {
+    const resultado = decidirResultado(unaSituacion(), unCobro, {
+      aprobado: false,
+      ahora: AHORA,
+    });
+
+    expect(resultado).toEqual({ estado: 'PENDIENTE_DE_PAGO', pagos: [] });
+  });
+
+  it('un cobro rechazado después del plazo deja la reserva vencida', () => {
+    const resultado = decidirResultado(
+      unaSituacion({ pagado: soles('10') }),
+      unCobro,
+      { aprobado: false, ahora: new Date('2026-12-10T15:20:00Z') },
+    );
+
+    expect(resultado.estado).toBe('EXPIRADA');
+  });
+});
