@@ -90,12 +90,14 @@ export function FormularioDelLibro({ cuenta }: { cuenta?: DatosDeLaCuenta }) {
         <ErrorGeneral mensaje={errorGeneral} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linea pt-5">
           {paso > 0 ? <button type="button" onClick={() => irAlPaso(paso - 1)} className={BOTON_SECUNDARIO}>Atrás</button> : <span />}
+          {/* Una clave por botón: si React reutilizara «Continuar» como «Enviar hoja», el navegador
+              tomaría el mismo clic como envío y marcaría el último paso vacío. */}
           {ultimo ? (
-            <button type="submit" disabled={enviando} className={BOTON_PRINCIPAL}>
+            <button key="enviar" type="submit" disabled={enviando} className={BOTON_PRINCIPAL}>
               <TextoDeEnvio enviando={enviando} texto="Enviar hoja" textoAlEnviar="Enviando…" />
             </button>
           ) : (
-            <button type="button" onClick={continuar} className={BOTON_PRINCIPAL}>Continuar</button>
+            <button key="continuar" type="button" onClick={continuar} className={BOTON_PRINCIPAL}>Continuar</button>
           )}
         </div>
       </form>
