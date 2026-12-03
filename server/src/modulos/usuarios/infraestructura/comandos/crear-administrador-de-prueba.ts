@@ -4,7 +4,7 @@ import {
   credencialesDePrueba,
   exigirEntornoDePrueba,
 } from './administrador-de-prueba';
-import { ejecutarComando } from './ejecutar-comando';
+import { ejecutarComando } from '../../../../compartido/infraestructura/comandos/ejecutar-comando';
 
 /** Crea un administrador para probar la app en local e imprime sus credenciales. */
 ejecutarComando(async (app) => {

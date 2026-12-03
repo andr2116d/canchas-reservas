@@ -1,5 +1,5 @@
 import { RegistrarPersonalUseCase } from '../../aplicacion/registrar-personal.use-case';
-import { ejecutarComando } from './ejecutar-comando';
+import { ejecutarComando } from '../../../../compartido/infraestructura/comandos/ejecutar-comando';
 
 ejecutarComando(async (app) => {
   const [correo, nombres, apellidos] = process.argv.slice(2);
