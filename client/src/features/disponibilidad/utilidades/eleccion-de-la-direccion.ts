@@ -1,5 +1,4 @@
 import { TIPOS_DE_CANCHA, type TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
-import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import type { EleccionInicial } from "../hooks/use-eleccion-del-turno";
 
 // Los mismos topes que la API: fechas AAAA-MM-DD, horas HH:MM e ids `integer` de PostgreSQL.
@@ -20,15 +19,4 @@ export function leerEleccionDeLaDireccion(parametros: URLSearchParams): Eleccion
     ...(ES_HORA.test(desde) && { desde }),
     ...(canchaId >= 1 && canchaId <= MAXIMO_ID && { canchaId }),
   };
-}
-
-/** La dirección de reservar con lo que ya se eligió, para seguir donde se quedó. */
-export function direccionDeLaEleccion({ fecha, tipo, desde, canchaId }: EleccionInicial): string {
-  const parametros = new URLSearchParams();
-  if (fecha) parametros.set("fecha", fecha);
-  if (tipo) parametros.set("tipo", tipo);
-  if (desde) parametros.set("desde", desde);
-  if (canchaId) parametros.set("cancha", String(canchaId));
-  const texto = parametros.toString();
-  return texto ? `${RUTA_DE_RESERVAR}?${texto}` : RUTA_DE_RESERVAR;
 }

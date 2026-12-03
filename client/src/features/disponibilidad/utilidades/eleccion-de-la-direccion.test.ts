@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { direccionDeLaEleccion, leerEleccionDeLaDireccion } from "./eleccion-de-la-direccion";
+import { leerEleccionDeLaDireccion } from "./eleccion-de-la-direccion";
 
 const leer = (texto: string) => leerEleccionDeLaDireccion(new URLSearchParams(texto));
 
@@ -21,15 +21,5 @@ describe("leerEleccionDeLaDireccion", () => {
 
   it("sin nada en la dirección no elige nada", () => {
     expect(leer("")).toEqual({});
-  });
-});
-
-describe("direccionDeLaEleccion", () => {
-  it("arma la dirección de reservar con lo elegido", () => {
-    expect(direccionDeLaEleccion({ fecha: "2026-12-05", tipo: "FUTBOL_5", desde: "20:00" })).toBe("/reservar?fecha=2026-12-05&tipo=FUTBOL_5&desde=20%3A00");
-  });
-
-  it("sin elección lleva a reservar sin parámetros", () => {
-    expect(direccionDeLaEleccion({})).toBe("/reservar");
   });
 });
