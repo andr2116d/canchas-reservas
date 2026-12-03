@@ -532,49 +532,53 @@ enum CanalDeReserva {
 
 /// Un turno de una cancha separado por un titular. Dos reservas de la misma cancha no se pisan.
 model Reserva {
-  id                   Int                         @id @default(autoincrement())
-  canchaId             Int                         @map("cancha_id")
-  titularId            Int                         @map("titular_id")
-  inicio               DateTime                    @db.Timestamptz(3)
-  fin                  DateTime                    @db.Timestamptz(3)
-  estado               EstadoDeReserva
+  id                     Int                         @id @default(autoincrement())
+  canchaId               Int                         @map("cancha_id")
+  titularId              Int                         @map("titular_id")
+  inicio                 DateTime                    @db.Timestamptz(3)
+  fin                    DateTime                    @db.Timestamptz(3)
+  estado                 EstadoDeReserva
   /// Lo que se muestra en el local para encontrarla, como «7K3Q9X».
-  codigo               String                      @unique
+  codigo                 String                      @unique
   /// Precio final del turno con IGV al crearla: un cambio de tarifa no la altera.
-  precio               Decimal                     @db.Decimal(10, 2)
-  porcentajeDeAdelanto Int                         @map("porcentaje_de_adelanto") @db.SmallInt
-  adelanto             Decimal                     @db.Decimal(10, 2)
+  precio                 Decimal                     @db.Decimal(10, 2)
+  porcentajeDeAdelanto   Int                         @map("porcentaje_de_adelanto") @db.SmallInt
+  adelanto               Decimal                     @db.Decimal(10, 2)
   /// La regla de cancelación vigente al crearla.
-  reglaDeCancelacionId Int                         @map("regla_de_cancelacion_id")
-  ventanaDeLlegadaId   Int?                        @map("ventana_de_llegada_id")
-  canal                CanalDeReserva
-  creadaPorId          Int                         @map("creada_por_id")
+  reglaDeCancelacionId   Int                         @map("regla_de_cancelacion_id")
+  ventanaDeLlegadaId     Int?                        @map("ventana_de_llegada_id")
+  canal                  CanalDeReserva
+  creadaPorId            Int                         @map("creada_por_id")
   /// Hasta cuándo retiene el turno sin pago; vacío si ya no espera pago.
-  venceEn              DateTime?                   @map("vence_en") @db.Timestamptz(3)
-  checkInEn            DateTime?                   @map("check_in_en") @db.Timestamptz(3)
-  checkInPorId         Int?                        @map("check_in_por_id")
-  finalizadaPorId      Int?                        @map("finalizada_por_id")
-  finalizadaEn         DateTime?                   @map("finalizada_en") @db.Timestamptz(3)
-  finReal              DateTime?                   @map("fin_real") @db.Timestamptz(3)
+  venceEn                DateTime?                   @map("vence_en") @db.Timestamptz(3)
+  checkInEn              DateTime?                   @map("check_in_en") @db.Timestamptz(3)
+  checkInPorId           Int?                        @map("check_in_por_id")
+  finalizadaPorId        Int?                        @map("finalizada_por_id")
+  finalizadaEn           DateTime?                   @map("finalizada_en") @db.Timestamptz(3)
+  finReal                DateTime?                   @map("fin_real") @db.Timestamptz(3)
   /// Cuándo pasó a expirada por vencer sin pago; vacío si no expiró.
-  expiradaEn           DateTime?                   @map("expirada_en") @db.Timestamptz(3)
-  creadoEn             DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn        DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
-  cancha               Cancha                      @relation(fields: [canchaId], references: [id])
-  titular              Usuario                     @relation("ReservasComoTitular", fields: [titularId], references: [id])
-  creadaPor            Usuario                     @relation("ReservasCreadas", fields: [creadaPorId], references: [id])
-  reglaDeCancelacion   ReglaDeCancelacion          @relation(fields: [reglaDeCancelacionId], references: [id])
-  ventanaDeLlegada     VentanaDeLlegada?           @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
-  checkInPor           Usuario?                    @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
-  finalizadaPor        Usuario?                    @relation("FinalizacionesRegistradas", fields: [finalizadaPorId], references: [id], onDelete: Restrict)
-  adicionalesPedidos   AdicionalPedido[]
-  materialesEntregados MaterialEntregado[]
-  cambiosDeMaterial    CambioDeMaterialEntregado[]
-  devolucionDeMaterial DevolucionDeMaterial?
-  pagos                Pago[]
-  ausencias            AusenciaDeReserva[]
-  reubicaciones        ReubicacionDeReserva[]
-  cancelacion          CancelacionDeReserva?
+  expiradaEn             DateTime?                   @map("expirada_en") @db.Timestamptz(3)
+  /// Versión de las condiciones que aceptó el titular antes de pagar en línea.
+  versionDeCondiciones   String?                     @map("version_de_condiciones")
+  condicionesAceptadasEn DateTime?                   @map("condiciones_aceptadas_en") @db.Timestamptz(3)
+  creadoEn               DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn          DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  cancha                 Cancha                      @relation(fields: [canchaId], references: [id])
+  titular                Usuario                     @relation("ReservasComoTitular", fields: [titularId], references: [id])
+  creadaPor              Usuario                     @relation("ReservasCreadas", fields: [creadaPorId], references: [id])
+  reglaDeCancelacion     ReglaDeCancelacion          @relation(fields: [reglaDeCancelacionId], references: [id])
+  ventanaDeLlegada       VentanaDeLlegada?           @relation(fields: [ventanaDeLlegadaId], references: [id], onDelete: Restrict)
+  checkInPor             Usuario?                    @relation("CheckInsRegistrados", fields: [checkInPorId], references: [id], onDelete: Restrict)
+  finalizadaPor          Usuario?                    @relation("FinalizacionesRegistradas", fields: [finalizadaPorId], references: [id], onDelete: Restrict)
+  adicionalesPedidos     AdicionalPedido[]
+  materialesEntregados   MaterialEntregado[]
+  cambiosDeMaterial      CambioDeMaterialEntregado[]
+  devolucionDeMaterial   DevolucionDeMaterial?
+  pagos                  Pago[]
+  intentosDePago         IntentoDePago[]
+  ausencias              AusenciaDeReserva[]
+  reubicaciones          ReubicacionDeReserva[]
+  cancelacion            CancelacionDeReserva?
 
   @@index([canchaId, inicio])
   @@index([inicio])
@@ -586,6 +590,10 @@ enum MetodoDePago {
   EFECTIVO @map("efectivo")
   YAPE     @map("yape")
   PLIN     @map("plin")
+  /// Cobrado en línea por la pasarela.
+  TARJETA  @map("tarjeta")
+  /// Crédito a favor del titular por una cancelación.
+  CREDITO  @map("credito")
 
   @@map("metodo_de_pago")
 }
@@ -599,6 +607,42 @@ enum ConceptoDePago {
 }
 
 /// Cobro efectuado en recepción y atribuible a la caja de quien lo registró.
+enum ObjetivoDelPago {
+  ADELANTO @map("adelanto")
+  TOTAL    @map("total")
+
+  @@map("objetivo_del_pago")
+}
+
+enum EstadoDeIntentoDePago {
+  EN_CURSO  @map("en_curso")
+  APROBADO  @map("aprobado")
+  RECHAZADO @map("rechazado")
+
+  @@map("estado_de_intento_de_pago")
+}
+
+/// Cada cobro en línea pedido a la pasarela, aprobado o no.
+model IntentoDePago {
+  id            Int                   @id @default(autoincrement())
+  reservaId     Int                   @map("reserva_id")
+  objetivo      ObjetivoDelPago
+  medio         MetodoDePago
+  monto         Decimal               @db.Decimal(14, 2)
+  estado        EstadoDeIntentoDePago
+  /// El código del cargo en la pasarela, si se aprobó.
+  codigoDeCargo String?               @unique @map("codigo_de_cargo")
+  /// Lo que la pasarela dice a quien paga si se rechaza.
+  mensaje       String?
+  creadoEn      DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
+  resueltoEn    DateTime?             @map("resuelto_en") @db.Timestamptz(3)
+  reserva       Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  pagos         Pago[]
+
+  @@index([reservaId])
+  @@map("intento_de_pago")
+}
+
 model Pago {
   asignacionDeCaja PagoEnCierreDeCaja?
   id               Int                 @id @default(autoincrement())
@@ -611,8 +655,12 @@ model Pago {
   registradoEn     DateTime            @map("registrado_en") @db.Timestamptz(3)
   reserva          Reserva             @relation(fields: [reservaId], references: [id])
   registradoPor    Usuario             @relation(fields: [registradoPorId], references: [id])
+  /// El cobro en línea que lo originó; vacío si se cobró en el local.
+  intentoDePagoId  Int?                @map("intento_de_pago_id")
+  intentoDePago    IntentoDePago?      @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
 
   @@index([reservaId])
+  @@index([intentoDePagoId])
   @@index([registradoPorId, registradoEn])
   @@map("pago")
 }

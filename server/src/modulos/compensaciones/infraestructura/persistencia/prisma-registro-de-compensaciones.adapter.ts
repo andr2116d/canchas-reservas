@@ -3,7 +3,10 @@ import {
   CIFRADOR,
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
-import type { Cobro } from '../../../../compartido/dominio/cobro';
+import {
+  metodoDelLocal,
+  type Cobro,
+} from '../../../../compartido/dominio/cobro';
 import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import {
@@ -108,7 +111,9 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
         fin: fila.reserva.fin,
         motivo: fila.motivo,
         canceladaEn: fila.canceladaEn,
-        metodoDelPago: fila.reserva.pagos[0]?.metodo ?? null,
+        metodoDelPago: fila.reserva.pagos[0]
+          ? metodoDelLocal(fila.reserva.pagos[0].metodo)
+          : null,
       }));
   }
 
