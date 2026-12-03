@@ -4,7 +4,7 @@ import {
   enLima,
   JUGADOR,
 } from '../../../../test/reservas/fabricas/local-de-reservas';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 
 describe('Consultar la reserva propia', () => {
   it('muestra el turno, los montos, cuándo vence y la hora del server para medir lo que falta', async () => {

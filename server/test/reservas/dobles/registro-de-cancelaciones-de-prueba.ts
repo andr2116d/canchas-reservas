@@ -3,7 +3,7 @@ import type {
   DecisionDeCancelacion,
   ReservaParaCancelar,
 } from '../../../src/modulos/reservas/dominio/cancelacion-del-jugador';
-import { ReservaNoEncontradaError } from '../../../src/modulos/reservas/dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../src/compartido/dominio/reserva-no-encontrada.error';
 
 type ReservaEnMemoria = ReservaParaCancelar & {
   codigo: string;

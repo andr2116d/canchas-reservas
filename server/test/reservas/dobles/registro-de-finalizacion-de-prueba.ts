@@ -3,7 +3,7 @@ import type {
   Cierre,
   ReservaParaFinalizar,
 } from '../../../src/modulos/reservas/dominio/finalizacion-del-turno';
-import { ReservaNoEncontradaError } from '../../../src/modulos/reservas/dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../src/compartido/dominio/reserva-no-encontrada.error';
 
 /** Las reservas en memoria; cada cierre queda con su autor. */
 export class RegistroDeFinalizacionDePrueba implements RegistroDeFinalizacion {

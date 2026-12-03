@@ -21,7 +21,7 @@ import {
   horaDeFin,
   NOMBRE_DEL_ESTADO,
 } from '../dominio/reserva-a-la-vista';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 import {
   AVISOS_DE_RESERVA,

@@ -6,7 +6,7 @@ import { validarCantidadEntregada } from '../dominio/cantidad-entregada';
 import type { CobroSolicitado } from '../../../compartido/dominio/cobro';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import { estadoALaVista } from '../dominio/reserva-a-la-vista';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 import type {
   CargoDeMaterial,

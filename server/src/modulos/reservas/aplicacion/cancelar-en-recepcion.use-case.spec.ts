@@ -2,7 +2,7 @@ import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { AvisosDeReservaDePrueba } from '../../../../test/reservas/dobles/puertos-de-reserva-de-prueba';
 import { RegistroDeCancelacionesDePrueba } from '../../../../test/reservas/dobles/registro-de-cancelaciones-de-prueba';
-import { ReservaNoEncontradaError } from '../dominio/reserva-no-encontrada.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import {
   CancelarEnRecepcionUseCase,
   PreverCancelacionEnRecepcionUseCase,
