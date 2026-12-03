@@ -1,0 +1,74 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
+import { apartadosDeLasCancelaciones } from "../documentos/cancelaciones";
+import { apartadosDeLosTerminos } from "../documentos/terminos";
+import { apartadosDeLaPrivacidad } from "../documentos/privacidad";
+import { DocumentoLegal } from "./documento-legal";
+
+describe("DocumentoLegal", () => {
+  it("dice desde cuándo rige y tiene un índice que lleva a cada apartado", () => {
+    render(<DocumentoLegal titulo="Términos y condiciones" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Términos y condiciones" })).toBeInTheDocument();
+    expect(screen.getByText(/Vigente desde el/)).toHaveTextContent("24 de noviembre de 2026");
+    const indice = screen.getByRole("navigation", { name: "En esta página" });
+    expect(within(indice).getByRole("link", { name: "¿Quién presta el servicio?" })).toHaveAttribute("href", "#quien");
+  });
+
+  it("la política de cancelaciones muestra la regla guardada con un ejemplo en soles", () => {
+    const club = clubDePrueba();
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(club)} />);
+
+    const regla = screen.getByRole("table");
+    expect(regla).toHaveTextContent("24 horas antes o más");
+    expect(regla).toHaveTextContent("Recibes S/ 100.00");
+    expect(screen.getByText(/El adelanto es el 50 %/)).toBeInTheDocument();
+  });
+
+  it("los términos dicen quién presta el servicio con su razón social, RUC y dirección", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(clubDePrueba().local)} />);
+
+    expect(screen.getByText(/Inversiones La Previa S\.A\.C\., con RUC 20131312955 y domicilio en Av\. América Sur 1234/)).toBeInTheDocument();
+    expect(screen.queryByText("se configura en administración")).not.toBeInTheDocument();
+  });
+
+  it("la privacidad da el correo de atención para los derechos ARCO", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    expect(screen.getAllByRole("link", { name: "contacto@laprevia.pe" })[0]).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
+  });
+
+  it("la privacidad nombra a quienes tratan los datos por encargo y dónde los guardan", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="3 de diciembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
+    expect(encargados).toHaveTextContent("Culqi");
+    expect(encargados).toHaveTextContent("Amazon Web Services");
+    expect(encargados).toHaveTextContent("Amazon Simple Email Service");
+    expect(encargados).toHaveTextContent("Estados Unidos");
+    expect(encargados).toHaveTextContent("En el Perú y en el extranjero");
+    expect(within(encargados).getByRole("link", { name: "política de privacidad de Culqi" })).toHaveAttribute("href", "https://culqi.com/static/files/proteccion_de_datos_personales.pdf");
+    expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
+  });
+
+  it("sin datos del local, los legales dicen que se configuran en administración", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(null)} />);
+
+    expect(screen.getAllByText("se configura en administración").length).toBeGreaterThan(0);
+  });
+
+  it("las cancelaciones dicen en cuántos días hábiles se devuelve", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByText(/en un máximo de 15 días hábiles/)).toBeInTheDocument();
+    expect(screen.queryByText(/se precisan antes de publicar/)).not.toBeInTheDocument();
+  });
+
+  it("sin regla guardada no inventa porcentajes", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones({ cancelacion: null, adelanto: null })} />);
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByText("aún no se publica")).toBeInTheDocument();
+  });
+});

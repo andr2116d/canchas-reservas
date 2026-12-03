@@ -1,0 +1,77 @@
+import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
+import { Monto } from '../../../compartido/dominio/monto.value-object';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
+import {
+  MAXIMO_DE_COBROS,
+  MAXIMO_POR_COBRO_CON_YAPE,
+  creditoAplicable,
+  porPagar,
+} from '../dominio/plan-de-pago';
+import type { CuentasDePago, RangoDeLaRegla } from './cuentas-de-pago.port';
+import type { PasarelaDePagos } from './pasarela-de-pagos.port';
+
+export interface VistaDelPago {
+  codigo: string;
+  estado: string;
+  precio: string;
+  adelanto: string;
+  pagado: string;
+  /** El crédito que se usará al pagar. */
+  credito: string;
+  /** Lo que falta para completar cada opción, con el crédito ya descontado. */
+  falta: { ADELANTO: string; TOTAL: string };
+  cobrosAprobados: number;
+  maximoDeCobros: number;
+  maximoConYape: string;
+  venceEn: Date | null;
+  condiciones: {
+    version: string;
+    aceptarTerminos: boolean;
+    regla: RangoDeLaRegla[];
+  };
+  modo: PasarelaDePagos['modo'];
+}
+
+/** Lo que el titular ve antes de pagar su reserva en línea. */
+export class ConsultarPagoUseCase {
+  constructor(
+    private readonly cuentas: Pick<CuentasDePago, 'paraPagar'>,
+    private readonly pasarela: Pick<PasarelaDePagos, 'modo'>,
+    private readonly version: string,
+  ) {}
+
+  async ejecutar(titularId: number, codigo: string): Promise<VistaDelPago> {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    const reserva = await this.cuentas.paraPagar(titularId, codigo);
+    if (!reserva) throw new ReservaNoEncontradaError();
+    const credito = creditoAplicable(
+      reserva.creditoDisponible,
+      reserva,
+      reserva.pagado,
+    );
+    const conCredito = Monto.desdeCentimos(
+      reserva.pagado.centimos + credito.centimos,
+    );
+    const falta = (objetivo: 'ADELANTO' | 'TOTAL') =>
+      porPagar(objetivo, reserva, conCredito).enSoles();
+    return {
+      codigo: reserva.codigo,
+      estado: reserva.estado,
+      precio: reserva.precio.enSoles(),
+      adelanto: reserva.adelanto.enSoles(),
+      pagado: reserva.pagado.enSoles(),
+      credito: credito.enSoles(),
+      falta: { ADELANTO: falta('ADELANTO'), TOTAL: falta('TOTAL') },
+      cobrosAprobados: reserva.cobrosAprobados,
+      maximoDeCobros: MAXIMO_DE_COBROS,
+      maximoConYape: MAXIMO_POR_COBRO_CON_YAPE.enSoles(),
+      venceEn: reserva.venceEn,
+      condiciones: {
+        version: this.version,
+        aceptarTerminos: reserva.versionDeLaCuenta !== this.version,
+        regla: reserva.regla,
+      },
+      modo: this.pasarela.modo,
+    };
+  }
+}

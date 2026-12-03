@@ -1,0 +1,168 @@
+import { defineConfig, devices } from "@playwright/test";
+import { config as cargarEntorno } from "dotenv";
+import { DOMINIO_DE_PRUEBA } from "./soporte/personal-de-prueba";
+
+// La API y la web de pruebas usan puertos propios y la base `_pruebas`,
+// para no chocar con el entorno de desarrollo ni tocar sus datos.
+cargarEntorno({ path: "../server/.env", quiet: true });
+const PUERTO_API = 3101;
+const PUERTO_WEB = 3100;
+const baseDePruebas = new URL(process.env.DATABASE_URL ?? "");
+baseDePruebas.pathname = `${baseDePruebas.pathname.replace(/_pruebas$/, "")}_pruebas`;
+
+const DISPONIBILIDAD = /pruebas\/disponibilidad\/.*\.spec\.ts/;
+const RESERVAS = /pruebas\/reservas\/.*\.spec\.ts/;
+const AGENDA = /pruebas\/agenda\/.*\.spec\.ts/;
+const RECEPCION = /pruebas\/recepcion\/.*\.spec\.ts/;
+const VENCIMIENTOS = /pruebas\/vencimientos\/.*\.spec\.ts/;
+const HORARIO_CON_RESERVAS = /pruebas\/horario-con-reservas\/.*\.spec\.ts/;
+const DASHBOARD = /pruebas\/reportes\/dashboard\.spec\.ts/;
+
+export default defineConfig({
+  testDir: "./pruebas",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? "github" : "list",
+  use: {
+    baseURL: `http://localhost:${PUERTO_WEB}`,
+    // Con la preferencia de cookies ya elegida el aviso no tapa la pantalla; la prueba del aviso la quita.
+    storageState: {
+      cookies: [{ name: "preferencia_de_cookies", value: "necesarias", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }],
+      origins: [],
+    },
+    locale: "es-PE",
+    trace: "retain-on-failure",
+  },
+  // Los proyectos que cambian reglas del local corren en serie, después de escritorio y celular.
+  projects: [
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
+    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
+    {
+      name: "disponibilidad-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: DISPONIBILIDAD,
+      dependencies: ["escritorio", "celular"],
+    },
+    {
+      name: "disponibilidad-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: DISPONIBILIDAD,
+      dependencies: ["disponibilidad-escritorio"],
+    },
+    {
+      name: "reservas-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: RESERVAS,
+      dependencies: ["disponibilidad-celular"],
+    },
+    {
+      name: "reservas-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: RESERVAS,
+      dependencies: ["reservas-escritorio"],
+    },
+    {
+      name: "agenda-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: AGENDA,
+      dependencies: ["reservas-celular"],
+    },
+    {
+      name: "agenda-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: AGENDA,
+      dependencies: ["agenda-escritorio"],
+    },
+    {
+      name: "recepcion-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: RECEPCION,
+      fullyParallel: false,
+      workers: 1,
+      dependencies: ["agenda-celular"],
+    },
+    {
+      name: "recepcion-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: RECEPCION,
+      fullyParallel: false,
+      workers: 1,
+      dependencies: ["recepcion-escritorio"],
+    },
+    {
+      name: "vencimientos-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: VENCIMIENTOS,
+      dependencies: ["recepcion-celular"],
+    },
+    {
+      name: "vencimientos-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: VENCIMIENTOS,
+      dependencies: ["vencimientos-escritorio"],
+    },
+    // Cambiar el horario con reservas es de administración y corre una sola vez en escritorio.
+    {
+      name: "horario-con-reservas",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: HORARIO_CON_RESERVAS,
+      dependencies: ["vencimientos-celular"],
+    },
+    {
+      // El fixture del dashboard configura la regla global de cancelación.
+      name: "dashboard-escritorio",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: DASHBOARD,
+      dependencies: ["horario-con-reservas"],
+    },
+    {
+      name: "dashboard-celular",
+      use: { ...devices["Pixel 7"] },
+      testMatch: DASHBOARD,
+      dependencies: ["dashboard-escritorio"],
+    },
+  ],
+  webServer: [
+    {
+      command: "npm run db:preparar-pruebas -w server && npm run start -w server",
+      cwd: "..",
+      url: `http://localhost:${PUERTO_API}/api/cuenta`,
+      env: {
+        PORT: String(PUERTO_API),
+        DATABASE_URL: baseDePruebas.toString(),
+        NODE_ENV: "test",
+        DOMINIO_CORPORATIVO: DOMINIO_DE_PRUEBA,
+        // Todas las pruebas registran desde la misma IP.
+        LIMITE_REGISTROS_POR_HORA: "1000",
+        LIMITE_INICIOS_POR_IP: "1000",
+        LIMITE_GENERAL_POR_MINUTO: "100000",
+        LIMITE_HOJAS_POR_HORA: "1000",
+        LIMITE_HOJAS_POR_DIA: "1000",
+        LIMITE_DESAFIOS_POR_MINUTO: "1000",
+        // El desafío anti-bots se resuelve al instante en las pruebas.
+        COSTO_DEL_DESAFIO: "1",
+        LIMITE_DESAFIOS_POR_MINUTO: "1000",
+        // El desafío anti-bots se resuelve al instante en las pruebas.
+        COSTO_DEL_DESAFIO: "1",
+        LIMITE_RECUPERACIONES_POR_HORA: "1000",
+        LIMITE_COBROS_POR_IP: "1000",
+        // Los enlaces de los correos apuntan a la web de pruebas.
+        URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
+      },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `npm run build -w client && npm run start -w client -- --port ${PUERTO_WEB}`,
+      cwd: "..",
+      url: `http://localhost:${PUERTO_WEB}/registro`,
+      env: {
+        API_URL: `http://localhost:${PUERTO_API}`,
+        CARPETA_DE_BUILD: ".next-e2e",
+        DOMINIO_CORPORATIVO: DOMINIO_DE_PRUEBA,
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
+});

@@ -1,0 +1,21 @@
+import type { VistaDelPago } from "@/features/reservas/servicios/pago.api";
+
+/** Una reserva de S/ 80.00 con S/ 40.00 de adelanto, sin pagos ni crédito, en modo de demostración. */
+export function vistaDelPagoDePrueba(cambios: Partial<VistaDelPago> = {}): VistaDelPago {
+  return {
+    codigo: "7K3Q9X",
+    estado: "PENDIENTE_DE_PAGO",
+    precio: "80.00",
+    adelanto: "40.00",
+    pagado: "0.00",
+    credito: "0.00",
+    falta: { ADELANTO: "40.00", TOTAL: "80.00" },
+    cobrosAprobados: 0,
+    maximoDeCobros: 3,
+    maximoConYape: "2000.00",
+    venceEn: "2026-11-27T15:15:00.000Z",
+    condiciones: { version: "2026-12-03", aceptarTerminos: false },
+    modo: "DEMOSTRACION",
+    ...cambios,
+  };
+}

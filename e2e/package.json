@@ -1,0 +1,13 @@
+{
+  "name": "e2e",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/pg": "^8.23.1",
+    "altcha-lib": "2.9.0",
+    "pg": "^8.23.1"
+  }
+}

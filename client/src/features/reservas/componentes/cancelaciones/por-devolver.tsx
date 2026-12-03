@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+import { BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
+import { enSoles } from "@/compartido/ui/textos-del-local";
+import { useListaDelPersonal } from "../../hooks/use-lista-del-personal";
+import { consultarPorDevolver } from "../../servicios/cancelaciones.api";
+import type { CompensacionPendiente } from "../../servicios/cancelaciones";
+import { NOMBRE_DEL_MOTIVO } from "../../utilidades/cancelacion-en-recepcion";
+import { COMO_SE_PAGO, momentoDelLocal } from "../../utilidades/textos-de-la-reserva";
+import { HabilitarCredito } from "./habilitar-credito";
+import { RegistrarDevolucion } from "./registrar-devolucion";
+import { avisoEnLugarDeLaLista, TarjetaDelCliente } from "./tarjeta-del-cliente";
+
+
+function Compensacion({ compensacion, alAtender }: { compensacion: CompensacionPendiente; alAtender: () => void }) {
+  const [abierta, setAbierta] = useState(false);
+  const { codigo, cliente, forma } = compensacion;
+  const enDinero = forma === "DINERO";
+  const cerrar = () => setAbierta(false);
+  const atendida = () => {
+    cerrar();
+    alAtender();
+  };
+  return (
+    <TarjetaDelCliente codigo={codigo} cliente={cliente}>
+      <p className="text-sm text-grava">
+        {`Reserva ${codigo} · ${compensacion.cancha} · `}
+        {`${momentoDelLocal(compensacion.inicio)} · ${NOMBRE_DEL_MOTIVO[compensacion.motivo]}`}
+      </p>
+      <p className="font-semibold text-tinta">
+        {enDinero ? `Devolución en dinero · Falta entregar ${enSoles(compensacion.pendiente)} de ${enSoles(compensacion.importe)}` : `Crédito para otra reserva · ${enSoles(compensacion.importe)}`}
+      </p>
+      {enDinero && compensacion.metodoDelPago && <p className="text-sm text-grava">{`Pagó ${COMO_SE_PAGO[compensacion.metodoDelPago]}: se devuelve por el mismo medio cuando es posible.`}</p>}
+      <button type="button" onClick={() => setAbierta(true)} className={`${BOTON_SECUNDARIO} self-start`}>{enDinero ? "Registrar devolución" : "Habilitar crédito"}</button>
+      {enDinero ? (
+        <RegistrarDevolucion key={compensacion.entregado} compensacion={compensacion} abierta={abierta} alCerrar={cerrar} alRegistrar={atendida} />
+      ) : (
+        <HabilitarCredito compensacion={compensacion} abierta={abierta} alCerrar={cerrar} alHabilitar={atendida} />
+      )}
+    </TarjetaDelCliente>
+  );
+}
+
+type ConsultaPorDevolver = ReturnType<typeof useListaDelPersonal<{ porDevolver: CompensacionPendiente[] }>>;
+
+/** Lo pendiente por devolver o acreditar, de la cancelación más antigua a la más reciente. */
+export function ListaPorDevolver({ valor, error, recargar }: ConsultaPorDevolver) {
+  const aviso = avisoEnLugarDeLaLista(valor?.porDevolver, error, { carga: "Cargando lo pendiente…", vacia: "No hay devoluciones ni créditos pendientes." });
+  if (aviso || !valor) return aviso;
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {valor.porDevolver.map((compensacion) => <Compensacion key={compensacion.codigo} compensacion={compensacion} alAtender={recargar} />)}
+    </div>
+  );
+}
+
+/** La lista de lo pendiente con su propia consulta. */
+export const usePorDevolver = () => useListaDelPersonal(consultarPorDevolver);

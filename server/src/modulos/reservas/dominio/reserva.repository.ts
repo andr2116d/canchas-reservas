@@ -1,0 +1,121 @@
+import type { EstadoQueOcupa } from '../../../compartido/dominio/reserva-que-ocupa';
+import type { Monto } from '../../../compartido/dominio/monto.value-object';
+import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
+import type { RangoDeCancelacion } from '../../cancelacion/api-cancelacion';
+import type { Cobro, MetodoDeUnPago } from '../../../compartido/dominio/cobro';
+
+export const RESERVA_REPOSITORY = Symbol('RESERVA_REPOSITORY');
+
+export type EstadoDeReserva =
+  EstadoQueOcupa | 'EXPIRADA' | 'CANCELADA' | 'AUSENTE' | 'FINALIZADA';
+
+/** Una reserva por guardar, con los montos y la regla de su momento. */
+export interface ReservaNueva {
+  codigo: string;
+  canchaId: number;
+  /** La cancha tal como se vio al elegir el turno: al guardar debe seguir así. */
+  canchaElegida: { tipo: TipoDeCancha; tieneIluminacion: boolean };
+  titularId: number;
+  creadaPorId: number;
+  inicio: Date;
+  fin: Date;
+  precio: Monto;
+  porcentajeDeAdelanto: number;
+  adelanto: Monto;
+  reglaDeCancelacionId: number;
+  canal: 'WEB' | 'RECEPCION';
+  creadaEn: Date;
+  venceEn: Date | null;
+  cobro?: Cobro;
+  adicionalIds: number[];
+}
+
+/** Un pago registrado para la reserva. */
+export interface PagoDeLaReserva {
+  concepto: 'ADELANTO' | 'SALDO' | 'MATERIAL';
+  monto: Monto;
+  metodo: MetodoDeUnPago;
+  registradoEn: Date;
+}
+
+/** El material perdido o roto al devolverlo, y si se aceptó o se cobró el cargo. */
+export interface CargoPorMaterialGuardado {
+  total: Monto;
+  estado: 'SIN_CARGO' | 'PENDIENTE' | 'COBRADO';
+  decision: 'ACEPTADO' | 'RECHAZADO' | null;
+  materiales: {
+    nombre: string;
+    unidadesConCargo: number;
+    precioPorUnidad: Monto;
+    subtotal: Monto;
+  }[];
+}
+
+/** Cuándo se canceló y cómo se repartió lo pagado. */
+export interface CancelacionGuardada {
+  canceladaEn: Date;
+  devolucionEnDinero: Monto;
+  devolucionEnCredito: Monto;
+  retenido: Monto;
+  /** Lo ya entregado en dinero. */
+  entregado: Monto;
+  creditoHabilitado: boolean;
+}
+
+/** El último cambio de cancha de la reserva: de dónde vino, cuándo y por qué. */
+export interface ReubicacionGuardada {
+  canchaAnterior: string;
+  reubicadaEn: Date;
+  motivo: string;
+}
+
+/** Una reserva guardada, con lo que su titular necesita ver. */
+export interface ReservaGuardada {
+  codigo: string;
+  estado: EstadoDeReserva;
+  cancha: { nombre: string; tipo: TipoDeCancha; tieneIluminacion: boolean };
+  inicio: Date;
+  fin: Date;
+  precio: Monto;
+  porcentajeDeAdelanto: number;
+  adelanto: Monto;
+  venceEn: Date | null;
+  canal?: ReservaNueva['canal'];
+  creadaEn: Date;
+  /** Los rangos de la regla de cancelación que regía al crearla. */
+  rangos: RangoDeCancelacion[];
+  adicionales: { nombre: string; precio: Monto }[];
+  pagos: PagoDeLaReserva[];
+  cargoPorMaterial: CargoPorMaterialGuardado | null;
+  cancelacion: CancelacionGuardada | null;
+  /** Solo la última: el detalle de cada cambio queda en el historial. */
+  reubicacion: ReubicacionGuardada | null;
+}
+
+/** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */
+export interface ReservaExpirada {
+  codigo: string;
+  titularId: number;
+}
+
+/** Puerto de las reservas. */
+export interface ReservaRepository {
+  /**
+   * Guarda la reserva en una operación: expira las vencidas que estorban y respeta el
+   * máximo de pendientes de pago. Devuelve las que expiró. Lanza TurnoNoDisponibleError,
+   * LimiteDePendientesError o CodigoRepetidoError.
+   */
+  crear(
+    reserva: ReservaNueva,
+    maximoDePendientes: number,
+  ): Promise<ReservaExpirada[]>;
+
+  /** Pasa a expiradas las pendientes de pago que vencieron hasta `ahora` y las devuelve. */
+  expirarVencidas(ahora: Date): Promise<ReservaExpirada[]>;
+
+  /** Solo si la reserva es de esa persona. */
+  delTitular(
+    titularId: number,
+    codigo: string,
+  ): Promise<ReservaGuardada | undefined>;
+}

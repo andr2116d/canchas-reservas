@@ -1,0 +1,53 @@
+"use client";
+
+import { FormProvider } from "react-hook-form";
+import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
+import { TarjetaDeRegla } from "@/compartido/ui/tarjeta-de-regla";
+import { VigenciaDeVersion } from "@/compartido/ui/vigencia-de-version";
+import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
+import { useReglaDeCancelacion } from "../hooks/use-regla-de-cancelacion";
+import type { ReglaConsultada } from "../servicios/cancelacion";
+import { FilaDelRango } from "./fila-del-rango";
+import { LineaDeTiempo } from "./linea-de-tiempo";
+import { useReglaEnEdicion } from "./proveedor-de-la-regla";
+
+const MAXIMO_DE_RANGOS = 10;
+
+
+/** Regla de cancelación: rangos de anticipación con lo que devuelve cada uno. */
+export function FormularioDeRegla({ consultada }: { consultada: ReglaConsultada }) {
+  const { formulario, rangos, agregar, quitar, enviar, errorGeneral } = useReglaDeCancelacion(consultada);
+  const { aviso: reglaDeFondo } = useReglaEnEdicion();
+  const { isSubmitting, errors } = formulario.formState;
+  const alerta = errorGeneral ?? errors.rangos?.message ?? errors.rangos?.root?.message ?? reglaDeFondo;
+
+  return (
+    <TarjetaDeRegla
+      id="regla"
+      titulo="Regla de cancelación"
+      descripcion="Cuánto del anticipo se devuelve según con cuánta anticipación se cancela. Lo pagado por encima del anticipo se devuelve siempre."
+      vigencia={<VigenciaDeVersion vigente={consultada.vigente} sinVersion="Sin guardar, nadie puede reservar: revisa esta propuesta y guárdala." categoria="CANCELACION" />}
+    >
+      <FormProvider {...formulario}>
+        <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
+          <LineaDeTiempo />
+          <ol className="flex flex-col gap-2">
+            {rangos.map((rango, indice) => (
+              <FilaDelRango key={rango.id} indice={indice} fijo={rango.desdeHoras === "0"} alQuitar={() => quitar(indice)} />
+            ))}
+          </ol>
+          {rangos.length < MAXIMO_DE_RANGOS && (
+            <button type="button" onClick={agregar} className="w-fit rounded-xl border border-dashed border-botella px-3.5 py-1.5 text-sm font-bold text-botella hover:bg-tiza">
+              Agregar rango
+            </button>
+          )}
+          <p className="max-w-[62ch] text-xs text-grava">Si un rango devuelve algo, el jugador siempre puede pedir su dinero; el crédito es una opción más.</p>
+          {alerta && <p role="alert" className="w-fit rounded-xl bg-error-fondo px-4 py-2.5 text-sm font-semibold text-error">{alerta}</p>}
+          <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
+            <TextoDeEnvio enviando={isSubmitting} texto="Guardar regla" textoAlEnviar="Guardando…" />
+          </button>
+        </form>
+      </FormProvider>
+    </TarjetaDeRegla>
+  );
+}

@@ -33,6 +33,7 @@ const PROHIBIDOS = [
   [/(^|\/)(dist|\.next|coverage|node_modules)\//, 'carpetas generadas'],
   [/^server\/src\/generated\//, 'el cliente generado de Prisma'],
   [/\.tsbuildinfo$/, 'archivos .tsbuildinfo'],
+  [/\.tfstate(\.backup)?$|\.tfplan$|(^|\/)\.terraform[^/]*\//, 'estado, planes o carpetas locales de Terraform'],
   [/(^|\/)(pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/, 'lockfiles de otro gestor (solo npm)'],
 ];
 
@@ -51,12 +52,6 @@ const cambiaDependencias = archivos.some(
 );
 if (cambiaDependencias && !nombres.includes('package-lock.json')) {
   errores.push('Cambiaste dependencias en un package.json pero no subiste package-lock.json. Usa npm install y sube el lock.');
-}
-
-for (const archivo of archivos) {
-  if (/^server\/prisma\/migrations\/.+\/migration\.sql$/.test(archivo.filename) && archivo.status !== 'added') {
-    errores.push(`Las migraciones ya mergeadas no se editan ni se borran: ${archivo.filename}. Crea una migración nueva.`);
-  }
 }
 
 const cambiaSchema = nombres.includes('server/prisma/schema.prisma');

@@ -1,0 +1,33 @@
+import type { EstadoDeReserva } from './reserva.repository';
+
+/** Las operaciones que recepción abre desde la agenda; cada una vive en su propio proceso. */
+export type AccionDeLaAgenda =
+  | 'CHECK_IN'
+  | 'MARCAR_AUSENTE'
+  | 'CORREGIR_AUSENCIA'
+  | 'FINALIZAR'
+  | 'CANCELAR'
+  | 'REUBICAR'
+  | 'GESTIONAR_MATERIAL';
+
+// Cada proceso vuelve a comprobar sus propias condiciones (hora, ventana de llegada…).
+const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
+  PENDIENTE_DE_PAGO: ['CANCELAR', 'REUBICAR'],
+  // Con un pago por validar se espera su resultado antes de tocar la reserva.
+  PENDIENTE_DE_VALIDACION: [],
+  CONFIRMADA: ['CHECK_IN', 'MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
+  // Una falla en pleno turno también se resuelve pasando la reserva a otra cancha.
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR', 'REUBICAR'],
+  EXPIRADA: [],
+  CANCELADA: [],
+  // Solo administración corrige una ausencia marcada por error.
+  AUSENTE: ['CORREGIR_AUSENCIA'],
+  FINALIZADA: [],
+};
+
+/** Lo que el estado de la reserva permite hacer desde la agenda. */
+export function accionesPermitidas(
+  estado: EstadoDeReserva,
+): AccionDeLaAgenda[] {
+  return [...ACCIONES_POR_ESTADO[estado]];
+}

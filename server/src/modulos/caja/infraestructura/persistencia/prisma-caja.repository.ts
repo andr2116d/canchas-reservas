@@ -1,0 +1,90 @@
+import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
+import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
+import type { Prisma } from '../../../../generated/prisma/client';
+import {
+  resumirCaja,
+  type MovimientoDeCaja,
+} from '../../dominio/resumen-de-caja';
+
+type MovimientoGuardado = Omit<MovimientoDeCaja, 'centimos'> & {
+  id: number;
+  monto: Prisma.Decimal;
+};
+
+@Injectable()
+export class PrismaCajaRepository {
+  constructor(readonly prisma: PrismaService) {}
+
+  // Serializa operaciones de caja de la misma persona sin detener el registro de cobros.
+  async bloquear(tx: Prisma.TransactionClient, titularId: number) {
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(24, ${titularId}::int)`;
+  }
+
+  async movimientos(
+    tx: Prisma.TransactionClient,
+    titularId: number,
+    cierreId: number | null,
+  ) {
+    // Una sentencia da a ambas fuentes el mismo corte de movimientos confirmados.
+    const movimientos = await tx.$queryRaw<MovimientoGuardado[]>`
+      SELECT id, upper(concepto::text) AS concepto, upper(metodo::text) AS metodo,
+        monto, numero_operacion AS "numeroOperacion", registrado_en AS hora
+      FROM pago p LEFT JOIN pago_en_cierre_de_caja a ON a.pago_id = p.id
+      WHERE registrado_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
+      UNION ALL
+      SELECT id, 'DEVOLUCION', upper(metodo::text), monto, numero_operacion, entregada_en
+      FROM devolucion_entregada d LEFT JOIN devolucion_en_cierre_de_caja a ON a.devolucion_id = d.id
+      WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
+      ORDER BY hora, concepto, id`;
+    return movimientos.map(({ monto, ...movimiento }) => ({
+      ...movimiento,
+      centimos: monto.times(100).toNumber(),
+    }));
+  }
+
+  async cajaActual(tx: Prisma.TransactionClient, titularId: number) {
+    const anterior = await tx.cierreDeCaja.findFirst({
+      where: { titularId },
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
+    const movimientos = await this.movimientos(tx, titularId, null);
+    // El cierre anterior cambia la versión incluso si se cierra una caja vacía.
+    const version = createHash('sha256')
+      .update(
+        JSON.stringify([
+          anterior?.id,
+          movimientos.map(({ concepto, id }) => [concepto, id]),
+        ]),
+      )
+      .digest('hex');
+    return { movimientos, version, ...resumirCaja(movimientos) };
+  }
+
+  async asignar(
+    tx: Prisma.TransactionClient,
+    cierreId: number,
+    movimientos: Awaited<ReturnType<PrismaCajaRepository['movimientos']>>,
+  ) {
+    const pagos = movimientos
+      .filter(({ concepto }) => concepto !== 'DEVOLUCION')
+      .map(({ id }) => id);
+    const devoluciones = movimientos
+      .filter(({ concepto }) => concepto === 'DEVOLUCION')
+      .map(({ id }) => id);
+    if (pagos.length)
+      await tx.pagoEnCierreDeCaja.createMany({
+        data: pagos.map((pagoId) => ({ pagoId, cierreId })),
+      });
+    if (devoluciones.length)
+      await tx.devolucionEnCierreDeCaja.createMany({
+        data: devoluciones.map((devolucionId) => ({ devolucionId, cierreId })),
+      });
+  }
+}
+
+export function cajaCambio() {
+  return new ConflictoError('La caja cambió. Vuelve a revisar el resumen.', {});
+}
