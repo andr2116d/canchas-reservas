@@ -1,13 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { type Challenge, solveChallenge } from "altcha-lib";
+import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 
 /** Un correo único para buscar en Mailpit lo que le llegó. */
 export const correoUnico = () => `reclama.${randomUUID()}@gmail.com`;
+
+/** Pide el desafío anti-bots y lo resuelve como el widget del navegador. */
+async function desafioResuelto(request: APIRequestContext): Promise<string> {
+  const challenge = (await (await request.get("/api/libro-de-reclamaciones/desafio")).json()) as Challenge;
+  const solution = await solveChallenge({ challenge, deriveKey });
+  return Buffer.from(JSON.stringify({ challenge: { parameters: challenge.parameters, signature: challenge.signature }, solution })).toString("base64");
+}
 
 /** Una hoja válida por la API, para preparar lo que se prueba después. Devuelve su número y código. */
 export async function registrarHojaPorApi(request: APIRequestContext, cambios: Record<string, unknown> = {}) {
   const respuesta = await request.post("/api/libro-de-reclamaciones", {
     data: {
+      desafio: await desafioResuelto(request),
       tipoDocumento: "DNI",
       numeroDocumento: "45871236",
       nombres: "Valeria",
