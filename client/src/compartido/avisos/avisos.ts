@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "../api/enviar-json";
 import type { Rol } from "../sesion/destino-de-sesion";
 
-export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA" | "RESTABLECIMIENTO_SOLICITADO" | "PICO_DE_HOJAS";
+export type TipoDeAviso = "NUEVO_RECLAMO" | "RECLAMO_RESPONDIDO" | "NUEVA_RESERVA" | "RESERVA_PAGADA" | "RESERVA_VENCIDA" | "RESERVA_AUSENTE" | "CANCELACION_CON_DEVOLUCION" | "RESERVA_CANCELADA" | "DEVOLUCION_REGISTRADA" | "CREDITO_HABILITADO" | "RESERVA_REUBICADA" | "RESTABLECIMIENTO_SOLICITADO" | "PICO_DE_HOJAS";
 
 export interface Aviso {
   id: number;
@@ -56,6 +56,11 @@ const DESCRIPCIONES: Record<TipoDeAviso, (referencia: string, rol: Rol, nombres:
   }),
   NUEVA_RESERVA: (referencia, rol) => ({ titulo: `Nueva reserva ${referencia}`, enlace: RESERVAS_DEL_ROL[rol] }),
   CANCELACION_CON_DEVOLUCION: (referencia, rol) => ({ titulo: `Cancelación con devolución pendiente: ${referencia}`, enlace: CANCELACIONES_DEL_ROL[rol] }),
+  // El titular ve su reserva; el personal, dónde sigue las reservas.
+  RESERVA_PAGADA: (referencia, rol) =>
+    rol === "JUGADOR"
+      ? { titulo: `Recibimos el pago de tu reserva ${referencia}`, enlace: deLaReserva(referencia) }
+      : { titulo: `Pago en línea de la reserva ${referencia}`, enlace: RESERVAS_DEL_ROL[rol] },
   RESERVA_VENCIDA: (referencia) => ({ titulo: `Tu reserva ${referencia} venció`, enlace: deLaReserva(referencia) }),
   // Si no está de acuerdo, el aviso lo lleva al Libro de Reclamaciones.
   RESERVA_AUSENTE: (referencia) => ({ titulo: `Marcamos tu reserva ${referencia} como ausente. Si no estás de acuerdo, déjanos tu reclamo`, enlace: "/libro-de-reclamaciones" }),

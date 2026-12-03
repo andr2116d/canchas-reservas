@@ -80,7 +80,9 @@ export type { FormaDeDevolucion, PrevisionDeCancelacion } from "@/compartido/res
 /** Lo que el server permite hacer con la reserva; la pantalla muestra solo lo que ya existe. */
 export type AccionDelJugador = "PAGAR_ADELANTO" | "CANCELAR";
 
-export type MetodoDePago = "EFECTIVO" | "YAPE" | "PLIN";
+/** Cómo se cobra en el local; en línea se paga con tarjeta o Yape, y también con crédito. */
+export type MetodoDelLocal = "EFECTIVO" | "YAPE" | "PLIN";
+export type MetodoDePago = MetodoDelLocal | "TARJETA" | "CREDITO";
 
 export interface PagoDeMiReserva {
   concepto: "ADELANTO" | "SALDO" | "MATERIAL";
