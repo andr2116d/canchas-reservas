@@ -35,6 +35,24 @@ test("no deja avanzar sin los datos del paso y, si es menor de edad, pide a su r
   await expect(page.getByRole("group", { name: "Tu padre, madre o representante" })).toBeVisible();
 });
 
+test("al llegar al último paso no marca errores antes de que se escriba", async ({ page }) => {
+  const campo = (etiqueta: string) => page.getByLabel(new RegExp(`^${etiqueta}`));
+  await page.goto("/libro-de-reclamaciones");
+  await campo("Número de documento").fill("45871236");
+  await campo("Nombres").fill("Valeria");
+  await campo("Apellidos").fill("León Paredes");
+  await campo("Domicilio").fill("Av. América Sur 1250, Trujillo");
+  await campo("Teléfono").fill("044 123456");
+  await campo("Correo").fill(correoUnico());
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByText("Reserva de cancha", { exact: true }).click();
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(page.getByRole("heading", { name: "Tu reclamo", exact: true })).toBeVisible();
+  await expect(page.getByText("Cuéntanos qué pasó.")).toHaveCount(0);
+});
+
 test("sigue su hoja con el número y el código; un código equivocado no muestra nada", async ({ page, request }) => {
   const { numero, codigo } = await registrarHojaPorApi(request);
   await page.goto("/libro-de-reclamaciones/seguimiento");
