@@ -2,23 +2,31 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { miReservaDePrueba } from "../../../../test/features/reservas/mi-reserva-de-prueba";
 import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
+import { vistaDelPagoDePrueba } from "../../../../test/features/reservas/vista-del-pago-de-prueba";
+import { consultarPago } from "../servicios/pago.api";
 import { ReservaSeparada } from "./reserva-separada";
 
+vi.mock("../servicios/pago.api", () => ({ consultarPago: vi.fn(), pagarReserva: vi.fn() }));
+
 describe("ReservaSeparada", () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(consultarPago).mockResolvedValue({ tipo: "vista", vista: vistaDelPagoDePrueba() });
+  });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
   });
 
-  it("muestra el código, cuánto queda guardado el turno y qué pasa al vencer", () => {
+  it("muestra el código, cuánto queda guardado el turno, qué pasa al vencer y cómo pagar", async () => {
     render(<ReservaSeparada reserva={miReservaDePrueba()} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Turno separado" })).toBeInTheDocument();
     expect(screen.getByText("7K3Q9X")).toBeInTheDocument();
     expect(screen.getByRole("timer", { name: "Tiempo que queda" })).toHaveTextContent("15:00");
-    expect(screen.getByText(/antes de las 10:15, el turno se libera solo y no se cobra nada/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pagar S/ 40.00 de adelanto" })).toBeDisabled();
+    expect(screen.getByText(/antes de las 10:15, el turno se libera solo y lo que hayas pagado se devuelve/)).toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Simular pago aprobado de S/ 40.00" })).toBeEnabled();
   });
 
   it("muestra los montos y el material que tendrán listo", () => {
@@ -39,6 +47,22 @@ describe("ReservaSeparada", () => {
     expect(screen.getByRole("heading", { name: "La reserva venció" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Reservar otro turno" })).toHaveAttribute("href", "/inicio/reservar");
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  });
+
+  it("al vencer con el adelanto ya pagado no la da por vencida", () => {
+    render(<ReservaSeparada reserva={miReservaDePrueba({ venceEn: "2026-11-27T15:00:02.000Z", pagado: "40.00" })} />, { wrapper: ProveedorDeAvisos });
+
+    act(() => vi.advanceTimersByTime(3000));
+
+    expect(screen.queryByRole("heading", { name: "La reserva venció" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Tu adelanto está pagado: confirmamos tu reserva en un momento/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Simular pago/ })).not.toBeInTheDocument();
+  });
+
+  it("una reserva que expiró con una parte pagada dice que esa parte se devuelve", () => {
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "EXPIRADA", pagado: "15.00" })} />, { wrapper: ProveedorDeAvisos });
+
+    expect(screen.getByText(/lo que pagaste \(S\/ 15.00\) se devuelve a tu tarjeta o Yape/)).toBeInTheDocument();
   });
 
   it("una reserva que ya expiró lo dice sin contar nada", () => {

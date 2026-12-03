@@ -6,6 +6,8 @@ import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { tiempoRestante } from "../utilidades/textos-de-la-reserva";
 import { CancelacionDeLaReserva } from "./cancelacion-de-la-reserva";
 import { CancelarReserva } from "./cancelar-reserva";
+import { PagoEnLinea } from "./pago-en-linea";
+import { cubreElAdelanto } from "../utilidades/parte-del-pago";
 
 const TITULO_DEL_ESTADO: Record<MiReserva["estado"], string> = {
   PENDIENTE_DE_PAGO: "Turno separado",
@@ -35,20 +37,18 @@ function PorPagar({ reserva, restantes }: { reserva: MiReserva; restantes: numbe
         <span role="timer" aria-label="Tiempo que queda" className="font-titular text-4xl leading-none font-black tabular-nums">{tiempoRestante(restantes)}</span>
       </p>
       <p className="text-sm text-grava">
-        Si no se paga el adelanto antes de las {horaEnLima(reserva.venceEn ?? reserva.inicio)}, el turno se libera solo y no se cobra nada.
+        Si no se paga el adelanto antes de las {horaEnLima(reserva.venceEn ?? reserva.inicio)}, el turno se libera solo y lo que hayas pagado se devuelve.
       </p>
-      <button type="button" disabled className={`${BOTON_PRINCIPAL} disabled:cursor-not-allowed`}>
-        Pagar {enSoles(reserva.adelanto)} de adelanto
-      </button>
-      <p className="text-xs text-grava">El pago en línea llega pronto.</p>
+      <PagoEnLinea reserva={reserva} />
     </>
   );
 }
 
-function Vencida() {
+function Vencida({ pagado }: { pagado: string }) {
+  const loPagado = pagado === "0.00" ? "no se cobró nada" : `lo que pagaste (${enSoles(pagado)}) se devuelve a tu tarjeta o Yape`;
   return (
     <>
-      <p>Pasó el tiempo para pagar el adelanto: el turno quedó libre otra vez y no se cobró nada.</p>
+      <p>{`Pasó el tiempo para pagar el adelanto: el turno quedó libre otra vez y ${loPagado}.`}</p>
       <Link href="/inicio/reservar" className={BOTON_PRINCIPAL}>Reservar otro turno</Link>
     </>
   );
@@ -75,17 +75,19 @@ function Ausente({ ausencia }: { ausencia: MiReserva["ausencia"] }) {
 
 /** El código, en qué está la reserva y, si espera pago, cuánto falta para que se libere el turno. */
 export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserva; restantes?: number }) {
-  const vencida = reserva.estado === "EXPIRADA" || (reserva.estado === "PENDIENTE_DE_PAGO" && restantes === 0);
+  // Con el adelanto cubierto, el server la confirma al vencer: no se anuncia como vencida.
+  const vencida = reserva.estado === "EXPIRADA" || (reserva.estado === "PENDIENTE_DE_PAGO" && restantes === 0 && !cubreElAdelanto(reserva));
   return (
     <section aria-labelledby="titulo-estado" className={`${TARJETA} total-de-la-reserva flex flex-col gap-4`}>
       <h2 id="titulo-estado" className="font-titular text-3xl font-black text-cancha">
         {vencida ? TITULO_DEL_ESTADO.EXPIRADA : TITULO_DEL_ESTADO[reserva.estado]}
       </h2>
       <Codigo codigo={reserva.codigo} />
-      {vencida && <Vencida />}
+      {vencida && <Vencida pagado={reserva.pagado} />}
       {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
       {reserva.cancelacion && <CancelacionDeLaReserva cancelacion={reserva.cancelacion} />}
-      {!vencida && reserva.acciones.includes("PAGAR_ADELANTO") && restantes !== undefined && <PorPagar reserva={reserva} restantes={restantes} />}
+      {!vencida && restantes === 0 && <p>Tu adelanto está pagado: confirmamos tu reserva en un momento y lo que falta lo pagas en el local.</p>}
+      {!vencida && reserva.acciones.includes("PAGAR_ADELANTO") && !!restantes && <PorPagar reserva={reserva} restantes={restantes} />}
       {reserva.acciones.includes("CANCELAR") && <CancelarReserva codigo={reserva.codigo} />}
     </section>
   );

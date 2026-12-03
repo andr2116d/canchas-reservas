@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAvisar } from "@/compartido/ui/avisos-flotantes";
+import { enSoles } from "@/compartido/ui/textos-del-local";
+import { consultarPago, pagarReserva, type MedioEnLinea, type ObjetivoDelPago, type VistaDelPago } from "../servicios/pago.api";
+import { esLaUltimaParte, validarParte } from "../utilidades/parte-del-pago";
+
+const ACEPTAR = "Acepta la regla de cancelación de esta reserva.";
+
+/** Qué se paga y cómo: el objetivo, el medio, el monto de esta parte y la aceptación. */
+export interface EleccionDelPago {
+  objetivo: ObjetivoDelPago;
+  medio: MedioEnLinea;
+  monto: string;
+  acepta: boolean;
+}
+
+/** Lo que falta pagar, pedido de nuevo con cada `vuelta`; al llegar, propone pagar todo lo que falta. */
+function useVistaDelPago(codigo: string, vuelta: number, alLlegar: (vista: VistaDelPago) => void) {
+  const [vista, setVista] = useState<VistaDelPago>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    let vigente = true;
+    void consultarPago(codigo).then((resultado) => {
+      if (!vigente) return;
+      if (resultado.tipo === "error") return setError(resultado.mensaje);
+      setVista(resultado.vista);
+      alLlegar(resultado.vista);
+    });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `alLlegar` solo llena el formulario: no se vuelve a pedir si cambia
+  }, [codigo, vuelta]);
+  return { vista, error, setError };
+}
+
+/** Los errores de la elección antes de enviarla, con las mismas reglas del server. */
+function erroresDeLaEleccion(eleccion: EleccionDelPago, monto: string, falta: string, vista: VistaDelPago): Record<string, string> {
+  const encontrados: Record<string, string> = {};
+  if (!eleccion.acepta) encontrados.aceptaCondiciones = ACEPTAR;
+  const parte = falta !== "0.00" ? validarParte({ monto, medio: eleccion.medio, falta, maximoConYape: vista.maximoConYape }) : undefined;
+  if (parte) encontrados.monto = parte;
+  return encontrados;
+}
+
+/**
+ * Lo que falta pagar de la reserva y el pago de una parte: valida como el server, envía el token
+ * de la pasarela y, tras cada respuesta, vuelve a pedir lo que falta. Un rechazo se puede reintentar.
+ */
+export function usePagoEnLinea(codigo: string) {
+  const avisar = useAvisar();
+  const [eleccion, setEleccion] = useState<EleccionDelPago>({ objetivo: "ADELANTO", medio: "TARJETA", monto: "", acepta: false });
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [enviando, setEnviando] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
+  const { vista, error, setError } = useVistaDelPago(codigo, vuelta, (llegada) => setEleccion((actual) => ({ ...actual, monto: llegada.falta[actual.objetivo] })));
+  const falta = vista ? vista.falta[eleccion.objetivo] : "0.00";
+  const fijo = !!vista && esLaUltimaParte(vista);
+  const monto = fijo ? falta : eleccion.monto;
+
+  function cambiar(cambios: Partial<EleccionDelPago>) {
+    setEleccion((actual) => ({ ...actual, ...cambios, ...(cambios.objetivo && vista && { monto: vista.falta[cambios.objetivo] }) }));
+    setErrores({});
+    setError(undefined);
+  }
+
+  async function pagar(token: string) {
+    if (!vista || enviando) return;
+    const encontrados = erroresDeLaEleccion(eleccion, monto, falta, vista);
+    if (Object.keys(encontrados).length) return setErrores(encontrados);
+    setEnviando(true);
+    const { objetivo, medio, acepta } = eleccion;
+    const respuesta = await pagarReserva(codigo, { objetivo, medio, monto, token, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version });
+    setEnviando(false);
+    if (respuesta.tipo === "error") {
+      setErrores(respuesta.errores);
+      return setError(Object.keys(respuesta.errores).length ? undefined : respuesta.mensaje);
+    }
+    const { resultado } = respuesta;
+    if (!resultado.aprobado) setError(resultado.mensaje ?? "El pago no se aprobó. Inténtalo otra vez.");
+    else avisar(resultado.estado === "CONFIRMADA" ? "Pago recibido: tu reserva está confirmada." : `Pago de ${enSoles(monto)} recibido.`);
+    setVuelta((anterior) => anterior + 1);
+  }
+
+  return { vista, eleccion, monto, fijo, falta, errores, error, enviando, cambiar, pagar };
+}
