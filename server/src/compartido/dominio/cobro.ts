@@ -5,6 +5,15 @@ import { ValorInvalidoError } from './valor-invalido.error';
 export const METODOS_DE_PAGO = ['EFECTIVO', 'YAPE', 'PLIN'] as const;
 export type MetodoDePago = (typeof METODOS_DE_PAGO)[number];
 
+/** Cómo se pagó: en el local, en línea con tarjeta o Yape, o con crédito a favor. */
+export type MetodoDeUnPago = MetodoDePago | 'TARJETA' | 'CREDITO';
+
+/** Un método con el que el personal cobra o devuelve en el local; si no, vacío. */
+export const metodoDelLocal = (metodo: MetodoDeUnPago): MetodoDePago | null =>
+  (METODOS_DE_PAGO as readonly string[]).includes(metodo)
+    ? (metodo as MetodoDePago)
+    : null;
+
 export interface CobroSolicitado {
   monto?: string;
   metodo?: MetodoDePago;
