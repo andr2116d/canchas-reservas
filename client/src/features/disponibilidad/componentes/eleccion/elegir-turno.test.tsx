@@ -33,8 +33,21 @@ describe("ElegirTurno", () => {
     const hora17 = await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { name: /^17:00/ });
     expect(hora17).toHaveAccessibleName("17:00 a 18:00 · S/ 60.00 · 1 de 2 canchas libres");
     expect(hora17).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("separa las horas de día y de noche, con el precio de cada franja, y abre la de la hora elegida", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    const deDia = await screen.findByRole("button", { name: "De día · desde S/ 60.00" });
+    expect(deDia).toHaveAttribute("aria-pressed", "true");
+    expect(within(horas()).queryByRole("button", { name: /^18:00/ })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "De noche · desde S/ 80.00" }));
+
+    expect(within(horas()).getByRole("button", { name: /^18:00/ })).toBeEnabled();
     expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
-    expect(within(horas()).getByText("De noche · desde las 18:00")).toBeInTheDocument();
+    expect(within(horas()).queryByRole("button", { name: /^17:00/ })).not.toBeInTheDocument();
   });
 
   it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {
@@ -65,7 +78,8 @@ describe("ElegirTurno", () => {
   it("las canchas que no están libres se ven plegadas y no se pueden elegir", async () => {
     const usuario = userEvent.setup();
     mostrar();
-    await usuario.click(await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { name: /^18:00/ }));
+    await usuario.click(await screen.findByRole("button", { name: /^De noche/ }));
+    await usuario.click(within(horas()).getByRole("button", { name: /^18:00/ }));
 
     expect(within(canchas()).queryByRole("button", { name: /Cancha 2/ })).not.toBeInTheDocument();
     await usuario.click(within(canchas()).getByRole("button", { name: "Ver también la que no está libre" }));
