@@ -1,0 +1,135 @@
+import { ConflictoError } from '../../../compartido/dominio/dominio.error';
+import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
+import { Monto } from '../../../compartido/dominio/monto.value-object';
+import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
+import {
+  CuentasDePagoEnMemoria,
+  unaReservaPorPagar,
+} from '../../../../test/pagos/dobles/cuentas-de-pago-en-memoria';
+import {
+  AvisosDePagoDePrueba,
+  PasarelaDePrueba,
+} from '../../../../test/pagos/dobles/pasarela-de-prueba';
+import type { PedidoDePago } from '../dominio/apertura-del-cobro';
+import { PagarReservaUseCase } from './pagar-reserva.use-case';
+
+const VERSION = '2026-11-24';
+
+const unPedido = (cambios: Partial<PedidoDePago> = {}): PedidoDePago => ({
+  objetivo: 'ADELANTO',
+  medio: 'TARJETA',
+  monto: '30',
+  token: 'tkn_test_1',
+  aceptaCondiciones: true,
+  versionDeCondiciones: VERSION,
+  ...cambios,
+});
+
+function preparar(reserva = unaReservaPorPagar()) {
+  const cuentas = new CuentasDePagoEnMemoria([reserva]);
+  const pasarela = new PasarelaDePrueba();
+  const avisos = new AvisosDePagoDePrueba();
+  const reloj = new RelojDePrueba(new Date('2026-12-10T15:00:00Z'));
+  const caso = new PagarReservaUseCase({
+    cuentas,
+    pasarela,
+    avisos,
+    reloj,
+    version: VERSION,
+  });
+  return { caso, cuentas, pasarela, avisos, reserva };
+}
+
+describe('PagarReservaUseCase', () => {
+  it('cobra la parte, guarda el pago y confirma la reserva al completar el adelanto', async () => {
+    const { caso, pasarela, avisos, reserva } = preparar();
+
+    const resultado = await caso.ejecutar(7, '7K3Q9X', unPedido());
+
+    expect(resultado).toEqual({
+      codigo: '7K3Q9X',
+      estado: 'CONFIRMADA',
+      aprobado: true,
+      mensaje: null,
+    });
+    expect(pasarela.cobros[0]).toMatchObject({
+      intentoId: 1,
+      codigoDeReserva: '7K3Q9X',
+      token: 'tkn_test_1',
+    });
+    expect(pasarela.cobros[0].monto.enSoles()).toBe('30.00');
+    expect(reserva.pagos).toEqual([
+      { concepto: 'ADELANTO', monto: Monto.crear('30'), metodo: 'TARJETA' },
+    ]);
+    expect(avisos.enviados).toEqual(['pagada 7K3Q9X 7']);
+  });
+
+  it('una parte deja la reserva esperando el resto', async () => {
+    const { caso, avisos } = preparar();
+
+    const resultado = await caso.ejecutar(
+      7,
+      '7K3Q9X',
+      unPedido({ monto: '10', medio: 'YAPE' }),
+    );
+
+    expect(resultado.estado).toBe('PENDIENTE_DE_PAGO');
+    expect(avisos.enviados).toEqual([]);
+  });
+
+  it('un cobro rechazado devuelve el motivo y la reserva sigue esperando el pago', async () => {
+    const { caso, pasarela, reserva } = preparar();
+    pasarela.respuesta = { aprobado: false, mensaje: 'Fondos insuficientes.' };
+
+    const resultado = await caso.ejecutar(7, '7K3Q9X', unPedido());
+
+    expect(resultado).toEqual({
+      codigo: '7K3Q9X',
+      estado: 'PENDIENTE_DE_PAGO',
+      aprobado: false,
+      mensaje: 'Fondos insuficientes.',
+    });
+    expect(reserva.pagos).toEqual([]);
+  });
+
+  it('si el crédito alcanza confirma sin pasar por la pasarela', async () => {
+    const { caso, pasarela, avisos } = preparar(
+      unaReservaPorPagar({ credito: Monto.crear('50') }),
+    );
+
+    const resultado = await caso.ejecutar(7, '7K3Q9X', unPedido({ token: '' }));
+
+    expect(resultado.estado).toBe('CONFIRMADA');
+    expect(pasarela.cobros).toEqual([]);
+    expect(avisos.enviados).toEqual(['pagada 7K3Q9X 7']);
+  });
+
+  it('guarda la versión de las condiciones que aceptó', async () => {
+    const { caso, reserva } = preparar();
+
+    await caso.ejecutar(7, '7K3Q9X', unPedido());
+
+    expect(reserva.versionAceptada).toBe(VERSION);
+  });
+
+  it('si la pasarela no responde, el cobro queda en curso y se pide revisar después', async () => {
+    const { caso, pasarela, cuentas } = preparar();
+    pasarela.respuesta = 'SIN_RESPUESTA';
+
+    await expect(caso.ejecutar(7, '7K3Q9X', unPedido())).rejects.toThrow(
+      new ConflictoError(
+        'No pudimos confirmar el pago. Revisa tu reserva en unos minutos: no se cobra dos veces.',
+        {},
+      ),
+    );
+    expect(cuentas.intentos[0].estado).toBe('EN_CURSO');
+  });
+
+  it('un código con otro formato no existe', async () => {
+    const { caso } = preparar();
+
+    await expect(caso.ejecutar(7, 'no-es', unPedido())).rejects.toThrow(
+      ReservaNoEncontradaError,
+    );
+  });
+});
