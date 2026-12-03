@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { direccionDeLaEleccion, leerEleccionDeLaDireccion } from "@/features/disponibilidad/utilidades/eleccion-de-la-direccion";
+import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { leerEleccionDeLaDireccion } from "@/features/disponibilidad/utilidades/eleccion-de-la-direccion";
 
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
