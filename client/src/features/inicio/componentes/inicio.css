@@ -1,0 +1,49 @@
+/* La camiseta del jugador sobre la cancha del encabezado, un poco ladeada como colgada. */
+.camiseta-del-jugador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.camiseta-del-jugador svg {
+  width: clamp(6.5rem, 18vw, 9rem);
+  height: auto;
+  rotate: -4deg;
+  filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.35));
+}
+
+.camiseta-del-jugador__tela {
+  fill: var(--color-capitan);
+  stroke: rgb(0 0 0 / 0.12);
+  stroke-width: 2;
+}
+
+.camiseta-del-jugador__cuello {
+  fill: none;
+  stroke: var(--color-cancha);
+  stroke-width: 7;
+}
+
+.camiseta-del-jugador__numero {
+  fill: var(--color-cancha);
+  font-size: 84px;
+  font-weight: 900;
+}
+
+/* El dorsal se estampa al entrar, como la ficha del registro cuando queda lista. */
+@media (prefers-reduced-motion: no-preference) {
+  .camiseta-del-jugador__numero {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dorsal-estampado 420ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  }
+}
+
+@keyframes dorsal-estampado {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}

@@ -143,3 +143,50 @@
     transition: none;
   }
 }
+
+/* Mi previa: el próximo partido en grande y, al costado, el crédito y repetir el último. */
+.mi-previa {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .mi-previa {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .mi-previa__historial {
+    grid-column: 1 / -1;
+  }
+}
+
+.proximo-partido {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 26rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  color: var(--color-papel);
+  box-shadow: 0 30px 60px -34px rgb(8 31 25 / 0.7);
+}
+
+.proximo-partido__foto {
+  z-index: -1;
+  object-fit: cover;
+}
+
+/* El texto se lee sobre un velo de cancha que oscurece el lado del texto. */
+.proximo-partido::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(9 38 30 / 0.94) 0%, rgb(9 38 30 / 0.62) 55%, rgb(9 38 30 / 0.15) 100%),
+    linear-gradient(0deg, rgb(9 38 30 / 0.6), transparent 50%);
+  content: "";
+}
