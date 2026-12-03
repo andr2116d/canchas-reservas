@@ -1,14 +1,15 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../../../../app.module';
-import { DominioError } from '../../../../compartido/dominio/dominio.error';
+import { AppModule } from '../../../app.module';
+import { DominioError } from '../../dominio/dominio.error';
 
 /**
  * Levanta la app sin servidor HTTP, ejecuta la tarea y muestra su resultado.
- * Si falla, explica el motivo sin detalles internos y termina con error.
+ * Si falla, antepone `fallo` al motivo, sin detalles internos, y termina con error.
  */
 export function ejecutarComando(
   tarea: (app: INestApplicationContext) => Promise<string>,
+  fallo = 'No se pudo crear la cuenta.',
 ): void {
   const ejecucion = async () => {
     const app = await NestFactory.createApplicationContext(AppModule, {
@@ -28,7 +29,7 @@ export function ejecutarComando(
         : error instanceof Error && error.name === 'Error'
           ? error.message
           : 'Revisa los parámetros y la configuración de la base.';
-    process.stderr.write(`No se pudo crear la cuenta. ${mensaje}\n`);
+    process.stderr.write(`${fallo} ${mensaje}\n`);
     process.exitCode = 1;
   });
 }
