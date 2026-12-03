@@ -53,4 +53,10 @@ describe('DemostracionPasarelaDePagosAdapter', () => {
       mensaje: 'El pago no se completó. No se cobró nada.',
     });
   });
+
+  it('simula la devolución de un cargo de prueba', async () => {
+    await expect(
+      pasarela.devolver({ codigoDeCargo: 'demo_12', monto: Monto.crear('30') }),
+    ).resolves.toEqual({ codigoDeDevolucion: 'demo_dev_demo_12' });
+  });
 });

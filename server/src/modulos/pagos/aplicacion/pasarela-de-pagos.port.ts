@@ -35,4 +35,10 @@ export interface PasarelaDePagos {
 
   /** Lo que pasó con un cobro que quedó sin respuesta, buscado por su intento. */
   consultar(intentoId: number): Promise<RespuestaDeLaPasarela>;
+
+  /** Devuelve un monto de un cargo al mismo medio. Lanza un error si no se pudo. */
+  devolver(devolucion: {
+    codigoDeCargo: string;
+    monto: Monto;
+  }): Promise<{ codigoDeDevolucion: string }>;
 }
