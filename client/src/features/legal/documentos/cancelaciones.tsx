@@ -3,7 +3,7 @@ import { reglaEnPalabras } from "@/compartido/club/utilidades/regla-en-palabras"
 import type { ApartadoLegal } from "../componentes/documento-legal";
 import { DatoPendiente } from "../componentes/dato-pendiente";
 
-export const VIGENCIA_DE_LAS_CANCELACIONES = "24 de noviembre de 2026";
+export const VIGENCIA_DE_LAS_CANCELACIONES = "3 de diciembre de 2026";
 
 /** La regla vigente con un ejemplo: por cada S/ 100 de adelanto, el porcentaje es lo que vuelve en soles. */
 function TablaDeLaRegla({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
@@ -73,7 +73,7 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
     {
       id: "plazo",
       titulo: "¿Cuándo llega mi devolución?",
-      contenido: <p>Se procesa al mismo medio con que pagaste, en un plazo de <DatoPendiente texto="días hábiles que se precisan antes de publicar la web" />. Lo que tarde en verse en tu cuenta depende de tu banco.</p>,
+      contenido: <p>Se procesa al mismo medio con que pagaste, en un máximo de 15 días hábiles. Lo que tarde en verse en tu cuenta depende de tu banco.</p>,
     },
     {
       id: "local",

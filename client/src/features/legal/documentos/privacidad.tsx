@@ -60,7 +60,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             <caption className="sr-only">Quiénes tratan tus datos por encargo</caption>
             <thead><tr><th scope="col">Quién</th><th scope="col">Para qué</th><th scope="col">Dónde guarda los datos</th></tr></thead>
             <tbody>
-              <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td><DatoPendiente texto="se precisa antes de publicar la web" /></td></tr>
+              <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td>En el Perú y en el extranjero, según la <a href="https://culqi.com/static/files/proteccion_de_datos_personales.pdf" target="_blank" rel="noopener noreferrer">política de privacidad de Culqi</a></td></tr>
               <tr><td>Amazon Web Services</td><td>Alojar la web y la base de datos, cifrada.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas y tus reclamos.</td><td>Estados Unidos</td></tr>
             </tbody>
