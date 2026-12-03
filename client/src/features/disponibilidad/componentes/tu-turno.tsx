@@ -11,7 +11,7 @@ export type ContextoDelMapa = "publico" | "jugador" | "recepcion";
 
 export interface TurnoParaMostrar {
   tipo: TipoDeCancha;
-  turno: TurnoDelMapa;
+  turno: Pick<TurnoDelMapa, "desde" | "hasta" | "precio" | "adelanto">;
   cancha: CanchaDelMapa;
 }
 
@@ -22,6 +22,8 @@ interface TuTurnoProps {
   elegido?: TurnoParaMostrar;
   /** Por qué se quitó el turno elegido, como «ya no está libre». */
   aviso?: string;
+  /** Qué hacer mientras no hay turno elegido; por defecto, tocar uno libre del mapa. */
+  sinTurno?: string;
   alCerrar: () => void;
 }
 
@@ -61,7 +63,7 @@ function Detalle({ fecha, porcentaje, elegido }: { fecha: string; porcentaje: nu
         {cancha.nombre}
         <span className="block tabular-nums">{turno.desde}–{turno.hasta}</span>
       </h2>
-      <dl className="grid gap-1.5 text-sm">
+      <dl className="tu-turno__detalle grid gap-1.5 text-sm">
         <div className="flex justify-between gap-3"><dt className="text-grava">Fecha</dt><dd className="font-semibold first-letter:uppercase">{diaLargo(fecha)}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-grava">Cancha</dt><dd className="font-semibold">{NOMBRE_DEL_TIPO[tipo]} · {cancha.tieneIluminacion ? "con luz" : "solo luz natural"}</dd></div>
       </dl>
@@ -69,7 +71,7 @@ function Detalle({ fecha, porcentaje, elegido }: { fecha: string; porcentaje: nu
         <p className="font-titular text-5xl leading-none font-black text-cancha tabular-nums">{enSoles(turno.precio)}</p>
         <p className="text-sm text-grava">Precio final del turno, con IGV.</p>
       </div>
-      <p className="rounded-xl bg-tiza px-3 py-2 text-sm">
+      <p className="tu-turno__detalle rounded-xl bg-tiza px-3 py-2 text-sm">
         {turno.adelanto && porcentaje !== null ? (
           <>Lo separas con <strong className="tabular-nums">{enSoles(turno.adelanto)}</strong> de adelanto ({porcentaje} %) o pagando el total. El resto se paga en el local.</>
         ) : (
@@ -81,7 +83,7 @@ function Detalle({ fecha, porcentaje, elegido }: { fecha: string; porcentaje: nu
 }
 
 /** El turno elegido con su precio y su adelanto: al costado del mapa o, en el celular, desde abajo. */
-export function TuTurno({ contexto, fecha, porcentaje, elegido, aviso, alCerrar }: TuTurnoProps) {
+export function TuTurno({ contexto, fecha, porcentaje, elegido, aviso, sinTurno, alCerrar }: TuTurnoProps) {
   return (
     <aside aria-label="Tu turno" data-elegido={elegido ? "" : undefined} className="tu-turno flex flex-col gap-4 rounded-2xl border border-linea bg-papel p-5 shadow-sm">
       <div aria-live="polite" className="contents">
@@ -91,7 +93,9 @@ export function TuTurno({ contexto, fecha, porcentaje, elegido, aviso, alCerrar 
         ) : (
           <>
             <h2 className="font-titular text-3xl font-black text-cancha">Tu turno</h2>
-            <p className="text-sm text-grava">Toca un turno <strong className="text-botella">Libre</strong> para ver su precio y con cuánto se separa.</p>
+            <p className="text-sm text-grava">
+              {sinTurno ?? <>Toca un turno <strong className="text-botella">Libre</strong> para ver su precio y con cuánto se separa.</>}
+            </p>
           </>
         )}
       </div>
