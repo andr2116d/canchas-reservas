@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
+import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { sumarDias } from "@/compartido/ui/fecha-en-lima";
+import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
+import { fechasEntre, nombreCorto, numeroDelDia } from "../../utilidades/fechas-de-la-tira";
+import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
+import { type Franja, franjaDe, SelectorDeFranja } from "../eleccion/selector-de-franja";
+import { usePartido } from "./contexto-del-partido";
+
+const SIN_TURNOS = { CERRADO: "El local no abre este día. Elige otro.", SIN_HORARIO: "Pronto publicaremos el horario de atención." } as const;
+
+/** «hoy», «mañana» o «el miércoles 25». */
+function cuando(fecha: string, hoy: string): string {
+  if (fecha === hoy) return "hoy";
+  if (fecha === sumarDias(hoy, 1)) return "mañana";
+  return `el ${diaLargo(fecha).replace(/ de \S+$/, "").replace(",", "")}`;
+}
+
+const libresEnPalabras = (n: number) => (n === 1 ? "1 cancha libre" : `${n} canchas libres`);
+
+function DiasDeLaSemana() {
+  const { mapa, elegirFecha } = usePartido();
+  if (!mapa) return null;
+  const dias = fechasEntre(mapa.hoy, sumarDias(mapa.hoy, 6) < mapa.ultimaFecha ? sumarDias(mapa.hoy, 6) : mapa.ultimaFecha);
+  return (
+    <div role="group" aria-label="Día" className="grid grid-cols-7 gap-1">
+      {dias.map((dia) => (
+        <button key={dia} type="button" aria-pressed={dia === mapa.fecha} aria-label={diaLargo(dia)} onClick={() => elegirFecha(dia)} className="arma-tu-partido__dia">
+          <span className="text-[0.7rem] font-semibold capitalize">{nombreCorto(dia, mapa.hoy)}</span>
+          <span className="font-titular text-2xl leading-none font-extrabold tabular-nums">{numeroDelDia(dia)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HorasDeLaFranja({ horas, elegida, alElegir }: { horas: HoraDelTipo[]; elegida?: string; alElegir: (desde: string) => void }) {
+  return (
+    <div role="group" aria-label="Hora de inicio" className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
+      {horas.map((hora) => (
+        <button key={hora.desde} type="button" aria-pressed={hora.desde === elegida} disabled={hora.libres === 0} aria-label={`${hora.desde}, ${hora.libres === 0 ? "lleno" : hora.libres === 1 ? "1 libre" : `${hora.libres} libres`}`} onClick={() => alElegir(hora.desde)} className="arma-tu-partido__hora">
+          <span className="font-titular text-xl leading-none font-extrabold tabular-nums">{hora.desde}</span>
+          <span className="text-[0.7rem]">{hora.libres === 0 ? "Lleno" : `${hora.libres} libres`}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Lo que resulta de lo elegido y el paso siguiente: elegir la cancha en la página de reservar. */
+function Resultado() {
+  const { mapa, tipo, hora, elegida } = usePartido();
+  if (!mapa || !tipo) return null;
+  if (mapa.local !== "ABIERTO") return <p className="text-tiza">{SIN_TURNOS[mapa.local]}</p>;
+  if (tipo.estado === "SIN_TARIFA") return <p className="text-tiza">{NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: pronto se podrá reservar.</p>;
+  if (!hora) return <p className="text-tiza">Ya no quedan horas con canchas libres. Elige otro día.</p>;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+      <p aria-live="polite" className="text-tiza">
+        <strong className="block text-lg text-papel">{hora.libres === 0 ? "No quedan canchas libres" : libresEnPalabras(hora.libres)} {cuando(mapa.fecha, mapa.hoy)} a las {hora.desde}</strong>
+        {enSoles(hora.precio)} el turno{hora.adelanto && ` · separas con ${enSoles(hora.adelanto)}`}
+      </p>
+      <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Elegir cancha</Link>
+    </div>
+  );
+}
+
+/**
+ * Sobre la foto de la portada: cuántos juegan, el día, de día o de noche y la hora, con cuántas
+ * canchas quedan libres al momento. Lleva a reservar con todo lo elegido.
+ */
+export function ArmaTuPartido() {
+  const partido = usePartido();
+  const { mapa, tipo, horas, hora } = partido;
+  const [franjaElegida, setFranjaElegida] = useState<Franja>();
+  const franja = franjaElegida ?? (hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]));
+  return (
+    <form aria-label="Arma tu partido" onSubmit={(evento) => evento.preventDefault()} className="arma-tu-partido">
+      <h2 className="font-titular text-4xl leading-none font-black text-papel">Arma tu partido</h2>
+      {partido.error && <p role="alert" className="rounded-xl bg-error-fondo px-3 py-2 font-semibold text-error">{partido.error}</p>}
+      {!mapa && !partido.error && <p className="text-tiza">Buscando turnos libres…</p>}
+      {mapa && mapa.tipos.length > 1 && (
+        <div role="group" aria-label="Cuántos juegan" className="arma-tu-partido__opciones">
+          {mapa.tipos.map((t) => (
+            <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo?.tipo} onClick={() => { setFranjaElegida(undefined); partido.elegirTipo(t.tipo); }} className="selector-de-tipo">
+              {NOMBRE_DEL_TIPO[t.tipo]}
+            </button>
+          ))}
+        </div>
+      )}
+      <DiasDeLaSemana />
+      {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={setFranjaElegida} className="arma-tu-partido__opciones" />}
+      {franja && <HorasDeLaFranja horas={horas.filter((h) => franjaDe(h) === franja)} elegida={hora?.desde} alElegir={partido.elegirHora} />}
+      <Resultado />
+    </form>
+  );
+}
