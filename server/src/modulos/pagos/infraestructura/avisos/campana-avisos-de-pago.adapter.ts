@@ -21,6 +21,17 @@ export class CampanaAvisosDePagoAdapter implements AvisosDePago {
     }
   }
 
+  async pagoDevuelto(codigo: string, titularId: number): Promise<void> {
+    try {
+      await this.avisar.a(titularId, 'DEVOLUCION_REGISTRADA', codigo);
+    } catch (error) {
+      this.registro.error(
+        `No se pudo avisar la devolución de ${codigo}.`,
+        error,
+      );
+    }
+  }
+
   async reservaVencida(codigo: string, titularId: number): Promise<void> {
     try {
       await this.avisar.a(titularId, 'RESERVA_VENCIDA', codigo);

@@ -27,6 +27,14 @@ export class PasarelaDePrueba implements PasarelaDePagos {
   consultar(): Promise<RespuestaDeLaPasarela> {
     return Promise.resolve(this.respuestaConsultada);
   }
+
+  devolver({
+    codigoDeCargo,
+  }: {
+    codigoDeCargo: string;
+  }): Promise<{ codigoDeDevolucion: string }> {
+    return Promise.resolve({ codigoDeDevolucion: `ref_${codigoDeCargo}` });
+  }
 }
 
 /** Avisos que solo se anotan. */
@@ -40,6 +48,11 @@ export class AvisosDePagoDePrueba {
 
   reservaVencida(codigo: string, titularId: number): Promise<void> {
     this.enviados.push(`vencida ${codigo} ${titularId}`);
+    return Promise.resolve();
+  }
+
+  pagoDevuelto(codigo: string, titularId: number): Promise<void> {
+    this.enviados.push(`devuelta ${codigo} ${titularId}`);
     return Promise.resolve();
   }
 }

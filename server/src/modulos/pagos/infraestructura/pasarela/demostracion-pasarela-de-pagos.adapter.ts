@@ -25,6 +25,14 @@ export class DemostracionPasarelaDePagosAdapter implements PasarelaDePagos {
     );
   }
 
+  devolver({
+    codigoDeCargo,
+  }: Parameters<PasarelaDePagos['devolver']>[0]): Promise<{
+    codigoDeDevolucion: string;
+  }> {
+    return Promise.resolve({ codigoDeDevolucion: `demo_dev_${codigoDeCargo}` });
+  }
+
   consultar(): Promise<RespuestaDeLaPasarela> {
     return Promise.resolve({
       aprobado: false,

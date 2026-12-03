@@ -7,4 +7,7 @@ export interface AvisosDePago {
 
   /** A su titular, cuando el plazo venció sin completar el adelanto. */
   reservaVencida(codigo: string, titularId: number): Promise<void>;
+
+  /** A su titular, cuando se le devolvió lo pagado en línea. */
+  pagoDevuelto(codigo: string, titularId: number): Promise<void>;
 }
