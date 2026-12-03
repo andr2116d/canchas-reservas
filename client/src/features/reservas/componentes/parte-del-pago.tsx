@@ -1,3 +1,4 @@
+import { LogoDeYape, LogosDeTarjetas } from "@/compartido/ui/medios-de-pago";
 import { filtrarMonto } from "@/compartido/formulario/filtrar-monto";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { EleccionDelPago } from "../hooks/use-pago-en-linea";
@@ -69,9 +70,9 @@ export function ParteDelPago({ vista, eleccion, monto, fijo, error, alCambiar }:
           <legend className="mb-1.5 text-sm font-semibold text-tinta">Medio de pago</legend>
           <div className={GRUPO}>
             {(Object.keys(MEDIOS) as MedioEnLinea[]).map((medio) => (
-              <label key={medio} className={`${OPCION} items-center`}>
+              <label key={medio} className={`${OPCION} items-center justify-center gap-1.5`}>
                 <input type="radio" name="medio" value={medio} checked={eleccion.medio === medio} onChange={() => alCambiar({ medio })} className="sr-only" />
-                {MEDIOS[medio]}
+                {medio === "TARJETA" ? <>{MEDIOS[medio]}<LogosDeTarjetas /></> : <LogoDeYape />}
               </label>
             ))}
           </div>

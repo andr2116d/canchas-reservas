@@ -2,6 +2,7 @@ import Link from "next/link";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { MonogramaLaPrevia } from "@/compartido/ui/monograma-la-previa";
 import { BotonDePreferencias } from "./boton-de-preferencias";
+import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 import { InsigniaDelLibro } from "./insignia-del-libro";
 import { PAGINAS_LEGALES, SECCIONES_DE_LA_PORTADA } from "./rutas-del-sitio";
 
@@ -40,6 +41,7 @@ export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
           </Link>
           <p className="max-w-[22rem]">Canchas de fútbol 5 y 7 en Trujillo, La Libertad. Reserva en línea con el precio final a la vista.</p>
           <InsigniaDelLibro />
+          <MediosDePago />
         </div>
         <Columna id="pie-club" titulo="El club" enlaces={SECCIONES_DE_LA_PORTADA.filter((s) => s.texto !== "Preguntas")} />
         <Columna id="pie-cuenta" titulo="Tu cuenta" enlaces={CUENTA} />
