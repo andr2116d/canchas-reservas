@@ -36,7 +36,7 @@ describe("ConfirmarReserva", () => {
     const total = screen.getByRole("region", { name: "Precio final, con IGV" });
     expect(total).toHaveTextContent("S/ 80.00");
     expect(total).toHaveTextContent("Adelanto para confirmarla (50 %)S/ 40.00");
-    expect(total).toHaveTextContent("El resto, en el localS/ 40.00");
+    expect(total).toHaveTextContent("Si pagas solo el adelanto, el resto en el localS/ 40.00");
     const plazos = within(screen.getByRole("region", { name: "Si cancelas" })).getAllByRole("listitem");
     expect(plazos.map((plazo) => plazo.textContent)).toEqual([
       "Hasta el vie 27 nov, 19:00Se devuelve el 100 % del adelanto, o crédito si lo prefieres",
