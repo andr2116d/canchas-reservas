@@ -9,7 +9,7 @@ export const unaParte = (cambios: Record<string, unknown> = {}) => ({
   monto: '30',
   token: TOKEN_APROBADO,
   aceptaCondiciones: true,
-  versionDeCondiciones: '2026-11-24',
+  versionDeCondiciones: '2026-12-03',
   ...cambios,
 });
 

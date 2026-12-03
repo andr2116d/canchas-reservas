@@ -23,7 +23,7 @@ describe('Reservar en recepción', () => {
     numeroDocumento: '83417356',
     fechaNacimiento: '1993-05-14',
     celular: '921345678',
-    versionDelAviso: '2026-11-24',
+    versionDelAviso: '2026-12-03',
   };
   const api = () => request(app.getHttpServer());
   const alta = (cambios: object = {}) =>

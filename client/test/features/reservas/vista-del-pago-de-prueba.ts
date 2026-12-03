@@ -14,7 +14,7 @@ export function vistaDelPagoDePrueba(cambios: Partial<VistaDelPago> = {}): Vista
     maximoDeCobros: 3,
     maximoConYape: "2000.00",
     venceEn: "2026-11-27T15:15:00.000Z",
-    condiciones: { version: "2026-11-24", aceptarTerminos: false },
+    condiciones: { version: "2026-12-03", aceptarTerminos: false },
     modo: "DEMOSTRACION",
     ...cambios,
   };
