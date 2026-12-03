@@ -14,6 +14,7 @@ export const TIPOS_DE_AVISO = [
   'RESERVA_REUBICADA',
   'RESTABLECIMIENTO_SOLICITADO',
   'PICO_DE_HOJAS',
+  'RESERVA_PAGADA',
 ] as const;
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
 
