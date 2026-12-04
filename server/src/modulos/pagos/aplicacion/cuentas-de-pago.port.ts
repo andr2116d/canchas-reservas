@@ -32,6 +32,26 @@ export interface AperturaGuardada {
   pagador: Pagador;
 }
 
+/** Un cobro con tarjeta que espera la verificación del banco, listo para volver a pedirlo. */
+export interface CobroPorAutenticar {
+  intentoId: number;
+  titularId: number;
+  monto: Monto;
+  pagador: Pagador;
+}
+
+/** Un pedido del titular sobre su reserva, con su hora. */
+export interface PedidoSobreLaReserva {
+  titularId: number;
+  codigo: string;
+  ahora: Date;
+}
+
+type DecidirResultado = (
+  situacion: SituacionDelPago,
+  cobro: { objetivo: ObjetivoDelPago; monto: Monto },
+) => ResultadoDelCobro;
+
 export interface CobroResuelto {
   codigo: string;
   titularId: number;
@@ -61,12 +81,29 @@ export interface CuentasDePago {
   resolver(
     intentoId: number,
     respuesta: RespuestaDeLaPasarela & { ahora: Date },
-    decidir: (
-      situacion: SituacionDelPago,
-      cobro: { objetivo: ObjetivoDelPago; monto: Monto },
-    ) => ResultadoDelCobro,
+    decidir: DecidirResultado,
   ): Promise<CobroResuelto>;
 
-  /** Los cobros que siguen en curso desde antes de `antesDe`. */
-  cobrosSinRespuesta(antesDe: Date): Promise<number[]>;
+  /** Deja el cobro en curso esperando que quien paga verifique la tarjeta con su banco. */
+  esperarAutenticacion(intentoId: number, ahora: Date): Promise<void>;
+
+  /**
+   * Toma una sola vez el cobro de la reserva que espera la verificación, si empezó después de
+   * `vigenteDesde`. Sin uno así responde 409; ajena o inexistente, 404.
+   */
+  tomarAutenticacion(
+    pedido: PedidoSobreLaReserva & { vigenteDesde: Date },
+  ): Promise<CobroPorAutenticar>;
+
+  /** Da por rechazado el cobro que espera la verificación y aún no se volvió a pedir. Sin él: 409. */
+  dejarAutenticacion(
+    pedido: PedidoSobreLaReserva,
+    mensaje: string,
+    decidir: DecidirResultado,
+  ): Promise<CobroResuelto>;
+
+  /** Los cobros que siguen en curso desde antes de `antesDe`, con la hora en que empezaron. */
+  cobrosSinRespuesta(
+    antesDe: Date,
+  ): Promise<{ intentoId: number; desde: Date }[]>;
 }

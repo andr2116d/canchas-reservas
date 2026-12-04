@@ -31,6 +31,8 @@ export interface PedidoDePago {
   token: string;
   aceptaCondiciones: boolean;
   versionDeCondiciones: string;
+  /** La huella del dispositivo para que el banco verifique la tarjeta, si la pasarela la usa. */
+  dispositivo?: string;
 }
 
 export type AperturaDelCobro =

@@ -79,6 +79,21 @@ describe('ResolverCobrosSinRespuestaUseCase', () => {
     expect(reserva.estado).toBe('PENDIENTE_DE_PAGO');
   });
 
+  it('pregunta a la pasarela por el intento, desde cuándo se espera y la hora', async () => {
+    const { caso, reloj, pasarela } = await cobroSinRespuesta();
+    reloj.avanzarMinutos(3);
+
+    await caso.ejecutar();
+
+    expect(pasarela.consultas).toEqual([
+      {
+        intentoId: 1,
+        desde: new Date('2026-12-10T15:00:00Z'),
+        ahora: new Date('2026-12-10T15:03:00Z'),
+      },
+    ]);
+  });
+
   it('si la pasarela sigue sin responder lo deja para la próxima vuelta', async () => {
     const { caso, reloj, cuentas, pasarela } = await cobroSinRespuesta();
     pasarela.consultar = () => Promise.reject(new Error('Sin respuesta'));

@@ -1,23 +1,12 @@
 import { Monto } from '../../../../compartido/dominio/monto.value-object';
+import { unCobroParaLaPasarela } from '../../../../../test/pagos/fabricas/cobro-para-la-pasarela';
 import {
   DemostracionPasarelaDePagosAdapter,
   TOKEN_APROBADO,
   TOKEN_RECHAZADO,
 } from './demostracion-pasarela-de-pagos.adapter';
 
-const unCobro = (token: string) => ({
-  intentoId: 12,
-  codigoDeReserva: '7K3Q9X',
-  monto: Monto.crear('30'),
-  medio: 'TARJETA' as const,
-  token,
-  pagador: {
-    correo: 'ana@correo.pe',
-    nombres: 'Ana',
-    apellidos: 'Ríos',
-    celular: '987654321',
-  },
-});
+const unCobro = (token: string) => unCobroParaLaPasarela({ token });
 
 describe('DemostracionPasarelaDePagosAdapter', () => {
   const pasarela = new DemostracionPasarelaDePagosAdapter();

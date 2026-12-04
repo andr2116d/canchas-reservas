@@ -1,7 +1,14 @@
 import type { Prisma } from '../../../../generated/prisma/client';
 import type { RespuestaDeLaPasarela } from '../../aplicacion/pasarela-de-pagos.port';
-import type { ResultadoDelCobro } from '../../dominio/apertura-del-cobro';
-import { CAMPOS, type Fila } from './reserva-para-pagar';
+import type { CobroResuelto } from '../../aplicacion/cuentas-de-pago.port';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
+import type {
+  ResultadoDelCobro,
+  SituacionDelPago,
+} from '../../dominio/apertura-del-cobro';
+import type { ObjetivoDelPago } from '../../dominio/plan-de-pago';
+import type { Monto } from '../../../../compartido/dominio/monto.value-object';
+import { CAMPOS, type Fila, aSituacion } from './reserva-para-pagar';
 
 type Transaccion = Prisma.TransactionClient;
 
@@ -79,4 +86,42 @@ export async function guardarRespuesta(
       ...(resultado.estado === 'EXPIRADA' && { expiradaEn: respuesta.ahora }),
     },
   });
+}
+
+export type DecidirResultado = (
+  situacion: SituacionDelPago,
+  cobro: { objetivo: ObjetivoDelPago; monto: Monto },
+) => ResultadoDelCobro;
+
+/** Con la reserva bloqueada, guarda la respuesta de un cobro en curso; si ya se resolvió, la lee. */
+export async function resolverEn(
+  tx: Transaccion,
+  intentoId: number,
+  respuesta: RespuestaDeLaPasarela & { ahora: Date },
+  decidir: DecidirResultado,
+): Promise<CobroResuelto> {
+  const { intento, fila } = await bloquearPorIntento(tx, intentoId);
+  const base = { codigo: fila.codigo, titularId: fila.titularId };
+  if (intento.estado !== 'EN_CURSO')
+    return {
+      ...base,
+      estado: fila.estado as CobroResuelto['estado'],
+      aprobado: intento.estado === 'APROBADO',
+      mensaje: intento.mensaje,
+    };
+  const cobro = { objetivo: intento.objetivo, monto: aMonto(intento.monto) };
+  const resultado = decidir(aSituacion(fila), cobro);
+  await guardarRespuesta(tx, {
+    intentoId,
+    medio: intento.medio,
+    fila,
+    respuesta,
+    resultado,
+  });
+  return {
+    ...base,
+    estado: resultado.estado,
+    aprobado: respuesta.aprobado,
+    mensaje: respuesta.aprobado ? null : acotar(respuesta.mensaje),
+  };
 }
