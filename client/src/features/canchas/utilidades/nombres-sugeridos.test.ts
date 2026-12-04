@@ -14,9 +14,13 @@ describe("nombresSugeridos", () => {
     expect(nombresSugeridos(["Cancha 01", "Cancha 002"], 2)).toEqual(["Cancha 3", "Cancha 4"]);
   });
 
+  it("no propone un número que ya existe con abreviatura o con guion", () => {
+    expect(nombresSugeridos(["Cancha N1", "Cancha #2", "Cancha-3"], 1)).toEqual(["Cancha 4"]);
+  });
+
   it("compara como el server: la ñ es otra letra y los ceros a la izquierda no cuentan", () => {
     expect(normalizarNombre("La Peña")).not.toBe(normalizarNombre("La Pena"));
-    expect(normalizarNombre("Cancha N.º 007")).toBe("canchanº7");
+    expect(normalizarNombre("Cancha N.º 007")).toBe("cancha7");
     expect(normalizarNombre("Cancha 10")).toBe("cancha10");
   });
 });
