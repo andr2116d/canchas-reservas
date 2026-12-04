@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cerrarSesion } from "../sesion/sesion.api";
 import { AccionesDelJugador } from "./acciones-del-jugador";
 
@@ -10,6 +10,14 @@ vi.mock("../sesion/sesion.api", () => ({ cerrarSesion: vi.fn(), consultarTiempoR
 const VENCE = new Date(Date.now() + 15 * 60_000).toISOString();
 
 describe("AccionesDelJugador", () => {
+  const reemplazar = vi.fn();
+  const ubicacionOriginal = window.location;
+  beforeEach(() => {
+    reemplazar.mockReset();
+    Object.defineProperty(window, "location", { configurable: true, value: { replace: reemplazar } });
+  });
+  afterEach(() => Object.defineProperty(window, "location", { configurable: true, value: ubicacionOriginal }));
+
   it("en la barra del sitio da los avisos y la cuenta del jugador, con cerrar sesión al final", async () => {
     const usuario = userEvent.setup();
     vi.mocked(cerrarSesion).mockResolvedValue(undefined);
@@ -23,5 +31,14 @@ describe("AccionesDelJugador", () => {
     expect(screen.queryByRole("link", { name: "Ver la página principal" })).not.toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Cerrar sesión" }));
     expect(cerrarSesion).toHaveBeenCalled();
+    expect(reemplazar).toHaveBeenCalledWith("/");
+  });
+
+  it("si cierra la sesión en otra pestaña, vuelve a la página principal", () => {
+    render(<AccionesDelJugador venceEn={VENCE} />);
+
+    window.dispatchEvent(new StorageEvent("storage", { key: "la-previa:salida", newValue: "1" }));
+
+    expect(reemplazar).toHaveBeenCalledWith("/");
   });
 });

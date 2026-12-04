@@ -9,20 +9,20 @@ const REINTENTO_TRAS_FALLO = 10_000;
 // Aunque la cuenta dé cero, no se vuelve a preguntar antes: evita un bucle de consultas.
 const ESPERA_MINIMA = 5_000;
 
-export function salirDelPanel(): void {
+export function salirDelPanel(salida: string = RUTA_DE_ACCESO): void {
   try {
     localStorage.setItem(EVENTO_DE_SALIDA, String(Date.now()));
   } catch {
     // El cierre de la sesión se aplica aunque el navegador bloquee el almacenamiento.
   }
-  window.location.replace(RUTA_DE_ACCESO);
+  window.location.replace(salida);
 }
 
 /**
- * Lleva al acceso cuando la sesión vence por inactividad, o cuando se cierra en
+ * Lleva al acceso cuando la sesión vence por inactividad, y a `salida` cuando se cierra en
  * otra pestaña. Pregunta al server en el momento del vencimiento, medido con su reloj.
  */
-export function useVigenciaDeSesion(venceEn: string): void {
+export function useVigenciaDeSesion(venceEn: string, salida: string = RUTA_DE_ACCESO): void {
   useEffect(() => {
     let temporizador: ReturnType<typeof setTimeout>;
     let vigente = true;
@@ -50,7 +50,7 @@ export function useVigenciaDeSesion(venceEn: string): void {
       if (evento.persisted) void verificar();
     };
     const alCerrarEnOtraPestana = (evento: StorageEvent) => {
-      if (evento.key === EVENTO_DE_SALIDA) window.location.replace(RUTA_DE_ACCESO);
+      if (evento.key === EVENTO_DE_SALIDA) window.location.replace(salida);
     };
 
     programar(Date.parse(venceEn) - Date.now());
@@ -62,5 +62,5 @@ export function useVigenciaDeSesion(venceEn: string): void {
       window.removeEventListener("pageshow", alRestaurar);
       window.removeEventListener("storage", alCerrarEnOtraPestana);
     };
-  }, [venceEn]);
+  }, [venceEn, salida]);
 }

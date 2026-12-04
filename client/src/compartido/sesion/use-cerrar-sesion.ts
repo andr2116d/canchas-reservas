@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { cerrarSesion } from "./sesion.api";
+import { RUTA_DE_ACCESO } from "./destino-de-sesion";
 import { salirDelPanel } from "./use-vigencia-de-sesion";
 
-/** Cierra la sesión y sale del panel; si falla, deja el error para mostrarlo. */
-export function useCerrarSesion() {
+/** Cierra la sesión y va a `salida`; si falla, deja el error para mostrarlo. */
+export function useCerrarSesion(salida: string = RUTA_DE_ACCESO) {
   const [cerrando, setCerrando] = useState(false);
   const [error, setError] = useState(false);
 
@@ -14,7 +15,7 @@ export function useCerrarSesion() {
     setCerrando(true);
     try {
       await cerrarSesion();
-      salirDelPanel();
+      salirDelPanel(salida);
     } catch {
       setError(true);
       setCerrando(false);
