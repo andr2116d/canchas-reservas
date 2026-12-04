@@ -48,7 +48,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
   {
     id: "base",
     titulo: "¿Con qué derecho los usamos?",
-    contenido: <p>Con tu consentimiento, que das al crear tu cuenta, y porque los necesitamos para darte el servicio que reservas. No los usamos para publicidad sin que lo aceptes aparte.</p>,
+    contenido: <p>Con tu consentimiento, que das al crear tu cuenta, y porque los necesitamos para darte el servicio que reservas. Los avisos por WhatsApp te llegan solo si los aceptas aparte en tu cuenta, y puedes apagarlos cuando quieras. No los usamos para publicidad sin que lo aceptes aparte.</p>,
   },
   {
     id: "compartir",
@@ -64,6 +64,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
               <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td>En el Perú y en el extranjero, según la <a href="https://culqi.com/static/files/proteccion_de_datos_personales.pdf" target="_blank" rel="noopener noreferrer">política de privacidad de Culqi</a></td></tr>
               <tr><td>Amazon Web Services</td><td>Alojar la web y la base de datos, cifrada.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas y tus reclamos.</td><td>Estados Unidos</td></tr>
+              <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas, solo si lo aceptas en tu cuenta. Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>
             </tbody>
           </table>
         </div>
