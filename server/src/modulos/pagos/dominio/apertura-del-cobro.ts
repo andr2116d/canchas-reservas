@@ -4,6 +4,11 @@ import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 import { correoDelPago } from './correo-del-pago';
 import {
+  type EntradaDeFactura,
+  type FacturaPedida,
+  reglasDeLaFactura,
+} from './factura-pedida';
+import {
   type MedioEnLinea,
   type MontosDeLaReserva,
   type ObjetivoDelPago,
@@ -36,6 +41,8 @@ export interface PedidoDePago {
   dispositivo?: string;
   /** Otro correo solo para este pago, si el de la cuenta no sirve a la pasarela. */
   correo?: string;
+  /** Si el comprobante debe ser una factura a una empresa; si no, es una boleta al titular. */
+  factura?: EntradaDeFactura;
 }
 
 export type AperturaDelCobro =
@@ -49,6 +56,8 @@ export type AperturaDelCobro =
       correo: string;
       /** Hasta cuándo se retiene el turno: el QR vence con la reserva. */
       venceEn: Date | null;
+      /** La empresa a la que va la factura; sin ella, la boleta es al titular. */
+      factura: FacturaPedida | null;
     }
   | {
       tipo: 'CONFIRMAR_CON_CREDITO';
@@ -86,6 +95,15 @@ function exigirTiempoParaEscanear(situacion: SituacionDelPago, ahora: Date) {
     );
 }
 
+/** La factura ya validada, con la dirección vacía como nula. */
+function aFactura(validados: Record<string, unknown>): FacturaPedida {
+  return {
+    ruc: validados.facturaRuc as string,
+    razonSocial: validados.facturaRazonSocial as string,
+    direccion: (validados.facturaDireccion as string | null) ?? null,
+  };
+}
+
 /** Valida la aceptación, la parte, el token y el correo juntos; sin nada por cobrar, la parte es cero. */
 function validarPedido(
   pedido: PedidoDePago,
@@ -95,10 +113,15 @@ function validarPedido(
     correoDeLaCuenta: string;
     largoMaximoDelCorreo: number | null;
   },
-): { monto: Monto; correo: string } {
+): { monto: Monto; correo: string; factura: FacturaPedida | null } {
   const { medio } = pedido;
   const { cobrosAprobados, correoDeLaCuenta, largoMaximoDelCorreo } = situacion;
-  return validarCampos({
+  const factura =
+    pedido.factura && falta.centimos > 0
+      ? reglasDeLaFactura(pedido.factura)
+      : null;
+  const validados = validarCampos({
+    ...factura,
     aceptaCondiciones: () => {
       if (!pedido.aceptaCondiciones)
         throw new ValorInvalidoError(
@@ -121,6 +144,8 @@ function validarPedido(
         ? correoDelPago(correoDeLaCuenta, pedido.correo, largoMaximoDelCorreo)
         : correoDeLaCuenta,
   });
+  const { monto, correo } = validados;
+  return { monto, correo, factura: factura ? aFactura(validados) : null };
 }
 
 /**
@@ -152,7 +177,7 @@ export function decidirApertura(
   const { objetivo, medio } = pedido;
   const falta = porPagar(objetivo, situacion, sumar(pagado, credito));
   const { correoDeLaCuenta, largoMaximoDelCorreo } = contexto;
-  const { monto, correo } = validarPedido(pedido, falta, {
+  const { monto, correo, factura } = validarPedido(pedido, falta, {
     cobrosAprobados,
     correoDeLaCuenta,
     largoMaximoDelCorreo,
@@ -162,7 +187,16 @@ export function decidirApertura(
   if (medio === 'BILLETERA')
     exigirTiempoParaEscanear(situacion, contexto.ahora);
   const { venceEn } = situacion;
-  return { tipo: 'COBRAR', objetivo, medio, monto, credito, correo, venceEn };
+  return {
+    tipo: 'COBRAR',
+    objetivo,
+    medio,
+    monto,
+    credito,
+    correo,
+    venceEn,
+    factura,
+  };
 }
 
 export interface ResultadoDelCobro {

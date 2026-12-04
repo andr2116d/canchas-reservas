@@ -94,10 +94,27 @@ export async function pagadorDe(
  * Confirma la reserva si el crédito alcanzó; si no, guarda el cobro en curso y la deja esperando
  * su respuesta, sin vencer. Devuelve el id del cobro, o `null` si no hace falta.
  */
+/** Los datos de la factura pedida, cifrados atados a su columna. */
+export function facturaCifrada(cifrador: Cifrador, apertura: AperturaDelCobro) {
+  if (apertura.tipo !== 'COBRAR' || !apertura.factura) return {};
+  const { ruc, razonSocial, direccion } = apertura.factura;
+  return {
+    facturaRucCifrado: cifrador.cifrar(ruc, 'intento_de_pago.factura_ruc'),
+    facturaRazonSocialCifrada: cifrador.cifrar(
+      razonSocial,
+      'intento_de_pago.factura_razon_social',
+    ),
+    facturaDireccionCifrada: direccion
+      ? cifrador.cifrar(direccion, 'intento_de_pago.factura_direccion')
+      : null,
+  };
+}
+
 export async function guardarCobroEnCurso(
   tx: Transaccion,
   { reservaId, ahora }: Omit<Momento, 'titularId'>,
   apertura: AperturaDelCobro,
+  factura: ReturnType<typeof facturaCifrada> = {},
 ): Promise<number | null> {
   if (apertura.tipo === 'CONFIRMAR_CON_CREDITO') {
     await tx.reserva.update({
@@ -114,6 +131,7 @@ export async function guardarCobroEnCurso(
       monto: apertura.monto.enSoles(),
       estado: 'EN_CURSO',
       creadoEn: ahora,
+      ...factura,
     },
     select: { id: true },
   });

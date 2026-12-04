@@ -34,6 +34,7 @@ import {
   tomarCobroPorAutenticar,
 } from './autenticacion-en-prisma';
 import {
+  facturaCifrada,
   guardarAceptacion,
   guardarCobroEnCurso,
   guardarCredito,
@@ -147,6 +148,7 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
       tx,
       { reservaId: fila.id, ahora },
       apertura,
+      facturaCifrada(this.cifrador, apertura),
     );
     return { apertura, titularId, intentoId, pagador };
   }

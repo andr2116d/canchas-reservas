@@ -173,6 +173,42 @@ describe('Apertura del cobro', () => {
     );
   });
 
+  it('si se pide factura, la guarda con el RUC, la razón social y la dirección de la empresa', () => {
+    const apertura = abrir(
+      unaSituacion(),
+      unPedido({
+        factura: {
+          ruc: ' 20131312955 ',
+          razonSocial: 'Deportes  del Norte S.A.C.',
+          direccion: '',
+        },
+      }),
+    );
+
+    expect(apertura).toMatchObject({
+      factura: {
+        ruc: '20131312955',
+        razonSocial: 'Deportes del Norte S.A.C.',
+        direccion: null,
+      },
+    });
+    expect(abrir()).toMatchObject({ factura: null });
+  });
+
+  it('una factura con RUC o razón social inválidos no cobra y dice qué falta', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(
+          unaSituacion(),
+          unPedido({ factura: { ruc: '20131312956', razonSocial: '' } }),
+        ),
+      ),
+    ).toEqual({
+      facturaRuc: 'El RUC no es válido: revisa sus dígitos.',
+      facturaRazonSocial: 'Ingresa la razón social.',
+    });
+  });
+
   it('no cobra una reserva vencida', () => {
     expect(mensajeDe(() => abrir(unaSituacion({ venceEn: AHORA })))).toBe(
       'La reserva venció. Crea una nueva.',

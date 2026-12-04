@@ -151,6 +151,52 @@ describe('Comprobantes electrónicos de los pagos en línea', () => {
     });
   });
 
+  it('con factura pedida emite una factura a la empresa, con su RUC guardado cifrado', async () => {
+    await pagar({
+      factura: {
+        ruc: '20131312955',
+        razonSocial: 'Deportes del Norte S.A.C.',
+        direccion: 'Av. España 123, Trujillo',
+      },
+    });
+
+    await emitir();
+
+    const intento = await prisma.intentoDePago.findFirstOrThrow();
+    expect(intento.facturaRucCifrado).toMatch(/^v2:/);
+    expect(await prisma.comprobante.findFirstOrThrow()).toMatchObject({
+      tipo: 'FACTURA',
+      serie: 'F001',
+      adquirenteTipoDeDocumento: '6',
+    });
+    expect(sunat.firmados[0].adquirente).toEqual({
+      tipoDeDocumento: '6',
+      numero: '20131312955',
+      nombre: 'DEPORTES DEL NORTE S.A.C.',
+      direccion: 'Av. España 123, Trujillo',
+    });
+  });
+
+  it('una factura con un RUC inválido no cobra y dice qué falta', async () => {
+    const { body } = await api()
+      .post(`/api/reservas/${reserva.codigo}/pago`)
+      .set('Cookie', escenario.jugador)
+      .send(
+        unaParte({
+          factura: {
+            ruc: '20131312956',
+            razonSocial: 'Deportes del Norte S.A.C.',
+          },
+        }),
+      )
+      .expect(400);
+
+    expect(body.errores).toEqual({
+      facturaRuc: 'El RUC no es válido: revisa sus dígitos.',
+    });
+    expect(await prisma.intentoDePago.count()).toBe(0);
+  });
+
   it('la base no deja cambiar un comprobante aceptado ni borrarlo', async () => {
     await pagar();
     await emitir();
