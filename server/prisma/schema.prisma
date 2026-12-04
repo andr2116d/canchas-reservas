@@ -616,6 +616,7 @@ enum ObjetivoDelPago {
 
 enum MotivoDeDevolucionEnLinea {
   VENCIMIENTO @map("vencimiento")
+  CANCELACION @map("cancelacion")
 
   @@map("motivo_de_devolucion_en_linea")
 }
@@ -811,25 +812,27 @@ enum MotivoDeCancelacion {
 /// La cancelación de una reserva y su compensación, con el cálculo que se aplicó al confirmarla.
 /// Lo devuelto en dinero o en crédito queda pendiente para recepción. No se edita ni se borra.
 model CancelacionDeReserva {
-  reservaId             Int                   @id @map("reserva_id")
-  canceladaEn           DateTime              @map("cancelada_en") @db.Timestamptz(3)
-  canceladaPorId        Int                   @map("cancelada_por_id")
+  reservaId               Int                   @id @map("reserva_id")
+  canceladaEn             DateTime              @map("cancelada_en") @db.Timestamptz(3)
+  canceladaPorId          Int                   @map("cancelada_por_id")
   /// Desde la confirmación hasta el inicio del turno.
-  minutosDeAnticipacion Int                   @map("minutos_de_anticipacion")
+  minutosDeAnticipacion   Int                   @map("minutos_de_anticipacion")
   /// El rango de la regla de la reserva que se aplicó.
-  desdeHoras            Int                   @map("desde_horas") @db.SmallInt
-  porcentaje            Int                   @db.SmallInt
-  pagado                Decimal               @db.Decimal(14, 2)
-  devolucionEnDinero    Decimal               @map("devolucion_en_dinero") @db.Decimal(14, 2)
-  devolucionEnCredito   Decimal               @map("devolucion_en_credito") @db.Decimal(14, 2)
-  retenido              Decimal               @db.Decimal(14, 2)
-  motivo                MotivoDeCancelacion   @default(A_PEDIDO_DEL_CLIENTE)
+  desdeHoras              Int                   @map("desde_horas") @db.SmallInt
+  porcentaje              Int                   @db.SmallInt
+  pagado                  Decimal               @db.Decimal(14, 2)
+  devolucionEnDinero      Decimal               @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito     Decimal               @map("devolucion_en_credito") @db.Decimal(14, 2)
+  /// Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó.
+  devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  retenido                Decimal               @db.Decimal(14, 2)
+  motivo                  MotivoDeCancelacion   @default(A_PEDIDO_DEL_CLIENTE)
   /// Qué falló en el local; solo con ese motivo.
-  descripcion           String?
-  reserva               Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  devoluciones          DevolucionEntregada[]
-  credito               CreditoHabilitado?
-  canceladaPor          Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+  descripcion             String?
+  reserva                 Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  devoluciones            DevolucionEntregada[]
+  credito                 CreditoHabilitado?
+  canceladaPor            Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
 
   @@index([canceladaPorId])
   @@map("cancelacion_de_reserva")
