@@ -118,6 +118,16 @@ describe("ElegirTurno", () => {
     expect(screen.queryByRole("group", { name: "Hora de inicio" })).not.toBeInTheDocument();
   });
 
+  it("si ya no quedan turnos ese día, ofrece ver el día siguiente", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba({ ahora: "2026-11-26T03:00:00.000Z" }));
+
+    expect(await screen.findByText("Ya no quedan turnos por jugar este día.")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Ver el día siguiente" }));
+
+    expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-26", expect.any(AbortSignal));
+  });
+
   it("un tipo de cancha sin precio dice que aún no se puede reservar", async () => {
     const usuario = userEvent.setup();
     mostrar();

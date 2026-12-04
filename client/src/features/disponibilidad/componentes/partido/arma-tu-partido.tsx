@@ -53,11 +53,16 @@ function HorasDeLaFranja({ horas, elegida, alElegir }: { horas: HoraDelTipo[]; e
 
 /** Lo que resulta de lo elegido y el paso siguiente: elegir la cancha en la página de reservar. */
 function Resultado() {
-  const { mapa, tipo, hora, elegida } = usePartido();
+  const partido = usePartido();
+  const { mapa, tipo, hora, elegida } = partido;
   if (!mapa || !tipo) return null;
-  if (mapa.local !== "ABIERTO") return <p className="text-tiza">{SIN_TURNOS[mapa.local]}</p>;
+  const siguiente = sumarDias(mapa.fecha, 1);
+  const verElSiguiente = siguiente <= mapa.ultimaFecha && (
+    <button type="button" onClick={() => partido.elegirFecha(siguiente)} className="boton-del-sitio boton-del-sitio--vidrio w-fit">Ver el día siguiente</button>
+  );
+  if (mapa.local !== "ABIERTO") return <div className="flex flex-col gap-3"><p className="text-tiza">{SIN_TURNOS[mapa.local]}</p>{mapa.local === "CERRADO" && verElSiguiente}</div>;
   if (tipo.estado === "SIN_TARIFA") return <p className="text-tiza">{NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: pronto se podrá reservar.</p>;
-  if (!hora) return <p className="text-tiza">Ya no quedan horas con canchas libres. Elige otro día.</p>;
+  if (!hora) return <div className="flex flex-col gap-3"><p className="text-tiza">Ya no quedan horas con canchas libres este día.</p>{verElSiguiente}</div>;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
       <p aria-live="polite" className="text-tiza">

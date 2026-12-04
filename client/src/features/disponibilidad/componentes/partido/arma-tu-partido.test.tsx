@@ -63,6 +63,16 @@ describe("ArmaTuPartido", () => {
     expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
   });
 
+  it("si el día ya no tiene horas libres, ofrece ver el día siguiente", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba({ ahora: "2026-11-26T03:00:00.000Z" }));
+
+    expect(await panel()).toHaveTextContent("Ya no quedan horas con canchas libres este día.");
+    await usuario.click(screen.getByRole("button", { name: "Ver el día siguiente" }));
+
+    expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-26", expect.any(AbortSignal));
+  });
+
   it("un tipo de cancha sin precio lo dice en vez de decir que está lleno", async () => {
     const usuario = userEvent.setup();
     mostrar();
