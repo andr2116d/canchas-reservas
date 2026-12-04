@@ -84,6 +84,9 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
       {pago.otroCorreo && pago.falta !== "0.00" && <CorreoDelPago valor={plan.correo} maximo={vista.largoMaximoDelCorreo ?? 0} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
       <ProgresoDelPago cobradas={pago.cobradas} estados={pago.estados} />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{error}</p>
+      <p aria-live="polite" className="text-sm font-semibold text-botella empty:hidden">
+        {pago.verificando ? "Tu banco pide confirmar la compra: sigue los pasos en su ventana." : ""}
+      </p>
       <BotonDePagar pago={pago} />
     </form>
   );

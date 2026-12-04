@@ -190,4 +190,14 @@ describe("PagoEnLinea", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("La reserva venció. Crea una nueva.");
   });
+
+  it("mientras se paga, el botón lo dice y no deja pagar dos veces", async () => {
+    const usuario = await mostrar();
+    vi.mocked(pagarReserva).mockReturnValue(new Promise(() => undefined));
+    await aceptar(usuario);
+
+    await aprobar(usuario);
+
+    expect(screen.getByRole("button", { name: /Pagando…/ })).toBeDisabled();
+  });
 });
