@@ -84,7 +84,7 @@ export type AccionDelJugador = "PAGAR_ADELANTO" | "CANCELAR";
 
 /** Cómo se cobra en el local; en línea se paga con tarjeta o Yape, y también con crédito. */
 export type MetodoDelLocal = "EFECTIVO" | "YAPE" | "PLIN";
-export type MetodoDePago = MetodoDelLocal | "TARJETA" | "CREDITO";
+export type MetodoDePago = MetodoDelLocal | "TARJETA" | "CREDITO" | "BILLETERA";
 
 export interface PagoDeMiReserva {
   concepto: "ADELANTO" | "SALDO" | "MATERIAL";
