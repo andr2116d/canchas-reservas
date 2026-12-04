@@ -24,7 +24,7 @@ test("cada página llega con las cabeceras de seguridad y sin violar su polític
   expect(violaciones).toEqual([]);
 });
 
-for (const ruta of ["/", "/reservar", "/legal/terminos", "/legal/privacidad", "/legal/cancelaciones", "/legal/cookies"]) {
+for (const ruta of ["/", "/reservar", "/canchas", "/legal/terminos", "/legal/privacidad", "/legal/cancelaciones", "/legal/cookies"]) {
   test(`${ruta} llega con la política de seguridad y no la viola`, async ({ page }) => {
     const violaciones = vigilarLaPolitica(page);
 
