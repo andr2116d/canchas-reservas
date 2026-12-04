@@ -14,7 +14,8 @@ const SIN_CUENTA = [
   { ruta: RUTA_DE_ACCESO, texto: "Acceso del personal" },
 ];
 
-const DEL_JUGADOR = [...SECCIONES_DEL_JUGADOR.filter((s) => s.texto !== "Reservar"), { ruta: "/inicio/cuenta", texto: "Ver mi cuenta" }];
+// «Ver mi cuenta» ya está en el menú de la barra: el pie no lo repite.
+const DEL_JUGADOR = SECCIONES_DEL_JUGADOR.filter((s) => s.texto !== "Reservar");
 
 function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string; enlaces: readonly { ruta: string; texto: string }[]; children?: React.ReactNode }) {
   return (
