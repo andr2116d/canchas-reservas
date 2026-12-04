@@ -7,7 +7,7 @@ import {
   reglaDeDorsal,
   validarDocumento,
 } from "@/compartido/formulario/reglas-de-datos-personales";
-import { VERSION_LEGAL_DEL_REGISTRO } from "../servicios/version-legal-del-registro";
+import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
 
 /**
  * Formato de cada dato del registro, validado mientras la persona escribe.
@@ -20,7 +20,7 @@ export const esquemaRegistro = z
     contrasena: campoCon(reglaDeContrasena),
     dorsal: campoCon(reglaDeDorsal),
     versionLegalAceptada: campoCon((version) =>
-      version === VERSION_LEGAL_DEL_REGISTRO
+      version === VERSION_DE_LOS_DOCUMENTOS
         ? undefined
         : "Acepta los términos y la política de privacidad para crear tu cuenta.",
     ),
