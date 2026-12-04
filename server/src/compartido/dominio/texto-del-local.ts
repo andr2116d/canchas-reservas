@@ -1,4 +1,4 @@
-import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { ValorInvalidoError } from './valor-invalido.error';
 
 interface ReglasDelTexto {
   /** Cómo se nombra en los mensajes, con su artículo: «la razón social». */
