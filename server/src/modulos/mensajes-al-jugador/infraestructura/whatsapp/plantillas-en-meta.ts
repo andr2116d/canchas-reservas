@@ -1,0 +1,44 @@
+import type { PlantillaDeWhatsapp } from '../../dominio/plantillas-de-whatsapp';
+
+const RUTA_DE_EJEMPLO = 'inicio/mis-reservas/7K3Q9X';
+
+/**
+ * El pedido para crear una plantilla de utilidad en Meta (POST /{id-de-la-cuenta}/message_templates):
+ * el cuerpo con un ejemplo por parámetro y un botón con URL cuyo final es la ruta de la reserva.
+ */
+export function cuerpoDeLaPlantilla(
+  plantilla: PlantillaDeWhatsapp,
+  urlDeLosBotones: string,
+) {
+  return {
+    name: plantilla.nombre,
+    language: 'es',
+    category: 'UTILITY',
+    components: [
+      {
+        type: 'BODY',
+        text: plantilla.cuerpo,
+        example: { body_text: [plantilla.ejemplo] },
+      },
+      {
+        type: 'BUTTONS',
+        buttons: [
+          {
+            type: 'URL',
+            text: plantilla.boton,
+            url: `${urlDeLosBotones}/{{1}}`,
+            example: [`${urlDeLosBotones}/${RUTA_DE_EJEMPLO}`],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** La web de los botones queda fija en cada plantilla aprobada: debe ser la pública, con HTTPS. */
+export function leerUrlDeLosBotones(url: string | undefined): string {
+  const limpia = url?.trim().replace(/\/+$/, '');
+  if (!limpia?.startsWith('https://'))
+    throw new Error('Indica la web pública de La Previa, con HTTPS.');
+  return limpia;
+}
