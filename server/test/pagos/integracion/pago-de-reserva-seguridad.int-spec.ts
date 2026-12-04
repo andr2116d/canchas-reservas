@@ -102,10 +102,14 @@ describe('Pagar una reserva en línea: seguridad', () => {
       .get(ruta())
       .set('Cookie', escenario.jugador)
       .expect(200);
-    const { correo, ...resto } = body as { correo: string };
+    const { correo, largoMaximoDelCorreo, ...resto } = body as {
+      correo: string;
+      largoMaximoDelCorreo: number | null;
+    };
 
     // Los tokens de la pasarela piden un correo: el del titular, que es quien consulta.
     expect(correo).toMatch(/^jugador\.\d+@gmail\.com$/);
+    expect(largoMaximoDelCorreo).toBeNull();
     expect(JSON.stringify(resto)).not.toMatch(
       /Cifrado|hash|titularId|correo|celular|"id"|sk_/i,
     );

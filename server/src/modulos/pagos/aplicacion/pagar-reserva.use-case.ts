@@ -14,7 +14,7 @@ export type { ResultadoDelPago } from './cobrar-intento';
 
 export interface DependenciasDelPago {
   cuentas: CuentasDePago;
-  pasarela: Pick<PasarelaDePagos, 'cobrar'>;
+  pasarela: Pick<PasarelaDePagos, 'cobrar' | 'largoMaximoDelCorreo'>;
   avisos: AvisosDePago;
   reloj: Reloj;
   /** La versión vigente de las condiciones que acepta quien paga. */
@@ -42,6 +42,7 @@ export class PagarReservaUseCase {
           ahora,
           versionVigente: this.d.version,
           correoDeLaCuenta,
+          largoMaximoDelCorreo: this.d.pasarela.largoMaximoDelCorreo,
         }),
     );
     const resuelto =

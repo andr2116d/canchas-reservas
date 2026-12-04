@@ -17,6 +17,7 @@ const RECHAZADO = 'Pago de prueba rechazado. No se cobró nada.';
 export class DemostracionPasarelaDePagosAdapter implements PasarelaDePagos {
   readonly modo = 'DEMOSTRACION' as const;
   readonly credenciales = null;
+  readonly largoMaximoDelCorreo = null;
 
   cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDeLaPasarela> {
     return Promise.resolve(

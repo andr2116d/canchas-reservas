@@ -9,7 +9,10 @@ import {
   type ResultadoDelPago,
   cobrarIntento,
 } from './cobrar-intento';
-import type { AutenticacionDelBanco } from './pasarela-de-pagos.port';
+import type {
+  AutenticacionDelBanco,
+  PasarelaDePagos,
+} from './pasarela-de-pagos.port';
 import { avisarResultado } from './pagar-reserva.use-case';
 
 /** Lo que envía quien verificó su tarjeta: el mismo token y lo que respondió su banco. */
@@ -27,7 +30,10 @@ export interface PedidoDeAutenticacion {
  */
 export class AutenticarPagoUseCase {
   constructor(
-    private readonly d: DependenciasDelCobro & { avisos: AvisosDePago },
+    private readonly d: DependenciasDelCobro & {
+      avisos: AvisosDePago;
+      pasarela: Pick<PasarelaDePagos, 'cobrar' | 'largoMaximoDelCorreo'>;
+    },
   ) {}
 
   async ejecutar(
@@ -39,7 +45,12 @@ export class AutenticarPagoUseCase {
     // Se valida antes de tomar el cobro: un correo mal escrito no lo deja tomado.
     const { correo } = validarCampos({
       correo: () =>
-        pedido.correo?.trim() ? correoIndicadoParaElPago(pedido.correo) : null,
+        pedido.correo?.trim()
+          ? correoIndicadoParaElPago(
+              pedido.correo,
+              this.d.pasarela.largoMaximoDelCorreo,
+            )
+          : null,
     });
     const ahora = this.d.reloj.ahora();
     const cobro = await this.d.cuentas.tomarAutenticacion({

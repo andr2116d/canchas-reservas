@@ -31,6 +31,8 @@ const RECHAZOS_DEL_BANCO = [
 /** Cobra, consulta y devuelve con la API de Culqi. El cargo lleva el intento en su metadata. */
 export class CulqiPasarelaDePagosAdapter implements PasarelaDePagos {
   readonly modo = 'CULQI' as const;
+  // Culqi rechaza correos de más de 50 caracteres en sus tokens y cargos (probado en su sandbox).
+  readonly largoMaximoDelCorreo = 50;
 
   constructor(
     private readonly cliente: ClienteDeCulqi,

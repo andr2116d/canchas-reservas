@@ -198,6 +198,17 @@ describe('PagarReservaUseCase', () => {
     expect(pasarela.cobros).toEqual([]);
   });
 
+  it('con una pasarela sin tope de correo, una cuenta con uno largo paga sin indicar otro', async () => {
+    const { caso, pasarela } = preparar(
+      unaReservaPorPagar({ correoDeLaCuenta: `${'a'.repeat(45)}@correo.pe` }),
+    );
+    pasarela.largoMaximoDelCorreo = null;
+
+    const resultado = await caso.ejecutar(7, '7K3Q9X', unPedido());
+
+    expect(resultado.aprobado).toBe(true);
+  });
+
   it('un código con otro formato no existe', async () => {
     const { caso } = preparar();
 

@@ -76,10 +76,14 @@ function exigirQueEspereElPago(situacion: SituacionDelPago, ahora: Date) {
 function validarPedido(
   pedido: PedidoDePago,
   falta: Monto,
-  situacion: { cobrosAprobados: number; correoDeLaCuenta: string },
+  situacion: {
+    cobrosAprobados: number;
+    correoDeLaCuenta: string;
+    largoMaximoDelCorreo: number | null;
+  },
 ): { monto: Monto; correo: string } {
   const { medio } = pedido;
-  const { cobrosAprobados, correoDeLaCuenta } = situacion;
+  const { cobrosAprobados, correoDeLaCuenta, largoMaximoDelCorreo } = situacion;
   return validarCampos({
     aceptaCondiciones: () => {
       if (!pedido.aceptaCondiciones)
@@ -99,7 +103,7 @@ function validarPedido(
     },
     correo: () =>
       falta.centimos > 0
-        ? correoDelPago(correoDeLaCuenta, pedido.correo)
+        ? correoDelPago(correoDeLaCuenta, pedido.correo, largoMaximoDelCorreo)
         : correoDeLaCuenta,
   });
 }
@@ -111,7 +115,13 @@ function validarPedido(
 export function decidirApertura(
   situacion: SituacionDelPago,
   pedido: PedidoDePago,
-  contexto: { ahora: Date; versionVigente: string; correoDeLaCuenta: string },
+  contexto: {
+    ahora: Date;
+    versionVigente: string;
+    correoDeLaCuenta: string;
+    /** El tope de la pasarela; `null` si no tiene. */
+    largoMaximoDelCorreo: number | null;
+  },
 ): AperturaDelCobro {
   exigirQueEspereElPago(situacion, contexto.ahora);
   if (
@@ -126,10 +136,11 @@ export function decidirApertura(
   const credito = creditoAplicable(creditoDisponible, situacion, pagado);
   const { objetivo, medio } = pedido;
   const falta = porPagar(objetivo, situacion, sumar(pagado, credito));
-  const { correoDeLaCuenta } = contexto;
+  const { correoDeLaCuenta, largoMaximoDelCorreo } = contexto;
   const { monto, correo } = validarPedido(pedido, falta, {
     cobrosAprobados,
     correoDeLaCuenta,
+    largoMaximoDelCorreo,
   });
   if (falta.centimos === 0)
     return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };
