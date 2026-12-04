@@ -2,19 +2,26 @@ import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import {
+  type AperturaDelCobro,
   type PedidoDePago,
   decidirApertura,
 } from '../dominio/apertura-del-cobro';
 import type { AvisosDePago } from './avisos-de-pago.port';
 import { type ResultadoDelPago, cobrarIntento } from './cobrar-intento';
 import type { CuentasDePago } from './cuentas-de-pago.port';
-import type { PasarelaDePagos } from './pasarela-de-pagos.port';
+import { generarQr } from './generar-qr';
+import type { OrdenesConQr } from './ordenes-con-qr.port';
+import type { Pagador, PasarelaDePagos } from './pasarela-de-pagos.port';
 
 export type { ResultadoDelPago } from './cobrar-intento';
 
 export interface DependenciasDelPago {
   cuentas: CuentasDePago;
-  pasarela: Pick<PasarelaDePagos, 'cobrar' | 'largoMaximoDelCorreo'>;
+  ordenes: OrdenesConQr;
+  pasarela: Pick<
+    PasarelaDePagos,
+    'cobrar' | 'crearOrden' | 'largoMaximoDelCorreo'
+  >;
   avisos: AvisosDePago;
   reloj: Reloj;
   /** La versión vigente de las condiciones que acepta quien paga. */
@@ -47,19 +54,53 @@ export class PagarReservaUseCase {
     );
     const resuelto =
       apertura.tipo === 'COBRAR' && intentoId
-        ? await cobrarIntento(this.d, {
+        ? await this.cobrar({
+            codigo,
+            apertura,
             intentoId,
-            codigoDeReserva: codigo,
-            monto: apertura.monto,
-            medio: apertura.medio,
-            token: pedido.token,
-            pagador: { ...pagador, correo: apertura.correo },
-            dispositivo: pedido.dispositivo ?? null,
+            pagador,
+            pedido,
+            ahora,
           })
         : CONFIRMADA_CON_CREDITO(codigo);
     await avisarResultado(this.d.avisos, resuelto, titularId);
     return resuelto;
   }
+
+  private cobrar(abierto: CobroAbierto) {
+    const { codigo, apertura, intentoId, pagador, pedido, ahora } = abierto;
+    const cobro = {
+      intentoId,
+      codigoDeReserva: codigo,
+      monto: apertura.monto,
+      token: pedido.token,
+      pagador: { ...pagador, correo: apertura.correo },
+    };
+    if (apertura.medio === 'BILLETERA')
+      return generarQr(this.d, {
+        ...cobro,
+        venceEn: apertura.venceEn ?? plazoPorDefecto(ahora),
+      });
+    return cobrarIntento(this.d, {
+      ...cobro,
+      medio: apertura.medio,
+      dispositivo: pedido.dispositivo ?? null,
+    });
+  }
+}
+
+// Una reserva web siempre tiene su plazo; sin él, el QR vence a los 15 minutos por defecto.
+const plazoPorDefecto = (ahora: Date) =>
+  new Date(ahora.getTime() + 15 * 60_000);
+
+/** Lo que deja abierto un cobro: con QR, la orden por escanear; con tarjeta o Yape, el cargo. */
+interface CobroAbierto {
+  codigo: string;
+  apertura: Extract<AperturaDelCobro, { tipo: 'COBRAR' }>;
+  intentoId: number;
+  pagador: Pagador;
+  pedido: PedidoDePago;
+  ahora: Date;
 }
 
 const CONFIRMADA_CON_CREDITO = (codigo: string): ResultadoDelPago => ({

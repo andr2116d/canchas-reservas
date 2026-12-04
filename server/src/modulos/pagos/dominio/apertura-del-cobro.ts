@@ -47,6 +47,8 @@ export type AperturaDelCobro =
       credito: Monto;
       /** El correo con que se cobra. */
       correo: string;
+      /** Hasta cuándo se retiene el turno: el QR vence con la reserva. */
+      venceEn: Date | null;
     }
   | {
       tipo: 'CONFIRMAR_CON_CREDITO';
@@ -159,7 +161,8 @@ export function decidirApertura(
     return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };
   if (medio === 'BILLETERA')
     exigirTiempoParaEscanear(situacion, contexto.ahora);
-  return { tipo: 'COBRAR', objetivo, medio, monto, credito, correo };
+  const { venceEn } = situacion;
+  return { tipo: 'COBRAR', objetivo, medio, monto, credito, correo, venceEn };
 }
 
 export interface ResultadoDelCobro {

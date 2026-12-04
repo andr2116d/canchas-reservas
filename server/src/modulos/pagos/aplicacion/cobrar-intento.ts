@@ -15,6 +15,8 @@ export interface ResultadoDelPago {
   mensaje: string | null;
   /** El banco pide que quien paga verifique su tarjeta antes de cobrar. */
   pideAutenticacion: boolean;
+  /** Con QR: la orden está creada y espera que quien paga la escanee. */
+  esperaQr?: boolean;
 }
 
 export interface DependenciasDelCobro {

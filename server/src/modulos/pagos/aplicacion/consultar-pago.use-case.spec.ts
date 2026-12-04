@@ -4,16 +4,28 @@ import {
   CuentasDePagoEnMemoria,
   unaReservaPorPagar,
 } from '../../../../test/pagos/dobles/cuentas-de-pago-en-memoria';
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
 import { ConsultarPagoUseCase } from './consultar-pago.use-case';
 
 const VERSION = '2026-11-24';
 
-const consultar = (reserva = unaReservaPorPagar()) =>
-  new ConsultarPagoUseCase(
-    new CuentasDePagoEnMemoria([reserva]),
-    { modo: 'DEMOSTRACION', credenciales: null, largoMaximoDelCorreo: null },
+const PASARELA = {
+  modo: 'DEMOSTRACION' as const,
+  credenciales: null,
+  largoMaximoDelCorreo: null,
+};
+
+function unCaso(cuentas: CuentasDePagoEnMemoria) {
+  return new ConsultarPagoUseCase(
+    cuentas,
+    PASARELA,
     VERSION,
-  ).ejecutar(7, '7K3Q9X');
+    new OrdenesConQrEnMemoria(cuentas),
+  );
+}
+
+const consultar = (reserva = unaReservaPorPagar()) =>
+  unCaso(new CuentasDePagoEnMemoria([reserva])).ejecutar(7, '7K3Q9X');
 
 describe('ConsultarPagoUseCase', () => {
   it('muestra lo que falta para el adelanto y para el total, y el modo de la pasarela', async () => {
@@ -35,6 +47,8 @@ describe('ConsultarPagoUseCase', () => {
       cobrosAprobados: 0,
       maximoDeCobros: 3,
       maximoConYape: '2000.00',
+      conQr: { minimo: '6.00', maximo: '500.00' },
+      qrEnCurso: null,
       modo: 'DEMOSTRACION',
       correo: 'ana@correo.pe',
       largoMaximoDelCorreo: null,
@@ -62,11 +76,7 @@ describe('ConsultarPagoUseCase', () => {
   });
 
   it('una reserva ajena o con otro formato de código no existe', async () => {
-    const caso = new ConsultarPagoUseCase(
-      new CuentasDePagoEnMemoria([unaReservaPorPagar()]),
-      { modo: 'DEMOSTRACION', credenciales: null, largoMaximoDelCorreo: null },
-      VERSION,
-    );
+    const caso = unCaso(new CuentasDePagoEnMemoria([unaReservaPorPagar()]));
 
     await expect(caso.ejecutar(8, '7K3Q9X')).rejects.toThrow(
       ReservaNoEncontradaError,
@@ -74,5 +84,31 @@ describe('ConsultarPagoUseCase', () => {
     await expect(caso.ejecutar(7, 'x')).rejects.toThrow(
       ReservaNoEncontradaError,
     );
+  });
+
+  it('con un QR esperando, dice cuánto es y hasta cuándo se puede pagar', async () => {
+    const reserva = unaReservaPorPagar();
+    const cuentas = new CuentasDePagoEnMemoria([reserva]);
+    cuentas.intentos.push({
+      id: 1,
+      codigo: '7K3Q9X',
+      objetivo: 'ADELANTO',
+      monto: Monto.crear('30'),
+      medio: 'BILLETERA',
+      estado: 'EN_CURSO',
+      creadoEn: new Date('2026-12-10T15:00:00Z'),
+      mensaje: null,
+      autenticacionPedidaEn: null,
+      autenticacionEnviadaEn: null,
+      codigoDeOrden: 'ord_test_1',
+      qr: 'https://niubizqr.pagoefectivo.pe/1.png',
+    });
+
+    const vista = await unCaso(cuentas).ejecutar(7, '7K3Q9X');
+
+    expect(vista.qrEnCurso).toEqual({
+      monto: '30.00',
+      venceEn: reserva.venceEn,
+    });
   });
 });
