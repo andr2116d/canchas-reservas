@@ -154,6 +154,9 @@ export default defineConfig({
         PASARELA_DE_PAGOS: CONTRA_CULQI ? "culqi" : "demostracion",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
+        // WhatsApp nunca sale de las pruebas: se registra sin enviar.
+        WHATSAPP_MODO: "registro",
+        WHATSAPP_DESTINO_DE_PRUEBA: "",
       },
       reuseExistingServer: false,
       timeout: 120_000,
