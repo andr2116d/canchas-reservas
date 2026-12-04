@@ -26,10 +26,14 @@ let canchas: CanchasDelLocal;
 const fecha = fechaDeLima(24);
 
 test.beforeAll(async ({ browser }) => {
+  // Preparar el local y la regla toma más que el plazo por defecto de un hook.
+  test.setTimeout(120_000);
   canchas = await prepararElLocal(browser);
   const administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  // La verificación del banco puede tardar: el turno se retiene 15 minutos.
+  expect((await administracion.request.put("/api/plazo-de-pago", { data: { minutos: "15" } })).ok()).toBe(true);
   await administracion.close();
 });
 
