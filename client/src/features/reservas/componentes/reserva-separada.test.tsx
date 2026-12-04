@@ -191,4 +191,23 @@ describe("ReservaSeparada", () => {
 
     expect(screen.getByText(texto)).toBeInTheDocument();
   });
+
+  it("mientras el pago empezado aquí está en curso, el formulario sigue en su lugar con lo escrito", async () => {
+    const separada = miReservaDePrueba();
+    const { rerender } = render(<ReservaSeparada reserva={separada} />, { wrapper: ProveedorDeAvisos });
+    await act(async () => {});
+    const monto = screen.getByLabelText("Monto de este pago");
+
+    rerender(<ReservaSeparada reserva={{ ...separada, estado: "PENDIENTE_DE_VALIDACION", acciones: [] }} />);
+
+    expect(screen.getByLabelText("Monto de este pago")).toBe(monto);
+  });
+
+  it("si al abrirla ya había un pago por validar, no ofrece pagar otra vez", async () => {
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "PENDIENTE_DE_VALIDACION", acciones: [] })} />, { wrapper: ProveedorDeAvisos });
+    await act(async () => {});
+
+    expect(screen.getByRole("heading", { name: "Pago por validar" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Monto de este pago")).not.toBeInTheDocument();
+  });
 });

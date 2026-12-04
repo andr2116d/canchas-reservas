@@ -7,6 +7,8 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { usePagoEnLinea } from "../hooks/use-pago-en-linea";
 import type { MiReserva } from "../servicios/reservas";
 import { CondicionesDelPago } from "./condiciones-del-pago";
+import { FormularioDeTarjeta } from "./pago/formulario-de-tarjeta";
+import { FormularioDeYape } from "./pago/formulario-de-yape";
 import { ParteDelPago } from "./parte-del-pago";
 
 // Las respuestas que reconoce la pasarela de demostración; nunca cobran dinero.
@@ -29,6 +31,16 @@ function BotonesDeDemostracion({ texto, enviando, alPagar }: { texto: string; en
   );
 }
 
+/** Con Culqi, el formulario del medio elegido; en demostración, los botones que simulan la respuesta. */
+function MedioDelPago({ pago }: { pago: ReturnType<typeof usePagoEnLinea> }) {
+  const { vista, eleccion, monto, enviando, verificando, pagar } = pago;
+  if (!vista?.credenciales)
+    return <BotonesDeDemostracion texto={enSoles(monto || "0.00")} enviando={enviando} alPagar={(token) => void pagar(async () => ({ tipo: "token", token }))} />;
+  const { llavePublica } = vista.credenciales;
+  if (eleccion.medio === "YAPE") return <FormularioDeYape llavePublica={llavePublica} monto={monto} enviando={enviando} alPagar={pagar} />;
+  return <FormularioDeTarjeta llavePublica={llavePublica} correo={vista.correo} monto={monto} enviando={enviando} verificando={verificando} alPagar={pagar} />;
+}
+
 /** Pagar la reserva en línea: adelanto o total, en partes con tarjeta o Yape, después de aceptar su regla de cancelación. */
 export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
   const pago = usePagoEnLinea(reserva.codigo);
@@ -48,11 +60,11 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
       />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{error}</p>
       {soloCredito ? (
-        <button type="button" onClick={() => void pago.pagar("")} disabled={enviando} className={BOTON_PRINCIPAL}>
+        <button type="button" onClick={() => void pago.pagar(async () => ({ tipo: "token", token: "" }))} disabled={enviando} className={BOTON_PRINCIPAL}>
           <TextoDeEnvio enviando={enviando} texto="Confirmar con mi crédito" textoAlEnviar="Confirmando…" />
         </button>
       ) : (
-        <BotonesDeDemostracion texto={enSoles(monto || "0.00")} enviando={enviando} alPagar={(token) => void pago.pagar(token)} />
+        <MedioDelPago pago={pago} />
       )}
     </form>
   );

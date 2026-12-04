@@ -27,7 +27,7 @@ async function mostrar(vista: VistaDelPago = vistaDelPagoDePrueba()) {
 const aceptar = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ }));
 const aprobar = (usuario: ReturnType<typeof userEvent.setup>, texto = /Simular pago aprobado/) => usuario.click(screen.getByRole("button", { name: texto }));
 const resuelto = (estado: string, aprobado = true, mensaje: string | null = null) =>
-  vi.mocked(pagarReserva).mockResolvedValue({ tipo: "resuelto", resultado: { codigo: "7K3Q9X", estado, aprobado, mensaje } });
+  vi.mocked(pagarReserva).mockResolvedValue({ tipo: "resuelto", resultado: { codigo: "7K3Q9X", estado, aprobado, mensaje, pideAutenticacion: false } });
 
 describe("PagoEnLinea", () => {
   beforeEach(() => vi.resetAllMocks());
@@ -137,5 +137,32 @@ describe("PagoEnLinea", () => {
     await aprobar(usuario);
 
     expect(await screen.findByText("Con Yape se paga como máximo S/ 2000.00 por vez.")).toBeInTheDocument();
+  });
+
+  it("con Culqi pide la tarjeta o Yape en vez de simular, y no dice que es una prueba", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" } }));
+
+    expect(screen.queryByText("Modo de prueba: no se cobra dinero.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Número de la tarjeta/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pagar S/ 40.00 con tarjeta" })).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("radio", { name: "Yape" }));
+
+    expect(screen.getByLabelText(/^Celular de tu Yape/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Número de la tarjeta/)).not.toBeInTheDocument();
+  });
+
+  it("con Culqi y sin aceptar la regla no crea el token de la tarjeta", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" } }));
+    await usuario.type(screen.getByLabelText(/^Número de la tarjeta/), "4111111111111111");
+    await usuario.type(screen.getByLabelText(/^Vence/), "0930");
+    await usuario.type(screen.getByLabelText(/^CVV/), "123");
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await usuario.click(screen.getByRole("button", { name: "Pagar S/ 40.00 con tarjeta" }));
+
+    expect(screen.getByText("Acepta la regla de cancelación de esta reserva.")).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(pagarReserva).not.toHaveBeenCalled();
   });
 });
