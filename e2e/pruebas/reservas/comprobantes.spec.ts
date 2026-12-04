@@ -6,6 +6,9 @@ import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 
 // La emisión firma de verdad y envía al servicio de pruebas de SUNAT (server/.env con SUNAT_CERTIFICADO).
+test.skip(!process.env.SUNAT_CERTIFICADO, "Solo con el certificado de SUNAT en server/.env: sin él, el server no emite comprobantes.");
+// SUNAT responde en segundos y la emisión espera entre envíos: más que el tiempo por defecto.
+test.setTimeout(120_000);
 const DATOS_DEL_LOCAL = {
   razonSocial: "Inversiones La Previa S.A.C.",
   ruc: "20131312955",
