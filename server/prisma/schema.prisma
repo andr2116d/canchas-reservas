@@ -638,21 +638,25 @@ enum EstadoDeIntentoDePago {
 
 /// Cada cobro en línea pedido a la pasarela, aprobado o no.
 model IntentoDePago {
-  id            Int                   @id @default(autoincrement())
-  reservaId     Int                   @map("reserva_id")
-  objetivo      ObjetivoDelPago
-  medio         MetodoDePago
-  monto         Decimal               @db.Decimal(14, 2)
-  estado        EstadoDeIntentoDePago
+  id                     Int                   @id @default(autoincrement())
+  reservaId              Int                   @map("reserva_id")
+  objetivo               ObjetivoDelPago
+  medio                  MetodoDePago
+  monto                  Decimal               @db.Decimal(14, 2)
+  estado                 EstadoDeIntentoDePago
   /// El código del cargo en la pasarela, si se aprobó.
-  codigoDeCargo String?               @unique @map("codigo_de_cargo")
+  codigoDeCargo          String?               @unique @map("codigo_de_cargo")
   /// Lo que la pasarela dice a quien paga si se rechaza.
-  mensaje       String?
-  creadoEn      DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
-  resueltoEn    DateTime?             @map("resuelto_en") @db.Timestamptz(3)
-  reserva       Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  pagos         Pago[]
-  devoluciones  DevolucionEnLinea[]
+  mensaje                String?
+  creadoEn               DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
+  resueltoEn             DateTime?             @map("resuelto_en") @db.Timestamptz(3)
+  /// Cuándo la pasarela pidió verificar la tarjeta con el banco (3DS).
+  autenticacionPedidaEn  DateTime?             @map("autenticacion_pedida_en") @db.Timestamptz(3)
+  /// Cuándo se volvió a pedir el cobro con la verificación: una sola vez por intento.
+  autenticacionEnviadaEn DateTime?             @map("autenticacion_enviada_en") @db.Timestamptz(3)
+  reserva                Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  pagos                  Pago[]
+  devoluciones           DevolucionEnLinea[]
 
   @@index([reservaId])
   @@map("intento_de_pago")
