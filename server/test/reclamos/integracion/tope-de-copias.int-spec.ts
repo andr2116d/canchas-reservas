@@ -72,5 +72,6 @@ describe('Libro de Reclamaciones · tope de copias y pico de hojas', () => {
       (a) => a.tipo === 'PICO_DE_HOJAS',
     );
     expect(picos).toHaveLength(1);
-  });
+    // Registra 21 hojas una tras otra, cada una con su desafío: más que los 5 s por defecto.
+  }, 30_000);
 });
