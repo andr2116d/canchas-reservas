@@ -184,11 +184,11 @@ export class PrismaComprobantesAdapter implements Comprobantes {
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.correlativoDeComprobante.upsert({
-          where: { tipo_serie: { tipo: nuevo.tipo, serie: nuevo.serie } },
-          create: { tipo: nuevo.tipo, serie: nuevo.serie, ultimo: 0 },
-          update: {},
-        });
+        // El upsert de Prisma consulta y luego inserta: dos emisiones a la vez chocaban al crear la serie.
+        await tx.$executeRaw`
+          INSERT INTO correlativo_de_comprobante (tipo, serie, ultimo)
+          VALUES (${TIPO_EN_LA_BASE[nuevo.tipo]}::tipo_de_comprobante, ${nuevo.serie}, 0)
+          ON CONFLICT DO NOTHING`;
         // Dos emisiones a la vez esperan este bloqueo: ningún número se repite ni se salta.
         const [{ ultimo }] = await tx.$queryRaw<{ ultimo: number }[]>`
           SELECT ultimo FROM correlativo_de_comprobante
