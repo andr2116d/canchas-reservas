@@ -5,6 +5,7 @@ import { horarioDeOficinaEnPalabras } from "@/compartido/club/utilidades/horario
 import { enlaceDeTelefono, telefonoLegible } from "@/compartido/club/utilidades/telefonos";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
 import { agruparHorario } from "@/compartido/club/utilidades/horario-agrupado";
+import { EnlaceDePaginaCompleta } from "@/compartido/sitio/enlace-de-pagina-completa";
 import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import fotoDelEquipo from "../../../../public/imagenes/equipo.jpg";
 
@@ -57,7 +58,7 @@ export function ContactoDelClub({ horario, local }: Pick<ClubPublico, "horario" 
         <h3 id="invitacion-titulo" className="font-titular text-5xl leading-none font-black text-papel">¿Armamos el partido?</h3>
         <p className="text-tiza/85">Crea tu cuenta y reserva tu próximo turno en un minuto.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/registro" className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Crear mi cuenta</Link>
+          <EnlaceDePaginaCompleta href="/registro" className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Crear mi cuenta</EnlaceDePaginaCompleta>
           <Link href={RUTA_DE_RESERVAR} className="boton-del-sitio boton-del-sitio--vidrio boton-del-sitio--grande">Ver turnos libres</Link>
         </div>
       </aside>

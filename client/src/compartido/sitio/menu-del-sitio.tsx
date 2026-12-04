@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { esSeccionActual } from "@/compartido/marco/secciones-del-panel";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
+import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
 import { SECCIONES_DE_LA_PORTADA } from "./rutas-del-sitio";
 
 interface MenuDelSitioProps {
@@ -36,7 +37,7 @@ export function MenuDelSitio({ secciones = SECCIONES_DE_LA_PORTADA, mostrarIngre
           ))}
           {mostrarIngreso && (
             <li className="lg:hidden">
-              <Link href={RUTA_DE_ACCESO} onClick={() => setAbierto(false)}>Ingresar</Link>
+              <EnlaceDePaginaCompleta href={RUTA_DE_ACCESO}>Ingresar</EnlaceDePaginaCompleta>
             </li>
           )}
         </ul>
