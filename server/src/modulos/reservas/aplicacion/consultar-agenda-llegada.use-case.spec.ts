@@ -41,6 +41,26 @@ describe('ConsultarAgendaUseCase: llegada y ausencia', () => {
     expect(administracion.turnos[0].acciones).not.toContain('FINALIZAR');
   });
 
+  it('con el check-in hecho antes de su hora, dice cuándo llegó y pasa a en juego al empezar', async () => {
+    const agenda = crearAgenda([
+      unaReservaDeLaAgenda({
+        estado: 'EN_JUEGO',
+        inicio: A_LAS('05:30'),
+        fin: A_LAS('06:30'),
+        checkInEn: A_LAS('04:40'),
+      }),
+    ]);
+
+    const { turnos, proximoCambio } = await agenda.ejecutar({}, true);
+
+    expect(turnos[0]).toMatchObject({
+      estado: 'EN_JUEGO',
+      llegoEn: A_LAS('04:40'),
+    });
+    expect(turnos[0].acciones).not.toContain('FINALIZAR');
+    expect(proximoCambio).toEqual(A_LAS('05:30'));
+  });
+
   // A las 05:00 un turno de 04:30 ya pasó su tolerancia de 15 minutos (04:45).
   const yaEmpezado = (cambios: Partial<ReservaDeLaAgenda> = {}) =>
     unaReservaDeLaAgenda({
