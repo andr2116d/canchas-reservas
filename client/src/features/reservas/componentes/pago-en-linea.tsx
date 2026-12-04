@@ -10,6 +10,7 @@ import { CondicionesDelPago } from "./condiciones-del-pago";
 import { AvisoDelQr } from "./pago/aviso-del-qr";
 import { CamposDeTarjeta } from "./pago/campos-de-tarjeta";
 import { CamposDeYape } from "./pago/campos-de-yape";
+import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
 import { CorreoDelPago } from "./pago/correo-del-pago";
 import { PlanDelPago } from "./pago/plan-del-pago";
 import { ProgresoDelPago } from "./pago/progreso-del-pago";
@@ -80,6 +81,7 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
     <form className="flex flex-col gap-5" onSubmit={(evento) => evento.preventDefault()} noValidate>
       <PlanDelPago vista={vista} plan={plan} partes={pago.partes} errores={errores} alCambiar={pago.cambiar} />
       {pago.falta !== "0.00" && <DatosDeLosMedios pago={pago} />}
+      {pago.falta !== "0.00" && <ComprobanteDelPago factura={plan.factura} errores={errores} alCambiar={(factura) => pago.cambiar({ factura })} />}
       <CondicionesDelPago adelanto={reserva.adelanto} plazos={reserva.plazos} aceptarTerminos={vista.condiciones.aceptarTerminos} acepta={plan.acepta} error={errores.aceptaCondiciones} alCambiar={(acepta) => pago.cambiar({ acepta })} />
       {pago.otroCorreo && pago.falta !== "0.00" && <CorreoDelPago valor={plan.correo} maximo={vista.largoMaximoDelCorreo ?? 0} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
       <ProgresoDelPago cobradas={pago.cobradas} estados={pago.estados} />

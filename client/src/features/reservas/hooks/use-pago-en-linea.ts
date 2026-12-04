@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
 import { type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
+import { facturaDelPedido } from "../utilidades/factura-del-pago";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
 import { type EstadoDeLaParte, cobrarPlan } from "./cobrar-plan";
@@ -83,7 +84,7 @@ export function usePagoEnLinea(codigo: string) {
     estado.setEnviando(true);
     setError(undefined);
     estado.setEstados({});
-    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
+    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, factura: facturaDelPedido(plan.factura), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
     const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
     const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;

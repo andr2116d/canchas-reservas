@@ -24,6 +24,8 @@ export interface ContextoDelCobro {
   correo: string;
   otroCorreo: boolean;
   datos: DatosDeLosMedios;
+  /** La empresa a la que va la factura, si se pidió. */
+  factura?: { ruc: string; razonSocial: string; direccion?: string };
   /** En demostración, la respuesta que se simula; con Culqi no se usa. */
   tokenDeDemostracion: string;
   alVerificar: () => void;
@@ -66,6 +68,7 @@ export async function cobrarParte(parte: ParteDelPlan, contexto: ContextoDelCobr
     token,
     dispositivo,
     correo: otroCorreo ? correo : undefined,
+    factura: contexto.factura,
     aceptaCondiciones: acepta,
     versionDeCondiciones: vista.condiciones.version,
   });
