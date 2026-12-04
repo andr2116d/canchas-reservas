@@ -60,18 +60,25 @@ describe('Redacción de los mensajes al jugador', () => {
   });
 
   it('los recordatorios y el check-in dicen cuándo y dónde', () => {
+    const fecha = [
+      'Ana',
+      '7K3Q9X',
+      'la Cancha 1',
+      'sábado 5 de diciembre a las 19:00',
+    ];
+    for (const tipo of ['RECORDATORIO_DIA', 'RECORDATORIO_HORAS'] as const)
+      expect(redactar(unHecho({ tipo }), URL).whatsapp).toMatchObject({
+        plantilla: 'RECORDATORIO',
+        parametros: fecha,
+      });
     expect(
-      redactar(unHecho({ tipo: 'RECORDATORIO_DIA' }), URL).whatsapp.parametros,
-    ).toEqual(['Ana', 'mañana', 'la Cancha 1', '19:00', '7K3Q9X']);
-    expect(
-      redactar(unHecho({ tipo: 'RECORDATORIO_HORAS' }), URL).whatsapp
-        .parametros[1],
-    ).toBe('en unas 2 horas');
+      redactar(unHecho({ tipo: 'RECORDATORIO_DIA' }), URL).correo?.asunto,
+    ).toBe('Te esperamos mañana: Cancha 1, 19:00');
     expect(redactar(unHecho({ tipo: 'CHECK_IN' }), URL)).toMatchObject({
       correo: { asunto: 'Ya puedes hacer check-in: Cancha 1, 19:00' },
       whatsapp: {
         plantilla: 'CHECK_IN',
-        parametros: ['Ana', '19:00', 'la Cancha 1', '7K3Q9X'],
+        parametros: ['Ana', '7K3Q9X', 'la Cancha 1', '19:00'],
       },
     });
   });

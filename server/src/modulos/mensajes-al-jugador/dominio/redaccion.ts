@@ -72,7 +72,7 @@ const recordatorio =
     ]),
     whatsapp: {
       plantilla: 'RECORDATORIO',
-      parametros: [c.nombre, pronto, c.cancha, c.hora, c.codigo],
+      parametros: [c.nombre, c.codigo, c.cancha, c.cuando],
       ruta: c.ruta,
     },
   });
@@ -126,7 +126,7 @@ const REDACCIONES: Partial<Record<TipoDeHecho, (c: Contexto) => Redaccion>> = {
     ]),
     whatsapp: {
       plantilla: 'CHECK_IN',
-      parametros: [c.nombre, c.hora, c.cancha, c.codigo],
+      parametros: [c.nombre, c.codigo, c.cancha, c.hora],
       ruta: c.ruta,
     },
   }),

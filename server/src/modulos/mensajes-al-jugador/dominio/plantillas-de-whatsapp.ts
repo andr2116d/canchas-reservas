@@ -51,15 +51,20 @@ export const PLANTILLAS = {
   RECORDATORIO: {
     nombre: 'laprevia_recordatorio',
     cuerpo:
-      'Hola {{1}}, te esperamos {{2}} en {{3}}, a las {{4}}. Tu código de reserva es {{5}}; muéstralo en recepción al llegar.',
-    ejemplo: ['Ana', 'mañana', 'la Cancha 1', '19:00', '7K3Q9X'],
+      'Hola {{1}}, recordatorio de tu reserva {{2}}: {{3}}, el {{4}}. El detalle y la regla de cancelación están en la web de La Previa.',
+    ejemplo: [
+      'Ana',
+      '7K3Q9X',
+      'la Cancha 1',
+      'sábado 5 de diciembre a las 19:00',
+    ],
     boton: 'Ver mi reserva',
   },
   CHECK_IN: {
     nombre: 'laprevia_check_in',
     cuerpo:
-      'Hola {{1}}, ya puedes hacer check-in para tu turno de las {{2}} en {{3}}. Acércate a recepción con tu código {{4}} para empezar a jugar.',
-    ejemplo: ['Ana', '19:00', 'la Cancha 1', '7K3Q9X'],
+      'Hola {{1}}, el check-in de tu reserva {{2}} en {{3}} a las {{4}} ya está abierto. Preséntate en recepción con el código de la reserva.',
+    ejemplo: ['Ana', '7K3Q9X', 'la Cancha 1', '19:00'],
     boton: 'Ver mi reserva',
   },
   NOVEDAD_DE_RESERVA: {
