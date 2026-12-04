@@ -25,6 +25,8 @@ export interface ReservaParaPagar extends SituacionDelPago {
   codigo: string;
   /** La versión de los términos que aceptó la cuenta; vacía si es anterior al cambio. */
   versionDeLaCuenta: string | null;
+  /** El correo de la cuenta, que piden los tokens de la pasarela. */
+  correo: string;
   regla: RangoDeLaRegla[];
 }
 

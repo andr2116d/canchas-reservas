@@ -61,7 +61,9 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
       where: { codigo, titularId },
       select: {
         ...CAMPOS,
-        titular: { select: { versionLegalAceptada: true } },
+        titular: {
+          select: { versionLegalAceptada: true, correoCifrado: true },
+        },
         reglaDeCancelacion: {
           select: {
             rangos: {
@@ -82,6 +84,9 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
       ...aSituacion(fila, credito),
       codigo: fila.codigo,
       versionDeLaCuenta: fila.titular.versionLegalAceptada,
+      correo: fila.titular.correoCifrado
+        ? this.cifrador.descifrar(fila.titular.correoCifrado)
+        : '',
       regla: fila.reglaDeCancelacion.rangos,
     };
   }

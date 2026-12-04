@@ -50,8 +50,10 @@ describe('Pagar una reserva en línea', () => {
       falta: { ADELANTO: '30.00', TOTAL: '60.00' },
       maximoDeCobros: 3,
       modo: 'DEMOSTRACION',
+      credenciales: null,
       condiciones: { version: '2026-12-03', aceptarTerminos: false },
     });
+    expect(body.correo).toMatch(/^jugador\.\d+@gmail\.com$/);
     expect(body.condiciones.regla).toEqual([
       { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
