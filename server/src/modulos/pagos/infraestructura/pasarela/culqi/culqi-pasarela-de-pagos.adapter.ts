@@ -1,5 +1,6 @@
 import type { Monto } from '../../../../../compartido/dominio/monto.value-object';
 import type {
+  CredencialesDelNavegador,
   CobroParaLaPasarela,
   CobroPorConsultar,
   PasarelaDePagos,
@@ -31,7 +32,10 @@ const RECHAZOS_DEL_BANCO = [
 export class CulqiPasarelaDePagosAdapter implements PasarelaDePagos {
   readonly modo = 'CULQI' as const;
 
-  constructor(private readonly cliente: ClienteDeCulqi) {}
+  constructor(
+    private readonly cliente: ClienteDeCulqi,
+    readonly credenciales: CredencialesDelNavegador | null = null,
+  ) {}
 
   async cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDelCobro> {
     const respuesta = await this.cliente.enviar(

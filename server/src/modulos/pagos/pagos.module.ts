@@ -27,8 +27,7 @@ import {
 import { ResolverCobrosSinRespuestaUseCase } from './aplicacion/resolver-cobros-sin-respuesta.use-case';
 import { CampanaAvisosDePagoAdapter } from './infraestructura/avisos/campana-avisos-de-pago.adapter';
 import { PagoDeReservaController } from './infraestructura/http/pago-de-reserva.controller';
-import { DemostracionPasarelaDePagosAdapter } from './infraestructura/pasarela/demostracion-pasarela-de-pagos.adapter';
-import { leerModoDeLaPasarela } from './infraestructura/pasarela/modo-de-la-pasarela';
+import { crearPasarelaDePagos } from './infraestructura/pasarela/crear-pasarela-de-pagos';
 import { PrismaCuentasDePagoAdapter } from './infraestructura/persistencia/prisma-cuentas-de-pago.adapter';
 import { PrismaDevolucionesEnLineaAdapter } from './infraestructura/persistencia/prisma-devoluciones-en-linea.adapter';
 import { CobrosSinRespuestaTarea } from './infraestructura/tareas/cobros-sin-respuesta.tarea';
@@ -43,10 +42,7 @@ import { DevolucionesDeVencidasTarea } from './infraestructura/tareas/devolucion
     { provide: AVISOS_DE_PAGO, useClass: CampanaAvisosDePagoAdapter },
     {
       provide: PASARELA_DE_PAGOS,
-      useFactory: () => {
-        leerModoDeLaPasarela(process.env);
-        return new DemostracionPasarelaDePagosAdapter();
-      },
+      useFactory: () => crearPasarelaDePagos(process.env),
     },
     {
       provide: ConsultarPagoUseCase,

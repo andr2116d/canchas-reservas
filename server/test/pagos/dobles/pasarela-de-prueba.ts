@@ -9,6 +9,7 @@ import type {
 /** Pasarela que responde lo que la prueba le indica y recuerda cada cobro pedido. */
 export class PasarelaDePrueba implements PasarelaDePagos {
   readonly modo = 'DEMOSTRACION' as const;
+  readonly credenciales = null;
   readonly cobros: CobroParaLaPasarela[] = [];
   readonly consultas: CobroPorConsultar[] = [];
   respuesta: RespuestaDelCobro | 'SIN_RESPUESTA' = {

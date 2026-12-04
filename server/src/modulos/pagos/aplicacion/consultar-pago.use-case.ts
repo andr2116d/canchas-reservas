@@ -30,13 +30,15 @@ export interface VistaDelPago {
     regla: RangoDeLaRegla[];
   };
   modo: PasarelaDePagos['modo'];
+  /** Lo público de la pasarela para crear los tokens en el navegador. */
+  credenciales: PasarelaDePagos['credenciales'];
 }
 
 /** Lo que el titular ve antes de pagar su reserva en línea. */
 export class ConsultarPagoUseCase {
   constructor(
     private readonly cuentas: Pick<CuentasDePago, 'paraPagar'>,
-    private readonly pasarela: Pick<PasarelaDePagos, 'modo'>,
+    private readonly pasarela: Pick<PasarelaDePagos, 'modo' | 'credenciales'>,
     private readonly version: string,
   ) {}
 
@@ -72,6 +74,7 @@ export class ConsultarPagoUseCase {
         regla: reserva.regla,
       },
       modo: this.pasarela.modo,
+      credenciales: this.pasarela.credenciales,
     };
   }
 }
