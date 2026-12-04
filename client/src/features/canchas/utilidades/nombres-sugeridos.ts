@@ -1,14 +1,21 @@
 // «N.º», «Nº», «N°», «No» y «No.» antes de una cifra: todas son la abreviatura de número.
 const ABREVIATURA_DE_NUMERO = /n(?:\.?[º°]|o\.?)(?=\d)/g;
+// Los ceros al inicio de un número no lo cambian: «01» y «001» son 1. Un «0» solo se queda.
+const CEROS_A_LA_IZQUIERDA = /(?<!\d)0+(?=\d)/g;
 
-/** Forma de comparar nombres, igual que el server: sin mayúsculas, tildes ni espacios, y número escrito de una sola forma. */
+/**
+ * Forma de comparar nombres, igual que el server: sin mayúsculas, tildes ni espacios, número
+ * escrito de una sola forma y sin ceros a la izquierda. La ñ es otra letra.
+ */
 export function normalizarNombre(nombre: string): string {
   return nombre
     .replace(/\s+/g, "")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("es")
-    .replace(ABREVIATURA_DE_NUMERO, "nº");
+    .normalize("NFD")
+    .replace(/n\u0303/g, "ñ")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(ABREVIATURA_DE_NUMERO, "nº")
+    .replace(CEROS_A_LA_IZQUIERDA, "");
 }
 
 /** Los siguientes nombres «Cancha N» libres, para proponerlos en el alta. */
