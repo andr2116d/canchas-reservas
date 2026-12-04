@@ -10,7 +10,7 @@ function AccesoSinCuentaDeJugador({ sesion }: { sesion?: EstadoDeSesion }) {
   if (sesion) return <Link href={destinoDeSesion(sesion)} className="boton-del-sitio boton-del-sitio--capitan">Ir a mi panel</Link>;
   return (
     <>
-      <Link href={RUTA_DE_ACCESO} className="boton-del-sitio boton-del-sitio--vidrio max-lg:hidden">Ingresar</Link>
+      <Link href={RUTA_DE_ACCESO} className="boton-del-sitio boton-del-sitio--vidrio boton-del-sitio--solo-pantalla-ancha">Ingresar</Link>
       <Link href="/registro" className="boton-del-sitio boton-del-sitio--capitan">Crear cuenta</Link>
     </>
   );

@@ -31,6 +31,11 @@
     padding-bottom: 12rem;
   }
 
+  /* Lo que recibe el foco o se trae a la vista no queda escondido bajo la barra del pie. */
+  html:has(.eleccion-del-turno .tu-turno[data-elegido]) {
+    scroll-padding-bottom: 13rem;
+  }
+
   .eleccion-del-turno .tu-turno {
     gap: 0.75rem;
     padding-block: 1rem;
@@ -55,15 +60,17 @@
   }
 }
 
+/* En un celular angosto el texto se parte en dos líneas en vez de ensanchar la página. */
 .selector-de-tipo {
   flex: 1;
+  min-width: 0;
   min-height: 2.75rem;
   border-radius: 1.1rem;
-  padding: 0.3rem 1rem;
+  padding: 0.3rem 0.75rem;
   line-height: 1.2;
   font-weight: 700;
   color: var(--color-botella);
-  white-space: nowrap;
+  text-wrap: balance;
   transition: background-color 150ms ease;
 }
 
@@ -111,8 +118,15 @@
   transition: background-color 150ms ease;
 }
 
-.hora-de-inicio:hover:not(:disabled) {
-  background: #eaf0e4;
+/* El resaltado al pasar solo con mouse: en una pantalla táctil queda pegado tras tocar y tapa «elegida». */
+@media (hover: hover) {
+  .hora-de-inicio:hover:not(:disabled, [aria-pressed="true"]) {
+    background: #eaf0e4;
+  }
+
+  .ficha-de-eleccion:hover:not(:disabled, [aria-pressed="true"]) {
+    border-color: var(--color-botella);
+  }
 }
 
 .hora-de-inicio[aria-pressed="true"] {
@@ -176,10 +190,6 @@
   background: var(--color-papel);
   text-align: left;
   transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.ficha-de-eleccion:hover:not(:disabled) {
-  border-color: var(--color-botella);
 }
 
 .ficha-de-eleccion[aria-pressed="true"] {

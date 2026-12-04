@@ -13,28 +13,6 @@
   padding-inline: max(1.25rem, env(safe-area-inset-left, 0px));
 }
 
-/* Encabezado de una página del sitio: franjas de césped oscuro bajo la barra de vidrio. */
-.cabecera-de-cancha {
-  background-color: var(--color-cancha);
-  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
-}
-
-/* La cuenta del jugador dentro de la web: el mismo fondo claro y la cancha detrás de cada título;
- * el contenido baja lo justo para no quedar bajo la barra fija. */
-.marco-del-jugador {
-  --ancho-de-franja: clamp(4rem, 9vw, 8rem);
-  position: relative;
-  isolation: isolate;
-  overflow-x: clip;
-  min-height: 70dvh;
-  background-color: #eef3eb;
-  background-image: repeating-linear-gradient(90deg, #eef3eb 0 7rem, #e8efe5 7rem 14rem);
-}
-
-.marco-del-jugador > .contenido-interno {
-  padding-top: 7rem;
-}
-
 /* Barra */
 .barra-del-sitio {
   position: fixed;
@@ -155,6 +133,14 @@
   font-weight: 800;
   white-space: nowrap;
   transition: background-color 150ms ease;
+}
+
+/* Fuera de las capas de Tailwind esta clase le gana a sus utilidades: lo que se oculta en el
+ * celular se oculta aquí. En el celular «Ingresar» va dentro del menú. */
+@media (max-width: 1023px) {
+  .boton-del-sitio--solo-pantalla-ancha {
+    display: none;
+  }
 }
 
 .boton-del-sitio--grande {

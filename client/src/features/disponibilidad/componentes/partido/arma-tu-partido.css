@@ -1,0 +1,78 @@
+/* «Arma tu partido»: vidrio verde sobre la foto, con controles claros que se leen sobre la cancha. */
+.arma-tu-partido {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 1.75rem;
+  padding: 1.35rem;
+  background: linear-gradient(160deg, rgb(28 84 66 / 0.62), rgb(9 38 30 / 0.55));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 30px 60px -30px rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+.arma-tu-partido__opciones {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 1.1rem;
+  padding: 0.25rem;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.arma-tu-partido .selector-de-tipo {
+  color: var(--color-tiza);
+}
+
+.arma-tu-partido .selector-de-tipo[aria-pressed="true"] {
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.arma-tu-partido__dia,
+.arma-tu-partido__hora {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  min-height: 3rem;
+  border-radius: 0.9rem;
+  padding: 0.35rem 0.2rem;
+  color: var(--color-tiza);
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .arma-tu-partido__dia:hover:not([aria-pressed="true"]),
+  .arma-tu-partido__hora:hover:not(:disabled, [aria-pressed="true"]) {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+.arma-tu-partido__dia[aria-pressed="true"] {
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+}
+
+.arma-tu-partido__hora {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.arma-tu-partido__hora[aria-pressed="true"] {
+  border-color: var(--color-papel);
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.arma-tu-partido__hora:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.arma-tu-partido button:focus-visible {
+  outline: 3px solid var(--color-capitan);
+  outline-offset: 2px;
+}

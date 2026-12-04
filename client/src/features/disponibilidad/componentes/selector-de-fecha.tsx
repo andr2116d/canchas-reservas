@@ -13,7 +13,7 @@ interface SelectorDeFechaProps {
 }
 
 const FLECHA =
-  "grid size-11 place-items-center rounded-xl text-xl font-bold text-botella transition-colors hover:bg-tiza " +
+  "grid size-11 max-[359px]:size-10 place-items-center rounded-xl text-xl font-bold text-botella transition-colors hover:bg-tiza " +
   "focus-visible:outline-2 focus-visible:outline-botella disabled:cursor-not-allowed disabled:text-linea disabled:hover:bg-transparent";
 
 /** Días de hoy a la última fecha que se puede consultar: siete a la vista, cinco en el celular. */
@@ -39,7 +39,7 @@ export function SelectorDeFecha({ fecha, hoy, ultimaFecha, alElegir }: SelectorD
               aria-pressed={dia === fecha}
               aria-label={diaLargo(dia)}
               onClick={() => alElegir(dia)}
-              className="group grid w-12 justify-items-center rounded-xl py-1 transition-colors hover:bg-tiza focus-visible:outline-2 focus-visible:outline-botella aria-pressed:bg-cancha aria-pressed:text-papel aria-pressed:hover:bg-cancha"
+              className="group grid w-12 max-[359px]:w-10 justify-items-center rounded-xl py-1 transition-colors hover:bg-tiza focus-visible:outline-2 focus-visible:outline-botella aria-pressed:bg-cancha aria-pressed:text-papel aria-pressed:hover:bg-cancha"
             >
               <span className="text-[0.7rem] font-semibold text-grava capitalize group-aria-pressed:text-capitan">{nombreCorto(dia, hoy)}</span>
               <span className="font-titular text-2xl leading-none font-extrabold tabular-nums">{numeroDelDia(dia)}</span>

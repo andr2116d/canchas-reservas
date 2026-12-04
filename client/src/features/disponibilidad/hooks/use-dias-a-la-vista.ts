@@ -3,19 +3,21 @@
 import { useSyncExternalStore } from "react";
 
 const CELULAR = "(max-width: 639px)";
+const CELULAR_ANGOSTO = "(max-width: 359px)";
 
 // Sin matchMedia (navegadores muy viejos) se usa la tira ancha.
 function suscribir(avisar: () => void) {
-  const consulta = window.matchMedia?.(CELULAR);
-  consulta?.addEventListener("change", avisar);
-  return () => consulta?.removeEventListener("change", avisar);
+  const consultas = [window.matchMedia?.(CELULAR), window.matchMedia?.(CELULAR_ANGOSTO)];
+  consultas.forEach((consulta) => consulta?.addEventListener("change", avisar));
+  return () => consultas.forEach((consulta) => consulta?.removeEventListener("change", avisar));
 }
 
-/** Cuántos días entran en la tira: cinco en el celular, siete en pantallas más anchas. */
+function diasSegunElAncho(): number {
+  if (window.matchMedia?.(CELULAR_ANGOSTO).matches) return 4;
+  return window.matchMedia?.(CELULAR).matches ? 5 : 7;
+}
+
+/** Cuántos días entran en la tira: cuatro en un celular angosto, cinco en uno común, siete en pantallas anchas. */
 export function useDiasALaVista(): number {
-  return useSyncExternalStore(
-    suscribir,
-    () => (window.matchMedia?.(CELULAR).matches ? 5 : 7),
-    () => 7,
-  );
+  return useSyncExternalStore(suscribir, diasSegunElAncho, () => 7);
 }
