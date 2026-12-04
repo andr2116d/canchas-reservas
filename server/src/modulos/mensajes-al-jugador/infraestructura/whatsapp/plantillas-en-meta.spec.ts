@@ -1,5 +1,9 @@
 import { PLANTILLAS } from '../../dominio/plantillas-de-whatsapp';
-import { cuerpoDeLaPlantilla, leerUrlDeLosBotones } from './plantillas-en-meta';
+import {
+  cuerpoDeLaPlantilla,
+  leerUrlDeLosBotones,
+  queHacerConLaPlantilla,
+} from './plantillas-en-meta';
 
 describe('Plantillas de WhatsApp en Meta', () => {
   it('cada plantilla es de utilidad, en español, con ejemplos y un botón a la web con la ruta al final', () => {
@@ -63,5 +67,18 @@ describe('Plantillas de WhatsApp en Meta', () => {
     );
     expect(() => leerUrlDeLosBotones('http://localhost:3000')).toThrow(/HTTPS/);
     expect(() => leerUrlDeLosBotones(undefined)).toThrow(/HTTPS/);
+  });
+
+  it('crea la que falta, reenvía la rechazada y deja en paz la que está en revisión o aprobada', () => {
+    expect(queHacerConLaPlantilla(undefined)).toBe('CREAR');
+    expect(queHacerConLaPlantilla({ id: '1', status: 'REJECTED' })).toBe(
+      'EDITAR',
+    );
+    expect(queHacerConLaPlantilla({ id: '1', status: 'PENDING' })).toBe(
+      'ESPERAR',
+    );
+    expect(queHacerConLaPlantilla({ id: '1', status: 'APPROVED' })).toBe(
+      'ESPERAR',
+    );
   });
 });

@@ -42,3 +42,16 @@ export function leerUrlDeLosBotones(url: string | undefined): string {
     throw new Error('Indica la web pública de La Previa, con HTTPS.');
   return limpia;
 }
+
+export interface PlantillaExistente {
+  id: string;
+  status: string;
+}
+
+/** Meta no deja crear otra con el mismo nombre: una rechazada se edita y vuelve a revisión. */
+export function queHacerConLaPlantilla(
+  existente: PlantillaExistente | undefined,
+): 'CREAR' | 'EDITAR' | 'ESPERAR' {
+  if (!existente) return 'CREAR';
+  return existente.status === 'REJECTED' ? 'EDITAR' : 'ESPERAR';
+}
