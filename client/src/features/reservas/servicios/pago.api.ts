@@ -1,4 +1,5 @@
 import { enviarJson } from "@/compartido/api/enviar-json";
+import type { AutenticacionDelBanco } from "./verificacion-del-banco";
 
 export type ObjetivoDelPago = "ADELANTO" | "TOTAL";
 export type MedioEnLinea = "TARJETA" | "YAPE";
@@ -20,6 +21,10 @@ export interface VistaDelPago {
   condiciones: { version: string; aceptarTerminos: boolean };
   /** En demostración no se cobra dinero: se simula la respuesta de la pasarela. */
   modo: "DEMOSTRACION" | "CULQI";
+  /** Lo público de la pasarela para crear los tokens aquí; en demostración no hay. */
+  credenciales: { llavePublica: string } | null;
+  /** El correo de la cuenta, que piden los tokens. */
+  correo: string;
 }
 
 export interface PedidoDePago {
@@ -29,6 +34,8 @@ export interface PedidoDePago {
   token: string;
   aceptaCondiciones: boolean;
   versionDeCondiciones: string;
+  /** La huella del dispositivo para la verificación del banco. */
+  dispositivo?: string;
 }
 
 export interface ResultadoDelPago {
@@ -36,6 +43,8 @@ export interface ResultadoDelPago {
   estado: string;
   aprobado: boolean;
   mensaje: string | null;
+  /** El banco pide verificar la tarjeta antes de cobrar. */
+  pideAutenticacion: boolean;
 }
 
 export type RespuestaDelPago =
@@ -51,10 +60,26 @@ export async function consultarPago(codigo: string): Promise<{ tipo: "vista"; vi
   return { tipo: "error", mensaje: respuesta.mensaje };
 }
 
-/** Paga una parte. Un rechazo de la tarjeta llega como resultado, no como error. */
-export async function pagarReserva(codigo: string, pedido: PedidoDePago): Promise<RespuestaDelPago> {
-  const respuesta = await enviarJson<ResultadoDelPago>(ruta(codigo), "POST", pedido);
+function leerResultado(respuesta: Awaited<ReturnType<typeof enviarJson<ResultadoDelPago>>>): RespuestaDelPago {
   if (respuesta.tipo === "aceptado") return { tipo: "resuelto", resultado: respuesta.cuerpo };
   if (respuesta.tipo === "sin-conexion") return { tipo: "error", mensaje: respuesta.mensaje, errores: {} };
   return { tipo: "error", mensaje: respuesta.mensaje, errores: respuesta.errores };
+}
+
+/** Paga una parte. Un rechazo de la tarjeta llega como resultado, no como error. */
+export async function pagarReserva(codigo: string, pedido: PedidoDePago): Promise<RespuestaDelPago> {
+  return leerResultado(await enviarJson<ResultadoDelPago>(ruta(codigo), "POST", pedido));
+}
+
+/** Vuelve a pedir el cobro con tarjeta con lo que respondió el banco al verificarla. */
+export async function autenticarPago(
+  codigo: string,
+  pedido: { token: string; dispositivo?: string; autenticacion: AutenticacionDelBanco },
+): Promise<RespuestaDelPago> {
+  return leerResultado(await enviarJson<ResultadoDelPago>(`${ruta(codigo)}/autenticacion`, "POST", pedido));
+}
+
+/** Deja la verificación del banco: el cobro queda rechazado sin cobrar nada. */
+export async function dejarAutenticacion(codigo: string): Promise<RespuestaDelPago> {
+  return leerResultado(await enviarJson<ResultadoDelPago>(`${ruta(codigo)}/autenticacion`, "DELETE"));
 }

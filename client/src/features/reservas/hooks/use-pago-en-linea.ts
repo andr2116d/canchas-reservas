@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import { consultarPago, pagarReserva, type MedioEnLinea, type ObjetivoDelPago, type VistaDelPago } from "../servicios/pago.api";
+import { consultarPago, pagarReserva, type MedioEnLinea, type ObjetivoDelPago, type RespuestaDelPago, type VistaDelPago } from "../servicios/pago.api";
 import { esLaUltimaParte, validarParte } from "../utilidades/parte-del-pago";
+import { seguirConElBanco } from "./seguir-con-el-banco";
 
 const ACEPTAR = "Acepta la regla de cancelación de esta reserva.";
 
@@ -15,6 +16,9 @@ export interface EleccionDelPago {
   monto: string;
   acepta: boolean;
 }
+
+/** El token de la pasarela para esta parte, o por qué no se pudo crear. */
+export type CredencialDelPago = { tipo: "token"; token: string; dispositivo?: string } | { tipo: "error"; mensaje: string };
 
 /** Lo que falta pagar, pedido de nuevo con cada `vuelta`; al llegar, propone pagar todo lo que falta. */
 function useVistaDelPago(codigo: string, vuelta: number, alLlegar: (vista: VistaDelPago) => void) {
@@ -45,15 +49,31 @@ function erroresDeLaEleccion(eleccion: EleccionDelPago, monto: string, falta: st
   return encontrados;
 }
 
+/** Muestra los errores de un pago no enviado, el motivo de un rechazo o el aviso de lo recibido. */
+function mostrarRespuesta(
+  respuesta: RespuestaDelPago,
+  { monto, avisar, setErrores, setError }: { monto: string; avisar: (texto: string) => void; setErrores: (errores: Record<string, string>) => void; setError: (error?: string) => void },
+) {
+  if (respuesta.tipo === "error") {
+    setErrores(respuesta.errores);
+    return setError(Object.keys(respuesta.errores).length ? undefined : respuesta.mensaje);
+  }
+  const { resultado } = respuesta;
+  if (!resultado.aprobado) setError(resultado.mensaje ?? "El pago no se aprobó. Inténtalo otra vez.");
+  else avisar(resultado.estado === "CONFIRMADA" ? "Pago recibido: tu reserva está confirmada." : `Pago de ${enSoles(monto)} recibido.`);
+}
+
 /**
- * Lo que falta pagar de la reserva y el pago de una parte: valida como el server, envía el token
- * de la pasarela y, tras cada respuesta, vuelve a pedir lo que falta. Un rechazo se puede reintentar.
+ * Lo que falta pagar de la reserva y el pago de una parte: valida como el server, crea el token de
+ * la pasarela, lo envía y, si el banco lo pide, verifica la tarjeta. Tras cada respuesta vuelve a
+ * pedir lo que falta. Un rechazo se puede reintentar.
  */
 export function usePagoEnLinea(codigo: string) {
   const avisar = useAvisar();
   const [eleccion, setEleccion] = useState<EleccionDelPago>({ objetivo: "ADELANTO", medio: "TARJETA", monto: "", acepta: false });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
+  const [verificando, setVerificando] = useState(false);
   const [vuelta, setVuelta] = useState(0);
   const { vista, error, setError } = useVistaDelPago(codigo, vuelta, (llegada) => setEleccion((actual) => ({ ...actual, monto: llegada.falta[actual.objetivo] })));
   const falta = vista ? vista.falta[eleccion.objetivo] : "0.00";
@@ -66,23 +86,28 @@ export function usePagoEnLinea(codigo: string) {
     setError(undefined);
   }
 
-  async function pagar(token: string) {
+  /** Revisa la elección, pide el token con `obtener` y paga; sin token no envía nada. */
+  async function pagar(obtener: () => Promise<CredencialDelPago>) {
     if (!vista || enviando) return;
     const encontrados = erroresDeLaEleccion(eleccion, monto, falta, vista);
     if (Object.keys(encontrados).length) return setErrores(encontrados);
     setEnviando(true);
-    const { objetivo, medio, acepta } = eleccion;
-    const respuesta = await pagarReserva(codigo, { objetivo, medio, monto, token, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version });
-    setEnviando(false);
-    if (respuesta.tipo === "error") {
-      setErrores(respuesta.errores);
-      return setError(Object.keys(respuesta.errores).length ? undefined : respuesta.mensaje);
+    setError(undefined);
+    const credencial = await obtener();
+    if (credencial.tipo === "error") {
+      setEnviando(false);
+      return setError(credencial.mensaje);
     }
-    const { resultado } = respuesta;
-    if (!resultado.aprobado) setError(resultado.mensaje ?? "El pago no se aprobó. Inténtalo otra vez.");
-    else avisar(resultado.estado === "CONFIRMADA" ? "Pago recibido: tu reserva está confirmada." : `Pago de ${enSoles(monto)} recibido.`);
-    setVuelta((anterior) => anterior + 1);
+    const { objetivo, medio, acepta } = eleccion;
+    const { token, dispositivo } = credencial;
+    const pedido = { objetivo, medio, monto, token, dispositivo, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version };
+    const respuesta = await pagarReserva(codigo, pedido);
+    const final = await seguirConElBanco(respuesta, { codigo, vista, token, dispositivo, monto, alVerificar: () => setVerificando(true) });
+    setEnviando(false);
+    setVerificando(false);
+    mostrarRespuesta(final, { monto, avisar, setErrores, setError });
+    if (final.tipo === "resuelto") setVuelta((anterior) => anterior + 1);
   }
 
-  return { vista, eleccion, monto, fijo, falta, errores, error, enviando, cambiar, pagar };
+  return { vista, eleccion, monto, fijo, falta, errores, error, enviando, verificando, cambiar, pagar };
 }

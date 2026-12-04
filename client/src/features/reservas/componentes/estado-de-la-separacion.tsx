@@ -75,7 +75,7 @@ function Ausente({ ausencia }: { ausencia: MiReserva["ausencia"] }) {
 }
 
 /** El código, en qué está la reserva y, si espera pago, cuánto falta para que se libere el turno. */
-export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserva; restantes?: number }) {
+export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea }: { reserva: MiReserva; restantes?: number; pagaEnLinea: boolean }) {
   // Con el adelanto cubierto, el server la confirma al vencer: no se anuncia como vencida.
   const vencida = reserva.estado === "EXPIRADA" || (reserva.estado === "PENDIENTE_DE_PAGO" && restantes === 0 && !cubreElAdelanto(reserva));
   return (
@@ -88,7 +88,7 @@ export function EstadoDeLaSeparacion({ reserva, restantes }: { reserva: MiReserv
       {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
       {reserva.cancelacion && <CancelacionDeLaReserva cancelacion={reserva.cancelacion} />}
       {!vencida && restantes === 0 && <p>Tu adelanto está pagado: confirmamos tu reserva en un momento y lo que falta lo pagas en el local.</p>}
-      {!vencida && reserva.acciones.includes("PAGAR_ADELANTO") && !!restantes && <PorPagar reserva={reserva} restantes={restantes} />}
+      {!vencida && pagaEnLinea && !!restantes && <PorPagar reserva={reserva} restantes={restantes} />}
       {reserva.acciones.includes("CANCELAR") && <CancelarReserva codigo={reserva.codigo} />}
     </section>
   );

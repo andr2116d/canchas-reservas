@@ -16,6 +16,8 @@ export function vistaDelPagoDePrueba(cambios: Partial<VistaDelPago> = {}): Vista
     venceEn: "2026-11-27T15:15:00.000Z",
     condiciones: { version: "2026-12-03", aceptarTerminos: false },
     modo: "DEMOSTRACION",
+    credenciales: null,
+    correo: "ana@correo.pe",
     ...cambios,
   };
 }
