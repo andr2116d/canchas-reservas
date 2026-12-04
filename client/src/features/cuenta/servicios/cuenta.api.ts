@@ -28,3 +28,8 @@ export async function cambiarMiTipoDeDocumento(tipoDocumento: string, numeroDocu
 export async function cerrarMisOtrasSesiones(): Promise<ResultadoDeAccion> {
   return resultadoDeAccion(await enviarJson("/api/cuenta/sesiones/otras", "DELETE"));
 }
+
+/** Enciende o apaga los avisos de las reservas por WhatsApp. */
+export async function elegirAvisosPorWhatsapp(acepta: boolean): Promise<ResultadoDeAccion> {
+  return resultadoDeAccion(await enviarJson("/api/cuenta/avisos-por-whatsapp", "PUT", { acepta }));
+}
