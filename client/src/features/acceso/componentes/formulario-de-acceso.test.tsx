@@ -87,6 +87,19 @@ describe("FormularioDeAcceso", () => {
     expect(navegar.replace).not.toHaveBeenCalled();
   });
 
+  it("para reservar, pide solo una cuenta de jugador y muestra por qué no entra una del personal", async () => {
+    const mensaje = "Con una cuenta del personal no se reserva. Ingresa con una cuenta de jugador.";
+    vi.mocked(iniciarSesion).mockResolvedValue({ tipo: "error", mensaje });
+    const usuario = userEvent.setup();
+    render(<FormularioDeAcceso soloJugador />);
+    await escribirCredenciales(usuario);
+
+    await usuario.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    expect(iniciarSesion).toHaveBeenCalledWith({ correo: CORREO, contrasena: CONTRASENA, soloJugador: true });
+    expect(await screen.findByRole("alert")).toHaveTextContent(mensaje);
+  });
+
   it("ofrece recuperar la contraseña si se olvidó", () => {
     render(<FormularioDeAcceso />);
 

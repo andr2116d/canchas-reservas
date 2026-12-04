@@ -7,8 +7,11 @@ import { destinoConTurno, turnoDeLaDireccion } from "@/compartido/sesion/turno-e
 import { iniciarSesion } from "../servicios/acceso.api";
 import { guardarCorreoRecordado, obtenerCorreoRecordado } from "../servicios/correo-recordado";
 
-/** Envía las credenciales, recuerda el correo si se elige y vuelve al turno elegido, si lo hay. */
-export function useFormularioDeAcceso() {
+/**
+ * Envía las credenciales, recuerda el correo si se elige y vuelve al turno elegido, si lo hay.
+ * Con `soloJugador` (la ventana de reservar), el server no deja entrar al personal.
+ */
+export function useFormularioDeAcceso(soloJugador = false) {
   const router = useRouter();
   const campoCorreo = useRef<HTMLInputElement>(null);
   const campoRecordar = useRef<HTMLInputElement>(null);
@@ -32,7 +35,7 @@ export function useFormularioDeAcceso() {
     bloqueado.current = true;
     setEnviando(true);
     setError(undefined);
-    const resultado = await iniciarSesion({ correo, contrasena });
+    const resultado = await iniciarSesion({ correo, contrasena, ...(soloJugador && { soloJugador }) });
     if (resultado.tipo === "autenticado") {
       guardarCorreoRecordado(datos.has("recordar") ? correo : undefined);
       // Solo navegar: un refresh recargaría el acceso y competiría con la navegación al panel.

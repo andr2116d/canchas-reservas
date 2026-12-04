@@ -8,9 +8,9 @@ import { CampoDeAcceso } from "./campo-de-acceso";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
 
-/** Permite iniciar sesión con correo y contraseña. */
-export function FormularioDeAcceso() {
-  const { enviar, campoCorreo, campoRecordar, enviando, error } = useFormularioDeAcceso();
+/** Permite iniciar sesión con correo y contraseña; con `soloJugador`, solo a una cuenta de jugador. */
+export function FormularioDeAcceso({ soloJugador = false }: { soloJugador?: boolean }) {
+  const { enviar, campoCorreo, campoRecordar, enviando, error } = useFormularioDeAcceso(soloJugador);
 
   return (
     <form onSubmit={enviar}>
