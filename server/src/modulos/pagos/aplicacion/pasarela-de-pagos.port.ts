@@ -68,6 +68,9 @@ export interface PasarelaDePagos {
   /** Lo público para crear tokens en el navegador; la demostración no lo necesita. */
   readonly credenciales: CredencialesDelNavegador | null;
 
+  /** El largo máximo del correo que acepta la pasarela; `null` si no tiene tope. */
+  readonly largoMaximoDelCorreo: number | null;
+
   /** Lanza un error si no se supo la respuesta: el cobro queda en curso para consultarlo. */
   cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDelCobro>;
 

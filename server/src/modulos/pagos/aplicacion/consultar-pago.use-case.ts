@@ -32,6 +32,8 @@ export interface VistaDelPago {
   modo: PasarelaDePagos['modo'];
   /** El correo de la cuenta, para crear los tokens de la pasarela sin volver a pedirlo. */
   correo: string;
+  /** El largo máximo del correo que acepta la pasarela; si el de la cuenta lo pasa, se pide otro. */
+  largoMaximoDelCorreo: number | null;
   /** Lo público de la pasarela para crear los tokens en el navegador. */
   credenciales: PasarelaDePagos['credenciales'];
 }
@@ -40,7 +42,10 @@ export interface VistaDelPago {
 export class ConsultarPagoUseCase {
   constructor(
     private readonly cuentas: Pick<CuentasDePago, 'paraPagar'>,
-    private readonly pasarela: Pick<PasarelaDePagos, 'modo' | 'credenciales'>,
+    private readonly pasarela: Pick<
+      PasarelaDePagos,
+      'modo' | 'credenciales' | 'largoMaximoDelCorreo'
+    >,
     private readonly version: string,
   ) {}
 
@@ -77,6 +82,7 @@ export class ConsultarPagoUseCase {
       },
       modo: this.pasarela.modo,
       correo: reserva.correo,
+      largoMaximoDelCorreo: this.pasarela.largoMaximoDelCorreo,
       credenciales: this.pasarela.credenciales,
     };
   }

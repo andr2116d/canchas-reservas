@@ -48,6 +48,7 @@ const abrir = (
     ahora: AHORA,
     versionVigente: VERSION,
     correoDeLaCuenta,
+    largoMaximoDelCorreo: 50,
   });
 
 const mensajeDe = (accion: () => unknown) => {

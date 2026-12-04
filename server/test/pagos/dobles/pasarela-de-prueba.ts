@@ -10,6 +10,7 @@ import type {
 export class PasarelaDePrueba implements PasarelaDePagos {
   readonly modo = 'DEMOSTRACION' as const;
   readonly credenciales = null;
+  largoMaximoDelCorreo: number | null = 50;
   readonly cobros: CobroParaLaPasarela[] = [];
   readonly consultas: CobroPorConsultar[] = [];
   respuesta: RespuestaDelCobro | 'SIN_RESPUESTA' = {

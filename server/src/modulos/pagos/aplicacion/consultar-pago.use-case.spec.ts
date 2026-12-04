@@ -11,7 +11,7 @@ const VERSION = '2026-11-24';
 const consultar = (reserva = unaReservaPorPagar()) =>
   new ConsultarPagoUseCase(
     new CuentasDePagoEnMemoria([reserva]),
-    { modo: 'DEMOSTRACION', credenciales: null },
+    { modo: 'DEMOSTRACION', credenciales: null, largoMaximoDelCorreo: null },
     VERSION,
   ).ejecutar(7, '7K3Q9X');
 
@@ -37,6 +37,7 @@ describe('ConsultarPagoUseCase', () => {
       maximoConYape: '2000.00',
       modo: 'DEMOSTRACION',
       correo: 'ana@correo.pe',
+      largoMaximoDelCorreo: null,
     });
   });
 
@@ -63,7 +64,7 @@ describe('ConsultarPagoUseCase', () => {
   it('una reserva ajena o con otro formato de código no existe', async () => {
     const caso = new ConsultarPagoUseCase(
       new CuentasDePagoEnMemoria([unaReservaPorPagar()]),
-      { modo: 'DEMOSTRACION', credenciales: null },
+      { modo: 'DEMOSTRACION', credenciales: null, largoMaximoDelCorreo: null },
       VERSION,
     );
 
