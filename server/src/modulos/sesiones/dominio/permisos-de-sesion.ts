@@ -54,6 +54,7 @@ const PERMISOS_POR_ROL = {
     'cuenta:propia',
     'tarifas:calcular',
     'reservas:separar',
+    'avisos:whatsapp',
   ],
 } as const satisfies Record<RolUsuario, readonly string[]>;
 
