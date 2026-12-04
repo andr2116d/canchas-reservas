@@ -78,11 +78,11 @@ describe('Canchas', () => {
 
     const { body } = await registrar([
       unaCanchaValida({ nombre: 'Cancha 2' }),
-      unaCanchaValida({ nombre: 'pena' }),
+      unaCanchaValida({ nombre: 'PEÑA' }),
     ]).expect(409);
 
     expect(body.errores).toEqual({
-      'canchas.1.nombre': 'Ya existe una cancha llamada «pena».',
+      'canchas.1.nombre': 'Ya existe una cancha llamada «PEÑA».',
     });
     expect(await prisma.cancha.count()).toBe(1);
   });
@@ -110,6 +110,27 @@ describe('Canchas', () => {
     expect(body.errores).toEqual({
       'canchas.0.nombre': 'Ya existe una cancha llamada «Cancha No 2».',
     });
+  });
+
+  it('no deja otra cancha con el mismo número escrito con ceros a la izquierda', async () => {
+    await registrar([unaCanchaValida({ nombre: 'Cancha 1' })]).expect(201);
+
+    for (const nombre of ['Cancha 01', 'cancha 001']) {
+      const { body } = await registrar([unaCanchaValida({ nombre })]).expect(
+        409,
+      );
+      expect(body.errores).toEqual({
+        'canchas.0.nombre': `Ya existe una cancha llamada «${nombre}».`,
+      });
+    }
+    await registrar([unaCanchaValida({ nombre: 'Cancha 10' })]).expect(201);
+  });
+
+  it('distingue la ñ de la n en el nombre', async () => {
+    await registrar([unaCanchaValida({ nombre: 'La Peña' })]).expect(201);
+
+    await registrar([unaCanchaValida({ nombre: 'La Pena' })]).expect(201);
+    await registrar([unaCanchaValida({ nombre: 'LA PEÑA' })]).expect(409);
   });
 
   it('acepta el signo de grados en el nombre y no deja otra cancha que se ve igual', async () => {

@@ -26,4 +26,27 @@ describe('normalizarNombre', () => {
   it('no cambia una «no» que no va antes de una cifra', () => {
     expect(normalizarNombre('Cancha Norte')).toBe('canchanorte');
   });
+
+  it('considera el mismo número aunque lleve ceros a la izquierda', () => {
+    const formas = ['Cancha 1', 'Cancha 01', 'Cancha 001', 'Cancha N.º 01'];
+
+    expect(new Set(formas.slice(0, 3).map(normalizarNombre))).toEqual(
+      new Set(['cancha1']),
+    );
+    expect(normalizarNombre(formas[3])).toBe(normalizarNombre('Cancha N.º 1'));
+  });
+
+  it('no quita los ceros que son parte del número', () => {
+    expect(normalizarNombre('Cancha 10')).toBe('cancha10');
+    expect(normalizarNombre('Cancha 0')).toBe('cancha0');
+    expect(normalizarNombre('Cancha 100')).not.toBe(normalizarNombre('Cancha 1'));
+  });
+
+  it('distingue la ñ de la n, en mayúscula o minúscula, y aunque llegue descompuesta', () => {
+    expect(normalizarNombre('La Peña')).not.toBe(normalizarNombre('La Pena'));
+    expect(normalizarNombre('LA PEÑA')).toBe(normalizarNombre('la peña'));
+    expect(normalizarNombre('La Pen\u0303a')).toBe(normalizarNombre('La Peña'));
+    expect(normalizarNombre('Cañón')).toBe('cañon');
+  });
 });
+
