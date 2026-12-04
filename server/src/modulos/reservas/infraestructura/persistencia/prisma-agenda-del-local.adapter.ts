@@ -29,6 +29,7 @@ const FILA = {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
   },
   venceEn: true,
+  checkInEn: true,
   precio: true,
   adelanto: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },

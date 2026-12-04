@@ -19,6 +19,7 @@ export interface ReservaDeLaAgenda {
   inicio: Date;
   fin: Date;
   venceEn: Date | null;
+  checkInEn?: Date | null;
   ventanaDeLlegada?: VentanaDeLlegada | null;
   /** Administración corrigió una ausencia marcada por error. */
   ausenciaCorregida?: boolean;
