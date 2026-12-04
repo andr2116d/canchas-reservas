@@ -149,6 +149,30 @@ describe('Apertura del cobro', () => {
     });
   });
 
+  it('con QR no pide token: la orden la crea el server', () => {
+    expect(
+      abrir(unaSituacion(), unPedido({ medio: 'BILLETERA', token: '' })),
+    ).toMatchObject({
+      tipo: 'COBRAR',
+      medio: 'BILLETERA',
+      monto: soles('30'),
+    });
+  });
+
+  it('con QR pide que queden al menos 2 minutos del plazo para escanearlo', () => {
+    const casiVencida = unaSituacion({
+      venceEn: new Date('2026-12-10T15:01:59Z'),
+    });
+
+    expect(
+      mensajeDe(() =>
+        abrir(casiVencida, unPedido({ medio: 'BILLETERA', token: '' })),
+      ),
+    ).toBe(
+      'Queda muy poco tiempo para pagar con QR. Paga esta parte con tarjeta o Yape.',
+    );
+  });
+
   it('no cobra una reserva vencida', () => {
     expect(mensajeDe(() => abrir(unaSituacion({ venceEn: AHORA })))).toBe(
       'La reserva venció. Crea una nueva.',
