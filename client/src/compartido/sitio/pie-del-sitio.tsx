@@ -6,24 +6,31 @@ import { MonogramaLaPrevia } from "@/compartido/ui/monograma-la-previa";
 import { BotonDePreferencias } from "./boton-de-preferencias";
 import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 import { InsigniaDelLibro } from "./insignia-del-libro";
+import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
 import { PAGINAS_LEGALES, SECCIONES_DE_LA_PORTADA, SECCIONES_DEL_JUGADOR } from "./rutas-del-sitio";
 
 const SIN_CUENTA = [
-  { ruta: RUTA_DE_ACCESO, texto: "Ingresar" },
-  { ruta: "/registro", texto: "Crear cuenta" },
-  { ruta: RUTA_DE_ACCESO, texto: "Acceso del personal" },
+  { ruta: RUTA_DE_ACCESO, texto: "Ingresar", completa: true },
+  { ruta: "/registro", texto: "Crear cuenta", completa: true },
+  { ruta: RUTA_DE_ACCESO, texto: "Acceso del personal", completa: true },
 ];
 
 // «Ver mi cuenta» ya está en el menú de la barra: el pie no lo repite.
 const DEL_JUGADOR = SECCIONES_DEL_JUGADOR.filter((s) => s.texto !== "Reservar");
 
-function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string; enlaces: readonly { ruta: string; texto: string }[]; children?: React.ReactNode }) {
+function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string; enlaces: readonly { ruta: string; texto: string; completa?: boolean }[]; children?: React.ReactNode }) {
   return (
     <nav aria-labelledby={id}>
       <h2 id={id} className="pie-del-sitio__titulo">{titulo}</h2>
       <ul className="flex flex-col gap-2">
         {enlaces.map((enlace) => (
-          <li key={enlace.texto}><Link href={enlace.ruta} className="pie-del-sitio__enlace">{enlace.texto}</Link></li>
+          <li key={enlace.texto}>
+            {enlace.completa ? (
+              <EnlaceDePaginaCompleta href={enlace.ruta} className="pie-del-sitio__enlace">{enlace.texto}</EnlaceDePaginaCompleta>
+            ) : (
+              <Link href={enlace.ruta} className="pie-del-sitio__enlace">{enlace.texto}</Link>
+            )}
+          </li>
         ))}
         {children}
       </ul>
