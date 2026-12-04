@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reglaDeRuc } from "./ruc";
+import { reglaDeRuc } from "./regla-de-ruc";
 
 describe("reglaDeRuc", () => {
   it.each(["20131312955", "10467793549", "20100190797"])("acepta %s", (ruc) => {
