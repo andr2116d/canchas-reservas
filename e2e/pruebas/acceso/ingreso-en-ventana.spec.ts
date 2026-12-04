@@ -32,7 +32,7 @@ test("entrar directo a la dirección de ingresar muestra su página completa", a
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("se inicia sesión desde la ventana y el jugador queda en su previa", async ({ page, browser, isMobile }) => {
+test("se inicia sesión desde la ventana, el jugador queda en su previa y la página responde", async ({ page, browser, isMobile }) => {
   const jugador = await registrarPorApi((await browser.newContext()).request);
   await page.goto("/");
 
@@ -44,6 +44,9 @@ test("se inicia sesión desde la ventana y el jugador queda en su previa", async
 
   await expect(page).toHaveURL("/inicio", { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1, name: `Hola, ${jugador.nombres}.` })).toBeVisible();
+  // La ventana cerrada no deja la página inerte: se puede tocar sin recargar.
+  await page.getByRole("banner").getByRole("link", { name: /La Previa/ }).first().click({ timeout: 5_000 });
+  await expect(page).toHaveURL("/");
 });
 
 test("una contraseña equivocada se avisa dentro de la ventana, sin cerrarla", async ({ page, browser, isMobile }) => {
