@@ -1,124 +1,100 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
-import { enSoles } from "@/compartido/ui/textos-del-local";
-import { consultarPago, pagarReserva, type MedioEnLinea, type ObjetivoDelPago, type RespuestaDelPago, type VistaDelPago } from "../servicios/pago.api";
-import { errorDelCorreoDelPago, pideOtroCorreo } from "../utilidades/correo-del-pago";
-import { esLaUltimaParte, validarParte } from "../utilidades/parte-del-pago";
-import { seguirConElBanco } from "./seguir-con-el-banco";
+import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
+import { type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
+import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
+import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
+import { type EstadoDeLaParte, cobrarPlan } from "./cobrar-plan";
+import { useQrPorPagar } from "./use-qr-por-pagar";
+import { usePlanElegido } from "./use-plan-elegido";
+import { useVistaDelPago } from "./use-vista-del-pago";
 
-const ACEPTAR = "Acepta la regla de cancelación de esta reserva.";
+export { pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
+export type { PlanElegido } from "./use-plan-elegido";
 
-/** Qué se paga y cómo: el objetivo, el medio, el monto de esta parte y la aceptación. */
-export interface EleccionDelPago {
-  objetivo: ObjetivoDelPago;
-  medio: MedioEnLinea;
-  monto: string;
-  acepta: boolean;
-  /** Otro correo solo para este pago, si el de la cuenta no lo acepta la pasarela. */
-  correo: string;
+/** Anota como cobrada cada parte que se aprueba, además de mostrar su avance. */
+function seguirLoCobrado(partes: ParteDelPlan[], avanzar: (parte: ParteDelPlan, estado: EstadoDeLaParte) => void) {
+  const cobradas: ParteDelPlan[] = [];
+  const alAvanzar = (medio: MedioEnLinea, nuevo: EstadoDeLaParte) => {
+    const parte = partes.find((una) => una.medio === medio) ?? { medio, monto: "0.00" };
+    avanzar(parte, nuevo);
+    if (nuevo === "PAGADA") cobradas.push(parte);
+  };
+  return { cobradas, alAvanzar };
 }
 
-/** El token de la pasarela para esta parte, o por qué no se pudo crear. */
-export type CredencialDelPago = { tipo: "token"; token: string; dispositivo?: string } | { tipo: "error"; mensaje: string };
-
-/** Lo que falta pagar, pedido de nuevo con cada `vuelta`; al llegar, propone pagar todo lo que falta. */
-function useVistaDelPago(codigo: string, vuelta: number, alLlegar: (vista: VistaDelPago) => void) {
-  const [vista, setVista] = useState<VistaDelPago>();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    let vigente = true;
-    void consultarPago(codigo).then((resultado) => {
-      if (!vigente) return;
-      if (resultado.tipo === "error") return setError(resultado.mensaje);
-      setVista(resultado.vista);
-      alLlegar(resultado.vista);
-    });
-    return () => {
-      vigente = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `alLlegar` solo llena el formulario: no se vuelve a pedir si cambia
-  }, [codigo, vuelta]);
-  return { vista, error, setError };
+/** Cómo terminó el QR: confirmado, o el motivo si venció. */
+function avisoDelQr(resultado: ResultadoDelPago | { error: string }) {
+  if ("error" in resultado) return { error: resultado.error };
+  if (resultado.aprobado) return { aviso: resultado.estado === "CONFIRMADA" ? "Pago recibido: tu reserva está confirmada." : "Pago con QR recibido." };
+  return { error: resultado.mensaje ?? "El QR no se pagó." };
 }
 
-/** Con Culqi, si el correo de la cuenta pasa del largo que acepta, el pago pide otro. */
-export const pagoPideOtroCorreo = (vista: VistaDelPago) => pideOtroCorreo(vista.correo, vista.largoMaximoDelCorreo);
-
-/** Los errores de la elección antes de enviarla, con las mismas reglas del server. */
-function erroresDeLaEleccion(eleccion: EleccionDelPago, monto: string, falta: string, vista: VistaDelPago): Record<string, string> {
-  const encontrados: Record<string, string> = {};
-  if (!eleccion.acepta) encontrados.aceptaCondiciones = ACEPTAR;
-  const correo = falta !== "0.00" && pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(eleccion.correo, vista.largoMaximoDelCorreo) : undefined;
-  if (correo) encontrados.correo = correo;
-  const parte = falta !== "0.00" ? validarParte({ monto, medio: eleccion.medio, falta, maximoConYape: vista.maximoConYape }) : undefined;
-  if (parte) encontrados.monto = parte;
-  return encontrados;
-}
-
-/** Muestra los errores de un pago no enviado, el motivo de un rechazo o el aviso de lo recibido. */
-function mostrarRespuesta(
-  respuesta: RespuestaDelPago,
-  { monto, avisar, setErrores, setError }: { monto: string; avisar: (texto: string) => void; setErrores: (errores: Record<string, string>) => void; setError: (error?: string) => void },
-) {
-  if (respuesta.tipo === "error") {
-    setErrores(respuesta.errores);
-    return setError(Object.keys(respuesta.errores).length ? undefined : respuesta.mensaje);
-  }
-  const { resultado } = respuesta;
-  if (!resultado.aprobado) setError(resultado.mensaje ?? "El pago no se aprobó. Inténtalo otra vez.");
-  else avisar(resultado.estado === "CONFIRMADA" ? "Pago recibido: tu reserva está confirmada." : `Pago de ${enSoles(monto)} recibido.`);
-}
-
-/**
- * Lo que falta pagar de la reserva y el pago de una parte: valida como el server, crea el token de
- * la pasarela, lo envía y, si el banco lo pide, verifica la tarjeta. Tras cada respuesta vuelve a
- * pedir lo que falta. Un rechazo se puede reintentar.
- */
-export function usePagoEnLinea(codigo: string) {
-  const avisar = useAvisar();
-  const [eleccion, setEleccion] = useState<EleccionDelPago>({ objetivo: "ADELANTO", medio: "TARJETA", monto: "", acepta: false, correo: "" });
+/** Lo que se ve mientras se paga: el estado de cada medio, si espera al banco y los errores. */
+function useEstadoDelPago() {
+  const [estados, setEstados] = useState<Partial<Record<MedioEnLinea, { estado: EstadoDeLaParte; monto: string }>>>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
   const [verificando, setVerificando] = useState(false);
   const [vuelta, setVuelta] = useState(0);
-  const { vista, error, setError } = useVistaDelPago(codigo, vuelta, (llegada) => setEleccion((actual) => ({ ...actual, monto: llegada.falta[actual.objetivo] })));
-  const falta = vista ? vista.falta[eleccion.objetivo] : "0.00";
-  const fijo = !!vista && esLaUltimaParte(vista);
-  const monto = fijo ? falta : eleccion.monto;
+  /** Lo cobrado en esta visita, para mostrarlo aunque ya no esté en el plan. */
+  const [cobradas, setCobradas] = useState<ParteDelPlan[]>([]);
+  const avanzar = ({ medio, monto }: ParteDelPlan, estado: EstadoDeLaParte) => setEstados((actuales) => ({ ...actuales, [medio]: { estado, monto } }));
+  const recargar = () => setVuelta((n) => n + 1);
+  return { estados, setEstados, avanzar, errores, setErrores, enviando, setEnviando, verificando, setVerificando, vuelta, recargar, cobradas, setCobradas };
+}
+
+/**
+ * El pago en línea con un solo botón: se elige el adelanto o el total y cómo repartirlo entre
+ * tarjeta, Yape y QR; al pagar se cobra cada parte en orden y se detiene en la que falle. Lo ya
+ * cobrado queda; el QR, al final, espera que se escanee y se pregunta solo si ya se pagó.
+ */
+export function usePagoEnLinea(codigo: string) {
+  const avisar = useAvisar();
+  const estado = useEstadoDelPago();
+  const { vista, error, setError } = useVistaDelPago(codigo, estado.vuelta);
+  const eleccion = usePlanElegido(() => {
+    estado.setErrores({});
+    setError(undefined);
+  });
+  const { plan, datos } = eleccion;
+  const falta = vista ? vista.falta[plan.objetivo] : "0.00";
+  const partes = partesDelPlan(plan.medios, plan.montos, falta);
   const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
-  const correoDelPago = otroCorreo ? eleccion.correo.trim().toLowerCase() : (vista?.correo ?? "");
+  const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
+  const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
+    if (aviso) avisar(aviso);
+    setError(motivo);
+    if (errores) estado.setErrores(errores);
+    estado.recargar();
+  };
+  useQrPorPagar(codigo, !!vista?.qrEnCurso || estado.estados.BILLETERA?.estado === "ESPERANDO_QR", (resultado) => {
+    estado.setEstados({});
+    mostrar(avisoDelQr(resultado));
+  });
 
-  function cambiar(cambios: Partial<EleccionDelPago>) {
-    setEleccion((actual) => ({ ...actual, ...cambios, ...(cambios.objetivo && vista && { monto: vista.falta[cambios.objetivo] }) }));
-    setErrores({});
+  /** Revisa todo y cobra las partes en orden; `tokenDeDemostracion` simula la respuesta sin Culqi. */
+  async function pagar(tokenDeDemostracion = "") {
+    if (!vista || estado.enviando) return;
+    const encontrados = erroresAntesDePagar(plan, datos, vista);
+    if (Object.keys(encontrados).length) return estado.setErrores(encontrados);
+    estado.setEnviando(true);
     setError(undefined);
+    estado.setEstados({});
+    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
+    const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
+    // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
+    const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;
+    const final = await cobrarPlan(aCobrar, { cobrarParte: (parte) => cobrarParte(parte, contexto), alAvanzar });
+    estado.setEnviando(false);
+    estado.setVerificando(false);
+    eleccion.olvidarCodigos();
+    estado.setCobradas((anteriores) => [...anteriores, ...cobradas]);
+    eleccion.quitarMedios(cobradas.map(({ medio }) => medio));
+    mostrar(mensajeDelPlan(final));
   }
 
-  /** Revisa la elección, pide el token con `obtener` y paga; sin token no envía nada. */
-  async function pagar(obtener: () => Promise<CredencialDelPago>) {
-    if (!vista || enviando) return;
-    const encontrados = erroresDeLaEleccion(eleccion, monto, falta, vista);
-    if (Object.keys(encontrados).length) return setErrores(encontrados);
-    setEnviando(true);
-    setError(undefined);
-    const credencial = await obtener();
-    if (credencial.tipo === "error") {
-      setEnviando(false);
-      return setError(credencial.mensaje);
-    }
-    const { objetivo, medio, acepta } = eleccion;
-    const { token, dispositivo } = credencial;
-    const correo = otroCorreo ? correoDelPago : undefined;
-    const pedido = { objetivo, medio, monto, token, dispositivo, correo, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version };
-    const respuesta = await pagarReserva(codigo, pedido);
-    const final = await seguirConElBanco(respuesta, { codigo, vista, token, dispositivo, monto, correo: correoDelPago, otroCorreo, alVerificar: () => setVerificando(true) });
-    setEnviando(false);
-    setVerificando(false);
-    mostrarRespuesta(final, { monto, avisar, setErrores, setError });
-    if (final.tipo === "resuelto") setVuelta((anterior) => anterior + 1);
-  }
-
-  return { vista, eleccion, monto, fijo, falta, otroCorreo, correoDelPago, errores, error, enviando, verificando, cambiar, pagar };
+  return { vista, plan, datos, partes, falta, otroCorreo, ...estado, error, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
 }

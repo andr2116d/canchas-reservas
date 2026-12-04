@@ -6,7 +6,7 @@ import { vistaDelPagoDePrueba } from "../../../../test/features/reservas/vista-d
 import { consultarPago } from "../servicios/pago.api";
 import { ReservaSeparada } from "./reserva-separada";
 
-vi.mock("../servicios/pago.api", () => ({ consultarPago: vi.fn(), pagarReserva: vi.fn() }));
+vi.mock("../servicios/pago.api", async (original) => ({ ...(await original()), consultarPago: vi.fn(), pagarReserva: vi.fn(), verificarQr: vi.fn() }));
 
 describe("ReservaSeparada", () => {
   beforeEach(() => {
@@ -218,18 +218,32 @@ describe("ReservaSeparada", () => {
     const separada = miReservaDePrueba();
     const { rerender } = render(<ReservaSeparada reserva={separada} />, { wrapper: ProveedorDeAvisos });
     await act(async () => {});
-    const monto = screen.getByLabelText("Monto de este pago");
+    const casilla = screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ });
 
     rerender(<ReservaSeparada reserva={{ ...separada, estado: "PENDIENTE_DE_VALIDACION", acciones: [] }} />);
 
-    expect(screen.getByLabelText("Monto de este pago")).toBe(monto);
+    expect(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ })).toBe(casilla);
   });
 
   it("si al abrirla ya había un pago por validar, no ofrece pagar otra vez", async () => {
+    vi.mocked(consultarPago).mockResolvedValue({ tipo: "vista", vista: vistaDelPagoDePrueba({ estado: "PENDIENTE_DE_VALIDACION" }) });
     render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "PENDIENTE_DE_VALIDACION", acciones: [] })} />, { wrapper: ProveedorDeAvisos });
     await act(async () => {});
 
     expect(screen.getByRole("heading", { name: "Pago por validar" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Monto de este pago")).not.toBeInTheDocument();
+    expect(screen.getByText(/Hay un pago en curso: espera su resultado/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Acepto la regla de cancelación/ })).not.toBeInTheDocument();
+  });
+
+  it("si al abrirla hay un QR esperando, lo muestra para escanearlo", async () => {
+    vi.mocked(consultarPago).mockResolvedValue({
+      tipo: "vista",
+      vista: vistaDelPagoDePrueba({ estado: "PENDIENTE_DE_VALIDACION", qrEnCurso: { monto: "40.00", venceEn: "2026-11-27T15:15:00.000Z" } }),
+    });
+    render(<ReservaSeparada reserva={miReservaDePrueba({ estado: "PENDIENTE_DE_VALIDACION", acciones: [] })} />, { wrapper: ProveedorDeAvisos });
+
+    await act(async () => {});
+
+    expect(screen.getByRole("img", { name: "QR para pagar S/ 40.00" })).toHaveAttribute("src", "/api/reservas/7K3Q9X/pago/qr?vez=0");
   });
 });

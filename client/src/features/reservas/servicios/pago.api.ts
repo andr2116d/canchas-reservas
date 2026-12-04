@@ -2,7 +2,8 @@ import { enviarJson } from "@/compartido/api/enviar-json";
 import type { AutenticacionDelBanco } from "./verificacion-del-banco";
 
 export type ObjetivoDelPago = "ADELANTO" | "TOTAL";
-export type MedioEnLinea = "TARJETA" | "YAPE";
+/** BILLETERA es el QR que se paga desde Yape, Plin u otra app. */
+export type MedioEnLinea = "TARJETA" | "YAPE" | "BILLETERA";
 
 /** Lo que falta pagar de una reserva propia y las condiciones para pagarla en línea. */
 export interface VistaDelPago {
@@ -17,6 +18,10 @@ export interface VistaDelPago {
   cobrosAprobados: number;
   maximoDeCobros: number;
   maximoConYape: string;
+  /** Lo que se paga con QR en una parte: va al final y completa lo que falta. */
+  conQr: { minimo: string; maximo: string };
+  /** Un QR que espera que se escanee: cuánto y hasta cuándo. */
+  qrEnCurso: { monto: string; venceEn: string | null } | null;
   venceEn: string | null;
   condiciones: { version: string; aceptarTerminos: boolean };
   /** En demostración no se cobra dinero: se simula la respuesta de la pasarela. */
@@ -49,6 +54,8 @@ export interface ResultadoDelPago {
   mensaje: string | null;
   /** El banco pide verificar la tarjeta antes de cobrar. */
   pideAutenticacion: boolean;
+  /** Con QR: la orden está lista y espera que se escanee. */
+  esperaQr?: boolean;
 }
 
 export type RespuestaDelPago =
@@ -86,4 +93,12 @@ export async function autenticarPago(
 /** Deja la verificación del banco: el cobro queda rechazado sin cobrar nada. */
 export async function dejarAutenticacion(codigo: string): Promise<RespuestaDelPago> {
   return leerResultado(await enviarJson<ResultadoDelPago>(`${ruta(codigo)}/autenticacion`, "DELETE"));
+}
+
+/** La imagen del QR de la reserva, servida por nuestro server; `vez` evita que el navegador muestre otra anterior. */
+export const rutaDelQr = (codigo: string, vez: number) => `${ruta(codigo)}/qr?vez=${vez}`;
+
+/** Pregunta si el QR ya se pagó: confirmado, vencido o aún esperando (`esperaQr`). */
+export async function verificarQr(codigo: string): Promise<RespuestaDelPago> {
+  return leerResultado(await enviarJson<ResultadoDelPago>(`${ruta(codigo)}/qr/verificacion`, "POST"));
 }
