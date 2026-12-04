@@ -1,7 +1,4 @@
-import {
-  type Entorno,
-  exigir,
-} from '../../../compartido/infraestructura/configuracion/configuracion';
+import { type Entorno, exigir } from './configuracion';
 
 export const URL_PUBLICA = Symbol('URL_PUBLICA');
 

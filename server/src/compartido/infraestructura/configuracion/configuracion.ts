@@ -39,7 +39,11 @@ function leerClave(entorno: Entorno, variable: string): Buffer {
   return clave;
 }
 
-export function leerEntero(entorno: Entorno, variable: string, porDefecto: number) {
+export function leerEntero(
+  entorno: Entorno,
+  variable: string,
+  porDefecto: number,
+) {
   const valor = entorno[variable];
   if (valor === undefined || valor === '') return porDefecto;
   if (!/^\d+$/.test(valor)) {

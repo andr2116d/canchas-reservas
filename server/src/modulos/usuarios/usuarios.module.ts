@@ -71,7 +71,7 @@ import {
 import {
   leerUrlPublica,
   URL_PUBLICA,
-} from './infraestructura/configuracion-de-recuperacion';
+} from '../../compartido/infraestructura/configuracion/url-publica';
 import { LimiteDeRecuperaciones } from './infraestructura/http/limite-de-recuperaciones';
 import { RecuperacionController } from './infraestructura/http/recuperacion.controller';
 import { PrismaRecuperacionRepository } from './infraestructura/persistencia/prisma-recuperacion.repository';
