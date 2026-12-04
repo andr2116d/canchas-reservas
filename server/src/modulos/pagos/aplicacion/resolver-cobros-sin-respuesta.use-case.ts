@@ -2,7 +2,10 @@ import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import type { AvisosDePago } from './avisos-de-pago.port';
 import { guardarRespuesta } from './cobrar-intento';
 import type { CuentasDePago } from './cuentas-de-pago.port';
-import type { PasarelaDePagos } from './pasarela-de-pagos.port';
+import type {
+  CobroSinRespuesta,
+  PasarelaDePagos,
+} from './pasarela-de-pagos.port';
 import { avisarResultado } from './pagar-reserva.use-case';
 
 // Margen para que termine el cobro que se pidió y responda antes de consultarlo.
@@ -28,7 +31,7 @@ export class ResolverCobrosSinRespuestaUseCase {
       await this.resolver(cobro);
   }
 
-  private async resolver(cobro: { intentoId: number; desde: Date }) {
+  private async resolver(cobro: CobroSinRespuesta) {
     const respuesta = await this.pasarela
       .consultar({ ...cobro, ahora: this.reloj.ahora() })
       .catch(() => undefined);

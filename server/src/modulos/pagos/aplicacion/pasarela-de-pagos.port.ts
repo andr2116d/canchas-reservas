@@ -41,11 +41,16 @@ export type RespuestaDeLaPasarela =
 export type RespuestaDelCobro =
   RespuestaDeLaPasarela | { aprobado: false; pideAutenticacion: true };
 
-/** Un cobro en curso sin respuesta, desde cuándo se espera y la hora de la consulta. */
-export interface CobroPorConsultar {
-  intentoId: number;
-  desde: Date;
+/** Un cobro en curso sin respuesta: el intento, su reserva y monto, desde cuándo y la hora. */
+export interface CobroPorConsultar extends CobroSinRespuesta {
   ahora: Date;
+}
+
+export interface CobroSinRespuesta {
+  intentoId: number;
+  codigoDeReserva: string;
+  monto: Monto;
+  desde: Date;
 }
 
 /** Cobra en línea. Los datos de la tarjeta nunca llegan aquí: solo el token de la pasarela. */

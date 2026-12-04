@@ -5,7 +5,11 @@ import type {
 } from '../dominio/apertura-del-cobro';
 import type { ObjetivoDelPago } from '../dominio/plan-de-pago';
 import type { Monto } from '../../../compartido/dominio/monto.value-object';
-import type { Pagador, RespuestaDeLaPasarela } from './pasarela-de-pagos.port';
+import type {
+  CobroSinRespuesta,
+  Pagador,
+  RespuestaDeLaPasarela,
+} from './pasarela-de-pagos.port';
 
 export const CUENTAS_DE_PAGO = Symbol('CUENTAS_DE_PAGO');
 
@@ -103,7 +107,5 @@ export interface CuentasDePago {
   ): Promise<CobroResuelto>;
 
   /** Los cobros que siguen en curso desde antes de `antesDe`, con la hora en que empezaron. */
-  cobrosSinRespuesta(
-    antesDe: Date,
-  ): Promise<{ intentoId: number; desde: Date }[]>;
+  cobrosSinRespuesta(antesDe: Date): Promise<CobroSinRespuesta[]>;
 }
