@@ -1,10 +1,10 @@
 /** La página donde cualquiera elige un turno; con la cuenta de jugador, también lo separa. */
 export const RUTA_DE_RESERVAR = "/reservar";
 
-/** Lo que lleva la barra: reservar es su propia página; lo demás, partes de la portada desde cualquier página. */
+/** Lo que lleva la barra: reservar y las canchas son páginas propias; lo demás, partes de la portada. */
 export const SECCIONES_DE_LA_PORTADA = [
   { ruta: "/reservar", texto: "Reservar" },
-  { ruta: "/#canchas", texto: "Canchas" },
+  { ruta: "/canchas", texto: "Canchas" },
   { ruta: "/#precios", texto: "Precios" },
   { ruta: "/#preguntas", texto: "Preguntas" },
   { ruta: "/#contacto", texto: "Contacto" },

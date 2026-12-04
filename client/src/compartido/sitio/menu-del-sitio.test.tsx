@@ -13,7 +13,7 @@ describe("MenuDelSitio", () => {
   it("lleva a cada sección de la portada desde cualquier página", () => {
     render(<MenuDelSitio />);
 
-    expect(screen.getByRole("link", { name: "Canchas" })).toHaveAttribute("href", "/#canchas");
+    expect(screen.getByRole("link", { name: "Canchas" })).toHaveAttribute("href", "/canchas");
     expect(screen.getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/#contacto");
   });
 
