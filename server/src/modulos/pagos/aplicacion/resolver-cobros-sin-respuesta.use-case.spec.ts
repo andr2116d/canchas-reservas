@@ -1,3 +1,4 @@
+import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
   CuentasDePagoEnMemoria,
@@ -88,6 +89,8 @@ describe('ResolverCobrosSinRespuestaUseCase', () => {
     expect(pasarela.consultas).toEqual([
       {
         intentoId: 1,
+        codigoDeReserva: '7K3Q9X',
+        monto: Monto.crear('30'),
         desde: new Date('2026-12-10T15:00:00Z'),
         ahora: new Date('2026-12-10T15:03:00Z'),
       },

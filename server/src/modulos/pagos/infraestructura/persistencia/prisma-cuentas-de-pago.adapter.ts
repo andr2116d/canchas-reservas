@@ -19,7 +19,10 @@ import type {
   PedidoSobreLaReserva,
   ReservaParaPagar,
 } from '../../aplicacion/cuentas-de-pago.port';
-import type { RespuestaDeLaPasarela } from '../../aplicacion/pasarela-de-pagos.port';
+import type {
+  CobroSinRespuesta,
+  RespuestaDeLaPasarela,
+} from '../../aplicacion/pasarela-de-pagos.port';
 import type {
   AperturaDelCobro,
   ResultadoDelCobro,
@@ -187,16 +190,21 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
     });
   }
 
-  async cobrosSinRespuesta(
-    antesDe: Date,
-  ): Promise<{ intentoId: number; desde: Date }[]> {
+  async cobrosSinRespuesta(antesDe: Date): Promise<CobroSinRespuesta[]> {
     const filas = await this.prisma.intentoDePago.findMany({
       where: { estado: 'EN_CURSO', creadoEn: { lt: antesDe } },
-      select: { id: true, creadoEn: true },
+      select: {
+        id: true,
+        creadoEn: true,
+        monto: true,
+        reserva: { select: { codigo: true } },
+      },
       orderBy: { id: 'asc' },
     });
-    return filas.map(({ id, creadoEn }) => ({
+    return filas.map(({ id, creadoEn, monto, reserva }) => ({
       intentoId: id,
+      codigoDeReserva: reserva.codigo,
+      monto: aMonto(monto),
       desde: creadoEn,
     }));
   }

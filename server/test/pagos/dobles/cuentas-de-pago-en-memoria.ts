@@ -9,7 +9,10 @@ import type {
   PedidoSobreLaReserva,
   ReservaParaPagar,
 } from '../../../src/modulos/pagos/aplicacion/cuentas-de-pago.port';
-import type { RespuestaDeLaPasarela } from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
+import type {
+  CobroSinRespuesta,
+  RespuestaDeLaPasarela,
+} from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
 import type {
   AperturaDelCobro,
   ResultadoDelCobro,
@@ -242,15 +245,18 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
     );
   }
 
-  cobrosSinRespuesta(
-    antesDe: Date,
-  ): Promise<{ intentoId: number; desde: Date }[]> {
+  cobrosSinRespuesta(antesDe: Date): Promise<CobroSinRespuesta[]> {
     return Promise.resolve(
       this.intentos
         .filter(
           ({ estado, creadoEn }) => estado === 'EN_CURSO' && creadoEn < antesDe,
         )
-        .map(({ id, creadoEn }) => ({ intentoId: id, desde: creadoEn })),
+        .map(({ id, codigo, monto, creadoEn }) => ({
+          intentoId: id,
+          codigoDeReserva: codigo,
+          monto,
+          desde: creadoEn,
+        })),
     );
   }
 }
