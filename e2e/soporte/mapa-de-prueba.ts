@@ -21,3 +21,28 @@ export async function abrirElDia(pagina: Page, fecha: string, ruta = "/") {
   await expect(dia).toHaveAttribute("aria-pressed", "true");
   await expect(mapa(pagina)).toBeVisible({ timeout: 15_000 });
 }
+
+/** «Reservar» en ese día, ese tipo y esa hora, como lo deja el panel de la portada. */
+export async function abrirLaHora(pagina: Page, fecha: string, desde: string, tipo = "FUTBOL_5") {
+  await pagina.goto(`/reservar?fecha=${fecha}&tipo=${tipo}&desde=${encodeURIComponent(desde)}`);
+  await expect(canchasALaHora(pagina, desde)).toBeVisible({ timeout: 15_000 });
+}
+
+export const canchasALaHora = (pagina: Page, desde: string) => pagina.getByRole("group", { name: `Canchas a las ${desde}` });
+export const horaDeInicio = (pagina: Page, desde: string) => pagina.getByRole("group", { name: "Hora de inicio" }).getByRole("button", { name: new RegExp(`^${desde} a`) });
+
+/** Muestra también las canchas que no están libres a esa hora, si están plegadas. */
+export async function verTodasLasCanchas(pagina: Page, desde: string) {
+  const verTodas = canchasALaHora(pagina, desde).getByRole("button", { name: /^Ver también/ });
+  if (await verTodas.isVisible()) await verTodas.click();
+}
+
+/** La ficha de una cancha a esa hora; su nombre accesible dice su estado: «Disp Uno, pendiente». */
+export const cancha = (pagina: Page, nombre: string, desde: string) => canchasALaHora(pagina, desde).getByRole("button", { name: new RegExp(`^${nombre}, `) });
+
+/** Toca una cancha centrándola antes: en el celular, la barra fija de «Tu turno» tapa el pie de la pantalla. */
+export async function elegirCancha(pagina: Page, nombre: string, desde: string) {
+  const ficha = cancha(pagina, nombre, desde);
+  await ficha.evaluate((elemento) => elemento.scrollIntoView({ block: "center" }));
+  await ficha.click();
+}

@@ -52,14 +52,14 @@ test("lista las próximas de la más cercana y lleva las vencidas al historial",
   await contexto.close();
 });
 
-test("sin reservas lo dice y lleva al mapa de turnos", async ({ browser }) => {
+test("sin reservas lo dice y lleva a reservar", async ({ browser }) => {
   const { contexto, pagina } = await unJugador(browser);
 
   await pagina.goto("/inicio/mis-reservas");
 
   await expect(pagina.getByText("Aún no tienes reservas")).toBeVisible();
   await pagina.getByRole("link", { name: "Ver turnos libres" }).click();
-  await expect(pagina).toHaveURL("/inicio/reservar");
+  await expect(pagina).toHaveURL("/reservar");
   await contexto.close();
 });
 

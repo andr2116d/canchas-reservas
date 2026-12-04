@@ -3,7 +3,7 @@ import { avisoFlotante } from "../../soporte/aviso-flotante";
 import { cambiarEstadoDeReserva, registrarPagoEnLaBase } from "../../soporte/base-de-pruebas";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 
@@ -46,8 +46,8 @@ test("una confirmada se cancela eligiendo crédito: queda la compensación pendi
   await expect(pagina.getByRole("heading", { name: "Reserva cancelada" })).toBeVisible();
   await expect(pagina.getByText("Crédito para otra reserva: S/ 30.00 · Pendiente: lo habilita recepción.")).toBeVisible();
   await expect(pagina.getByRole("button", { name: "Cancelar reserva" })).toHaveCount(0);
-  await abrirElDia(pagina, fecha, "/inicio/reservar");
-  await expect(celda(pagina, "Disp Uno", "10:30")).toHaveText("Libre");
+  await abrirLaHora(pagina, fecha, "10:30");
+  await expect(cancha(pagina, "Disp Uno", "10:30")).toHaveAccessibleName("Disp Uno, libre");
   await contexto.close();
 });
 

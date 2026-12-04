@@ -2,7 +2,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from "@pla
 import { datosDeReserva, ponerPorValidarVencida, vencerEn, vencerReserva } from "../../soporte/base-de-pruebas";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha, verTodasLasCanchas } from "../../soporte/mapa-de-prueba";
 import { separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
@@ -110,14 +110,15 @@ test("vence al acabar el plazo o al empezar el turno, lo que llegue antes", asyn
   await guardarPlazo("15");
 });
 
-test("al vencer, el turno se ve libre en el mapa abierto, sin recargar ni esperar ninguna tarea", async ({ page, browser }) => {
+test("al vencer, el turno se ve libre en reservar abierto, sin recargar ni esperar ninguna tarea", async ({ page, browser }) => {
   const reserva = await unaReservaDe(browser, turno("Disp Uno", "10:30"));
-  await abrirElDia(page, fecha);
-  await expect(celda(page, "Disp Uno", "10:30")).toHaveText("Pendiente");
+  await abrirLaHora(page, fecha, "10:30");
+  await verTodasLasCanchas(page, "10:30");
+  await expect(cancha(page, "Disp Uno", "10:30")).toHaveAccessibleName("Disp Uno, pendiente");
 
   await vencerEn(reserva.codigo, 4);
 
-  await expect(celda(page, "Disp Uno", "10:30")).toHaveText("Libre", { timeout: 15_000 });
+  await expect(cancha(page, "Disp Uno", "10:30")).toHaveAccessibleName("Disp Uno, libre", { timeout: 15_000 });
 });
 
 test("en el minuto siguiente al vencimiento pasa a expirada y queda en el historial hecha por «Sistema»", async ({ browser, isMobile }) => {
@@ -171,7 +172,7 @@ test("una reserva expirada no se reactiva: se ofrece separar otro turno", async 
   await expect(pagina.getByRole("heading", { name: "La reserva venció" })).toBeVisible();
   await expect(pagina.getByRole("button", { name: /^Pagar/ })).toHaveCount(0);
   await pagina.getByRole("region", { name: "La reserva venció" }).getByRole("link", { name: "Reservar otro turno" }).click();
-  await expect(pagina).toHaveURL("/inicio/reservar");
+  await expect(pagina).toHaveURL("/reservar");
 });
 
 test("la cuenta regresiva usa la hora del server aunque el dispositivo tenga otra", async ({ browser }) => {
