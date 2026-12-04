@@ -2,7 +2,7 @@ import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueb
 import { EnMemoriaBandejaDeSalida } from '../../../../test/correo/dobles/en-memoria-bandeja-de-salida';
 import { EnviadorDeCorreoDePrueba } from '../../../../test/correo/dobles/enviador-de-correo-de-prueba';
 import { unCorreo } from '../../../../test/correo/fabricas/un-correo';
-import { MAXIMO_DE_INTENTOS } from '../dominio/reintentos';
+import { MAXIMO_DE_INTENTOS } from '../../../compartido/dominio/reintentos';
 import { RepartirCorreosUseCase } from './repartir-correos.use-case';
 
 describe('RepartirCorreosUseCase', () => {
