@@ -115,8 +115,7 @@ test.describe("con la verificación del banco", () => {
     await contexto.close();
   });
 
-  // Pendiente: tras escribir el código, la confirmación no llega en el sandbox; falta revisar la respuesta de Culqi.
-  test.fixme("con desafío, quien paga escribe el código de su banco y el cobro se completa", async ({ browser }) => {
+  test("con desafío, quien paga escribe el código de su banco y el cobro se completa", async ({ browser }) => {
     const { contexto, pagina } = await unaReservaPorPagar(browser, "16:30");
 
     await pagarConTarjeta(pagina, VERIFICADA_CON_DESAFIO);
