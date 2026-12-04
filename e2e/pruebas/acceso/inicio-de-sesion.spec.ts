@@ -69,7 +69,7 @@ test.describe("Acceso sin JavaScript", () => {
   });
 });
 
-test("recuerda el correo al cerrar sesión y permite que el navegador complete la contraseña", async ({ page }) => {
+test("al cerrar sesión el jugador vuelve a la página principal, recuerda su correo y el navegador completa la contraseña", async ({ page }) => {
   const jugador = await crearJugador(page);
   await page.goto(RUTA_DE_ACCESO);
   await page.getByRole("checkbox", { name: "Recordarme" }).check();
@@ -83,8 +83,10 @@ test("recuerda el correo al cerrar sesión y permite que el navegador complete l
   await page.getByRole("button", { name: "Mi cuenta" }).click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
 
-  await expect(page).toHaveURL(RUTA_DE_ACCESO);
-  await expect(segundaPestana).toHaveURL(RUTA_DE_ACCESO);
+  // El jugador sale a la página principal, también en la otra pestaña.
+  await expect(page).toHaveURL("/");
+  await expect(segundaPestana).toHaveURL("/");
+  await page.goto(RUTA_DE_ACCESO);
   await expect(page.getByLabel("Correo")).toHaveValue(jugador.correo);
   const contrasena = page.getByLabel("Contraseña", { exact: true });
   await expect(contrasena).toHaveAttribute("autocomplete", "current-password");

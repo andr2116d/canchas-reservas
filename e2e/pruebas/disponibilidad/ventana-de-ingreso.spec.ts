@@ -1,0 +1,88 @@
+import { expect, type Page, test } from "@playwright/test";
+import { registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
+import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
+import { abrirLaHora, elegirCancha, tuTurno } from "../../soporte/mapa-de-prueba";
+import { DOMINIO_DE_PRUEBA } from "../../soporte/personal-de-prueba";
+import { vigilarLaPolitica } from "../../soporte/politica-de-seguridad";
+
+// Solo se elige el turno, sin separarlo: la hora no choca con las reservas de otras pruebas.
+const MANANA = fechaDeLima(1);
+const HORA = "06:30";
+
+test.beforeAll(async ({ browser }) => {
+  await prepararElLocal(browser);
+});
+
+/** Elige un turno sin haber entrado y abre «Ingresar para reservar» o «Crear cuenta» de «Tu turno». */
+async function abrirDesdeTuTurno(pagina: Page, enlace: "Ingresar para reservar" | "Crear cuenta") {
+  await abrirLaHora(pagina, MANANA, HORA);
+  await elegirCancha(pagina, "Disp Uno", HORA);
+  await tuTurno(pagina).getByRole("link", { name: enlace }).click();
+}
+
+test("«Ingresar para reservar» abre la ventana sobre la página y Escape vuelve al turno", async ({ page }) => {
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ventana).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "¿Cuándo juegan?" })).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(ventana).toBeHidden();
+  await expect(page).toHaveURL(/\/reservar\?/);
+});
+
+test("se entra desde la ventana, sigue a confirmar el turno y la página responde", async ({ page, browser }) => {
+  const jugador = await registrarPorApi((await browser.newContext()).request);
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await ventana.getByLabel("Correo").fill(jugador.correo);
+  await ventana.getByLabel("Contraseña", { exact: true }).fill(jugador.contrasena);
+  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
+
+  await expect(page).toHaveURL(/\/inicio\/reservar\/confirmar/, { timeout: 20_000 });
+  // La ventana cerrada no deja la página inerte: se puede tocar sin recargar.
+  await page.getByRole("banner").getByRole("link", { name: /La Previa/ }).first().click({ timeout: 5_000 });
+  await expect(page).toHaveURL("/");
+});
+
+test("con una cuenta del personal la ventana de reservar no deja entrar", async ({ page }) => {
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await ventana.getByLabel("Correo").fill(`rosa.quispe@${DOMINIO_DE_PRUEBA}`);
+  await ventana.getByLabel("Contraseña", { exact: true }).fill("cualquiera-2026");
+  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
+
+  await expect(ventana.getByRole("alert")).toContainText("Con una cuenta del personal no se reserva.");
+  await expect(ventana).toBeVisible();
+});
+
+test("una contraseña equivocada se avisa dentro de la ventana, sin cerrarla", async ({ page, browser }) => {
+  const jugador = await registrarPorApi((await browser.newContext()).request);
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await ventana.getByLabel("Correo").fill(jugador.correo);
+  await ventana.getByLabel("Contraseña", { exact: true }).fill("otra-clave-99");
+  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
+
+  await expect(ventana.getByRole("alert")).toContainText("Correo o contraseña incorrectos");
+  await expect(ventana).toBeVisible();
+});
+
+test("«Crear cuenta» de «Tu turno» abre la ventana con la ficha, sin violar la política, y lleva a ingresar", async ({ page }) => {
+  const jugador = unJugadorNuevo();
+  const violaciones = vigilarLaPolitica(page);
+  await abrirDesdeTuTurno(page, "Crear cuenta");
+
+  const ventana = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
+  await ventana.getByLabel(/^Nombres/).fill(jugador.nombres);
+  await ventana.getByLabel(/^Dorsal/).fill("10");
+
+  await expect(ventana.getByTestId("ficha-nombres")).toHaveText(jugador.nombres);
+  await expect(ventana.getByTestId("ficha-dorsal")).toHaveText("10");
+  await ventana.getByRole("link", { name: "Inicia sesión" }).click();
+  await expect(page.getByRole("dialog", { name: "Inicia sesión" })).toBeVisible();
+  expect(violaciones).toEqual([]);
+});
