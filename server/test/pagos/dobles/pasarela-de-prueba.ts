@@ -1,6 +1,10 @@
 import type {
   CobroParaLaPasarela,
   CobroPorConsultar,
+  EstadoDeLaOrden,
+  ImagenDelQr,
+  OrdenCreada,
+  OrdenParaLaPasarela,
   PasarelaDePagos,
   RespuestaDeLaPasarela,
   RespuestaDelCobro,
@@ -21,6 +25,34 @@ export class PasarelaDePrueba implements PasarelaDePagos {
     aprobado: false,
     mensaje: 'El pago no se completó.',
   };
+
+  readonly ordenes: OrdenParaLaPasarela[] = [];
+  /** Lo que responde al crear una orden; 'FALLA' si la pasarela no la crea. */
+  ordenCreada: OrdenCreada | 'FALLA' = {
+    codigoDeOrden: 'ord_test_1',
+    qr: 'https://niubizqr.pagoefectivo.pe/1.png',
+  };
+  estadoDeLaOrden: EstadoDeLaOrden | 'SIN_RESPUESTA' = 'PENDIENTE';
+
+  crearOrden(orden: OrdenParaLaPasarela): Promise<OrdenCreada> {
+    this.ordenes.push(orden);
+    if (this.ordenCreada === 'FALLA')
+      return Promise.reject(new Error('Culqi no creó la orden.'));
+    return Promise.resolve(this.ordenCreada);
+  }
+
+  consultarOrden(): Promise<EstadoDeLaOrden> {
+    if (this.estadoDeLaOrden === 'SIN_RESPUESTA')
+      return Promise.reject(new Error('La pasarela no respondió.'));
+    return Promise.resolve(this.estadoDeLaOrden);
+  }
+
+  imagenDelQr(): Promise<ImagenDelQr> {
+    return Promise.resolve({
+      tipo: 'image/png',
+      contenido: Buffer.from('png'),
+    });
+  }
 
   cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDelCobro> {
     this.cobros.push(cobro);

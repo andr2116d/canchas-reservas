@@ -48,4 +48,39 @@ describe('DemostracionPasarelaDePagosAdapter', () => {
       pasarela.devolver({ codigoDeCargo: 'demo_12', monto: Monto.crear('30') }),
     ).resolves.toEqual({ codigoDeDevolucion: 'demo_dev_demo_12' });
   });
+
+  describe('con QR', () => {
+    const unaOrden = (token: string) => ({
+      ...unCobroParaLaPasarela({ token }),
+      venceEn: new Date('2026-12-10T15:10:00Z'),
+    });
+
+    it('el QR de prueba aprobado se da por pagado al consultarlo', async () => {
+      const { codigoDeOrden, qr } = await pasarela.crearOrden(
+        unaOrden(TOKEN_APROBADO),
+      );
+
+      expect(qr).toBe('demostracion');
+      await expect(pasarela.consultarOrden(codigoDeOrden)).resolves.toBe(
+        'PAGADA',
+      );
+    });
+
+    it('el QR de prueba que se pidió rechazar vence sin pagarse', async () => {
+      const { codigoDeOrden } = await pasarela.crearOrden(
+        unaOrden(TOKEN_RECHAZADO),
+      );
+
+      await expect(pasarela.consultarOrden(codigoDeOrden)).resolves.toBe(
+        'VENCIDA',
+      );
+    });
+
+    it('la imagen dice que es un QR de demostración, que no se puede pagar', async () => {
+      const imagen = await pasarela.imagenDelQr('demostracion');
+
+      expect(imagen.tipo).toBe('image/svg+xml');
+      expect(imagen.contenido.toString()).toContain('QR de demostración');
+    });
+  });
 });
