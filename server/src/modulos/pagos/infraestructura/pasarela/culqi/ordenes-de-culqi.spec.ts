@@ -53,7 +53,7 @@ describe('CulqiPasarelaDePagosAdapter con QR', () => {
           amount: 3000,
           currency_code: 'PEN',
           description: 'Reserva 7K3Q9X en La Previa',
-          order_number: 'laprevia-12',
+          order_number: expect.stringMatching(/^7K3Q9X-12-[0-9a-f]{8}$/),
           expiration_date: 1_796_915_400,
           client_details: {
             first_name: 'Ana',
@@ -65,6 +65,23 @@ describe('CulqiPasarelaDePagosAdapter con QR', () => {
           metadata: { intento_id: '12', reserva: '7K3Q9X' },
         },
       });
+    });
+
+    it('cada orden lleva un número distinto, aunque sea del mismo intento', async () => {
+      const { cliente, pedidos } = unClienteDeCulqi(() => ({
+        estado: 201,
+        cuerpo: ordenDeCulqi(),
+      }));
+      const pasarela = new CulqiPasarelaDePagosAdapter(cliente);
+
+      await pasarela.crearOrden(unaOrden());
+      await pasarela.crearOrden(unaOrden());
+
+      const [primero, segundo] = pedidos.map(({ cuerpo }) =>
+        String(cuerpo?.order_number),
+      );
+      expect(primero).not.toBe(segundo);
+      expect(primero.length).toBeLessThanOrEqual(36);
     });
 
     it('si Culqi no la crea, lanza el error con su mensaje', async () => {
