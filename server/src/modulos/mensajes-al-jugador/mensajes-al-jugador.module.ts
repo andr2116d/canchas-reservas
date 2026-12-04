@@ -3,6 +3,14 @@ import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { leerUrlPublica } from '../../compartido/infraestructura/configuracion/url-publica';
 import { EnviarCorreoUseCase } from '../correo/aplicacion/enviar-correo.use-case';
 import { CorreoModule } from '../correo/correo.module';
+import { SesionesModule } from '../sesiones/api-sesiones';
+import { ElegirAvisosPorWhatsappUseCase } from './aplicacion/elegir-avisos-por-whatsapp.use-case';
+import {
+  PERMISO_DE_WHATSAPP,
+  type PermisoDeWhatsapp,
+} from './aplicacion/permiso-de-whatsapp.port';
+import { AvisosPorWhatsappController } from './infraestructura/http/avisos-por-whatsapp.controller';
+import { PrismaPermisoDeWhatsappAdapter } from './infraestructura/persistencia/prisma-permiso-de-whatsapp.adapter';
 import { ContarHechosUseCase } from './aplicacion/contar-hechos.use-case';
 import {
   ENVIADOR_DE_WHATSAPP,
@@ -23,8 +31,16 @@ import { RegistroDeWhatsappAdapter } from './infraestructura/whatsapp/registro-d
 
 /** Los avisos de cada reserva al jugador, por correo y por WhatsApp si lo aceptó. */
 @Module({
-  imports: [CorreoModule],
+  imports: [CorreoModule, SesionesModule],
+  controllers: [AvisosPorWhatsappController],
   providers: [
+    { provide: PERMISO_DE_WHATSAPP, useClass: PrismaPermisoDeWhatsappAdapter },
+    {
+      provide: ElegirAvisosPorWhatsappUseCase,
+      useFactory: (permiso: PermisoDeWhatsapp, reloj: Reloj) =>
+        new ElegirAvisosPorWhatsappUseCase(permiso, reloj),
+      inject: [PERMISO_DE_WHATSAPP, RELOJ],
+    },
     { provide: MENSAJES_AL_JUGADOR, useClass: PrismaMensajesAlJugadorAdapter },
     {
       provide: ENVIADOR_DE_WHATSAPP,
