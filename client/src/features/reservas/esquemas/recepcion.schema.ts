@@ -1,15 +1,13 @@
 import { z } from "zod";
 import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
 import { campoCon, camposDeDatosPersonales, reglaDeCorreo, reglasDeDatosPersonales, TIPOS_DOCUMENTO, validarDocumento } from "@/compartido/formulario/reglas-de-datos-personales";
+import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
-
-// Versión de la política de privacidad informada en recepción.
-export const VERSION_DEL_AVISO = "2026-12-03";
 
 export const esquemaDeAlta = z.object({
   ...camposDeDatosPersonales("ajena"),
   correo: campoCon((correo) => correo.trim() ? reglaDeCorreo(correo) : undefined),
-  versionDelAviso: campoCon((version) => version === VERSION_DEL_AVISO ? undefined : "Confirma que informaste el aviso de privacidad."),
+  versionDelAviso: campoCon((version) => version === VERSION_DE_LOS_DOCUMENTOS ? undefined : "Confirma que informaste el aviso de privacidad."),
 }).superRefine(validarDocumento("ajena"));
 
 export const esquemaDeBusqueda = z.object({

@@ -10,7 +10,8 @@ import { filtrarCelular } from "@/compartido/formulario/filtros-de-entrada";
 import { marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
-import { esquemaDeAlta, esquemaDeBusqueda, VERSION_DEL_AVISO, type DatosDeAlta, type DatosDeBusqueda } from "../esquemas/recepcion.schema";
+import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
+import { esquemaDeAlta, esquemaDeBusqueda, type DatosDeAlta, type DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import { buscarClientes, mensajeDeRecepcion, registrarCliente, type ClienteDeRecepcion } from "../servicios/recepcion.api";
 import { CamposDeBusquedaDeCliente } from "./campos-de-busqueda-de-cliente";
 
@@ -27,7 +28,7 @@ function AvisoDePrivacidad() {
   return (
     <div className="flex flex-col gap-1">
       <label className="flex items-start gap-2 text-sm text-tinta">
-        <input type="checkbox" className="mt-1 accent-botella" checked={aviso === VERSION_DEL_AVISO} aria-invalid={Boolean(errors.versionDelAviso)} aria-describedby={errors.versionDelAviso && "error-aviso"} onChange={(evento) => setValue("versionDelAviso", evento.currentTarget.checked ? VERSION_DEL_AVISO : "", { shouldValidate: true })} />
+        <input type="checkbox" className="mt-1 accent-botella" checked={aviso === VERSION_DE_LOS_DOCUMENTOS} aria-invalid={Boolean(errors.versionDelAviso)} aria-describedby={errors.versionDelAviso && "error-aviso"} onChange={(evento) => setValue("versionDelAviso", evento.currentTarget.checked ? VERSION_DE_LOS_DOCUMENTOS : "", { shouldValidate: true })} />
         Informé al cliente sobre el aviso de privacidad.
       </label>
       <a href="/legal/privacidad" target="_blank" rel="noopener" className="w-fit text-sm font-bold text-botella underline">Leer el aviso de privacidad</a>
