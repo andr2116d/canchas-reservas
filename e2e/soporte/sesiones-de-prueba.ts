@@ -47,8 +47,9 @@ export async function entrarComoAdministrador(pagina: Page) {
   return admin;
 }
 
-export async function cerrarSesion(pagina: Page) {
+/** Cierra la sesión desde «Mi cuenta». El personal sale al inicio de sesión; el jugador, a la página principal. */
+export async function cerrarSesion(pagina: Page, salida: "/iniciar-sesion" | "/" = "/iniciar-sesion") {
   await pagina.getByRole("button", { name: "Mi cuenta" }).click();
   await pagina.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(pagina).toHaveURL("/iniciar-sesion");
+  await expect(pagina).toHaveURL(salida);
 }

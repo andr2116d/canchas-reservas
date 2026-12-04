@@ -23,7 +23,7 @@ test("el jugador cambia su celular y su contraseña desde Mi cuenta", async ({ p
   await page.getByRole("button", { name: "Cambiar contraseña" }).click();
   await expect(page.getByText(/Contraseña cambiada/)).toBeVisible();
 
-  await cerrarSesion(page);
+  await cerrarSesion(page, "/");
   await iniciarSesion(page, jugador.correo, "otraClave2026");
   await expect(page).toHaveURL("/inicio");
 });
