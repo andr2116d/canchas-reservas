@@ -53,10 +53,20 @@ export interface CobroSinRespuesta {
   desde: Date;
 }
 
+/** Lo que el navegador necesita para crear los tokens directo en la pasarela: nada secreto. */
+export interface CredencialesDelNavegador {
+  llavePublica: string;
+  /** Si existe, el navegador cifra con ella lo que envía a la pasarela. */
+  rsa: { id: string; llavePublica: string } | null;
+}
+
 /** Cobra en línea. Los datos de la tarjeta nunca llegan aquí: solo el token de la pasarela. */
 export interface PasarelaDePagos {
   /** «DEMOSTRACION» mientras no haya llaves de la pasarela: no cobra dinero. */
   readonly modo: 'DEMOSTRACION' | 'CULQI';
+
+  /** Lo público para crear tokens en el navegador; la demostración no lo necesita. */
+  readonly credenciales: CredencialesDelNavegador | null;
 
   /** Lanza un error si no se supo la respuesta: el cobro queda en curso para consultarlo. */
   cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDelCobro>;

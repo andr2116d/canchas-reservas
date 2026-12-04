@@ -19,12 +19,21 @@ describe('leerModoDeLaPasarela', () => {
     ).toBe('DEMOSTRACION');
   });
 
-  it('no arranca con una pasarela que todavía no existe', () => {
+  it('con «culqi» cobra con Culqi', () => {
+    expect(
+      leerModoDeLaPasarela({
+        NODE_ENV: 'development',
+        PASARELA_DE_PAGOS: 'culqi',
+      }),
+    ).toBe('CULQI');
+  });
+
+  it('no arranca con una pasarela que no existe', () => {
     expect(() =>
       leerModoDeLaPasarela({
         NODE_ENV: 'production',
-        PASARELA_DE_PAGOS: 'culqi',
+        PASARELA_DE_PAGOS: 'otra',
       }),
-    ).toThrow('PASARELA_DE_PAGOS solo admite «demostracion» por ahora.');
+    ).toThrow('PASARELA_DE_PAGOS admite «demostracion» o «culqi».');
   });
 });
