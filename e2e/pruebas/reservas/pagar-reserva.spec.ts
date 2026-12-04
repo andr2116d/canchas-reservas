@@ -38,7 +38,7 @@ test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) =>
   await expect(pagina.getByRole("radio", { name: /Adelanto/ })).toBeChecked();
   await expect(pagina.getByText("Si cancelas después de pagar")).toBeVisible();
   for (const documento of ["Términos y condiciones", "Cancelaciones y devoluciones", "Privacidad", "Libro de Reclamaciones"])
-    await expect(pagina.getByRole("link", { name: documento, exact: true }).last()).toHaveAttribute("target", "_blank");
+    await expect(pagina.getByRole("main").getByRole("link", { name: documento, exact: true }).last()).toHaveAttribute("target", "_blank");
   await aceptar(pagina);
 
   await aprobar(pagina);
@@ -52,13 +52,13 @@ test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) =>
 test("el total se paga en partes, con Yape y con tarjeta", async ({ browser }) => {
   const { contexto, pagina } = await unaReservaPorPagar(browser, "12:30");
   await pagina.getByText(/^Total · /).click();
-  await pagina.getByText("Yape", { exact: true }).click();
+  await pagina.getByRole("main").getByText("Yape", { exact: true }).click();
   await pagina.getByLabel("Monto de este pago").fill("10");
   await aceptar(pagina);
 
   await aprobar(pagina);
   await expect(avisoFlotante(pagina, "Pago de S/ 10 recibido.")).toBeVisible();
-  await pagina.getByText("Tarjeta", { exact: true }).click();
+  await pagina.getByRole("main").getByText("Tarjeta", { exact: true }).click();
   await aprobar(pagina);
 
   await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible();

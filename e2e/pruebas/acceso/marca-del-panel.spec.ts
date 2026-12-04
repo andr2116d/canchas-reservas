@@ -28,12 +28,15 @@ test("la marca lleva a recepción a su agenda", async ({ page }) => {
   await expect(page).toHaveURL("/recepcion");
 });
 
-test("la marca lleva al jugador a la página principal, donde sigue con su sesión", async ({ page }) => {
+test("la marca lleva al jugador a la página principal, donde sigue con su cuenta en la misma barra", async ({ page, isMobile }) => {
   await registrarPorApi(page.request);
   await page.goto("/inicio/mis-reservas");
 
-  await marca(page, "ir a la página principal").click();
+  await page.getByRole("banner").getByRole("link", { name: "La Previa, inicio" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("link", { name: "Ir a mi panel" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mi cuenta" })).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Menú" }).click();
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Mis reservas" }).click();
+  await expect(page).toHaveURL("/inicio/mis-reservas");
 });

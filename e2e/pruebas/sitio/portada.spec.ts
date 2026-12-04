@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const SECCIONES = ["¿Cuántos juegan?", "De día y bajo los reflectores.", "Turnos libres.", "De la previa al pitazo.", "Preguntas frecuentes.", "Te esperamos."];
+const SECCIONES = ["Arma tu partido", "El local, desde arriba.", "El precio que ves es el que pagas.", "Cómo reservar y lo que se pregunta.", "Te esperamos."];
 const PAGINAS_LEGALES = [
   { enlace: "Términos y condiciones", ruta: "/legal/terminos" },
   { enlace: "Política de privacidad", ruta: "/legal/privacidad" },
@@ -19,7 +19,7 @@ test("la portada presenta el club con sus secciones y el menú lleva a cada una"
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Preguntas" }).click();
 
   await expect(page).toHaveURL("/#preguntas");
-  await expect(page.getByRole("heading", { level: 2, name: "Preguntas frecuentes." })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 2, name: "Cómo reservar y lo que se pregunta." })).toBeInViewport();
   const [ancho, visible] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(ancho).toBeLessThanOrEqual(visible);
 });

@@ -2,7 +2,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from "@pla
 import { datosDeReserva, guardarReserva, vencerReserva } from "../../soporte/base-de-pruebas";
 import { llenarRegistro, registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirElDia, celda, tuTurno } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha, diaLargo, elegirCancha, tuTurno, verTodasLasCanchas } from "../../soporte/mapa-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { inicioDelTurno, momentoDelLocal, pedirSeparar, rutaDeConfirmacion, separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
@@ -51,14 +51,17 @@ test.beforeAll(async ({ browser }, informacion) => {
 
 test.afterAll(() => administracion.close());
 
-test("un turno libre muestra «Reservar» con su cancha y su hora, en el panel y en la portada con sesión", async ({ page }) => {
+test("con sesión, el panel de la portada lleva a la hora elegida y un turno libre muestra «Reservar» con su cancha y su hora", async ({ page }) => {
   await registrarPorApi(page.request);
 
-  for (const ruta of ["/inicio/reservar", "/"]) {
-    await abrirElDia(page, fecha, ruta);
-    await celda(page, "Disp Uno", "08:30").click();
-    await expect(tuTurno(page).getByRole("link", { name: "Reservar Disp Uno · 08:30–09:30" })).toBeVisible();
-  }
+  await page.goto("/");
+  const panel = page.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(fecha) }).click();
+  await panel.getByRole("button", { name: /^De día/ }).click();
+  await panel.getByRole("button", { name: /^08:30, \d+ libres?$/ }).click();
+  await panel.getByRole("link", { name: "Elegir cancha" }).click();
+  await expect(page).toHaveURL(new RegExp(`/reservar\\?fecha=${fecha}&tipo=FUTBOL_5&desde=08%3A30`));
+  await elegirCancha(page, "Disp Uno", "08:30");
   await tuTurno(page).getByRole("link", { name: "Reservar Disp Uno · 08:30–09:30" }).click();
   await expect(page).toHaveURL(rutaDeConfirmacion(turno("Disp Uno", "08:30")));
 });
@@ -68,12 +71,15 @@ test("sin sesión, ingresar o crear la cuenta vuelve al mismo turno, y recargar 
   await registrado.contexto.close();
   const confirmacion = rutaDeConfirmacion(turno("Disp Uno", "09:30"));
 
-  await abrirElDia(page, fecha);
-  await celda(page, "Disp Uno", "09:30").click();
+  await abrirLaHora(page, fecha, "09:30");
+  await elegirCancha(page, "Disp Uno", "09:30");
   await tuTurno(page).getByRole("link", { name: "Ingresar para reservar" }).click();
-  await page.getByLabel("Correo").fill(registrado.jugador.correo);
-  await page.getByLabel("Contraseña", { exact: true }).fill(registrado.jugador.contrasena);
-  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  // Ingresar se abre encima de la página, con el turno a la vista: no se sale de la web.
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+  await ventana.getByLabel("Correo").fill(registrado.jugador.correo);
+  await ventana.getByLabel("Contraseña", { exact: true }).fill(registrado.jugador.contrasena);
+  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
 
   await expect(page).toHaveURL(confirmacion, { timeout: 20_000 });
   await page.reload();
@@ -81,9 +87,10 @@ test("sin sesión, ingresar o crear la cuenta vuelve al mismo turno, y recargar 
   await expect(page.getByRole("button", { name: "Separar Disp Uno · 09:30–10:30" })).toBeVisible();
 
   const nuevo = await (await browser.newContext()).newPage();
-  await abrirElDia(nuevo, fecha);
-  await celda(nuevo, "Disp Uno", "09:30").click();
+  await abrirLaHora(nuevo, fecha, "09:30");
+  await elegirCancha(nuevo, "Disp Uno", "09:30");
   await tuTurno(nuevo).getByRole("link", { name: "Crear cuenta" }).click();
+  await expect(nuevo.getByRole("dialog", { name: "Crea tu cuenta de jugador" })).toBeVisible();
   await llenarRegistro(nuevo, unJugadorNuevo());
   await nuevo.getByRole("checkbox", { name: /acepto los términos/i }).check();
   await nuevo.getByRole("button", { name: "Crear mi cuenta" }).click();
@@ -100,7 +107,7 @@ test("si el turno se ocupa mientras se revisa el resumen, lo avisa y lleva a ele
 
   await expect(turnoNoDisponible(page)).toContainText("Este turno ya no está libre. Elige otro.", { timeout: 10_000 });
   await page.getByRole("link", { name: "Elegir otro turno" }).click();
-  await expect(page).toHaveURL("/inicio/reservar");
+  await expect(page).toHaveURL("/reservar");
 });
 
 test("el resumen muestra la cancha, la fecha, la hora, el precio, el adelanto y la regla con sus horas límite", async ({ page }) => {
@@ -216,8 +223,9 @@ test("al separar, retiene el turno 15 minutos y muestra el código, el estado, c
   await expect(page.getByText(/el turno se libera solo y lo que hayas pagado se devuelve/)).toBeVisible();
   expect((await datosDeReserva(codigo)).minutosDeRetencion).toBe(15);
   const publico = await (await browser.newContext()).newPage();
-  await abrirElDia(publico, fecha);
-  await expect(celda(publico, "Disp Uno", "18:30")).toHaveText("Pendiente");
+  await abrirLaHora(publico, fecha, "18:30");
+  await verTodasLasCanchas(publico, "18:30");
+  await expect(cancha(publico, "Disp Uno", "18:30")).toHaveAccessibleName("Disp Uno, pendiente");
 });
 
 test("al vencer, el turno se ve libre sin esperar ninguna tarea y quien lo reserva expira la anterior", async ({ page, browser }) => {
@@ -227,8 +235,8 @@ test("al vencer, el turno se ve libre sin esperar ninguna tarea y quien lo reser
   await vencerReserva(codigo);
 
   const publico = await (await browser.newContext()).newPage();
-  await abrirElDia(publico, fecha);
-  await expect(celda(publico, "Disp Uno", "19:30")).toHaveText("Libre");
+  await abrirLaHora(publico, fecha, "19:30");
+  await expect(cancha(publico, "Disp Uno", "19:30")).toHaveAccessibleName("Disp Uno, libre");
   await page.goto(`/inicio/mis-reservas/${codigo}`);
   await expect(page.getByRole("heading", { name: "La reserva venció" })).toBeVisible();
   const otro = await unJugador(browser);
@@ -268,16 +276,18 @@ test("cada reserva entra al historial de cambios como importante", async ({ page
   await historial.close();
 });
 
-test("el mapa se actualiza al momento y a recepción le llega «Nueva reserva» en la campana", async ({ page, browser }) => {
-  await abrirElDia(page, fecha);
-  await expect(celda(page, "Disp Dos", "16:30")).toHaveText("Libre");
+test("reservar se actualiza al momento y a recepción le llega «Nueva reserva» en la campana", async ({ page, browser }) => {
+  await abrirLaHora(page, fecha, "16:30");
+  await expect(cancha(page, "Disp Dos", "16:30")).toHaveAccessibleName("Disp Dos, libre");
   const recepcion = await (await browser.newContext()).newPage();
   await entrarComoRecepcion(recepcion);
   const jugador = await unJugador(browser);
 
   const codigo = await separarPorApi(jugador.contexto.request, turno("Disp Dos", "16:30"));
 
-  await expect(celda(page, "Disp Dos", "16:30")).toHaveText("Pendiente", { timeout: 10_000 });
+  // Al ocuparse se pliega con las que no están libres.
+  await page.getByRole("button", { name: /^Ver también/ }).click({ timeout: 10_000 });
+  await expect(cancha(page, "Disp Dos", "16:30")).toHaveAccessibleName("Disp Dos, pendiente");
   await recepcion.getByRole("button", { name: /^Avisos, \d+ sin leer/ }).click({ timeout: 10_000 });
   await expect(recepcion.getByRole("link", { name: new RegExp(`^Nueva reserva ${codigo}`) })).toBeVisible();
 });
