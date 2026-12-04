@@ -165,4 +165,25 @@ describe("PagoEnLinea", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(pagarReserva).not.toHaveBeenCalled();
   });
+
+  it("con Culqi y un correo de cuenta de más de 50 caracteres, pide otro para el pago antes de crear el token", async () => {
+    const largo = `${"a".repeat(45)}@correo.pe`;
+    const usuario = await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" }, correo: largo }));
+    await aceptar(usuario);
+    await usuario.type(screen.getByLabelText(/^Número de la tarjeta/), "4111111111111111");
+    await usuario.type(screen.getByLabelText(/^Vence/), "0930");
+    await usuario.type(screen.getByLabelText(/^CVV/), "123");
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await usuario.click(screen.getByRole("button", { name: "Pagar S/ 40.00 con tarjeta" }));
+
+    expect(screen.getByLabelText(/^Correo para este pago/)).toHaveAccessibleDescription(/Ingresa un correo para este pago\./);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("con un correo de cuenta aceptado no pide otro", async () => {
+    await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" } }));
+
+    expect(screen.queryByLabelText(/^Correo para este pago/)).not.toBeInTheDocument();
+  });
 });

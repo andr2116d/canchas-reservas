@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import { consultarPago, pagarReserva, type MedioEnLinea, type ObjetivoDelPago, type RespuestaDelPago, type VistaDelPago } from "../servicios/pago.api";
+import { errorDelCorreoDelPago, pideOtroCorreo } from "../utilidades/correo-del-pago";
 import { esLaUltimaParte, validarParte } from "../utilidades/parte-del-pago";
 import { seguirConElBanco } from "./seguir-con-el-banco";
 
@@ -15,6 +16,8 @@ export interface EleccionDelPago {
   medio: MedioEnLinea;
   monto: string;
   acepta: boolean;
+  /** Otro correo solo para este pago, si el de la cuenta no lo acepta la pasarela. */
+  correo: string;
 }
 
 /** El token de la pasarela para esta parte, o por qué no se pudo crear. */
@@ -40,10 +43,15 @@ function useVistaDelPago(codigo: string, vuelta: number, alLlegar: (vista: Vista
   return { vista, error, setError };
 }
 
+/** Con Culqi, si el correo de la cuenta pasa del largo que acepta, el pago pide otro. */
+export const pagoPideOtroCorreo = (vista: VistaDelPago) => vista.credenciales !== null && pideOtroCorreo(vista.correo);
+
 /** Los errores de la elección antes de enviarla, con las mismas reglas del server. */
 function erroresDeLaEleccion(eleccion: EleccionDelPago, monto: string, falta: string, vista: VistaDelPago): Record<string, string> {
   const encontrados: Record<string, string> = {};
   if (!eleccion.acepta) encontrados.aceptaCondiciones = ACEPTAR;
+  const correo = falta !== "0.00" && pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(eleccion.correo) : undefined;
+  if (correo) encontrados.correo = correo;
   const parte = falta !== "0.00" ? validarParte({ monto, medio: eleccion.medio, falta, maximoConYape: vista.maximoConYape }) : undefined;
   if (parte) encontrados.monto = parte;
   return encontrados;
@@ -70,7 +78,7 @@ function mostrarRespuesta(
  */
 export function usePagoEnLinea(codigo: string) {
   const avisar = useAvisar();
-  const [eleccion, setEleccion] = useState<EleccionDelPago>({ objetivo: "ADELANTO", medio: "TARJETA", monto: "", acepta: false });
+  const [eleccion, setEleccion] = useState<EleccionDelPago>({ objetivo: "ADELANTO", medio: "TARJETA", monto: "", acepta: false, correo: "" });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
   const [verificando, setVerificando] = useState(false);
@@ -79,6 +87,8 @@ export function usePagoEnLinea(codigo: string) {
   const falta = vista ? vista.falta[eleccion.objetivo] : "0.00";
   const fijo = !!vista && esLaUltimaParte(vista);
   const monto = fijo ? falta : eleccion.monto;
+  const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
+  const correoDelPago = otroCorreo ? eleccion.correo.trim().toLowerCase() : (vista?.correo ?? "");
 
   function cambiar(cambios: Partial<EleccionDelPago>) {
     setEleccion((actual) => ({ ...actual, ...cambios, ...(cambios.objetivo && vista && { monto: vista.falta[cambios.objetivo] }) }));
@@ -100,14 +110,15 @@ export function usePagoEnLinea(codigo: string) {
     }
     const { objetivo, medio, acepta } = eleccion;
     const { token, dispositivo } = credencial;
-    const pedido = { objetivo, medio, monto, token, dispositivo, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version };
+    const correo = otroCorreo ? correoDelPago : undefined;
+    const pedido = { objetivo, medio, monto, token, dispositivo, correo, aceptaCondiciones: acepta, versionDeCondiciones: vista.condiciones.version };
     const respuesta = await pagarReserva(codigo, pedido);
-    const final = await seguirConElBanco(respuesta, { codigo, vista, token, dispositivo, monto, alVerificar: () => setVerificando(true) });
+    const final = await seguirConElBanco(respuesta, { codigo, vista, token, dispositivo, monto, correo: correoDelPago, otroCorreo, alVerificar: () => setVerificando(true) });
     setEnviando(false);
     setVerificando(false);
     mostrarRespuesta(final, { monto, avisar, setErrores, setError });
     if (final.tipo === "resuelto") setVuelta((anterior) => anterior + 1);
   }
 
-  return { vista, eleccion, monto, fijo, falta, errores, error, enviando, verificando, cambiar, pagar };
+  return { vista, eleccion, monto, fijo, falta, otroCorreo, correoDelPago, errores, error, enviando, verificando, cambiar, pagar };
 }
