@@ -1,3 +1,4 @@
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
@@ -22,6 +23,7 @@ async function cobroSinRespuesta() {
   pasarela.respuesta = 'SIN_RESPUESTA';
   await new PagarReservaUseCase({
     cuentas,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
     pasarela,
     avisos,
     reloj,

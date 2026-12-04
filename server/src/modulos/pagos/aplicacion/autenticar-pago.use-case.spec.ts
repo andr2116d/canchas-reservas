@@ -1,3 +1,4 @@
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
 import {
   ConflictoError,
   ReglaInvalidaError,
@@ -34,6 +35,7 @@ async function unCobroEsperandoAlBanco(medio: 'TARJETA' | 'YAPE' = 'TARJETA') {
   pasarela.respuesta = { aprobado: false, pideAutenticacion: true };
   await new PagarReservaUseCase({
     cuentas,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
     pasarela,
     avisos,
     reloj,

@@ -31,14 +31,46 @@ import { crearPasarelaDePagos } from './infraestructura/pasarela/crear-pasarela-
 import { PrismaCuentasDePagoAdapter } from './infraestructura/persistencia/prisma-cuentas-de-pago.adapter';
 import { PrismaDevolucionesEnLineaAdapter } from './infraestructura/persistencia/prisma-devoluciones-en-linea.adapter';
 import { CobrosSinRespuestaTarea } from './infraestructura/tareas/cobros-sin-respuesta.tarea';
+import { PagoConQrController } from './infraestructura/http/pago-con-qr.controller';
+import { QrEnCursoTarea } from './infraestructura/tareas/qr-en-curso.tarea';
+import { PrismaOrdenesConQrAdapter } from './infraestructura/persistencia/prisma-ordenes-con-qr.adapter';
+import {
+  AvisosDeLaPasarelaController,
+  CLAVE_DEL_AVISO,
+} from './infraestructura/http/avisos-de-la-pasarela.controller';
+import { leerClaveDelAviso } from './infraestructura/pasarela/culqi/evento-de-culqi';
+import {
+  ORDENES_CON_QR,
+  type OrdenesConQr,
+} from './aplicacion/ordenes-con-qr.port';
+import { VerificarQrUseCase } from './aplicacion/verificar-qr.use-case';
+import { ImagenDelQrUseCase } from './aplicacion/imagen-del-qr.use-case';
 import { DevolucionesDeVencidasTarea } from './infraestructura/tareas/devoluciones-de-vencidas.tarea';
+
+// Lo que comparten los casos de uso que cobran: así cada fábrica recibe pocas dependencias.
+const PIEZAS_DEL_COBRO = Symbol('PIEZAS_DEL_COBRO');
+interface PiezasDelCobro {
+  cuentas: CuentasDePago;
+  ordenes: OrdenesConQr;
+  pasarela: PasarelaDePagos;
+  avisos: AvisosDePago;
+}
 
 /** El pago en línea de las reservas, con la pasarela que indica el entorno. */
 @Module({
   imports: [SesionesModule, AvisosModule],
-  controllers: [PagoDeReservaController],
+  controllers: [
+    PagoDeReservaController,
+    PagoConQrController,
+    AvisosDeLaPasarelaController,
+  ],
   providers: [
     { provide: CUENTAS_DE_PAGO, useClass: PrismaCuentasDePagoAdapter },
+    { provide: ORDENES_CON_QR, useClass: PrismaOrdenesConQrAdapter },
+    {
+      provide: CLAVE_DEL_AVISO,
+      useFactory: () => leerClaveDelAviso(process.env),
+    },
     { provide: AVISOS_DE_PAGO, useClass: CampanaAvisosDePagoAdapter },
     {
       provide: PASARELA_DE_PAGOS,
@@ -46,27 +78,57 @@ import { DevolucionesDeVencidasTarea } from './infraestructura/tareas/devolucion
     },
     {
       provide: ConsultarPagoUseCase,
-      useFactory: (cuentas: CuentasDePago, pasarela: PasarelaDePagos) =>
-        new ConsultarPagoUseCase(cuentas, pasarela, VERSION_LEGAL_DEL_REGISTRO),
-      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS],
-    },
-    {
-      provide: PagarReservaUseCase,
       useFactory: (
         cuentas: CuentasDePago,
         pasarela: PasarelaDePagos,
-        avisos: AvisosDePago,
-        reloj: Reloj,
+        ordenes: OrdenesConQr,
       ) =>
-        new PagarReservaUseCase({
+        new ConsultarPagoUseCase(
           cuentas,
           pasarela,
-          avisos,
+          VERSION_LEGAL_DEL_REGISTRO,
+          ordenes,
+        ),
+      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, ORDENES_CON_QR],
+    },
+    {
+      provide: PIEZAS_DEL_COBRO,
+      useFactory: (
+        cuentas: CuentasDePago,
+        ordenes: OrdenesConQr,
+        pasarela: PasarelaDePagos,
+        avisos: AvisosDePago,
+      ): PiezasDelCobro => ({ cuentas, ordenes, pasarela, avisos }),
+      inject: [
+        CUENTAS_DE_PAGO,
+        ORDENES_CON_QR,
+        PASARELA_DE_PAGOS,
+        AVISOS_DE_PAGO,
+      ],
+    },
+    {
+      provide: PagarReservaUseCase,
+      useFactory: (piezas: PiezasDelCobro, reloj: Reloj) =>
+        new PagarReservaUseCase({
+          ...piezas,
           reloj,
           version: VERSION_LEGAL_DEL_REGISTRO,
         }),
-      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
+      inject: [PIEZAS_DEL_COBRO, RELOJ],
     },
+    {
+      provide: VerificarQrUseCase,
+      useFactory: (piezas: PiezasDelCobro, reloj: Reloj) =>
+        new VerificarQrUseCase({ ...piezas, reloj }),
+      inject: [PIEZAS_DEL_COBRO, RELOJ],
+    },
+    {
+      provide: ImagenDelQrUseCase,
+      useFactory: (ordenes: OrdenesConQr, pasarela: PasarelaDePagos) =>
+        new ImagenDelQrUseCase(ordenes, pasarela),
+      inject: [ORDENES_CON_QR, PASARELA_DE_PAGOS],
+    },
+    QrEnCursoTarea,
     {
       provide: AutenticarPagoUseCase,
       useFactory: (

@@ -200,7 +200,12 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
 
   async cobrosSinRespuesta(antesDe: Date): Promise<CobroSinRespuesta[]> {
     const filas = await this.prisma.intentoDePago.findMany({
-      where: { estado: 'EN_CURSO', creadoEn: { lt: antesDe } },
+      // Un QR espera a que lo escaneen: lo revisa su propia verificación, no esta consulta.
+      where: {
+        estado: 'EN_CURSO',
+        creadoEn: { lt: antesDe },
+        medio: { not: 'BILLETERA' },
+      },
       select: {
         id: true,
         creadoEn: true,

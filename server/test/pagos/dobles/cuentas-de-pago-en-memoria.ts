@@ -34,7 +34,7 @@ export interface ReservaEnMemoria {
   correoDeLaCuenta?: string;
 }
 
-interface IntentoEnMemoria {
+export interface IntentoEnMemoria {
   id: number;
   codigo: string;
   objetivo: ObjetivoDelPago;
@@ -45,6 +45,8 @@ interface IntentoEnMemoria {
   mensaje: string | null;
   autenticacionPedidaEn: Date | null;
   autenticacionEnviadaEn: Date | null;
+  codigoDeOrden?: string;
+  qr?: string;
 }
 
 type DecidirResultado = Parameters<CuentasDePago['resolver']>[2];
@@ -257,7 +259,10 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
     return Promise.resolve(
       this.intentos
         .filter(
-          ({ estado, creadoEn }) => estado === 'EN_CURSO' && creadoEn < antesDe,
+          ({ estado, creadoEn, medio }) =>
+            estado === 'EN_CURSO' &&
+            creadoEn < antesDe &&
+            medio !== 'BILLETERA',
         )
         .map(({ id, codigo, monto, creadoEn }) => ({
           intentoId: id,

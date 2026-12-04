@@ -1,3 +1,4 @@
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
 import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
@@ -25,6 +26,7 @@ async function unCobroEsperandoAlBanco(reserva = unaReservaPorPagar()) {
   pasarela.respuesta = { aprobado: false, pideAutenticacion: true };
   await new PagarReservaUseCase({
     cuentas,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
     pasarela,
     avisos,
     reloj,

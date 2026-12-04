@@ -1,3 +1,4 @@
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
 import {
   ConflictoError,
   ReglaInvalidaError,
@@ -35,6 +36,7 @@ function preparar(reserva = unaReservaPorPagar()) {
   const reloj = new RelojDePrueba(new Date('2026-12-10T15:00:00Z'));
   const caso = new PagarReservaUseCase({
     cuentas,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
     pasarela,
     avisos,
     reloj,
