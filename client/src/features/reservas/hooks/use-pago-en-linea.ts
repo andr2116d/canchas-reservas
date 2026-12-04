@@ -44,13 +44,13 @@ function useVistaDelPago(codigo: string, vuelta: number, alLlegar: (vista: Vista
 }
 
 /** Con Culqi, si el correo de la cuenta pasa del largo que acepta, el pago pide otro. */
-export const pagoPideOtroCorreo = (vista: VistaDelPago) => vista.credenciales !== null && pideOtroCorreo(vista.correo);
+export const pagoPideOtroCorreo = (vista: VistaDelPago) => pideOtroCorreo(vista.correo, vista.largoMaximoDelCorreo);
 
 /** Los errores de la elección antes de enviarla, con las mismas reglas del server. */
 function erroresDeLaEleccion(eleccion: EleccionDelPago, monto: string, falta: string, vista: VistaDelPago): Record<string, string> {
   const encontrados: Record<string, string> = {};
   if (!eleccion.acepta) encontrados.aceptaCondiciones = ACEPTAR;
-  const correo = falta !== "0.00" && pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(eleccion.correo) : undefined;
+  const correo = falta !== "0.00" && pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(eleccion.correo, vista.largoMaximoDelCorreo) : undefined;
   if (correo) encontrados.correo = correo;
   const parte = falta !== "0.00" ? validarParte({ monto, medio: eleccion.medio, falta, maximoConYape: vista.maximoConYape }) : undefined;
   if (parte) encontrados.monto = parte;

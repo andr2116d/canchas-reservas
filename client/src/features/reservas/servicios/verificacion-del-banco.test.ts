@@ -83,7 +83,7 @@ describe("verificación del banco (3DS)", () => {
     await expect(resultado).resolves.toEqual({ tipo: "verificada", autenticacion: AUTENTICACION });
     expect(biblioteca.reset).toHaveBeenCalled();
     expect(biblioteca.settings).toEqual({
-      charge: { totalAmount: 3000, returnUrl: window.location.href, currency: "PEN" },
+      charge: { totalAmount: 3000, returnUrl: `${window.location.origin}/verificacion-del-banco`, currency: "PEN" },
       card: { email: "ana@correo.pe" },
     });
   });
