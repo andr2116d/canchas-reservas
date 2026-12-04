@@ -107,6 +107,16 @@ describe("AgendaDelDia", () => {
     expect(within(filas[1]).queryByRole("link", { name: "Hacer check-in" })).not.toBeInTheDocument();
   });
 
+  it("si llegó antes de su hora, dice cuándo llegó y a qué hora empieza en vez de «En juego»", async () => {
+    mostrar(agendaDePrueba({ turnos: [turnoDePrueba({ estado: "EN_JUEGO", llegoEn: "2026-11-27T00:05:00.000Z", acciones: ["GESTIONAR_MATERIAL", "REUBICAR"] })] }));
+
+    const [turno] = await turnos();
+
+    expect(within(turno).getByText("Llegó a las 19:05")).toBeInTheDocument();
+    expect(within(turno).getByText(/^Empieza a las /)).toBeInTheDocument();
+    expect(within(turno).queryByText("En juego")).not.toBeInTheDocument();
+  });
+
   it("pasada la tolerancia muestra «Sin llegar» y enlaza a marcar la ausencia en recepción", async () => {
     mostrar(agendaDePrueba({ turnos: [turnoDePrueba({ sinLlegar: true, acciones: ["MARCAR_AUSENTE", "CANCELAR", "REUBICAR"] }), turnoDePrueba({ codigo: "OTR222" })] }));
 
