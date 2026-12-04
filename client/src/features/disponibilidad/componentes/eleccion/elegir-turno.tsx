@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
+import { sumarDias } from "@/compartido/ui/fecha-en-lima";
+import type { MapaDelDia } from "../../servicios/disponibilidad";
 import { type EleccionInicial, useEleccionDelTurno } from "../../hooks/use-eleccion-del-turno";
 import { type ContextoDelMapa, TuTurno } from "../tu-turno";
 import { CanchasDeLaHora } from "./canchas-de-la-hora";
@@ -22,7 +24,22 @@ const SIN_TURNOS = {
   SIN_HORARIO: "Todavía no hay horario de atención: aún no hay turnos para reservar.",
 } as const;
 
-const Aviso = ({ texto }: { texto: string }) => <p className="rounded-2xl border border-linea bg-papel p-5 text-grava">{texto}</p>;
+/** Por qué no hay horas y, si hay un día siguiente que se puede consultar, el paso para verlo. */
+function Aviso({ texto, alVerElSiguiente }: { texto: string; alVerElSiguiente?: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-linea bg-papel p-5">
+      <p className="text-grava">{texto}</p>
+      {alVerElSiguiente && <button type="button" onClick={alVerElSiguiente} className="filtro-de-eleccion">Ver el día siguiente</button>}
+    </div>
+  );
+}
+
+/** Ver el día siguiente tiene sentido si el local cerró o ya no quedan horas, y si ese día se puede consultar. */
+function siguienteDia(mapa: MapaDelDia, elegirFecha: (fecha: string) => void) {
+  const sinHorasEseDia = mapa.local === "CERRADO" || mapa.tipos.some((t) => t.estado === "CON_TURNOS");
+  const siguiente = sumarDias(mapa.fecha, 1);
+  return sinHorasEseDia && siguiente <= mapa.ultimaFecha ? () => elegirFecha(siguiente) : undefined;
+}
 
 const empezadosEnPalabras = (n: number) => (n === 1 ? "Ya empezó 1 turno de hoy." : `Ya empezaron ${n} turnos de hoy.`);
 
@@ -33,7 +50,7 @@ function motivoSinHoras(eleccion: ReturnType<typeof useEleccionDelTurno>): strin
   if (mapa.local !== "ABIERTO") return SIN_TURNOS[mapa.local];
   if (!tipo) return "Todavía no hay canchas para reservar.";
   if (tipo.estado === "SIN_TARIFA") return `${NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: sus turnos aún no se pueden reservar.`;
-  if (horas.length === 0) return "Ya no quedan turnos por jugar este día. Elige otra fecha.";
+  if (horas.length === 0) return "Ya no quedan turnos por jugar este día.";
   return undefined;
 }
 
@@ -58,7 +75,7 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
         alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
       />
       {eleccion.error && <p role="alert" className="font-semibold text-error">{eleccion.error}</p>}
-      {motivo && <Aviso texto={motivo} />}
+      {motivo && <Aviso texto={motivo} alVerElSiguiente={siguienteDia(mapa, eleccion.elegirFecha)} />}
       {!motivo && tipo?.estado === "CON_TURNOS" && (
         <div className="eleccion-del-turno__cuerpo">
           <section aria-label="Horas" className="rounded-3xl border border-linea bg-papel p-2">
