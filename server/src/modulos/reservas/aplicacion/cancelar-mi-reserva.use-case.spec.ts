@@ -20,6 +20,7 @@ function preparar(pagado = '40.00') {
       venceEn: pagado === '0.00' ? new Date('2026-12-03T15:10:00Z') : null,
       adelanto: Monto.crear('40.00'),
       pagado: pagado === '0.00' ? Monto.desdeCentimos(0) : Monto.crear(pagado),
+      pagos: [],
       rangos: [
         { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
         { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
@@ -78,6 +79,7 @@ describe('Cancelar mi reserva', () => {
       estado: 'CANCELADA',
       devolucionEnDinero: '0.00',
       devolucionEnCredito: '40.00',
+      devolucionPorLaPasarela: '0.00',
       retenido: '0.00',
     });
     expect(registro.canceladas).toEqual([

@@ -25,6 +25,7 @@ function preparar() {
       venceEn: null,
       adelanto: Monto.crear('40.00'),
       pagado: Monto.crear('40.00'),
+      pagos: [],
       rangos: [
         { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
         { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
@@ -100,6 +101,7 @@ describe('Cancelar desde recepción', () => {
       estado: 'CANCELADA',
       devolucionEnDinero: '40.00',
       devolucionEnCredito: '0.00',
+      devolucionPorLaPasarela: '0.00',
       retenido: '0.00',
     });
     expect(registro.canceladas).toEqual([

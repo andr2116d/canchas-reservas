@@ -36,7 +36,11 @@ const CAMPOS = {
     },
   },
   // El material se cobra aparte y no se devuelve al cancelar.
-  pagos: PAGOS_DEL_TURNO,
+  pagos: {
+    ...PAGOS_DEL_TURNO,
+    select: { ...PAGOS_DEL_TURNO.select, metodo: true, intentoDePagoId: true },
+    orderBy: { id: 'asc' },
+  },
 } satisfies Prisma.ReservaSelect;
 
 type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
@@ -128,6 +132,16 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
       await tx.cancelacionDeReserva.create({
         data: aFila(fila.id, quien.canceladaPorId, quien.canceladaEn, decision),
       });
+      // Se guardan antes de pedirlas: la tarea de devoluciones las pide a la pasarela.
+      await tx.devolucionEnLinea.createMany({
+        data: decision.devolucionesPorLaPasarela.map(
+          ({ intentoId, monto }) => ({
+            intentoDePagoId: intentoId,
+            motivo: 'CANCELACION' as const,
+            monto: monto.enSoles(),
+          }),
+        ),
+      });
       return { decision, titularId: fila.titularId };
     });
   }
@@ -140,6 +154,11 @@ function aReserva(fila: Fila): ReservaParaCancelar {
     venceEn: fila.venceEn,
     adelanto: aMonto(fila.adelanto),
     pagado: pagadoDeLasFilas(fila.pagos),
+    pagos: fila.pagos.map(({ metodo, monto, intentoDePagoId }) => ({
+      medio: metodo,
+      monto: aMonto(monto),
+      intentoId: intentoDePagoId,
+    })),
     rangos: fila.reglaDeCancelacion.rangos,
   };
 }
@@ -160,6 +179,7 @@ function aFila(
     pagado: decision.pagado.enSoles(),
     devolucionEnDinero: decision.devolucionEnDinero.enSoles(),
     devolucionEnCredito: decision.devolucionEnCredito.enSoles(),
+    devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
     retenido: decision.retenido.enSoles(),
     motivo: decision.motivo,
     descripcion: decision.descripcion,

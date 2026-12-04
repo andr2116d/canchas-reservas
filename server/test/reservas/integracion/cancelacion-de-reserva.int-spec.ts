@@ -57,6 +57,7 @@ describe('Cancelar una reserva (jugador)', () => {
       estado: 'CANCELADA',
       devolucionEnDinero: '0.00',
       devolucionEnCredito: '30.00',
+      devolucionPorLaPasarela: '0.00',
       retenido: '0.00',
     });
     expect(

@@ -2,6 +2,7 @@ import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
   type ConfirmacionDeCancelacion,
+  conLosMedios,
   type DecisionDeCancelacion,
   exigirQueSePuedaCancelar,
   type MotivoDeCancelacion,
@@ -33,20 +34,19 @@ function preverPorFalla(
   const pagado = reserva.pagado;
   const delAdelanto = Math.min(reserva.adelanto.centimos, pagado.centimos);
   const soles = (centimos: number) => Monto.desdeCentimos(centimos).enSoles();
-  return {
+  const compensacion = {
     desdeHoras: 0,
     porcentaje: 100,
-    formas: pagado.centimos > 0 ? ['DINERO', 'CREDITO'] : [],
+    formas: pagado.centimos > 0 ? ['DINERO' as const, 'CREDITO' as const] : [],
     devolucionDelAnticipo: soles(delAdelanto),
     excedente: soles(pagado.centimos - delAdelanto),
     retenido: '0.00',
     totalADevolver: pagado.enSoles(),
-    pagado: pagado.enSoles(),
-    minutosDeAnticipacion: Math.max(
-      0,
-      Math.floor((reserva.inicio.getTime() - ahora.getTime()) / MS_POR_MINUTO),
-    ),
   };
+  const minutos = Math.floor(
+    (reserva.inicio.getTime() - ahora.getTime()) / MS_POR_MINUTO,
+  );
+  return conLosMedios(compensacion, reserva, Math.max(0, minutos));
 }
 
 /** Lo que pasaría al cancelar ahora desde recepción con ese motivo. */
@@ -84,6 +84,6 @@ export function decidirCancelacionEnRecepcion(
   return {
     motivo: pedido.motivo,
     descripcion,
-    ...repartirSegunLaPrevision(prevision, reserva.pagado, pedido),
+    ...repartirSegunLaPrevision(prevision, reserva, pedido),
   };
 }

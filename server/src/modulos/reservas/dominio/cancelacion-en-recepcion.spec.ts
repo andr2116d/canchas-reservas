@@ -20,6 +20,7 @@ function unaReserva(
     venceEn: null,
     adelanto: Monto.crear('40.00'),
     pagado: Monto.crear('80.00'),
+    pagos: [],
     rangos: [
       { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },

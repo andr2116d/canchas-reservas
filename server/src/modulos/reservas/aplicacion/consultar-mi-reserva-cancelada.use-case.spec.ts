@@ -23,6 +23,7 @@ describe('Consultar la reserva propia cancelada', () => {
       canceladaEn,
       devolucionEnDinero: Monto.desdeCentimos(0),
       devolucionEnCredito: Monto.crear('40.00'),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
       retenido: Monto.desdeCentimos(0),
       entregado: Monto.desdeCentimos(0),
       creditoHabilitado: false,
@@ -33,6 +34,7 @@ describe('Consultar la reserva propia cancelada', () => {
     expect(reserva.cancelacion).toEqual({
       canceladaEn,
       retenido: '0.00',
+      devueltoASusMedios: '0.00',
       compensacion: {
         forma: 'CREDITO',
         importe: '40.00',
@@ -50,6 +52,7 @@ describe('Consultar la reserva propia cancelada', () => {
       canceladaEn: enLima('2026-11-27', '10:08'),
       devolucionEnDinero: Monto.crear('40.00'),
       devolucionEnCredito: Monto.desdeCentimos(0),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
       retenido: Monto.desdeCentimos(0),
       entregado: Monto.crear('15.00'),
       creditoHabilitado: false,
@@ -70,6 +73,7 @@ describe('Consultar la reserva propia cancelada', () => {
       ...cancelacion,
       devolucionEnDinero: Monto.desdeCentimos(0),
       devolucionEnCredito: Monto.crear('40.00'),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
       entregado: Monto.desdeCentimos(0),
       creditoHabilitado: true,
     };
@@ -86,6 +90,7 @@ describe('Consultar la reserva propia cancelada', () => {
       canceladaEn: enLima('2026-11-27', '10:08'),
       devolucionEnDinero: Monto.desdeCentimos(0),
       devolucionEnCredito: Monto.desdeCentimos(0),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
       retenido: Monto.desdeCentimos(0),
       entregado: Monto.desdeCentimos(0),
       creditoHabilitado: false,
