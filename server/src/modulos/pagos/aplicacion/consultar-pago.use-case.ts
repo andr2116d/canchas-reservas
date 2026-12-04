@@ -30,6 +30,8 @@ export interface VistaDelPago {
     regla: RangoDeLaRegla[];
   };
   modo: PasarelaDePagos['modo'];
+  /** El correo de la cuenta, para crear los tokens de la pasarela sin volver a pedirlo. */
+  correo: string;
   /** Lo público de la pasarela para crear los tokens en el navegador. */
   credenciales: PasarelaDePagos['credenciales'];
 }
@@ -74,6 +76,7 @@ export class ConsultarPagoUseCase {
         regla: reserva.regla,
       },
       modo: this.pasarela.modo,
+      correo: reserva.correo,
       credenciales: this.pasarela.credenciales,
     };
   }

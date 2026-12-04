@@ -36,6 +36,7 @@ describe('ConsultarPagoUseCase', () => {
       maximoDeCobros: 3,
       maximoConYape: '2000.00',
       modo: 'DEMOSTRACION',
+      correo: 'ana@correo.pe',
     });
   });
 

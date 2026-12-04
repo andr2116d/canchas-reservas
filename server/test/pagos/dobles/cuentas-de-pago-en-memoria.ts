@@ -78,6 +78,7 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
       ...this.situacion(reserva),
       codigo,
       versionDeLaCuenta: reserva.versionAceptada ?? '2026-11-24',
+      correo: PAGADOR.correo,
       regla: [{ desdeHoras: 0, porcentaje: 100, ofreceCredito: true }],
     });
   }
