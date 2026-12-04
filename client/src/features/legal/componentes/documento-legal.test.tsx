@@ -51,6 +51,13 @@ describe("DocumentoLegal", () => {
     expect(screen.queryByText("se configura en administración")).not.toBeInTheDocument();
   });
 
+  it("la privacidad dice que cada comprobante electrónico se envía a SUNAT y para qué se piden los datos de la factura", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    expect(screen.getByText(/se envía a SUNAT, como manda la ley de comprobantes de pago/)).toBeInTheDocument();
+    expect(screen.getByText("Emitir la factura a nombre de la empresa.")).toBeInTheDocument();
+  });
+
   it("la privacidad da el correo de atención para los derechos ARCO", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
 

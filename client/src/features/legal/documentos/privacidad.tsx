@@ -4,7 +4,7 @@ import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { DatoPendiente } from "../componentes/dato-pendiente";
 import { CorreoDeAtencion, QuienPresta } from "../componentes/datos-del-proveedor";
 
-export const VIGENCIA_DE_LA_PRIVACIDAD = "3 de diciembre de 2026";
+export const VIGENCIA_DE_LA_PRIVACIDAD = "4 de diciembre de 2026";
 
 const responsableDeLosDatos = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
   id: "responsable",
@@ -39,6 +39,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             <tr><td>Celular</td><td>Contactarte sobre tus reservas.</td></tr>
             <tr><td>Dorsal (opcional)</td><td>Personalizar tu ficha.</td></tr>
             <tr><td>Pagos de tus reservas</td><td>Saber cuánto pagaste, con qué medio y cuándo, y devolverlo si corresponde.</td></tr>
+            <tr><td>RUC, razón social y dirección fiscal (si pides factura)</td><td>Emitir la factura a nombre de la empresa.</td></tr>
           </tbody>
         </table>
       </div>
@@ -66,6 +67,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             </tbody>
           </table>
         </div>
+        <p>Cada boleta, factura o nota de crédito electrónica lleva tu nombre y tu documento, o los datos de la empresa, y se envía a SUNAT, como manda la ley de comprobantes de pago.</p>
         <p>Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela: nosotros no los vemos ni los guardamos.</p>
       </>
     ),
