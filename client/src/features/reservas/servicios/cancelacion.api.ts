@@ -1,5 +1,6 @@
 import { enviarJson } from "@/compartido/api/enviar-json";
-import type { FormaDeDevolucion, PrevisionDeCancelacion } from "./reservas";
+import type { EleccionDeDevolucion } from "@/compartido/reservas/eleccion-de-devolucion";
+import type { PrevisionDeCancelacion } from "./reservas";
 
 export type ResultadoDePrevision = { tipo: "prevista"; prevision: PrevisionDeCancelacion } | { tipo: "error"; mensaje: string };
 
@@ -18,7 +19,7 @@ export async function preverCancelacion(codigo: string): Promise<ResultadoDePrev
 }
 
 /** Confirma con lo que se mostró; si el resultado cambió, trae el nuevo para volver a mostrarlo. */
-export async function cancelarReserva(codigo: string, pedido: { forma?: FormaDeDevolucion; totalADevolver: string }): Promise<ResultadoDeCancelar> {
+export async function cancelarReserva(codigo: string, pedido: EleccionDeDevolucion & { totalADevolver: string }): Promise<ResultadoDeCancelar> {
   const respuesta = await enviarJson(ruta(codigo), "POST", pedido);
   if (respuesta.tipo === "aceptado") return { tipo: "cancelada" };
   if (respuesta.tipo === "sin-conexion") return { tipo: "error", mensaje: respuesta.mensaje };

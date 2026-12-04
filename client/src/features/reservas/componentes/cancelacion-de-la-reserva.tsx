@@ -16,18 +16,23 @@ function avance({ forma, entregado, pendiente, estado }: Compensacion): string {
   return forma === "CREDITO" ? "Pendiente: lo habilita recepción." : "Pendiente: la entrega recepción.";
 }
 
-function textoDeLaCompensacion({ compensacion, retenido }: Cancelacion): string {
+function textoDeLaCompensacion({ compensacion, retenido, devueltoASusMedios }: Cancelacion): string | null {
   if (compensacion) return `${FORMA[compensacion.forma]}: ${enSoles(compensacion.importe)} · ${avance(compensacion)}`;
+  if (devueltoASusMedios !== "0.00") return null;
   if (retenido === "0.00") return "No había nada pagado: no hay nada que devolver.";
   return `No hay nada que devolver: se retuvo el adelanto de ${enSoles(retenido)}.`;
 }
 
-/** Cuándo se canceló y qué pasa con lo pagado: la devolución o el crédito y su estado. */
+/** Cuándo se canceló y qué pasa con lo pagado: lo que vuelve solo, la devolución o el crédito y su estado. */
 export function CancelacionDeLaReserva({ cancelacion }: { cancelacion: Cancelacion }) {
+  const compensacion = textoDeLaCompensacion(cancelacion);
   return (
     <>
       <p>{`Cancelada el ${momentoDelLocal(cancelacion.canceladaEn)}.`}</p>
-      <p className="font-semibold text-tinta">{textoDeLaCompensacion(cancelacion)}</p>
+      {cancelacion.devueltoASusMedios !== "0.00" && (
+        <p className="font-semibold text-tinta">{`Vuelve a tu tarjeta o Yape: ${enSoles(cancelacion.devueltoASusMedios)}. Cuánto tarda en verse depende de tu banco.`}</p>
+      )}
+      {compensacion && <p className="font-semibold text-tinta">{compensacion}</p>}
     </>
   );
 }

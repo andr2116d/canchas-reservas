@@ -13,6 +13,7 @@ const CON_TIEMPO: PrevisionDeCancelacion = {
   desdeHoras: 24,
   porcentaje: 100,
   formas: ["DINERO", "CREDITO"],
+  aSusMedios: null,
   devolucionDelAnticipo: "40.00",
   excedente: "0.00",
   retenido: "0.00",
@@ -41,21 +42,41 @@ describe("CancelarReserva", () => {
     expect(tarjeta).toHaveTextContent("La devolución se hace en un máximo de 15 días hábiles");
   });
 
-  it("si el rango ofrece crédito, se elige entre dinero y crédito, sin nada marcado", async () => {
+  it("si el rango ofrece crédito y nada vuelve solo, se elige entre recepción y crédito, sin nada marcado", async () => {
     const { usuario, tarjeta } = await abrir();
     vi.mocked(cancelarReserva).mockResolvedValue({ tipo: "cancelada" });
-    const dinero = within(tarjeta).getByRole("radio", { name: /Devolución en dinero/ });
+    const dinero = within(tarjeta).getByRole("radio", { name: /Todo en recepción/ });
     expect(dinero).not.toBeChecked();
 
     await usuario.click(within(tarjeta).getByRole("button", { name: "Confirmar cancelación" }));
     expect(await within(tarjeta).findByText("Elige cómo recibir la devolución.")).toBeInTheDocument();
     expect(cancelarReserva).not.toHaveBeenCalled();
 
-    await usuario.click(within(tarjeta).getByRole("radio", { name: /Crédito para otra reserva/ }));
+    await usuario.click(within(tarjeta).getByRole("radio", { name: /Todo como crédito/ }));
     await usuario.click(within(tarjeta).getByRole("button", { name: "Confirmar cancelación" }));
 
     expect(cancelarReserva).toHaveBeenCalledWith("7K3Q9X", { forma: "CREDITO", totalADevolver: "40.00" });
     expect(await screen.findByRole("status")).toHaveTextContent("Reserva cancelada.");
+  });
+
+  it("con tarjeta y QR marca devolver a los medios y pide elegir cómo recibir lo pagado con QR", async () => {
+    const { usuario, tarjeta } = await abrir({
+      ...CON_TIEMPO,
+      formas: ["A_SUS_MEDIOS", "DINERO", "CREDITO"],
+      aSusMedios: [
+        { medio: "TARJETA", monto: "30.00", vuelveSolo: true },
+        { medio: "BILLETERA", monto: "10.00", vuelveSolo: false },
+      ],
+    });
+    vi.mocked(cancelarReserva).mockResolvedValue({ tipo: "cancelada" });
+    expect(within(tarjeta).getByRole("radio", { name: /^A los medios con que pagaste/ })).toBeChecked();
+
+    await usuario.click(within(tarjeta).getByRole("button", { name: "Confirmar cancelación" }));
+    expect(await within(tarjeta).findByText("Elige si lo pagado con QR va como crédito o en recepción.")).toBeInTheDocument();
+    await usuario.click(within(tarjeta).getByRole("radio", { name: /^En recepción/ }));
+    await usuario.click(within(tarjeta).getByRole("button", { name: "Confirmar cancelación" }));
+
+    expect(cancelarReserva).toHaveBeenCalledWith("7K3Q9X", { forma: "A_SUS_MEDIOS", restoEn: "DINERO", totalADevolver: "40.00" });
   });
 
   it("si no hay nada que devolver, lo dice y confirma sin elegir forma", async () => {
@@ -72,7 +93,7 @@ describe("CancelarReserva", () => {
   it("si el resultado cambió al confirmar, muestra el nuevo y pide confirmar otra vez", async () => {
     const { usuario, tarjeta } = await abrir();
     vi.mocked(cancelarReserva).mockResolvedValue({ tipo: "cambio", mensaje: "Lo que se devuelve cambió. Revisa los montos nuevos y confirma otra vez.", prevision: TARDE });
-    await usuario.click(within(tarjeta).getByRole("radio", { name: /Devolución en dinero/ }));
+    await usuario.click(within(tarjeta).getByRole("radio", { name: /Todo en recepción/ }));
 
     await usuario.click(within(tarjeta).getByRole("button", { name: "Confirmar cancelación" }));
 

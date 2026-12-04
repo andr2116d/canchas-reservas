@@ -16,7 +16,20 @@ export interface Compensacion {
 /** En qué va una compensación: pendiente, entregada en parte o entregada (dinero), o crédito habilitado. */
 export type EstadoDeCompensacion = "PENDIENTE" | "PARCIAL" | "ENTREGADA" | "HABILITADO";
 
+/** Cómo se recibe al cancelar una reserva: además, a los medios con que se pagó. */
+export type FormaDeRecibir = FormaDeDevolucion | "A_SUS_MEDIOS";
+
+/** Cuánto vuelve a cada medio. BILLETERA es el QR; con QR, en el local o con crédito no vuelve solo. */
+export interface LineaASuMedio {
+  medio: "TARJETA" | "YAPE" | "BILLETERA" | "EN_EL_LOCAL" | "CREDITO";
+  monto: string;
+  vuelveSolo: boolean;
+}
+
 /** Lo que pasaría al cancelar ahora una reserva, con la regla que guardó y lo que se pagó. */
-export interface PrevisionDeCancelacion extends Compensacion {
+export interface PrevisionDeCancelacion extends Omit<Compensacion, "formas"> {
+  formas: FormaDeRecibir[];
+  /** A los medios con que se pagó; null si ningún pago vuelve solo. */
+  aSusMedios: LineaASuMedio[] | null;
   pagado: string;
 }

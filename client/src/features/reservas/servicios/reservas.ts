@@ -71,6 +71,8 @@ export interface MiReserva {
   cancelacion: {
     canceladaEn: string;
     retenido: string;
+    /** Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó. */
+    devueltoASusMedios: string;
     compensacion: { forma: FormaDeDevolucion; importe: string; entregado: string; pendiente: string; estado: EstadoDeCompensacion } | null;
   } | null;
 }
