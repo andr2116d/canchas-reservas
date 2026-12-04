@@ -19,7 +19,7 @@ export function CancelarReserva({ codigo }: { codigo: string }) {
       <TarjetaFlotante titulo={`Cancelar la reserva ${codigo}`} abierta={cancelacion.abierta} alCerrar={cancelacion.cerrar}>
         <div className="flex flex-col gap-4">
           {prevision ? (
-            <DesgloseDeCancelacion prevision={prevision} forma={cancelacion.forma} alElegir={cancelacion.elegir} />
+            <DesgloseDeCancelacion prevision={prevision} eleccion={cancelacion.eleccion} alElegir={cancelacion.elegir} />
           ) : (
             !error && <CargaDeContenido texto="Calculando lo que se devuelve…" />
           )}

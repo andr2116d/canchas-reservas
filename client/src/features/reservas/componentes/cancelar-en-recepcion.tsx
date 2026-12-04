@@ -67,7 +67,7 @@ export function CancelarEnRecepcion({ codigo, motivoInicial = "A_PEDIDO_DEL_CLIE
       <LaReserva reserva={prevision.reserva} />
       <ElegirMotivo motivo={motivo} alElegir={cancelacion.elegirMotivo} />
       {porFalla && <QueFallo valor={cancelacion.descripcion} error={errores.descripcion} alCambiar={cancelacion.setDescripcion} />}
-      <DesgloseDeCancelacion prevision={prevision} forma={cancelacion.forma} alElegir={cancelacion.elegirForma} voz="personal" porFalla={porFalla} />
+      <DesgloseDeCancelacion prevision={prevision} eleccion={cancelacion.eleccion} alElegir={cancelacion.elegirForma} voz="personal" porFalla={porFalla} />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{errores.forma ?? error}</p>
       <button type="button" onClick={() => void cancelacion.confirmar()} disabled={enviando} className={`${BOTON_PRINCIPAL} self-start`}>
         <TextoDeEnvio enviando={enviando} texto="Confirmar cancelación" textoAlEnviar="Cancelando…" />
