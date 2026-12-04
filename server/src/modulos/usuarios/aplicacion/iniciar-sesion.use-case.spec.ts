@@ -190,4 +190,48 @@ describe('IniciarSesionUseCase', () => {
       iniciar.ejecutar({ correo: CORREO, contrasena: CONTRASENA }),
     ).resolves.toEqual({ tipo: 'credenciales-invalidas' });
   });
+
+  describe('al ingresar para reservar', () => {
+    it('rechaza un correo del personal antes de verificar la contraseña y sin abrir sesión', async () => {
+      const { iniciar, verificar, accesos } = preparar({});
+
+      const resultado = await iniciar.ejecutar({
+        correo: CORREO,
+        contrasena: CONTRASENA,
+        soloJugador: true,
+      });
+
+      expect(resultado).toEqual({ tipo: 'cuenta-del-personal' });
+      expect(verificar).not.toHaveBeenCalled();
+      expect(accesos.registrarInicio).not.toHaveBeenCalled();
+    });
+
+    it('rechaza una cuenta que no es de jugador aunque el correo no sea del personal', async () => {
+      const { iniciar, accesos } = preparar({ rol: 'RECEPCIONISTA' });
+
+      const resultado = await iniciar.ejecutar({
+        correo: 'ana@correo.pe',
+        contrasena: CONTRASENA,
+        soloJugador: true,
+      });
+
+      expect(resultado.tipo).not.toBe('sesion-abierta');
+      expect(accesos.registrarInicio).not.toHaveBeenCalled();
+    });
+
+    it('deja entrar al jugador', async () => {
+      const { iniciar } = preparar({ rol: 'JUGADOR' });
+
+      const resultado = await iniciar.ejecutar({
+        correo: 'ana@correo.pe',
+        contrasena: CONTRASENA,
+        soloJugador: true,
+      });
+
+      expect(resultado).toMatchObject({
+        tipo: 'sesion-abierta',
+        rol: 'JUGADOR',
+      });
+    });
+  });
 });
