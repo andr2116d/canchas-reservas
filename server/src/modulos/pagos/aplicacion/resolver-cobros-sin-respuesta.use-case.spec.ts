@@ -1,3 +1,5 @@
+import { OrdenesConQrEnMemoria } from '../../../../test/pagos/dobles/ordenes-con-qr-en-memoria';
+import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
   CuentasDePagoEnMemoria,
@@ -21,6 +23,7 @@ async function cobroSinRespuesta() {
   pasarela.respuesta = 'SIN_RESPUESTA';
   await new PagarReservaUseCase({
     cuentas,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
     pasarela,
     avisos,
     reloj,
@@ -77,6 +80,23 @@ describe('ResolverCobrosSinRespuestaUseCase', () => {
 
     expect(cuentas.intentos[0].estado).toBe('RECHAZADO');
     expect(reserva.estado).toBe('PENDIENTE_DE_PAGO');
+  });
+
+  it('pregunta a la pasarela por el intento, desde cuándo se espera y la hora', async () => {
+    const { caso, reloj, pasarela } = await cobroSinRespuesta();
+    reloj.avanzarMinutos(3);
+
+    await caso.ejecutar();
+
+    expect(pasarela.consultas).toEqual([
+      {
+        intentoId: 1,
+        codigoDeReserva: '7K3Q9X',
+        monto: Monto.crear('30'),
+        desde: new Date('2026-12-10T15:00:00Z'),
+        ahora: new Date('2026-12-10T15:03:00Z'),
+      },
+    ]);
   });
 
   it('si la pasarela sigue sin responder lo deja para la próxima vuelta', async () => {

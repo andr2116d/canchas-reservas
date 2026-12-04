@@ -1,4 +1,4 @@
-import { leerTextoDelLocal } from './texto-del-local';
+import { leerTextoDelLocal } from '../../../compartido/dominio/texto-del-local';
 
 /** Razón social con la que el local está inscrito en SUNAT. */
 export class RazonSocial {

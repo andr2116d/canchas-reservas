@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { miReservaDePrueba } from "../../../../test/features/reservas/mi-reserva-de-prueba";
 import { vistaDelPagoDePrueba } from "../../../../test/features/reservas/vista-del-pago-de-prueba";
-import { consultarPago, pagarReserva, type VistaDelPago } from "../servicios/pago.api";
+import { consultarPago, pagarReserva, type ResultadoDelPago, type VistaDelPago } from "../servicios/pago.api";
 import { PagoEnLinea } from "./pago-en-linea";
 
-vi.mock("../servicios/pago.api", () => ({ consultarPago: vi.fn(), pagarReserva: vi.fn() }));
+vi.mock("../servicios/pago.api", async (original) => ({ ...(await original()), consultarPago: vi.fn(), pagarReserva: vi.fn(), verificarQr: vi.fn() }));
 
 const RESERVA = miReservaDePrueba({
   plazos: [
@@ -15,42 +15,47 @@ const RESERVA = miReservaDePrueba({
     { hasta: "2026-11-29T00:00:00.000Z", porcentaje: 0, ofreceCredito: false },
   ],
 });
+const CULQI = { modo: "CULQI" as const, credenciales: { llavePublica: "pk_test_publica" } };
 
-async function mostrar(vista: VistaDelPago = vistaDelPagoDePrueba()) {
+async function mostrar(vista: VistaDelPago = vistaDelPagoDePrueba(), despues?: VistaDelPago) {
   const usuario = userEvent.setup();
-  vi.mocked(consultarPago).mockResolvedValue({ tipo: "vista", vista });
+  vi.mocked(consultarPago).mockResolvedValueOnce({ tipo: "vista", vista }).mockResolvedValue({ tipo: "vista", vista: despues ?? vista });
   render(<PagoEnLinea reserva={RESERVA} />, { wrapper: ProveedorDeAvisos });
   await screen.findByRole("radio", { name: /Adelanto/ });
   return usuario;
 }
 
-const aceptar = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ }));
-const aprobar = (usuario: ReturnType<typeof userEvent.setup>, texto = /Simular pago aprobado/) => usuario.click(screen.getByRole("button", { name: texto }));
-const resuelto = (estado: string, aprobado = true, mensaje: string | null = null) =>
-  vi.mocked(pagarReserva).mockResolvedValue({ tipo: "resuelto", resultado: { codigo: "7K3Q9X", estado, aprobado, mensaje } });
+type Usuario = ReturnType<typeof userEvent.setup>;
+const aceptar = (usuario: Usuario) => usuario.click(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ }));
+const aprobar = (usuario: Usuario) => usuario.click(screen.getByRole("button", { name: /Simular pago aprobado/ }));
+const medio = (usuario: Usuario, nombre: string) => usuario.click(screen.getByRole("checkbox", { name: new RegExp(nombre) }));
+const resultado = (cambios: Partial<ResultadoDelPago> = {}) => ({
+  tipo: "resuelto" as const,
+  resultado: { codigo: "7K3Q9X", estado: "PENDIENTE_DE_PAGO", aprobado: true, mensaje: null, pideAutenticacion: false, ...cambios },
+});
 
 describe("PagoEnLinea", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("propone el adelanto, avisa que es una prueba y muestra la regla en soles con los documentos", async () => {
+  it("propone el adelanto con tarjeta, avisa que es una prueba y muestra la regla en soles con los documentos", async () => {
     await mostrar();
 
     expect(screen.getByRole("radio", { name: /Adelanto · S\/ 40.00/ })).toBeChecked();
-    expect(screen.getByLabelText("Monto de este pago")).toHaveValue("40.00");
+    expect(screen.getByRole("checkbox", { name: /Tarjeta/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Simular pago aprobado de S/ 40.00" })).toBeInTheDocument();
     expect(screen.getByText("Modo de prueba: no se cobra dinero.")).toBeInTheDocument();
     expect(screen.getByText(/se devuelven S\/ 40.00 del adelanto/)).toBeInTheDocument();
-    expect(screen.getByText(/el adelanto no se devuelve/)).toBeInTheDocument();
     for (const documento of ["Términos y condiciones", "Cancelaciones y devoluciones", "Privacidad", "Libro de Reclamaciones"])
       expect(screen.getByRole("link", { name: documento })).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ })).not.toBeChecked();
   });
 
-  it("cada medio de pago muestra sus logos", async () => {
+  it("cada medio muestra su logo: tarjetas, Yape y QR", async () => {
     await mostrar();
 
-    const tarjeta = screen.getByRole("radio", { name: /Tarjeta/ });
-    expect(tarjeta.closest("label")).toContainElement(screen.getByRole("img", { name: "Visa" }));
-    expect(screen.getByRole("radio", { name: /Yape/ }).closest("label")).toContainElement(screen.getByRole("img", { name: "Yape" }));
+    expect(screen.getByRole("checkbox", { name: /Tarjeta/ }).closest("label")).toContainElement(screen.getByRole("img", { name: "Visa" }));
+    expect(screen.getByRole("checkbox", { name: "Yape" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "QR" })).toBeInTheDocument();
   });
 
   it("sin aceptar la regla no envía nada", async () => {
@@ -62,63 +67,120 @@ describe("PagoEnLinea", () => {
     expect(pagarReserva).not.toHaveBeenCalled();
   });
 
-  it("paga una parte del total con Yape y vuelve a pedir lo que falta", async () => {
+  it("con un solo botón cobra Yape y después la tarjeta, que completa lo que falta", async () => {
     const usuario = await mostrar();
-    resuelto("PENDIENTE_DE_PAGO");
+    vi.mocked(pagarReserva).mockResolvedValueOnce(resultado()).mockResolvedValueOnce(resultado({ estado: "CONFIRMADA" }));
     await usuario.click(screen.getByRole("radio", { name: /Total/ }));
-    await usuario.click(screen.getByRole("radio", { name: "Yape" }));
-    await usuario.clear(screen.getByLabelText("Monto de este pago"));
-    await usuario.type(screen.getByLabelText("Monto de este pago"), "30");
+    await medio(usuario, "Yape");
+    await usuario.type(screen.getByLabelText("Con Yape"), "30");
+    expect(screen.getByLabelText("Con tarjeta")).toHaveValue("50.00");
     await aceptar(usuario);
 
-    await aprobar(usuario, /Simular pago aprobado de S\/ 30/);
+    await usuario.click(screen.getByRole("button", { name: "Simular pago aprobado de S/ 80.00" }));
 
-    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", {
-      objetivo: "TOTAL", medio: "YAPE", monto: "30", token: "demostracion-aprobado", aceptaCondiciones: true, versionDeCondiciones: "2026-12-03",
-    });
-    expect(await screen.findByRole("status")).toHaveTextContent("Pago de S/ 30 recibido.");
-    expect(consultarPago).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(pagarReserva).mock.calls.map(([, pedido]) => [pedido.medio, pedido.monto, pedido.objetivo])).toEqual([
+      ["YAPE", "30", "TOTAL"],
+      ["TARJETA", "50.00", "TOTAL"],
+    ]);
+    expect(await screen.findByRole("status")).toHaveTextContent("Pago recibido: tu reserva está confirmada.");
   });
 
-  it("no deja pasar de lo que falta", async () => {
-    const usuario = await mostrar();
-    await usuario.clear(screen.getByLabelText("Monto de este pago"));
-    await usuario.type(screen.getByLabelText("Monto de este pago"), "41");
+  it("si una parte falla, se detiene, muestra lo cobrado y deja pagar lo que falta", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba(), vistaDelPagoDePrueba({ falta: { ADELANTO: "10.00", TOTAL: "50.00" }, cobrosAprobados: 1 }));
+    vi.mocked(pagarReserva).mockResolvedValueOnce(resultado()).mockResolvedValueOnce(resultado({ aprobado: false, mensaje: "Fondos insuficientes." }));
+    await medio(usuario, "Yape");
+    await usuario.type(screen.getByLabelText("Con Yape"), "30");
     await aceptar(usuario);
 
     await aprobar(usuario);
 
-    expect(screen.getByText("El monto no puede pasar de S/ 40.00, lo que falta pagar.")).toBeInTheDocument();
-    expect(pagarReserva).not.toHaveBeenCalled();
+    expect(await screen.findByText("Fondos insuficientes.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Avance del pago" })).toHaveTextContent("✓ Con Yape S/ 30.00: pagado");
+    expect(screen.getByRole("list", { name: "Avance del pago" })).toHaveTextContent("✗ Con tarjeta S/ 10.00: no se aprobó");
+    expect(await screen.findByRole("button", { name: "Simular pago aprobado de S/ 10.00" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Yape" })).not.toBeChecked();
   });
 
-  it("un pago rechazado muestra el motivo y se puede reintentar", async () => {
-    const usuario = await mostrar();
-    resuelto("PENDIENTE_DE_PAGO", false, "La tarjeta fue rechazada. Prueba con otra tarjeta o con Yape.");
+  it("con QR avisa que no se devuelve al QR, lo cobra al final y muestra el QR para escanear", async () => {
+    const conQr = vistaDelPagoDePrueba({ estado: "PENDIENTE_DE_VALIDACION", qrEnCurso: { monto: "20.00", venceEn: "2026-11-27T15:15:00.000Z" } });
+    const usuario = await mostrar(vistaDelPagoDePrueba(), conQr);
+    vi.mocked(pagarReserva).mockResolvedValueOnce(resultado()).mockResolvedValueOnce(resultado({ aprobado: false, esperaQr: true }));
+    await medio(usuario, "QR");
+    await usuario.type(screen.getByLabelText("Con tarjeta"), "20");
+
+    expect(screen.getByRole("note")).toHaveTextContent("Lo pagado con QR no se devuelve al QR: si cancelas, se devuelve como crédito o en recepción.");
+    await aceptar(usuario);
+    await aprobar(usuario);
+
+    expect(vi.mocked(pagarReserva).mock.calls.map(([, pedido]) => pedido.medio)).toEqual(["TARJETA", "BILLETERA"]);
+    expect(await screen.findByRole("heading", { name: "Escanea y paga S/ 20.00" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "QR para pagar S/ 20.00" })).toBeInTheDocument();
+  });
+
+  it("revisa los límites del QR antes de cobrar nada", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "800.00", TOTAL: "1600.00" } }));
+    await medio(usuario, "Tarjeta");
+    await medio(usuario, "QR");
     await aceptar(usuario);
 
-    await usuario.click(screen.getByRole("button", { name: "Simular pago rechazado" }));
+    await aprobar(usuario);
 
-    expect(await screen.findByText("La tarjeta fue rechazada. Prueba con otra tarjeta o con Yape.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
-  });
-
-  it("el último de los pagos permitidos viene fijo con lo que falta", async () => {
-    await mostrar(vistaDelPagoDePrueba({ cobrosAprobados: 2, falta: { ADELANTO: "5.00", TOTAL: "45.00" } }));
-
-    expect(screen.getByLabelText("Monto de este pago")).toHaveAttribute("readonly");
-    expect(screen.getByText("Este es tu último pago: completa lo que falta.")).toBeInTheDocument();
+    expect(screen.getByText("Con QR se paga desde S/ 6.00 hasta S/ 500.00. Usa tarjeta o Yape para esta parte.")).toBeInTheDocument();
+    expect(pagarReserva).not.toHaveBeenCalled();
   });
 
   it("si el crédito cubre lo elegido, confirma sin cobrar", async () => {
     const usuario = await mostrar(vistaDelPagoDePrueba({ credito: "40.00", falta: { ADELANTO: "0.00", TOTAL: "40.00" } }));
-    resuelto("CONFIRMADA");
+    vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
     await aceptar(usuario);
 
     await usuario.click(screen.getByRole("button", { name: "Confirmar con mi crédito" }));
 
-    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ token: "", objetivo: "ADELANTO" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Pago recibido: tu reserva está confirmada.");
+    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ token: "", objetivo: "ADELANTO", monto: "0.00" }));
+  });
+
+  it("un monto que rechaza el server se muestra junto a su medio", async () => {
+    const usuario = await mostrar();
+    vi.mocked(pagarReserva).mockResolvedValue({ tipo: "error", mensaje: "Revisa los datos.", errores: { monto: "El monto no puede pasar de S/ 40.00, lo que falta pagar." } });
+    await aceptar(usuario);
+
+    await aprobar(usuario);
+
+    expect(await screen.findByText("El monto no puede pasar de S/ 40.00, lo que falta pagar.")).toBeInTheDocument();
+  });
+
+  it("con Culqi pide los datos de cada medio elegido, no dice que es una prueba y tiene un solo botón", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba(CULQI));
+
+    expect(screen.queryByText("Modo de prueba: no se cobra dinero.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Número de la tarjeta/)).toBeInTheDocument();
+    await medio(usuario, "Yape");
+
+    expect(screen.getByLabelText(/^Celular de tu Yape/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Pagar/ }).map((boton) => boton.textContent)).toEqual(["Pagar S/ 40.00"]);
+  });
+
+  it("con Culqi revisa la tarjeta y la regla antes de crear ningún token", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba(CULQI));
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await usuario.click(screen.getByRole("button", { name: "Pagar S/ 40.00" }));
+
+    expect(screen.getByText("Acepta la regla de cancelación de esta reserva.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Número de la tarjeta/)).toHaveAccessibleDescription(/./);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("con Culqi y un correo de cuenta de más de 50 caracteres, pide otro para el pago antes de crear el token", async () => {
+    const largo = `${"a".repeat(45)}@correo.pe`;
+    const usuario = await mostrar(vistaDelPagoDePrueba({ ...CULQI, correo: largo, largoMaximoDelCorreo: 50 }));
+    await aceptar(usuario);
+    const fetch = vi.spyOn(globalThis, "fetch");
+
+    await usuario.click(screen.getByRole("button", { name: "Pagar S/ 40.00" }));
+
+    expect(screen.getByLabelText(/^Correo para este pago/)).toHaveAccessibleDescription(/Ingresa un correo para este pago\./);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("si la reserva ya no se puede pagar, dice por qué", async () => {
@@ -129,13 +191,31 @@ describe("PagoEnLinea", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("La reserva venció. Crea una nueva.");
   });
 
-  it("un error del server en un campo se muestra junto a ese campo", async () => {
+  it("mientras se paga, el botón lo dice y no deja pagar dos veces", async () => {
     const usuario = await mostrar();
-    vi.mocked(pagarReserva).mockResolvedValue({ tipo: "error", mensaje: "Revisa los datos.", errores: { monto: "Con Yape se paga como máximo S/ 2000.00 por vez." } });
+    vi.mocked(pagarReserva).mockReturnValue(new Promise(() => undefined));
     await aceptar(usuario);
 
     await aprobar(usuario);
 
-    expect(await screen.findByText("Con Yape se paga como máximo S/ 2000.00 por vez.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pagando…/ })).toBeDisabled();
+  });
+
+  it("pide factura para una empresa: revisa el RUC y la envía con cada parte", async () => {
+    const usuario = await mostrar();
+    vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
+    await aceptar(usuario);
+    await usuario.click(screen.getByRole("radio", { name: /Factura para una empresa/ }));
+    await usuario.type(screen.getByLabelText(/^RUC/), "20131312956");
+
+    await aprobar(usuario);
+    expect(screen.getByText("El RUC no es válido: revisa sus dígitos.")).toBeInTheDocument();
+    expect(pagarReserva).not.toHaveBeenCalled();
+    await usuario.clear(screen.getByLabelText(/^RUC/));
+    await usuario.type(screen.getByLabelText(/^RUC/), "20131312955");
+    await usuario.type(screen.getByLabelText(/^Razón social/), "Deportes del Norte S.A.C.");
+    await aprobar(usuario);
+
+    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ factura: { ruc: "20131312955", razonSocial: "Deportes del Norte S.A.C." } }));
   });
 });

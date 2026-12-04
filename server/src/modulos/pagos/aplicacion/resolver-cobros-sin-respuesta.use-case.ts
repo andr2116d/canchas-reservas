@@ -1,8 +1,11 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
-import { decidirResultado } from '../dominio/apertura-del-cobro';
 import type { AvisosDePago } from './avisos-de-pago.port';
+import { guardarRespuesta } from './cobrar-intento';
 import type { CuentasDePago } from './cuentas-de-pago.port';
-import type { PasarelaDePagos } from './pasarela-de-pagos.port';
+import type {
+  CobroSinRespuesta,
+  PasarelaDePagos,
+} from './pasarela-de-pagos.port';
 import { avisarResultado } from './pagar-reserva.use-case';
 
 // Margen para que termine el cobro que se pidió y responda antes de consultarlo.
@@ -10,7 +13,7 @@ const MINUTOS_DE_ESPERA = 2;
 
 /**
  * Consulta a la pasarela los cobros que quedaron en curso sin respuesta y guarda lo que pasó.
- * Uno que sigue sin respuesta queda para la próxima vuelta.
+ * Uno que todavía no se puede saber queda para la próxima vuelta.
  */
 export class ResolverCobrosSinRespuestaUseCase {
   constructor(
@@ -24,25 +27,19 @@ export class ResolverCobrosSinRespuestaUseCase {
     const limite = new Date(
       this.reloj.ahora().getTime() - MINUTOS_DE_ESPERA * 60_000,
     );
-    for (const intentoId of await this.cuentas.cobrosSinRespuesta(limite))
-      await this.resolver(intentoId);
+    for (const cobro of await this.cuentas.cobrosSinRespuesta(limite))
+      await this.resolver(cobro);
   }
 
-  private async resolver(intentoId: number): Promise<void> {
+  private async resolver(cobro: CobroSinRespuesta) {
     const respuesta = await this.pasarela
-      .consultar(intentoId)
+      .consultar({ ...cobro, ahora: this.reloj.ahora() })
       .catch(() => undefined);
     if (!respuesta) return;
-    const ahora = this.reloj.ahora();
-    const resuelto = await this.cuentas.resolver(
-      intentoId,
-      { ...respuesta, ahora },
-      (situacion, cobro) =>
-        decidirResultado(situacion, cobro, {
-          aprobado: respuesta.aprobado,
-          ahora,
-        }),
-    );
+    const resuelto = await guardarRespuesta(this.cuentas, cobro.intentoId, {
+      ...respuesta,
+      ahora: this.reloj.ahora(),
+    });
     await avisarResultado(this.avisos, resuelto, resuelto.titularId);
   }
 }

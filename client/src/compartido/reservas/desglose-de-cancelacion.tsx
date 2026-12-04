@@ -1,7 +1,7 @@
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import type { FormaDeDevolucion, PrevisionDeCancelacion } from "./cancelacion";
-
-type Voz = "jugador" | "personal";
+import type { FormaDeRecibir, PrevisionDeCancelacion } from "./cancelacion";
+import { ElegirElResto, LineasASusMedios, type Voz } from "./devolucion-a-sus-medios";
+import type { EleccionDeDevolucion } from "./eleccion-de-devolucion";
 
 /** Lo que cambia según a quién se le habla: al jugador de tú; al personal, del cliente. */
 const TEXTOS: Record<Voz, {
@@ -10,7 +10,7 @@ const TEXTOS: Record<Voz, {
   cancela: string;
   pregunta: string;
   plazo: string;
-  formas: Record<FormaDeDevolucion, { titulo: string; detalle: string }>;
+  formas: Record<FormaDeRecibir, { titulo: string; detalle: string }>;
 }> = {
   jugador: {
     pago: (monto) => `Pagaste ${monto}.`,
@@ -19,8 +19,9 @@ const TEXTOS: Record<Voz, {
     pregunta: "¿Cómo quieres recibirlo?",
     plazo: "La devolución se hace en un máximo de 15 días hábiles. Cuánto tarda en verse en tu cuenta depende de tu banco.",
     formas: {
-      DINERO: { titulo: "Devolución en dinero", detalle: "Por el mismo medio con que pagaste, cuando es posible." },
-      CREDITO: { titulo: "Crédito para otra reserva", detalle: "No vence. Lo usas al pagar el adelanto de otra reserva." },
+      A_SUS_MEDIOS: { titulo: "A los medios con que pagaste", detalle: "La tarjeta y el Yape vuelven solos." },
+      DINERO: { titulo: "Todo en recepción", detalle: "En efectivo, Yape o Plin. Lleva tu documento de identidad." },
+      CREDITO: { titulo: "Todo como crédito", detalle: "No vence. Lo usas al pagar el adelanto de otra reserva." },
     },
   },
   personal: {
@@ -30,8 +31,9 @@ const TEXTOS: Record<Voz, {
     pregunta: "¿Cómo lo recibe el cliente?",
     plazo: "La devolución se hace en un máximo de 15 días hábiles. Cuánto tarda en verse en su cuenta depende de su banco.",
     formas: {
-      DINERO: { titulo: "Devolución en dinero", detalle: "Por el mismo medio con que pagó, cuando es posible." },
-      CREDITO: { titulo: "Crédito para otra reserva", detalle: "No vence. Lo usa al pagar el adelanto de otra reserva." },
+      A_SUS_MEDIOS: { titulo: "A los medios con que pagó", detalle: "La tarjeta y el Yape vuelven solos." },
+      DINERO: { titulo: "Todo en recepción", detalle: "En efectivo, Yape o Plin. Pide su documento de identidad." },
+      CREDITO: { titulo: "Todo como crédito", detalle: "No vence. Lo usa al pagar el adelanto de otra reserva." },
     },
   },
 };
@@ -60,14 +62,41 @@ function Fila({ concepto, monto }: { concepto: string; monto: string }) {
 
 interface DesgloseProps {
   prevision: PrevisionDeCancelacion;
-  forma?: FormaDeDevolucion;
-  alElegir: (forma: FormaDeDevolucion) => void;
+  eleccion: EleccionDeDevolucion;
+  alElegir: (eleccion: EleccionDeDevolucion) => void;
   voz?: Voz;
   porFalla?: boolean;
 }
 
-/** Lo pagado, el rango que aplica, lo que se devuelve y se retiene y, si se puede, dinero o crédito. */
-export function DesgloseDeCancelacion({ prevision, forma, alElegir, voz = "jugador", porFalla = false }: DesgloseProps) {
+interface FormasProps extends Omit<DesgloseProps, "porFalla"> {
+  voz: Voz;
+}
+
+/** Las formas de recibir la devolución; a los medios, cuánto vuelve a cada uno y qué hacer con el resto. */
+function ElegirLaForma({ prevision, eleccion, alElegir, voz }: FormasProps) {
+  const textos = TEXTOS[voz];
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 font-bold text-tinta">{textos.pregunta}</legend>
+      {prevision.formas.map((opcion) => (
+        <label key={opcion} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-papel px-4 py-3 has-checked:border-botella">
+          <input type="radio" name="forma-de-devolucion" value={opcion} checked={eleccion.forma === opcion} onChange={() => alElegir({ ...eleccion, forma: opcion })} className="mt-1 accent-botella" />
+          <span>
+            <span className="block font-bold text-tinta">{textos.formas[opcion].titulo}</span>
+            <span className="text-grava">{textos.formas[opcion].detalle}</span>
+            {opcion === "A_SUS_MEDIOS" && prevision.aSusMedios && <LineasASusMedios lineas={prevision.aSusMedios} />}
+          </span>
+        </label>
+      ))}
+      {eleccion.forma === "A_SUS_MEDIOS" && (
+        <ElegirElResto prevision={prevision} restoEn={eleccion.restoEn} alElegir={(restoEn) => alElegir({ ...eleccion, restoEn })} voz={voz} />
+      )}
+    </fieldset>
+  );
+}
+
+/** Lo pagado, el rango que aplica, lo que se devuelve y se retiene y cómo recibirlo. */
+export function DesgloseDeCancelacion({ prevision, eleccion, alElegir, voz = "jugador", porFalla = false }: DesgloseProps) {
   const sinPago = prevision.pagado === "0.00";
   const textos = TEXTOS[voz];
   return (
@@ -79,20 +108,7 @@ export function DesgloseDeCancelacion({ prevision, forma, alElegir, voz = "jugad
           <Fila concepto="Se retiene" monto={prevision.retenido} />
         </dl>
       )}
-      {prevision.formas.length > 1 && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-bold text-tinta">{textos.pregunta}</legend>
-          {prevision.formas.map((opcion) => (
-            <label key={opcion} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-papel px-4 py-3 has-checked:border-botella">
-              <input type="radio" name="forma-de-devolucion" value={opcion} checked={forma === opcion} onChange={() => alElegir(opcion)} className="mt-1 accent-botella" />
-              <span>
-                <span className="block font-bold text-tinta">{textos.formas[opcion].titulo}</span>
-                <span className="text-grava">{textos.formas[opcion].detalle}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {prevision.formas.length > 1 && <ElegirLaForma prevision={prevision} eleccion={eleccion} alElegir={alElegir} voz={voz} />}
       {prevision.totalADevolver !== "0.00" && (
         <p className="text-xs text-grava">{textos.plazo}</p>
       )}

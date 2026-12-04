@@ -26,11 +26,36 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/El adelanto es el 50 %/)).toBeInTheDocument();
   });
 
+  it("la política de cancelaciones explica las tres formas de recibir la devolución y que lo pagado con QR no vuelve al QR", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByRole("heading", { name: "¿Cómo recibo lo que se devuelve?" })).toBeInTheDocument();
+    expect(screen.getByText(/A los medios con que pagaste/)).toBeInTheDocument();
+    expect(screen.getByText(/Todo en recepción/)).toBeInTheDocument();
+    expect(screen.getByText(/Todo como crédito/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Y si pagué con QR?" })).toBeInTheDocument();
+    expect(screen.getByText(/no se puede devolver al QR/)).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta/)).toBeInTheDocument();
+  });
+
+  it("los términos dicen que lo pagado con QR se devuelve como crédito o en recepción", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toBeInTheDocument();
+  });
+
   it("los términos dicen quién presta el servicio con su razón social, RUC y dirección", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(clubDePrueba().local)} />);
 
     expect(screen.getByText(/Inversiones La Previa S\.A\.C\., con RUC 20131312955 y domicilio en Av\. América Sur 1234/)).toBeInTheDocument();
     expect(screen.queryByText("se configura en administración")).not.toBeInTheDocument();
+  });
+
+  it("la privacidad dice que cada comprobante electrónico se envía a SUNAT y para qué se piden los datos de la factura", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    expect(screen.getByText(/se envía a SUNAT, como manda la ley de comprobantes de pago/)).toBeInTheDocument();
+    expect(screen.getByText("Emitir la factura a nombre de la empresa.")).toBeInTheDocument();
   });
 
   it("la privacidad da el correo de atención para los derechos ARCO", () => {

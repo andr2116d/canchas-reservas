@@ -11,7 +11,7 @@ locals {
     }
   } }
 
-  de_secreto = { for clave in ["DATABASE_URL", "CLAVE_CIFRADO", "CLAVE_HASH", "SMTP_USUARIO", "SMTP_CONTRASENA"] :
+  de_secreto = { for clave in ["DATABASE_URL", "CLAVE_CIFRADO", "CLAVE_HASH", "SMTP_USUARIO", "SMTP_CONTRASENA", "SUNAT_CERTIFICADO", "SUNAT_LLAVE_PRIVADA"] :
   clave => "${local.secreto}:${clave}::" }
 
   entorno_api = {
@@ -25,6 +25,10 @@ locals {
     CORREO_REMITENTE    = "La Previa <${var.correo_remitente}>"
     # Sin llaves de la pasarela, se cobra en demostración: la web lo dice y no mueve dinero.
     PASARELA_DE_PAGOS = "demostracion"
+    # Los comprobantes van al servicio de pruebas de SUNAT mientras el RUC no pueda emitirlos.
+    SUNAT_ENTORNO = "pruebas"
+    # Sin enviar hasta que Meta apruebe las plantillas y el token esté en Secrets Manager.
+    WHATSAPP_MODO = "registro"
   }
 
   contenedor_api = {

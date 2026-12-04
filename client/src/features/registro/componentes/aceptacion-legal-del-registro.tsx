@@ -2,7 +2,7 @@
 
 import { useController, useFormContext } from "react-hook-form";
 import type { DatosRegistro } from "../esquemas/registro.schema";
-import { VERSION_LEGAL_DEL_REGISTRO } from "../servicios/version-legal-del-registro";
+import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
 import { DocumentosDelRegistro } from "./documentos-del-registro";
 
 /** Registra la versión de los documentos solo cuando el jugador marca la casilla. */
@@ -23,8 +23,8 @@ export function AceptacionLegalDelRegistro() {
             name={name}
             ref={ref}
             onBlur={onBlur}
-            checked={value === VERSION_LEGAL_DEL_REGISTRO}
-            onChange={(evento) => onChange(evento.currentTarget.checked ? VERSION_LEGAL_DEL_REGISTRO : "")}
+            checked={value === VERSION_DE_LOS_DOCUMENTOS}
+            onChange={(evento) => onChange(evento.currentTarget.checked ? VERSION_DE_LOS_DOCUMENTOS : "")}
             required
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "aceptacion-legal-error" : undefined}

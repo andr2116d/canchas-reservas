@@ -1,0 +1,146 @@
+/* Ventana sobre la página: tarjeta de vidrio claro centrada; en el celular ocupa toda la pantalla. */
+.ventana-de-ruta {
+  width: min(62rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-tinta);
+  overflow: visible;
+}
+
+.ventana-de-ruta::backdrop {
+  background: rgb(8 31 25 / 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* La página de atrás no se mueve mientras la ventana está abierta. */
+html:has(.ventana-de-ruta[open]) {
+  overflow: hidden;
+}
+
+.ventana-de-ruta__tarjeta {
+  position: relative;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  border-radius: 1.75rem;
+  /* Opaca: el formulario se lee limpio; el vidrio queda en el borde y en el fondo difuminado. */
+  background: var(--color-papel);
+  box-shadow:
+    0 0 0 6px rgb(255 255 255 / 0.18),
+    0 40px 90px -30px rgb(0 0 0 / 0.6);
+}
+
+.ventana-de-ruta__cerrar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--color-tinta);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.5);
+}
+
+.ventana-de-ruta__cerrar:focus-visible {
+  outline: 3px solid var(--color-botella);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ventana-de-ruta[open] .ventana-de-ruta__tarjeta {
+    animation: ventana-entra 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes ventana-entra {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.98);
+  }
+}
+
+@media (max-width: 639px) {
+  .ventana-de-ruta {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+  }
+
+  .ventana-de-ruta__tarjeta {
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
+/* Contenido en dos partes: al costado la cancha oscura con el turno; al otro lado, el formulario. */
+.ventana-en-dos {
+  display: grid;
+}
+
+.ventana-en-dos__lateral {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  padding: 1.75rem 1.5rem;
+  background-color: var(--color-cancha);
+  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 4rem, var(--color-cancha-clara) 4rem 8rem);
+  color: var(--color-papel);
+}
+
+/* La foto queda detrás de un velo de cancha para que el texto blanco se lea siempre. */
+.ventana-en-dos__foto {
+  z-index: -1;
+  object-fit: cover;
+}
+
+.ventana-en-dos__lateral::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(9 38 30 / 0.55) 0%, rgb(9 38 30 / 0.92) 55%);
+  content: "";
+}
+
+.ventana-en-dos__principal {
+  padding: 1.75rem 1.5rem 2rem;
+}
+
+@media (min-width: 768px) {
+  .ventana-en-dos {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    min-height: min(36rem, calc(100dvh - 2rem));
+  }
+
+  .ventana-en-dos__lateral {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - 2rem);
+    padding: 2.25rem 2rem;
+  }
+
+  .ventana-en-dos__principal {
+    padding: 2.5rem 2.5rem 2.25rem;
+  }
+}
+
+.ventana-en-dos__ficha {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.5rem;
+}

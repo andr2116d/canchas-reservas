@@ -6,5 +6,6 @@ export { PorcentajeDeAdelanto } from './dominio/porcentaje-de-adelanto.value-obj
 export { AdelantoModule } from './adelanto.module';
 export {
   limitesDeLlegada,
+  VENTANA_INICIAL,
   type VentanaDeLlegada,
 } from './dominio/ventana-de-llegada';

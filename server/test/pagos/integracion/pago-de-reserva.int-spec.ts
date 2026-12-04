@@ -50,8 +50,10 @@ describe('Pagar una reserva en línea', () => {
       falta: { ADELANTO: '30.00', TOTAL: '60.00' },
       maximoDeCobros: 3,
       modo: 'DEMOSTRACION',
-      condiciones: { version: '2026-12-03', aceptarTerminos: false },
+      credenciales: null,
+      condiciones: { version: '2026-12-04', aceptarTerminos: false },
     });
+    expect(body.correo).toMatch(/^jugador\.\d+@gmail\.com$/);
     expect(body.condiciones.regla).toEqual([
       { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
@@ -68,7 +70,7 @@ describe('Pagar una reserva en línea', () => {
       .set('Cookie', escenario.jugador)
       .expect(200);
     expect(body.condiciones).toMatchObject({
-      version: '2026-12-03',
+      version: '2026-12-04',
       aceptarTerminos: true,
     });
 
@@ -80,7 +82,7 @@ describe('Pagar una reserva en línea', () => {
         select: { versionLegalAceptada: true, canalAceptacionLegal: true },
       }),
     ).toEqual({
-      versionLegalAceptada: '2026-12-03',
+      versionLegalAceptada: '2026-12-04',
       canalAceptacionLegal: 'web',
     });
   });
@@ -95,12 +97,13 @@ describe('Pagar una reserva en línea', () => {
       estado: 'CONFIRMADA',
       aprobado: true,
       mensaje: null,
+      pideAutenticacion: false,
     });
     const fila = await guardada();
     expect(fila).toMatchObject({
       estado: 'CONFIRMADA',
       venceEn: null,
-      versionDeCondiciones: '2026-12-03',
+      versionDeCondiciones: '2026-12-04',
     });
     expect(fila.intentosDePago).toEqual([
       expect.objectContaining({
@@ -214,5 +217,18 @@ describe('Pagar una reserva en línea', () => {
       aceptaCondiciones: 'Acepta la regla de cancelación de esta reserva.',
     });
     expect((await guardada()).versionDeCondiciones).toBeNull();
+  });
+
+  it('acepta otro correo solo para el pago y rechaza uno inválido en su campo, sin abrir el cobro', async () => {
+    const invalido = await pagar(unaParte({ correo: 'no-es-correo' })).expect(
+      400,
+    );
+
+    expect(invalido.body.errores.correo).toBe(
+      'El correo no tiene un formato válido.',
+    );
+    expect((await guardada()).intentosDePago).toEqual([]);
+    await pagar(unaParte({ correo: 'otro@correo.pe' })).expect(200);
+    expect((await guardada()).estado).toBe('CONFIRMADA');
   });
 });

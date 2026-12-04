@@ -7,21 +7,40 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { usePagoEnLinea } from "../hooks/use-pago-en-linea";
 import type { MiReserva } from "../servicios/reservas";
 import { CondicionesDelPago } from "./condiciones-del-pago";
-import { ParteDelPago } from "./parte-del-pago";
+import { AvisoDelQr } from "./pago/aviso-del-qr";
+import { CamposDeTarjeta } from "./pago/campos-de-tarjeta";
+import { CamposDeYape } from "./pago/campos-de-yape";
+import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
+import { CorreoDelPago } from "./pago/correo-del-pago";
+import { PlanDelPago } from "./pago/plan-del-pago";
+import { ProgresoDelPago } from "./pago/progreso-del-pago";
+import { QrPorPagar } from "./pago/qr-por-pagar";
 
 // Las respuestas que reconoce la pasarela de demostración; nunca cobran dinero.
 const APROBADO = "demostracion-aprobado";
 const RECHAZADO = "demostracion-rechazado";
 
-function BotonesDeDemostracion({ texto, enviando, alPagar }: { texto: string; enviando: boolean; alPagar: (token: string) => void }) {
+type Pago = ReturnType<typeof usePagoEnLinea>;
+
+/** El botón que cobra todo el plan; en demostración, los que simulan la respuesta sin cobrar dinero. */
+function BotonDePagar({ pago }: { pago: Pago }) {
+  const { vista, falta, enviando, verificando } = pago;
+  const texto = falta === "0.00" ? "Confirmar con mi crédito" : `Pagar ${enSoles(falta)}`;
+  const espera = verificando ? "Esperando a tu banco…" : "Pagando…";
+  if (vista?.credenciales || falta === "0.00")
+    return (
+      <button type="button" onClick={() => void pago.pagar()} disabled={enviando} className={BOTON_PRINCIPAL}>
+        <TextoDeEnvio enviando={enviando} texto={texto} textoAlEnviar={espera} />
+      </button>
+    );
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-xl bg-capitan/35 px-4 py-3 text-sm font-bold">Modo de prueba: no se cobra dinero.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => alPagar(APROBADO)} disabled={enviando} className={BOTON_PRINCIPAL}>
-          <TextoDeEnvio enviando={enviando} texto={`Simular pago aprobado de ${texto}`} textoAlEnviar="Pagando…" />
+        <button type="button" onClick={() => void pago.pagar(APROBADO)} disabled={enviando} className={BOTON_PRINCIPAL}>
+          <TextoDeEnvio enviando={enviando} texto={`Simular pago aprobado de ${enSoles(falta)}`} textoAlEnviar={espera} />
         </button>
-        <button type="button" onClick={() => alPagar(RECHAZADO)} disabled={enviando} className={BOTON_SECUNDARIO}>
+        <button type="button" onClick={() => void pago.pagar(RECHAZADO)} disabled={enviando} className={BOTON_SECUNDARIO}>
           Simular pago rechazado
         </button>
       </div>
@@ -29,31 +48,48 @@ function BotonesDeDemostracion({ texto, enviando, alPagar }: { texto: string; en
   );
 }
 
-/** Pagar la reserva en línea: adelanto o total, en partes con tarjeta o Yape, después de aceptar su regla de cancelación. */
+/** Los datos de cada medio elegido que van directo a la pasarela; en demostración no se piden. */
+function DatosDeLosMedios({ pago }: { pago: Pago }) {
+  const { vista, plan, datos, errores } = pago;
+  return (
+    <>
+      {vista?.credenciales && plan.medios.includes("YAPE") && <CamposDeYape valor={datos.yape} errores={errores} alCambiar={(yape) => pago.cambiarDatos({ yape })} />}
+      {vista?.credenciales && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
+      {plan.medios.includes("BILLETERA") && <AvisoDelQr />}
+    </>
+  );
+}
+
+/**
+ * Pagar la reserva en línea con un solo botón: el adelanto o el total, repartido entre tarjeta, Yape
+ * y QR, después de aceptar su regla de cancelación. Mientras un QR espera, se muestra solo el QR.
+ */
 export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
   const pago = usePagoEnLinea(reserva.codigo);
-  const { vista, eleccion, monto, errores, error, enviando } = pago;
+  const { vista, plan, errores, error } = pago;
   if (!vista) return error ? <p role="alert" className="text-sm font-semibold text-error">{error}</p> : <CargaDeContenido texto="Calculando lo que falta pagar…" />;
-  const soloCredito = pago.falta === "0.00";
+  if (vista.estado === "PENDIENTE_DE_VALIDACION" && !vista.qrEnCurso && !pago.enviando)
+    return <p className="rounded-xl bg-tiza px-4 py-3 text-sm">Hay un pago en curso: espera su resultado y vuelve a cargar la página.</p>;
+  if (vista.qrEnCurso)
+    return (
+      <div className="flex flex-col gap-4">
+        <ProgresoDelPago cobradas={pago.cobradas} estados={pago.estados} />
+        <QrPorPagar codigo={reserva.codigo} qr={vista.qrEnCurso} vez={pago.vuelta} />
+      </div>
+    );
   return (
     <form className="flex flex-col gap-5" onSubmit={(evento) => evento.preventDefault()} noValidate>
-      <ParteDelPago vista={vista} eleccion={eleccion} monto={monto} fijo={pago.fijo} error={errores.monto} alCambiar={pago.cambiar} />
-      <CondicionesDelPago
-        adelanto={reserva.adelanto}
-        plazos={reserva.plazos}
-        aceptarTerminos={vista.condiciones.aceptarTerminos}
-        acepta={eleccion.acepta}
-        error={errores.aceptaCondiciones}
-        alCambiar={(acepta) => pago.cambiar({ acepta })}
-      />
+      <PlanDelPago vista={vista} plan={plan} partes={pago.partes} errores={errores} alCambiar={pago.cambiar} />
+      {pago.falta !== "0.00" && <DatosDeLosMedios pago={pago} />}
+      {pago.falta !== "0.00" && <ComprobanteDelPago factura={plan.factura} errores={errores} alCambiar={(factura) => pago.cambiar({ factura })} />}
+      <CondicionesDelPago adelanto={reserva.adelanto} plazos={reserva.plazos} aceptarTerminos={vista.condiciones.aceptarTerminos} acepta={plan.acepta} error={errores.aceptaCondiciones} alCambiar={(acepta) => pago.cambiar({ acepta })} />
+      {pago.otroCorreo && pago.falta !== "0.00" && <CorreoDelPago valor={plan.correo} maximo={vista.largoMaximoDelCorreo ?? 0} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
+      <ProgresoDelPago cobradas={pago.cobradas} estados={pago.estados} />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{error}</p>
-      {soloCredito ? (
-        <button type="button" onClick={() => void pago.pagar("")} disabled={enviando} className={BOTON_PRINCIPAL}>
-          <TextoDeEnvio enviando={enviando} texto="Confirmar con mi crédito" textoAlEnviar="Confirmando…" />
-        </button>
-      ) : (
-        <BotonesDeDemostracion texto={enSoles(monto || "0.00")} enviando={enviando} alPagar={(token) => void pago.pagar(token)} />
-      )}
+      <p aria-live="polite" className="text-sm font-semibold text-botella empty:hidden">
+        {pago.verificando ? "Tu banco pide confirmar la compra: sigue los pasos en su ventana." : ""}
+      </p>
+      <BotonDePagar pago={pago} />
     </form>
   );
 }

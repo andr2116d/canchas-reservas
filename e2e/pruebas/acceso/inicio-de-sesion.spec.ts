@@ -25,37 +25,28 @@ async function cambiarContrasena(page: Page) {
   await page.getByRole("button", { name: "Cambiar contraseña" }).click();
 }
 
-test("conecta el acceso y el registro con la misma cancha y un enlace junto al título", async ({ page, isMobile }) => {
+test("las páginas completas de acceso y registro se enlazan con la misma cancha y sin abrir la ventana", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript(() => {
-    const iniciarTransicion = document.startViewTransition?.bind(document);
-    if (!iniciarTransicion) return;
-    let cambios = 0;
-    document.startViewTransition = (opciones) => {
-      if (typeof opciones === "object" && opciones.types?.includes("cambio-de-acceso")) {
-        document.documentElement.dataset.cambiosDeAcceso = String(++cambios);
-      }
-      return iniciarTransicion(opciones);
-    };
-  });
   await page.goto(RUTA_DE_ACCESO);
   const canchaDeAcceso = page.locator(".fondo-de-cancha--acceso");
   await expect(canchaDeAcceso.locator("svg")).toBeVisible();
   await expect(canchaDeAcceso).toHaveCSS("background-image", /repeating-linear-gradient/);
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeInViewport({ ratio: 1 });
   await page.getByRole("link", { name: "Crea tu cuenta de jugador" }).click();
+
+  // Entrar directo a estas direcciones muestra sus páginas completas: el paso entre ellas también.
   await expect(page).toHaveURL("/registro");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const canchaDeRegistro = page.getByRole("complementary").locator(".fondo-de-cancha--registro");
   await expect(canchaDeRegistro.locator("svg")).toBeVisible();
   await expect(canchaDeRegistro).toHaveCSS("background-image", /repeating-linear-gradient/);
-  await expect(page.locator("html")).toHaveAttribute("data-cambios-de-acceso", "1");
 
   const volver = page.getByRole("main").getByRole("link", { name: "Inicia sesión" });
   await expect(volver).toBeInViewport({ ratio: 1 });
   await volver.click();
 
   await expect(page).toHaveURL(RUTA_DE_ACCESO);
-  await expect(page.locator("html")).toHaveAttribute("data-cambios-de-acceso", "2");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test.describe("Acceso sin JavaScript", () => {

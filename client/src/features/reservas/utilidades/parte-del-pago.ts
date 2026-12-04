@@ -2,7 +2,8 @@ import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { MedioEnLinea } from "../servicios/pago.api";
 
-const aCentimos = (monto: string) => Math.round(Number(monto.trim().replace(",", ".")) * 100);
+/** Un monto en soles («49.90» o «49,90») en céntimos. */
+export const aCentimos = (monto: string) => Math.round(Number(monto.trim().replace(",", ".")) * 100);
 
 /** Las mismas reglas del server para una parte: un monto válido, sin pasar lo que falta ni el máximo de Yape. */
 export function validarParte({ monto, medio, falta, maximoConYape }: { monto: string; medio: MedioEnLinea; falta: string; maximoConYape: string }): string | undefined {

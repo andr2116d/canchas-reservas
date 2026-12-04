@@ -8,12 +8,20 @@ export const OBJETIVOS_DEL_PAGO: readonly ObjetivoDelPago[] = [
   'TOTAL',
 ];
 
-export type MedioEnLinea = 'TARJETA' | 'YAPE';
-export const MEDIOS_EN_LINEA: readonly MedioEnLinea[] = ['TARJETA', 'YAPE'];
+/** BILLETERA es el QR que se paga desde Yape, Plin u otra app (una orden de la pasarela). */
+export type MedioEnLinea = 'TARJETA' | 'YAPE' | 'BILLETERA';
+export const MEDIOS_EN_LINEA: readonly MedioEnLinea[] = [
+  'TARJETA',
+  'YAPE',
+  'BILLETERA',
+];
 
 export const MAXIMO_DE_COBROS = 3;
 // Tope que Culqi fija a cada pago con Yape.
 export const MAXIMO_POR_COBRO_CON_YAPE = Monto.desdeCentimos(200_000);
+// Lo que Culqi admite por pago con billeteras (docs.culqi.com, «Billeteras móviles»).
+export const MINIMO_CON_QR = Monto.desdeCentimos(600);
+export const MAXIMO_CON_QR = Monto.desdeCentimos(50_000);
 
 export interface MontosDeLaReserva {
   precio: Monto;
@@ -51,6 +59,24 @@ export interface ParteDelPago {
   cobrosAprobados: number;
 }
 
+/**
+ * El QR va al final y completa lo que falta: no se devuelve al QR, así que con él la reserva
+ * queda pagada y nunca vence con un pago por QR por devolver.
+ */
+function validarParteConQr({ monto, falta }: ParteDelPago): void {
+  if (monto.centimos !== falta.centimos)
+    throw new ValorInvalidoError(
+      `El pago con QR va al final y completa lo que falta: S/ ${falta.enSoles()}.`,
+    );
+  if (
+    monto.centimos < MINIMO_CON_QR.centimos ||
+    monto.centimos > MAXIMO_CON_QR.centimos
+  )
+    throw new ValorInvalidoError(
+      `Con QR se paga desde S/ ${MINIMO_CON_QR.enSoles()} hasta S/ ${MAXIMO_CON_QR.enSoles()}. Usa tarjeta o Yape para esta parte.`,
+    );
+}
+
 /** Hasta 3 cobros aprobados sin pasar de lo que falta; el tercero lo completa. */
 export function validarParte(parte: ParteDelPago): void {
   const { monto, medio, falta, cobrosAprobados } = parte;
@@ -75,6 +101,7 @@ export function validarParte(parte: ParteDelPago): void {
     throw new ValorInvalidoError(
       `Con Yape se paga como máximo S/ ${MAXIMO_POR_COBRO_CON_YAPE.enSoles()} por vez.`,
     );
+  if (medio === 'BILLETERA') validarParteConQr(parte);
 }
 
 /** Reparte una parte entre lo que falta del adelanto y el saldo. */

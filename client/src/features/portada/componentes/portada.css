@@ -1,11 +1,23 @@
-/* Portada: foto a sangre, bandas que alternan tiza y franjas de césped, y fichas con su dibujo. */
+/* Portada: foto a sangre con el panel para armar el partido, bandas que alternan tiza y césped. */
 .presentacion-del-club {
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  min-height: min(46rem, 100svh);
   background: var(--color-cancha);
+}
+
+.presentacion-del-club__contenido {
+  display: grid;
+  align-items: end;
+  gap: 2.5rem;
+  padding-block: 7.5rem 3rem;
+}
+
+@media (min-width: 1024px) {
+  .presentacion-del-club__contenido {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    min-height: min(46rem, 100svh);
+    padding-bottom: 3.5rem;
+  }
 }
 
 .presentacion-del-club__foto {
@@ -48,6 +60,21 @@
 .seccion-de-la-portada {
   padding-block: 5.5rem;
   scroll-margin-top: 4.5rem;
+}
+
+.seccion-de-la-portada--oscura {
+  overflow-x: clip;
+  background-color: var(--color-cancha);
+  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
+  color: var(--color-tiza);
+}
+
+.seccion-de-la-portada--oscura .titulo-de-la-portada {
+  color: var(--color-papel);
+}
+
+.seccion-de-la-portada--oscura .antetitulo-de-la-portada {
+  color: var(--color-capitan);
 }
 
 .seccion-de-la-portada--franjas {
@@ -97,122 +124,32 @@
   }
 }
 
-.filtro-del-club {
-  display: inline-flex;
-  width: fit-content;
-  gap: 0.2rem;
-  border-radius: 999px;
-  padding: 0.25rem;
-  background: var(--color-cancha);
-}
-
-.filtro-del-club button {
-  border-radius: 999px;
-  padding: 0.55rem 1rem;
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: rgb(244 246 239 / 0.8);
-}
-
-.filtro-del-club button[aria-pressed="true"] {
-  background: var(--color-capitan);
-  color: var(--color-tinta);
-}
-
-.filtro-del-club button:focus-visible {
-  outline: 2px solid var(--color-capitan);
-  outline-offset: 2px;
-}
-
-.ficha-del-club {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--color-linea);
-  border-radius: 1.4rem;
-  background: var(--color-papel);
-}
-
-.ficha-del-club__planta {
-  position: relative;
-  background: #2a6f4a;
-}
-
-.ficha-del-club__dibujo {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.ficha-del-club__tipo {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  background: var(--color-capitan);
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--color-tinta);
-}
-
-.franja-de-precio {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  min-height: 24rem;
-  overflow: hidden;
-  border-radius: 1.6rem;
-}
-
-.franja-de-precio__foto {
-  z-index: -2;
-  object-fit: cover;
-}
-
-.franja-de-precio::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(0deg, rgb(9 33 26 / 0.95) 15%, rgb(9 33 26 / 0.2) 70%);
-  content: "";
-}
-
-.franja-de-precio__tarifa {
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 1rem;
-  padding: 0.8rem 1rem;
-  background: rgb(251 252 248 / 0.12);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
+/* Los pasos sobre una línea de banda: un punto de capitán en cada uno. */
 .pasos-para-reservar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.2rem;
+  align-content: start;
+  gap: 1.6rem;
+  border-left: 3px solid var(--color-botella);
+  padding-left: 1.75rem;
 }
 
 .pasos-para-reservar li {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  border-top: 3px solid var(--color-cancha);
-  padding-top: 1.3rem;
+  gap: 0.3rem;
 }
 
-@media (max-width: 860px) {
-  .pasos-para-reservar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .pasos-para-reservar {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.pasos-para-reservar li::before {
+  position: absolute;
+  top: 0.3rem;
+  left: calc(-1.75rem - 0.6rem);
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--color-botella);
+  border-radius: 999px;
+  background: var(--color-capitan);
+  content: "";
 }
 
 .pregunta-frecuente {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { EnlaceConElTurno } from "@/compartido/sesion/enlace-con-el-turno";
 import { FondoDeCancha } from "@/compartido/ui/fondo-de-cancha";
-import { CAMBIO_DE_ACCESO, TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
+import { TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
 import { AvisoDeInactividad, type ParametrosDeAcceso } from "./aviso-de-inactividad";
 import { FormularioDeAcceso } from "./formulario-de-acceso";
 import { RedirigirSiHaySesion } from "@/compartido/sesion/redirigir-si-hay-sesion";
@@ -29,7 +29,7 @@ export function PantallaDeAcceso({ parametros }: { parametros: ParametrosDeAcces
             ¿Todavía no tienes cuenta?{" "}
             <EnlaceConElTurno
               href="/registro"
-              transitionTypes={[CAMBIO_DE_ACCESO]}
+              completo
               className="inline-flex min-h-11 items-center rounded-sm font-bold text-botella underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botella"
             >
               Crea tu cuenta de jugador

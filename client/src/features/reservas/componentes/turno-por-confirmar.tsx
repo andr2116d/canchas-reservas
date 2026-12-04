@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { diaLargo } from "@/compartido/ui/textos-del-local";
 import type { CanchaDeLaReserva } from "../servicios/reservas";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 interface TurnoPorConfirmarProps {
   cancha: CanchaDeLaReserva;
@@ -31,7 +32,7 @@ export function TurnoPorConfirmar({ cancha, fecha, desde, hasta, cambiar = false
         ))}
       </ul>
       {cambiar && (
-        <Link href="/inicio/reservar" className="w-fit text-sm font-bold text-capitan underline underline-offset-4">
+        <Link href={RUTA_DE_RESERVAR} className="w-fit text-sm font-bold text-capitan underline underline-offset-4">
           Cambiar de turno
         </Link>
       )}

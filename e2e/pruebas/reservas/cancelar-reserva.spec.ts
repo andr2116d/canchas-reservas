@@ -3,7 +3,7 @@ import { avisoFlotante } from "../../soporte/aviso-flotante";
 import { cambiarEstadoDeReserva, registrarPagoEnLaBase } from "../../soporte/base-de-pruebas";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 
@@ -39,15 +39,15 @@ test("una confirmada se cancela eligiendo crédito: queda la compensación pendi
   const tarjeta = pagina.getByRole("dialog", { name: `Cancelar la reserva ${codigo}` });
   await expect(tarjeta).toContainText("Pagaste S/ 30.00");
   await expect(tarjeta).toContainText("se devuelve el 100 % del adelanto");
-  await tarjeta.getByRole("radio", { name: /Crédito para otra reserva/ }).check();
+  await tarjeta.getByRole("radio", { name: /Todo como crédito/ }).check();
   await tarjeta.getByRole("button", { name: "Confirmar cancelación" }).click();
 
   await expect(avisoFlotante(pagina, "Reserva cancelada.")).toBeVisible();
   await expect(pagina.getByRole("heading", { name: "Reserva cancelada" })).toBeVisible();
   await expect(pagina.getByText("Crédito para otra reserva: S/ 30.00 · Pendiente: lo habilita recepción.")).toBeVisible();
   await expect(pagina.getByRole("button", { name: "Cancelar reserva" })).toHaveCount(0);
-  await abrirElDia(pagina, fecha, "/inicio/reservar");
-  await expect(celda(pagina, "Disp Uno", "10:30")).toHaveText("Libre");
+  await abrirLaHora(pagina, fecha, "10:30");
+  await expect(cancha(pagina, "Disp Uno", "10:30")).toHaveAccessibleName("Disp Uno, libre");
   await contexto.close();
 });
 
@@ -62,5 +62,24 @@ test("una pendiente sin pago se cancela sin devoluciones", async ({ browser }) =
   await tarjeta.getByRole("button", { name: "Confirmar cancelación" }).click();
 
   await expect(pagina.getByText("No había nada pagado: no hay nada que devolver.")).toBeVisible();
+  await contexto.close();
+});
+
+test("lo pagado con tarjeta en línea vuelve solo a la tarjeta al cancelar", async ({ browser }) => {
+  const { contexto, pagina } = await unJugador(browser);
+  const codigo = await separarPorApi(contexto.request, { canchaId: canchas["Disp Uno"], fecha, desde: "14:30" });
+  await pagina.goto(`/inicio/mis-reservas/${codigo}`);
+  await pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación de esta reserva/ }).check();
+  await pagina.getByRole("button", { name: /Simular pago aprobado/ }).click();
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
+
+  await pagina.getByRole("button", { name: "Cancelar reserva" }).click();
+  const tarjeta = pagina.getByRole("dialog", { name: `Cancelar la reserva ${codigo}` });
+  await expect(tarjeta.getByRole("radio", { name: /^A los medios con que pagaste/ })).toBeChecked();
+  await expect(tarjeta).toContainText(/Tarjeta: S\/ [\d.]+, vuelve sola/);
+  await tarjeta.getByRole("button", { name: "Confirmar cancelación" }).click();
+
+  await expect(pagina.getByRole("heading", { name: "Reserva cancelada" })).toBeVisible();
+  await expect(pagina.getByText(/^Vuelve a tu tarjeta o Yape: S\/ [\d.]+\./)).toBeVisible();
   await contexto.close();
 });

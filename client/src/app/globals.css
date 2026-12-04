@@ -4,16 +4,23 @@
 @import "../compartido/ui/espera-de-cancha.css";
 @import "../compartido/ui/pantalla-de-aviso.css";
 @import "../compartido/ui/avisos-flotantes.css";
+@import "../compartido/ui/ventana-de-ruta.css";
 @import "../compartido/marco/marco-interno.css";
 @import "../compartido/disponibilidad/estado-en-vivo.css";
 @import "../features/canchas/componentes/canchas.css";
 @import "../features/adicionales/componentes/adicionales.css";
 @import "../features/historial/componentes/historial.css";
 @import "../features/disponibilidad/componentes/disponibilidad.css";
+@import "../features/disponibilidad/componentes/eleccion/eleccion.css";
+@import "../features/disponibilidad/componentes/partido/arma-tu-partido.css";
+@import "../features/disponibilidad/componentes/partido/plano-del-local.css";
 @import "../features/reservas/componentes/reservas.css";
 @import "../compartido/sitio/sitio.css";
+@import "../compartido/sitio/paginas-del-sitio.css";
 @import "../features/portada/componentes/portada.css";
+@import "../features/portada/componentes/marcador-de-precios.css";
 @import "../features/legal/componentes/legal.css";
+@import "../features/inicio/componentes/inicio.css";
 
 @theme {
   --font-titular: var(--fuente-big-shoulders), "Arial Narrow", sans-serif;

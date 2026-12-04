@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { VERSION_LEGAL_DEL_REGISTRO } from '../../../src/modulos/usuarios/dominio/aceptacion-legal-registro';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
@@ -23,7 +24,7 @@ describe('Reservar en recepción', () => {
     numeroDocumento: '83417356',
     fechaNacimiento: '1993-05-14',
     celular: '921345678',
-    versionDelAviso: '2026-12-03',
+    versionDelAviso: VERSION_LEGAL_DEL_REGISTRO,
   };
   const api = () => request(app.getHttpServer());
   const alta = (cambios: object = {}) =>

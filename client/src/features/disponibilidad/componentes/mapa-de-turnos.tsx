@@ -6,7 +6,8 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { ListaDePestanas } from "@/compartido/ui/lista-de-pestanas";
 import { useMapaDelDia } from "../hooks/use-mapa-del-dia";
 import { useTurnoElegido } from "../hooks/use-turno-elegido";
-import type { MapaDelDia, TipoDelMapa } from "../servicios/disponibilidad";
+import type { MapaDelDia } from "../servicios/disponibilidad";
+import { libresDelTipo } from "../utilidades/turnos-por-hora";
 import { EstadoEnVivo } from "@/compartido/disponibilidad/estado-en-vivo";
 import { LeyendaDeEstados } from "./leyenda-de-estados";
 import { SelectorDeFecha } from "./selector-de-fecha";
@@ -18,16 +19,13 @@ const SIN_TURNOS: Record<"CERRADO" | "SIN_HORARIO", string> = {
   SIN_HORARIO: "Todavía no hay horario de atención: aún no hay turnos para reservar.",
 };
 
-const libres = (tipo: TipoDelMapa) =>
-  tipo.estado === "CON_TURNOS" ? tipo.turnos.flatMap((t) => t.canchas).filter((c) => c.estado === "DISPONIBLE").length : 0;
-
 function Aviso({ texto }: { texto: string }) {
   return <p className="rounded-2xl border border-linea bg-papel p-5 text-grava">{texto}</p>;
 }
 
 function PestanasDeTipos({ mapa, activa, alElegir }: { mapa: MapaDelDia; activa: TipoDeCancha; alElegir: (tipo: TipoDeCancha) => void }) {
   if (mapa.tipos.length < 2) return null;
-  const pestanas = mapa.tipos.map((tipo) => ({ valor: tipo.tipo, texto: `${NOMBRE_DEL_TIPO[tipo.tipo]} · ${libres(tipo)} libres` }));
+  const pestanas = mapa.tipos.map((tipo) => ({ valor: tipo.tipo, texto: `${NOMBRE_DEL_TIPO[tipo.tipo]} · ${libresDelTipo(tipo)} libres` }));
   return <ListaDePestanas etiqueta="Tipo de cancha" pestanas={pestanas} activa={activa} alElegir={alElegir} />;
 }
 

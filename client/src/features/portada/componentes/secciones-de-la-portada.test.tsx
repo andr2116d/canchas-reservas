@@ -1,8 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
-import { CanchasDelClub } from "./canchas-del-club";
 import { ContactoDelClub } from "./contacto-del-club";
 import { PreciosDelClub } from "./precios-del-club";
 import { PreguntasFrecuentes } from "./preguntas-frecuentes";
@@ -20,24 +18,15 @@ describe("Secciones de la portada", () => {
     expect(screen.getByText("Sepáralo con el 50 %")).toBeInTheDocument();
   });
 
-  it("cada cancha dice su tipo, si tiene luz, sus detalles y su nota; el filtro deja ver un tipo", async () => {
-    const usuario = userEvent.setup();
-    render(<CanchasDelClub canchas={club.canchas} />);
-
-    const cancha = screen.getByRole("article", { name: "Cancha 1" });
-    expect(cancha).toHaveTextContent("Con luz para jugar de noche");
-    expect(within(cancha).getByRole("list", { name: "Detalles" })).toHaveTextContent("Bancas");
-    expect(screen.getByRole("article", { name: "Cancha 2" })).toHaveTextContent("Solo con luz natural");
-    await usuario.click(screen.getByRole("button", { name: "Fútbol 7" }));
-    expect(screen.queryByRole("article", { name: "Cancha 1" })).not.toBeInTheDocument();
-    expect(screen.getByRole("article", { name: "Cancha 3" })).toBeInTheDocument();
-  });
-
-  it("los precios muestran día y noche por tipo y cuánto pone cada uno", () => {
+  it("el marcador de precios da el turno de día y de noche de cada tipo, y cuánto pone cada uno", () => {
     render(<PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={50} />);
 
-    expect(screen.getByRole("article", { name: "Bajo los reflectores" })).toHaveTextContent("S/ 80.00");
+    const marcador = screen.getByRole("table", { name: "Precio de un turno por cancha, con IGV" });
+    const futbol5 = within(marcador).getByRole("row", { name: /Fútbol 5/ });
+    expect(within(futbol5).getAllByRole("cell").map((celda) => celda.textContent)).toEqual(["S/ 60.00", "S/ 80.00"]);
+    expect(within(marcador).getByRole("columnheader", { name: /Bajo los reflectores/ })).toHaveTextContent("desde las 18:00");
     expect(screen.getByText(/Entre 10, un turno de fútbol 5 de noche sale a/)).toHaveTextContent("S/ 8.00");
+    expect(screen.getByText(/Lo separas con el/)).toHaveTextContent("Lo separas con el 50 % de adelanto o pagas el total.");
   });
 
   it("sin tarifas guardadas no inventa precios", () => {

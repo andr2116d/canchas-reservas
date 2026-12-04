@@ -95,7 +95,7 @@ describe("ConfirmarReserva", () => {
     render(<ConfirmarReserva turno={TURNO} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Este turno ya no está libre. Elige otro.");
-    expect(screen.getByRole("link", { name: "Elegir otro turno" })).toHaveAttribute("href", "/inicio/reservar");
+    expect(screen.getByRole("link", { name: "Elegir otro turno" })).toHaveAttribute("href", "/reservar");
   });
 
   it("si otra persona lo separa mientras se revisa, la pantalla lo dice sola", async () => {

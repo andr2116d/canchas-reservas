@@ -3,7 +3,7 @@
 import { FormProvider } from "react-hook-form";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { EnlaceConElTurno } from "@/compartido/sesion/enlace-con-el-turno";
-import { CAMBIO_DE_ACCESO, TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
+import { TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
 import { useRegistrarJugador } from "../hooks/use-registrar-jugador";
 import { FormularioRegistro } from "./formulario-registro";
 import { PanelDeLaFicha } from "./panel-de-la-ficha";
@@ -23,7 +23,7 @@ export function RegistroDeJugador() {
                 ¿Ya tienes cuenta?
                 <EnlaceConElTurno
                   href={RUTA_DE_ACCESO}
-                  transitionTypes={[CAMBIO_DE_ACCESO]}
+                  completo
                   className="inline-flex min-h-11 items-center rounded-sm font-bold text-botella underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botella"
                 >
                   Inicia sesión

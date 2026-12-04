@@ -1,6 +1,6 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import type { CorreoEnCola } from '../dominio/correo';
-import { proximoIntento } from '../dominio/reintentos';
+import { proximoIntento } from '../../../compartido/dominio/reintentos';
 import type { BandejaDeSalida } from './bandeja-de-salida.port';
 import type { EnviadorDeCorreo } from './enviador-de-correo.port';
 

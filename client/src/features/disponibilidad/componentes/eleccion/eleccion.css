@@ -1,0 +1,226 @@
+/* Elegir turno: horas a la izquierda, canchas al centro y «Tu turno» fijo al costado. */
+.eleccion-del-turno__cuerpo {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .eleccion-del-turno__cuerpo {
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  }
+
+  .eleccion-del-turno__cuerpo > .tu-turno {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .eleccion-del-turno__cuerpo {
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr) 19rem;
+  }
+
+  .eleccion-del-turno__cuerpo > .tu-turno {
+    grid-column: auto;
+  }
+}
+
+/* En el celular «Tu turno» es una barra al pie con lo justo para reservar; el resto está arriba. */
+@media (max-width: 1023px) {
+  .eleccion-del-turno {
+    padding-bottom: 12rem;
+  }
+
+  /* Lo que recibe el foco o se trae a la vista no queda escondido bajo la barra del pie. */
+  html:has(.eleccion-del-turno .tu-turno[data-elegido]) {
+    scroll-padding-bottom: 13rem;
+  }
+
+  .eleccion-del-turno .tu-turno {
+    gap: 0.75rem;
+    padding-block: 1rem;
+  }
+
+  .eleccion-del-turno .tu-turno__detalle {
+    display: none;
+  }
+
+  .eleccion-del-turno .tu-turno h2 {
+    font-size: 1.5rem;
+  }
+
+  /* Cancha y hora en una sola línea, y el precio más chico: la barra no tapa la lista. */
+  .eleccion-del-turno .tu-turno h2 span {
+    display: inline;
+    margin-left: 0.4ch;
+  }
+
+  .eleccion-del-turno .tu-turno__precio {
+    font-size: 1.9rem;
+  }
+}
+
+/* En un celular angosto el texto se parte en dos líneas en vez de ensanchar la página. */
+.selector-de-tipo {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: 1.1rem;
+  padding: 0.3rem 0.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-botella);
+  text-wrap: balance;
+  transition: background-color 150ms ease;
+}
+
+.selector-de-tipo[aria-pressed="true"] {
+  background: var(--color-cancha);
+  color: var(--color-papel);
+}
+
+.filtro-de-eleccion {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--color-linea);
+  border-radius: 999px;
+  padding: 0 1rem;
+  background: var(--color-papel);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-botella);
+}
+
+.filtro-de-eleccion[aria-pressed="true"] {
+  border-color: var(--color-botella);
+  background: var(--color-botella);
+  color: var(--color-papel);
+}
+
+.selector-de-tipo:focus-visible,
+.filtro-de-eleccion:focus-visible,
+.hora-de-inicio:focus-visible,
+.ficha-de-eleccion:focus-visible {
+  outline: 3px solid var(--color-botella);
+  outline-offset: 2px;
+}
+
+/* Cada hora: la hora grande, la barra de libres y el precio; debajo, el detalle. */
+.hora-de-inicio {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.85rem;
+  width: 100%;
+  min-height: 3.5rem;
+  border-radius: 1.1rem;
+  padding: 0.65rem 0.9rem;
+  text-align: left;
+  transition: background-color 150ms ease;
+}
+
+/* El resaltado al pasar solo con mouse: en una pantalla táctil queda pegado tras tocar y tapa «elegida». */
+@media (hover: hover) {
+  .hora-de-inicio:hover:not(:disabled, [aria-pressed="true"]) {
+    background: #eaf0e4;
+  }
+
+  .ficha-de-eleccion:hover:not(:disabled, [aria-pressed="true"]) {
+    border-color: var(--color-botella);
+  }
+}
+
+.hora-de-inicio[aria-pressed="true"] {
+  background: var(--color-cancha);
+  color: var(--color-papel);
+}
+
+.hora-de-inicio:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.hora-de-inicio__detalle {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--color-grava);
+}
+
+.hora-de-inicio[aria-pressed="true"] .hora-de-inicio__detalle {
+  color: rgb(244 246 239 / 0.8);
+}
+
+.barra-de-libres {
+  display: flex;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d6ddd2;
+}
+
+.hora-de-inicio[aria-pressed="true"] .barra-de-libres {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.barra-de-libres__libres {
+  background: #2c8a5e;
+}
+
+.hora-de-inicio[aria-pressed="true"] .barra-de-libres__libres {
+  background: var(--color-capitan);
+}
+
+.barra-de-libres__pendientes {
+  background: #d8b34a;
+}
+
+/* Cada cancha a esa hora: su planta, su nombre y su estado; la elegida lleva el brazalete. */
+.ficha-de-eleccion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  border: 2px solid var(--color-linea);
+  border-radius: 1.2rem;
+  padding: 0.55rem 0.55rem 0.75rem;
+  background: var(--color-papel);
+  text-align: left;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ficha-de-eleccion[aria-pressed="true"] {
+  border-color: var(--color-cancha);
+  box-shadow: 0 0 0 4px var(--color-capitan);
+}
+
+.ficha-de-eleccion:disabled {
+  cursor: not-allowed;
+  background: #eef1ea;
+}
+
+.ficha-de-eleccion:disabled .ficha-de-eleccion__planta {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.ficha-de-eleccion__planta {
+  width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+.ficha-de-eleccion__sugerida {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  background: var(--color-capitan);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-tinta);
+}

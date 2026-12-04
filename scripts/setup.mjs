@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { completarCertificadoDeSunat } from './certificado-de-sunat.mjs';
 
 const verde = (t) => `\x1b[32m${t}\x1b[0m`;
 const rojo = (t) => `\x1b[31m${t}\x1b[0m`;
@@ -54,6 +55,7 @@ for (const [origen, destino] of envs) {
   } else {
     copyFileSync(origen, destino);
     completarClaves(destino);
+    if (destino === 'server/.env') completarCertificadoDeSunat(destino);
     console.log(verde(`${destino} creado`));
   }
 }

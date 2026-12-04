@@ -24,9 +24,10 @@
     "db:studio": "prisma studio",
     "personal:crear-administrador": "ts-node --transpile-only src/modulos/usuarios/infraestructura/comandos/crear-administrador.ts",
     "local:configurar": "ts-node --transpile-only src/comandos/configurar-el-local.ts",
+    "whatsapp:plantillas": "ts-node --transpile-only src/comandos/crear-plantillas-de-whatsapp.ts",
     "personal:admin-de-prueba": "ts-node --transpile-only src/modulos/usuarios/infraestructura/comandos/crear-administrador-de-prueba.ts",
     "db:preparar-pruebas": "ts-node --transpile-only -e \"require('./test/compartido/soporte/preparar-base-de-pruebas').default()\"",
-    "test:integracion": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-integracion.json --runInBand --passWithNoTests"
+    "test:integracion": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-integracion.json --maxWorkers=1 --workerIdleMemoryLimit=1024MB --passWithNoTests"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -44,10 +45,14 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
+    "jszip": "3.10.2",
     "nodemailer": "10.4.0",
+    "pdfkit": "0.21.0",
     "pg": "^8.23.1",
+    "qrcode": "1.5.4",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "xml-crypto": "6.4.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
@@ -57,7 +62,9 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "@types/pdfkit": "0.17.7",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "1.5.6",
     "@types/supertest": "^7.0.0",
     "dotenv": "^18.0.3",
     "jest": "^30.0.0",

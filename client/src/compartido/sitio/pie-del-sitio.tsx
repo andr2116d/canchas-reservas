@@ -1,16 +1,21 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
+import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { MonogramaLaPrevia } from "@/compartido/ui/monograma-la-previa";
 import { BotonDePreferencias } from "./boton-de-preferencias";
 import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 import { InsigniaDelLibro } from "./insignia-del-libro";
-import { PAGINAS_LEGALES, SECCIONES_DE_LA_PORTADA } from "./rutas-del-sitio";
+import { PAGINAS_LEGALES, SECCIONES_DE_LA_PORTADA, SECCIONES_DEL_JUGADOR } from "./rutas-del-sitio";
 
-const CUENTA = [
+const SIN_CUENTA = [
   { ruta: RUTA_DE_ACCESO, texto: "Ingresar" },
   { ruta: "/registro", texto: "Crear cuenta" },
   { ruta: RUTA_DE_ACCESO, texto: "Acceso del personal" },
 ];
+
+// «Ver mi cuenta» ya está en el menú de la barra: el pie no lo repite.
+const DEL_JUGADOR = SECCIONES_DEL_JUGADOR.filter((s) => s.texto !== "Reservar");
 
 function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string; enlaces: readonly { ruta: string; texto: string }[]; children?: React.ReactNode }) {
   return (
@@ -24,6 +29,12 @@ function Columna({ id, titulo, enlaces, children }: { id: string; titulo: string
       </ul>
     </nav>
   );
+}
+
+/** Con la cuenta de jugador, el pie lleva a lo suyo; sin ella, a ingresar o crear la cuenta. */
+async function CuentaSegunLaSesion() {
+  const sesion = await sesionDeLaVisita();
+  return <Columna id="pie-cuenta" titulo="Tu cuenta" enlaces={sesion?.rol === "JUGADOR" ? DEL_JUGADOR : SIN_CUENTA} />;
 }
 
 /**
@@ -44,7 +55,9 @@ export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
           <MediosDePago />
         </div>
         <Columna id="pie-club" titulo="El club" enlaces={SECCIONES_DE_LA_PORTADA.filter((s) => s.texto !== "Preguntas")} />
-        <Columna id="pie-cuenta" titulo="Tu cuenta" enlaces={CUENTA} />
+        <Suspense fallback={<Columna id="pie-cuenta" titulo="Tu cuenta" enlaces={SIN_CUENTA} />}>
+          <CuentaSegunLaSesion />
+        </Suspense>
         <Columna id="pie-legal" titulo="Legal" enlaces={PAGINAS_LEGALES}>
           <li><BotonDePreferencias className="pie-del-sitio__enlace text-left" /></li>
         </Columna>

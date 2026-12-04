@@ -50,6 +50,8 @@ model Usuario {
   creadoEn                        DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
   actualizadoEn                   DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
   versionLegalAceptada            String?                     @map("version_legal_aceptada")
+  /// Desde cuándo el jugador aceptó recibir por WhatsApp los avisos de sus reservas; vacío si no.
+  avisosPorWhatsappDesde          DateTime?                   @map("avisos_por_whatsapp_desde") @db.Timestamptz(3)
   aceptacionLegalEn               DateTime?                   @map("aceptacion_legal_en") @db.Timestamptz(3)
   canalAceptacionLegal            String?                     @map("canal_aceptacion_legal")
   avisoDePrivacidadInformadoPorId Int?                        @map("aviso_de_privacidad_informado_por_id")
@@ -96,6 +98,7 @@ model Usuario {
   hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
   avisos                          Aviso[]
+  mensajesRecibidos               MensajeAlJugador[]
   enlacesDeRecuperacion           EnlaceDeRecuperacion[]
   cierresDeCaja                   CierreDeCaja[]
   reaperturasDeCaja               ReaperturaDeCaja[]
@@ -502,6 +505,7 @@ model DatosDelLocal {
   guardadoEn         DateTime            @default(now()) @map("guardado_en") @db.Timestamptz(3)
   guardadoPor        Usuario             @relation(fields: [guardadoPorId], references: [id])
   hojas              HojaDeReclamacion[]
+  comprobantes       Comprobante[]
 
   @@index([guardadoEn])
   @@map("datos_del_local")
@@ -579,6 +583,7 @@ model Reserva {
   ausencias              AusenciaDeReserva[]
   reubicaciones          ReubicacionDeReserva[]
   cancelacion            CancelacionDeReserva?
+  comprobantes           Comprobante[]
 
   @@index([canchaId, inicio])
   @@index([inicio])
@@ -587,13 +592,15 @@ model Reserva {
 }
 
 enum MetodoDePago {
-  EFECTIVO @map("efectivo")
-  YAPE     @map("yape")
-  PLIN     @map("plin")
+  EFECTIVO  @map("efectivo")
+  YAPE      @map("yape")
+  PLIN      @map("plin")
   /// Cobrado en línea por la pasarela.
-  TARJETA  @map("tarjeta")
+  TARJETA   @map("tarjeta")
   /// Crédito a favor del titular por una cancelación.
-  CREDITO  @map("credito")
+  CREDITO   @map("credito")
+  /// QR pagado en línea desde Yape, Plin u otra app (una orden de la pasarela).
+  BILLETERA @map("billetera")
 
   @@map("metodo_de_pago")
 }
@@ -616,6 +623,7 @@ enum ObjetivoDelPago {
 
 enum MotivoDeDevolucionEnLinea {
   VENCIMIENTO @map("vencimiento")
+  CANCELACION @map("cancelacion")
 
   @@map("motivo_de_devolucion_en_linea")
 }
@@ -638,21 +646,34 @@ enum EstadoDeIntentoDePago {
 
 /// Cada cobro en línea pedido a la pasarela, aprobado o no.
 model IntentoDePago {
-  id            Int                   @id @default(autoincrement())
-  reservaId     Int                   @map("reserva_id")
-  objetivo      ObjetivoDelPago
-  medio         MetodoDePago
-  monto         Decimal               @db.Decimal(14, 2)
-  estado        EstadoDeIntentoDePago
+  id                        Int                   @id @default(autoincrement())
+  reservaId                 Int                   @map("reserva_id")
+  objetivo                  ObjetivoDelPago
+  medio                     MetodoDePago
+  monto                     Decimal               @db.Decimal(14, 2)
+  estado                    EstadoDeIntentoDePago
   /// El código del cargo en la pasarela, si se aprobó.
-  codigoDeCargo String?               @unique @map("codigo_de_cargo")
+  codigoDeCargo             String?               @unique @map("codigo_de_cargo")
   /// Lo que la pasarela dice a quien paga si se rechaza.
-  mensaje       String?
-  creadoEn      DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
-  resueltoEn    DateTime?             @map("resuelto_en") @db.Timestamptz(3)
-  reserva       Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  pagos         Pago[]
-  devoluciones  DevolucionEnLinea[]
+  mensaje                   String?
+  creadoEn                  DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
+  resueltoEn                DateTime?             @map("resuelto_en") @db.Timestamptz(3)
+  /// Cuándo la pasarela pidió verificar la tarjeta con el banco (3DS).
+  autenticacionPedidaEn     DateTime?             @map("autenticacion_pedida_en") @db.Timestamptz(3)
+  /// Cuándo se volvió a pedir el cobro con la verificación: una sola vez por intento.
+  autenticacionEnviadaEn    DateTime?             @map("autenticacion_enviada_en") @db.Timestamptz(3)
+  /// Con QR: el código de la orden en la pasarela, que vence con la reserva.
+  codigoDeOrden             String?               @unique @map("codigo_de_orden")
+  /// Con QR: la dirección de la imagen del QR que da la pasarela; se sirve a través del server.
+  qr                        String?
+  /// Si se pidió factura: el RUC, la razón social y la dirección fiscal de la empresa, cifrados.
+  facturaRucCifrado         String?               @map("factura_ruc_cifrado")
+  facturaRazonSocialCifrada String?               @map("factura_razon_social_cifrada")
+  facturaDireccionCifrada   String?               @map("factura_direccion_cifrada")
+  comprobantes              Comprobante[]
+  reserva                   Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  pagos                     Pago[]
+  devoluciones              DevolucionEnLinea[]
 
   @@index([reservaId])
   @@map("intento_de_pago")
@@ -674,6 +695,7 @@ model DevolucionEnLinea {
   creadaEn           DateTime                  @default(now()) @map("creada_en") @db.Timestamptz(3)
   resueltaEn         DateTime?                 @map("resuelta_en") @db.Timestamptz(3)
   intentoDePago      IntentoDePago             @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  notaDeCredito      Comprobante?
 
   @@unique([intentoDePagoId, motivo])
   @@index([estado])
@@ -807,25 +829,27 @@ enum MotivoDeCancelacion {
 /// La cancelación de una reserva y su compensación, con el cálculo que se aplicó al confirmarla.
 /// Lo devuelto en dinero o en crédito queda pendiente para recepción. No se edita ni se borra.
 model CancelacionDeReserva {
-  reservaId             Int                   @id @map("reserva_id")
-  canceladaEn           DateTime              @map("cancelada_en") @db.Timestamptz(3)
-  canceladaPorId        Int                   @map("cancelada_por_id")
+  reservaId               Int                   @id @map("reserva_id")
+  canceladaEn             DateTime              @map("cancelada_en") @db.Timestamptz(3)
+  canceladaPorId          Int                   @map("cancelada_por_id")
   /// Desde la confirmación hasta el inicio del turno.
-  minutosDeAnticipacion Int                   @map("minutos_de_anticipacion")
+  minutosDeAnticipacion   Int                   @map("minutos_de_anticipacion")
   /// El rango de la regla de la reserva que se aplicó.
-  desdeHoras            Int                   @map("desde_horas") @db.SmallInt
-  porcentaje            Int                   @db.SmallInt
-  pagado                Decimal               @db.Decimal(14, 2)
-  devolucionEnDinero    Decimal               @map("devolucion_en_dinero") @db.Decimal(14, 2)
-  devolucionEnCredito   Decimal               @map("devolucion_en_credito") @db.Decimal(14, 2)
-  retenido              Decimal               @db.Decimal(14, 2)
-  motivo                MotivoDeCancelacion   @default(A_PEDIDO_DEL_CLIENTE)
+  desdeHoras              Int                   @map("desde_horas") @db.SmallInt
+  porcentaje              Int                   @db.SmallInt
+  pagado                  Decimal               @db.Decimal(14, 2)
+  devolucionEnDinero      Decimal               @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito     Decimal               @map("devolucion_en_credito") @db.Decimal(14, 2)
+  /// Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó.
+  devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  retenido                Decimal               @db.Decimal(14, 2)
+  motivo                  MotivoDeCancelacion   @default(A_PEDIDO_DEL_CLIENTE)
   /// Qué falló en el local; solo con ese motivo.
-  descripcion           String?
-  reserva               Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  devoluciones          DevolucionEntregada[]
-  credito               CreditoHabilitado?
-  canceladaPor          Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+  descripcion             String?
+  reserva                 Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  devoluciones            DevolucionEntregada[]
+  credito                 CreditoHabilitado?
+  canceladaPor            Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
 
   @@index([canceladaPorId])
   @@map("cancelacion_de_reserva")
@@ -1189,4 +1213,125 @@ model DesafioUsado {
 
   @@index([venceEn])
   @@map("desafio_usado")
+}
+
+enum TipoDeComprobante {
+  BOLETA          @map("boleta")
+  FACTURA         @map("factura")
+  NOTA_DE_CREDITO @map("nota_de_credito")
+
+  @@map("tipo_de_comprobante")
+}
+
+enum EstadoDeComprobante {
+  /// Firmado y guardado; falta que SUNAT lo reciba.
+  POR_ENVIAR @map("por_enviar")
+  ACEPTADO   @map("aceptado")
+  RECHAZADO  @map("rechazado")
+
+  @@map("estado_de_comprobante")
+}
+
+/// Cada comprobante electrónico de un cobro en línea (boleta o factura) o la nota de crédito de su
+/// devolución. Se firma y se guarda antes de enviarlo a SUNAT; lo firmado no cambia.
+model Comprobante {
+  id                         Int                 @id @default(autoincrement())
+  tipo                       TipoDeComprobante
+  serie                      String
+  numero                     Int
+  reservaId                  Int                 @map("reserva_id")
+  /// La boleta o factura de este cobro.
+  intentoDePagoId            Int?                @map("intento_de_pago_id")
+  /// La nota de crédito de esta devolución, y el comprobante que modifica.
+  devolucionEnLineaId        Int?                @unique @map("devolucion_en_linea_id")
+  referenciaId               Int?                @map("referencia_id")
+  /// Catálogo 09 de SUNAT: 01 anulación de la operación, 09 disminución en el valor.
+  motivoDeLaNota             String?             @map("motivo_de_la_nota")
+  fechaDeEmision             DateTime            @map("fecha_de_emision") @db.Date
+  emitidoEn                  DateTime            @map("emitido_en") @db.Timestamptz(3)
+  /// La versión de los datos del local (el emisor) con que se emitió.
+  datosDelLocalId            Int                 @map("datos_del_local_id")
+  /// Catálogo 06 de SUNAT: 1 DNI, 4 carné de extranjería, 6 RUC.
+  adquirenteTipoDeDocumento  String              @map("adquirente_tipo_de_documento")
+  adquirenteNumeroCifrado    String              @map("adquirente_numero_cifrado")
+  adquirenteNombreCifrado    String              @map("adquirente_nombre_cifrado")
+  adquirenteDireccionCifrada String?             @map("adquirente_direccion_cifrada")
+  descripcion                String
+  valorDeVenta               Decimal             @map("valor_de_venta") @db.Decimal(14, 2)
+  igv                        Decimal             @db.Decimal(14, 2)
+  total                      Decimal             @db.Decimal(14, 2)
+  /// El DigestValue de la firma, que va en el QR de la representación impresa.
+  valorResumen               String              @map("valor_resumen")
+  xmlCifrado                 String              @map("xml_cifrado")
+  estado                     EstadoDeComprobante @default(POR_ENVIAR)
+  codigoDeRespuesta          String?             @map("codigo_de_respuesta")
+  mensajeDeRespuesta         String?             @map("mensaje_de_respuesta")
+  cdrCifrado                 String?             @map("cdr_cifrado")
+  intentos                   Int                 @default(0)
+  ultimoIntentoEn            DateTime?           @map("ultimo_intento_en") @db.Timestamptz(3)
+  reserva                    Reserva             @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  intentoDePago              IntentoDePago?      @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  devolucionEnLinea          DevolucionEnLinea?  @relation(fields: [devolucionEnLineaId], references: [id], onDelete: Restrict)
+  referencia                 Comprobante?        @relation("NotasDelComprobante", fields: [referenciaId], references: [id], onDelete: Restrict)
+  notas                      Comprobante[]       @relation("NotasDelComprobante")
+  datosDelLocal              DatosDelLocal       @relation(fields: [datosDelLocalId], references: [id], onDelete: Restrict)
+
+  @@unique([tipo, serie, numero])
+  @@index([reservaId])
+  @@index([estado])
+  @@map("comprobante")
+}
+
+/// El último número usado de cada serie de comprobantes: se toma con la fila bloqueada.
+model CorrelativoDeComprobante {
+  tipo   TipoDeComprobante
+  serie  String
+  ultimo Int
+
+  @@id([tipo, serie])
+  @@map("correlativo_de_comprobante")
+}
+
+/// Cada aviso de una reserva que se mandó al jugador por correo y, si lo aceptó, por WhatsApp.
+/// La clave impide mandarlo dos veces, aunque dos instancias lo busquen a la vez.
+model MensajeAlJugador {
+  id        Int               @id @default(autoincrement())
+  /// Qué pasó y de qué: «aviso:15», «recordatorio-dia:42»…, sin datos personales.
+  clave     String            @unique
+  tipo      String
+  titularId Int               @map("titular_id")
+  creadoEn  DateTime          @default(now()) @map("creado_en") @db.Timestamptz(3)
+  titular   Usuario           @relation(fields: [titularId], references: [id])
+  whatsapp  WhatsappSaliente?
+
+  @@index([titularId, creadoEn])
+  @@map("mensaje_al_jugador")
+}
+
+enum EstadoDeWhatsapp {
+  PENDIENTE @map("pendiente")
+  ENVIADO   @map("enviado")
+  FALLIDO   @map("fallido")
+
+  @@map("estado_de_whatsapp")
+}
+
+/// La bandeja de salida de WhatsApp: cada mensaje con su plantilla aprobada por Meta, se reintenta si falla.
+model WhatsappSaliente {
+  id                  Int              @id @default(autoincrement())
+  mensajeId           Int              @unique @map("mensaje_id")
+  destinatarioCifrado String           @map("destinatario_cifrado")
+  plantilla           String
+  parametrosCifrados  String           @map("parametros_cifrados")
+  estado              EstadoDeWhatsapp @default(PENDIENTE)
+  intentos            Int              @default(0) @db.SmallInt
+  proximoIntentoEn    DateTime         @map("proximo_intento_en") @db.Timestamptz(3)
+  /// El identificador que da Meta al aceptar el mensaje (wamid).
+  codigoDeMeta        String?          @unique @map("codigo_de_meta")
+  ultimoError         String?          @map("ultimo_error")
+  enviadoEn           DateTime?        @map("enviado_en") @db.Timestamptz(3)
+  mensaje             MensajeAlJugador @relation(fields: [mensajeId], references: [id], onDelete: Restrict)
+
+  @@index([estado, proximoIntentoEn])
+  @@map("whatsapp_saliente")
 }

@@ -1,14 +1,21 @@
-import type { Metadata } from "next";
-import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
-import { MapaDeTurnos } from "@/features/disponibilidad/componentes/mapa-de-turnos";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { leerEleccionDeLaDireccion } from "@/features/disponibilidad/utilidades/eleccion-de-la-direccion";
 
-export const metadata: Metadata = { title: "Reservar · La Previa" };
+type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
-export default function PaginaDeReserva() {
+/** Reservar es una sola página para todos; esta dirección vieja lleva allá con lo que ya se eligió. */
+async function IrAReservar({ parametros }: { parametros: Parametros }): Promise<null> {
+  const valores = Object.entries(await parametros).filter((par): par is [string, string] => typeof par[1] === "string");
+  redirect(direccionDeLaEleccion(leerEleccionDeLaDireccion(new URLSearchParams(valores))));
+  return null;
+}
+
+export default function PaginaDeReserva({ searchParams }: PageProps<"/inicio/reservar">) {
   return (
-    <>
-      <EncabezadoDeSeccion titulo="Reservar" descripcion="Elige el día y toca un turno libre para ver su precio y su adelanto." />
-      <MapaDeTurnos contexto="jugador" />
-    </>
+    <Suspense fallback={null}>
+      <IrAReservar parametros={searchParams} />
+    </Suspense>
   );
 }

@@ -2,7 +2,7 @@ import { type APIRequestContext, expect, type Page } from "@playwright/test";
 import { randomInt, randomUUID } from "node:crypto";
 
 /** Fecha de los términos y la privacidad publicados que acepta quien se registra. */
-export const VERSION_LEGAL_DEL_REGISTRO = "2026-12-03";
+export const VERSION_LEGAL_DEL_REGISTRO = "2026-12-04";
 
 /** Datos válidos y únicos para cada prueba, así ninguna choca con otra. */
 export function unJugadorNuevo() {

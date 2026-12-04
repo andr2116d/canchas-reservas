@@ -95,16 +95,24 @@ describe('Pagar una reserva en línea: seguridad', () => {
     await sinTocar();
   });
 
-  it('lo que responde no expone datos de la cuenta ni internos', async () => {
+  it('lo que responde no expone internos y de la cuenta solo da su correo a su titular', async () => {
     await levantar();
 
     const { body } = await request(app.getHttpServer())
       .get(ruta())
       .set('Cookie', escenario.jugador)
       .expect(200);
-    const texto = JSON.stringify(body);
+    const { correo, largoMaximoDelCorreo, ...resto } = body as {
+      correo: string;
+      largoMaximoDelCorreo: number | null;
+    };
 
-    expect(texto).not.toMatch(/Cifrado|hash|titularId|correo|celular|"id"/i);
+    // Los tokens de la pasarela piden un correo: el del titular, que es quien consulta.
+    expect(correo).toMatch(/^jugador\.\d+@gmail\.com$/);
+    expect(largoMaximoDelCorreo).toBeNull();
+    expect(JSON.stringify(resto)).not.toMatch(
+      /Cifrado|hash|titularId|correo|celular|"id"|sk_/i,
+    );
   });
 
   it('frena a quien prueba muchos cobros seguidos desde la misma IP', async () => {

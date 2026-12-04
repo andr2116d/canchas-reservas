@@ -8,7 +8,8 @@ import { exigirPanel } from "@/compartido/sesion/sesion.servidor";
 import { TARJETA } from "@/compartido/ui/estilos";
 import { fechaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { RUTA_DEL_AVISO_DEL_PERSONAL } from "@/features/legal/ruta-del-aviso-del-personal";
-import { obtenerMisAccesos, obtenerMisSesiones } from "../servicios/cuenta.servidor";
+import { obtenerMisAccesos, obtenerMisSesiones, obtenerPermisoDeWhatsapp, type PermisoDeWhatsapp } from "../servicios/cuenta.servidor";
+import { AvisosPorWhatsapp } from "./avisos-por-whatsapp";
 import { CambioDeTipoDeDocumento } from "./cambio-de-tipo-de-documento";
 import { DatosDeIdentidad } from "./datos-de-identidad";
 import { FormularioDeMiContrasena } from "./formulario-de-mi-contrasena";
@@ -28,7 +29,7 @@ function Bloque({ id, titulo, children }: { id: string; titulo: string; children
 }
 
 /** Datos propios: el jugador ve su identidad fija; el personal la corrige y ve su documento con candado. */
-function PanelDeDatos({ cuenta }: { cuenta: Cuenta }) {
+function PanelDeDatos({ cuenta, whatsapp }: { cuenta: Cuenta; whatsapp: PermisoDeWhatsapp | null }) {
   const personal = cuenta.rol !== "JUGADOR";
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
@@ -41,6 +42,11 @@ function PanelDeDatos({ cuenta }: { cuenta: Cuenta }) {
           <Bloque id="titulo-documento" titulo="Documento">
             <DocumentoFijo cuenta={cuenta} />
             <CambioDeTipoDeDocumento cuenta={cuenta} />
+          </Bloque>
+        )}
+        {whatsapp && (
+          <Bloque id="titulo-avisos" titulo="Avisos">
+            <AvisosPorWhatsapp permiso={whatsapp} />
           </Bloque>
         )}
         <Bloque id="titulo-privacidad" titulo="Privacidad">
@@ -75,13 +81,18 @@ function PanelDeActividad({ cuenta, accesos }: { cuenta: Cuenta; accesos: { ocur
 /** Cuenta propia, igual para los tres roles: datos, seguridad y actividad. */
 export async function MiCuenta({ rol }: { rol: Rol }) {
   const { cookie, sesion } = await exigirPanel(rol);
-  const [cuenta, sesiones, accesos] = await Promise.all([obtenerCuenta(cookie), obtenerMisSesiones(cookie), obtenerMisAccesos(cookie)]);
+  const [cuenta, sesiones, accesos, whatsapp] = await Promise.all([
+    obtenerCuenta(cookie),
+    obtenerMisSesiones(cookie),
+    obtenerMisAccesos(cookie),
+    rol === "JUGADOR" ? obtenerPermisoDeWhatsapp(cookie) : null,
+  ]);
   if (!cuenta) redirect(RUTA_DE_ACCESO);
 
   return (
     <MiCuentaEnPestanas
       paneles={{
-        datos: <PanelDeDatos cuenta={cuenta} />,
+        datos: <PanelDeDatos cuenta={cuenta} whatsapp={whatsapp} />,
         seguridad: (
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Bloque id="titulo-contrasena" titulo="Contraseña">

@@ -112,7 +112,7 @@ test("el titular ve la reserva finalizada en su historial y abre su detalle", as
 
     await iniciarSesion(page, jugador.correo, jugador.contrasena);
     await expect(page).toHaveURL("/inicio");
-    await page.getByRole("link", { name: "Mis reservas" }).click();
+    await page.getByRole("contentinfo").getByRole("link", { name: "Mis reservas" }).click();
     const tarjeta = page.getByRole("region", { name: "Historial" })
       .locator(`a[href="/inicio/mis-reservas/${codigo}"]`);
     await expect(tarjeta).toContainText("Finalizada");

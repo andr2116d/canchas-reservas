@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DIAS_DE_LA_SEMANA } from "@/compartido/horario/horario";
 import { campoCon, reglaDeCorreo, reglasDeDatosPersonales, type Regla } from "@/compartido/formulario/reglas-de-datos-personales";
 import { DISTRITOS_DE_TRUJILLO } from "../utilidades/distritos";
-import { reglaDeRuc } from "../utilidades/ruc";
+import { reglaDeRuc } from "@/compartido/formulario/regla-de-ruc";
 import { reglaDeDireccion, reglaDeRazonSocial } from "../utilidades/texto-del-local";
 
 /** Un teléfono que el local puede no tener: vacío es válido. */

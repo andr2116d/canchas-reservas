@@ -1,7 +1,7 @@
 import { enviarJson, type RespuestaDeLaApi } from "@/compartido/api/enviar-json";
 import { consultarEnVivo } from "@/compartido/disponibilidad/consultar-en-vivo";
 import type { ResultadoEnVivo } from "@/compartido/disponibilidad/use-consulta-en-vivo";
-import type { FormaDeDevolucion } from "@/compartido/reservas/cancelacion";
+import type { EleccionDeDevolucion } from "@/compartido/reservas/eleccion-de-devolucion";
 import type { DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import type { ClienteConReservas, CompensacionPendiente, MotivoDeCancelacion, PrevisionEnRecepcion, ReservaAfectada } from "./cancelaciones";
 import type { MetodoDelLocal } from "./reservas";
@@ -11,10 +11,9 @@ const deLaCompensacion = (codigo: string, accion: string) => `/api/compensacione
 
 export type ResultadoDePrevisionEnRecepcion = { tipo: "prevista"; prevision: PrevisionEnRecepcion } | { tipo: "error"; mensaje: string };
 
-export interface PedidoDeRecepcion {
+export interface PedidoDeRecepcion extends EleccionDeDevolucion {
   motivo: MotivoDeCancelacion;
   descripcion?: string;
-  forma?: FormaDeDevolucion;
   totalADevolver: string;
 }
 

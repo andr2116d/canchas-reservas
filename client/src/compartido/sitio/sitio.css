@@ -135,6 +135,14 @@
   transition: background-color 150ms ease;
 }
 
+/* Fuera de las capas de Tailwind esta clase le gana a sus utilidades: lo que se oculta en el
+ * celular se oculta aquí. En el celular «Ingresar» va dentro del menú. */
+@media (max-width: 1023px) {
+  .boton-del-sitio--solo-pantalla-ancha {
+    display: none;
+  }
+}
+
 .boton-del-sitio--grande {
   min-height: 3.1rem;
   padding: 0 1.5rem;

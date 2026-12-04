@@ -1,4 +1,4 @@
-import { leerTextoDelLocal } from './texto-del-local';
+import { leerTextoDelLocal } from '../../../compartido/dominio/texto-del-local';
 
 /** Calle y número del local; el distrito va aparte. */
 export class Direccion {

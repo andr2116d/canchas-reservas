@@ -3,7 +3,7 @@ import { datosDeReserva } from "../../soporte/base-de-pruebas";
 import { ponerHora } from "../../soporte/horario-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha, verTodasLasCanchas } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
@@ -87,9 +87,12 @@ test("guardarlo igual respeta las reservas y lo deja en el historial como import
 test("si la reserva sigue dentro, los turnos nuevos que la pisan aunque sea en parte no se ofrecen", async ({ page }) => {
   await guardarHorario(unHorario("00:00", "24:00"));
 
-  await abrirElDia(page, fecha);
-
-  await expect(celda(page, "Disp Uno", "22:00")).toHaveText("Pendiente");
-  await expect(celda(page, "Disp Uno", "23:00")).toHaveText("Pendiente");
-  await expect(celda(page, "Disp Dos", "21:00")).not.toHaveText("Pendiente");
+  for (const desde of ["22:00", "23:00"]) {
+    await abrirLaHora(page, fecha, desde);
+    await verTodasLasCanchas(page, desde);
+    await expect(cancha(page, "Disp Uno", desde)).toHaveAccessibleName("Disp Uno, pendiente");
+  }
+  await abrirLaHora(page, fecha, "21:00");
+  await verTodasLasCanchas(page, "21:00");
+  await expect(cancha(page, "Disp Dos", "21:00")).not.toHaveAccessibleName("Disp Dos, pendiente");
 });

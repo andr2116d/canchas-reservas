@@ -3,7 +3,7 @@ import { reglaEnPalabras } from "@/compartido/club/utilidades/regla-en-palabras"
 import type { ApartadoLegal } from "../componentes/documento-legal";
 import { DatoPendiente } from "../componentes/dato-pendiente";
 
-export const VIGENCIA_DE_LAS_CANCELACIONES = "3 de diciembre de 2026";
+export const VIGENCIA_DE_LAS_CANCELACIONES = "4 de diciembre de 2026";
 
 /** La regla vigente con un ejemplo: por cada S/ 100 de adelanto, el porcentaje es lo que vuelve en soles. */
 function TablaDeLaRegla({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
@@ -40,6 +40,30 @@ const SI_PAGASTE_DE_MAS_O_NO_LLEGAS: ApartadoLegal[] = [
   },
 ];
 
+/** Cómo se recibe lo que se devuelve: a los medios, todo en recepción o todo como crédito; lo del QR, aparte. */
+const COMO_SE_DEVUELVE: ApartadoLegal[] = [
+  {
+    id: "como-recibo",
+    titulo: "¿Cómo recibo lo que se devuelve?",
+    contenido: (
+      <>
+        <p>Al cancelar eliges una de estas formas. Nunca te imponemos el crédito.</p>
+        <ul>
+          <li><strong>A los medios con que pagaste:</strong> lo pagado en la web con tarjeta vuelve a esa tarjeta y lo pagado con Yape vuelve a ese Yape, solos. Si pagaste en varias partes, cada medio recibe como máximo lo que se le cobró.</li>
+          <li><strong>Todo en recepción:</strong> te lo entregamos en el local, en efectivo, Yape o Plin, cuando vas con tu documento de identidad.</li>
+          <li><strong>Todo como crédito:</strong> para pagar el adelanto de otra reserva. No vence. Se ofrece si la regla de tu reserva lo permite.</li>
+        </ul>
+        <p>Por seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta, o se entrega en persona en recepción: nunca lo enviamos a otra cuenta o a otro número que se escriba en la web.</p>
+      </>
+    ),
+  },
+  {
+    id: "qr",
+    titulo: "¿Y si pagué con QR?",
+    contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Esa parte se devuelve como crédito o en recepción, como elijas; si la regla de tu reserva no ofrece crédito, en recepción. Lo mismo vale para lo que pagaste en el local o con crédito. Te lo avisamos antes de que pagues con QR.</p>,
+  },
+];
+
 /** Política de reservas, cancelación y devoluciones, armada con la regla que guardó administración (marco legal §9). */
 export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<ClubPublico, "cancelacion" | "adelanto">): ApartadoLegal[] {
   return [
@@ -60,11 +84,7 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
       ),
     },
     ...SI_PAGASTE_DE_MAS_O_NO_LLEGAS,
-    {
-      id: "credito",
-      titulo: "¿Me devuelven dinero o crédito?",
-      contenido: <p>Cuando corresponde devolver, el dinero siempre es una opción. Si la regla lo permite, también puedes elegir un crédito para otra reserva. Nunca te lo imponemos.</p>,
-    },
+    ...COMO_SE_DEVUELVE,
     {
       id: "como",
       titulo: "¿Cómo cancelo?",
@@ -73,7 +93,12 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
     {
       id: "plazo",
       titulo: "¿Cuándo llega mi devolución?",
-      contenido: <p>Se procesa al mismo medio con que pagaste, en un máximo de 15 días hábiles. Lo que tarde en verse en tu cuenta depende de tu banco.</p>,
+      contenido: <p>Lo que vuelve a tu tarjeta o a tu Yape se pide apenas confirmas la cancelación y se procesa en un máximo de 15 días hábiles; cuánto tarda en verse depende de tu banco. Lo que recibes en recepción te lo entregamos cuando vas con tu documento de identidad, y el crédito queda disponible en tu cuenta.</p>,
+    },
+    {
+      id: "vencida",
+      titulo: "¿Y si mi reserva vence sin completar el pago?",
+      contenido: <p>El turno se libera y lo que hayas pagado con tarjeta o Yape vuelve solo a su medio. El pago con QR va siempre al final y completa lo que falta: si se paga, tu reserva queda pagada; si no lo pagas a tiempo, vence sin cobrarte.</p>,
     },
     {
       id: "local",

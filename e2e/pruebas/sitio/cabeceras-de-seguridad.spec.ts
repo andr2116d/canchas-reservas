@@ -24,7 +24,7 @@ test("cada página llega con las cabeceras de seguridad y sin violar su polític
   expect(violaciones).toEqual([]);
 });
 
-for (const ruta of ["/", "/legal/terminos", "/legal/privacidad", "/legal/cancelaciones", "/legal/cookies"]) {
+for (const ruta of ["/", "/reservar", "/canchas", "/legal/terminos", "/legal/privacidad", "/legal/cancelaciones", "/legal/cookies"]) {
   test(`${ruta} llega con la política de seguridad y no la viola`, async ({ page }) => {
     const violaciones = vigilarLaPolitica(page);
 
@@ -36,3 +36,13 @@ for (const ruta of ["/", "/legal/terminos", "/legal/privacidad", "/legal/cancela
     expect(violaciones).toEqual([]);
   });
 }
+
+test("abrir la ventana de ingreso sobre la página no viola la política", async ({ page }) => {
+  const violaciones = vigilarLaPolitica(page);
+  await page.goto("/");
+
+  await page.getByRole("banner").getByRole("link", { name: "Crear cuenta" }).click();
+
+  await expect(page.getByRole("dialog", { name: "Crea tu cuenta de jugador" })).toBeVisible();
+  expect(violaciones).toEqual([]);
+});

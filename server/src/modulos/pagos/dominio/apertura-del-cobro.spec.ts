@@ -39,8 +39,17 @@ const unPedido = (cambios: Partial<PedidoDePago> = {}): PedidoDePago => ({
   ...cambios,
 });
 
-const abrir = (situacion = unaSituacion(), pedido = unPedido()) =>
-  decidirApertura(situacion, pedido, { ahora: AHORA, versionVigente: VERSION });
+const abrir = (
+  situacion = unaSituacion(),
+  pedido = unPedido(),
+  correoDeLaCuenta = 'ana@correo.pe',
+) =>
+  decidirApertura(situacion, pedido, {
+    ahora: AHORA,
+    versionVigente: VERSION,
+    correoDeLaCuenta,
+    largoMaximoDelCorreo: 50,
+  });
 
 const mensajeDe = (accion: () => unknown) => {
   try {
@@ -108,6 +117,95 @@ describe('Apertura del cobro', () => {
     ).toEqual({
       monto: 'El monto no puede pasar de S/ 30.00, lo que falta pagar.',
       token: 'Vuelve a ingresar los datos del pago.',
+    });
+  });
+
+  it('cobra con el correo de la cuenta o con el indicado para el pago', () => {
+    expect(abrir()).toMatchObject({ correo: 'ana@correo.pe' });
+    expect(
+      abrir(unaSituacion(), unPedido({ correo: 'Otro@Correo.pe' })),
+    ).toMatchObject({ correo: 'otro@correo.pe' });
+  });
+
+  it('si el correo de la cuenta pasa de 50 caracteres, pide otro junto a los demás errores', () => {
+    const largo = `${'a'.repeat(45)}@correo.pe`;
+
+    expect(
+      mensajeDe(() => abrir(unaSituacion(), unPedido({ monto: 'x' }), largo)),
+    ).toEqual({
+      monto: expect.any(String),
+      correo:
+        'El correo de la cuenta tiene más de 50 caracteres y la pasarela no lo acepta. Ingresa otro para este pago.',
+    });
+  });
+
+  it('confirmar solo con crédito no necesita correo', () => {
+    const conCredito = unaSituacion({ creditoDisponible: Monto.crear('30') });
+
+    expect(
+      abrir(conCredito, unPedido(), `${'a'.repeat(45)}@correo.pe`),
+    ).toMatchObject({
+      tipo: 'CONFIRMAR_CON_CREDITO',
+    });
+  });
+
+  it('con QR no pide token: la orden la crea el server', () => {
+    expect(
+      abrir(unaSituacion(), unPedido({ medio: 'BILLETERA', token: '' })),
+    ).toMatchObject({
+      tipo: 'COBRAR',
+      medio: 'BILLETERA',
+      monto: soles('30'),
+    });
+  });
+
+  it('con QR pide que queden al menos 2 minutos del plazo para escanearlo', () => {
+    const casiVencida = unaSituacion({
+      venceEn: new Date('2026-12-10T15:01:59Z'),
+    });
+
+    expect(
+      mensajeDe(() =>
+        abrir(casiVencida, unPedido({ medio: 'BILLETERA', token: '' })),
+      ),
+    ).toBe(
+      'Queda muy poco tiempo para pagar con QR. Paga esta parte con tarjeta o Yape.',
+    );
+  });
+
+  it('si se pide factura, la guarda con el RUC, la razón social y la dirección de la empresa', () => {
+    const apertura = abrir(
+      unaSituacion(),
+      unPedido({
+        factura: {
+          ruc: ' 20131312955 ',
+          razonSocial: 'Deportes  del Norte S.A.C.',
+          direccion: '',
+        },
+      }),
+    );
+
+    expect(apertura).toMatchObject({
+      factura: {
+        ruc: '20131312955',
+        razonSocial: 'Deportes del Norte S.A.C.',
+        direccion: null,
+      },
+    });
+    expect(abrir()).toMatchObject({ factura: null });
+  });
+
+  it('una factura con RUC o razón social inválidos no cobra y dice qué falta', () => {
+    expect(
+      mensajeDe(() =>
+        abrir(
+          unaSituacion(),
+          unPedido({ factura: { ruc: '20131312956', razonSocial: '' } }),
+        ),
+      ),
+    ).toEqual({
+      facturaRuc: 'El RUC no es válido: revisa sus dígitos.',
+      facturaRazonSocial: 'Ingresa la razón social.',
     });
   });
 
