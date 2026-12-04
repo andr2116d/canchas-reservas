@@ -95,6 +95,13 @@ describe('Adicionales', () => {
     expect(await prisma.adicional.count()).toBe(1);
   });
 
+  it('distingue la ñ de la n y no deja el mismo número con ceros a la izquierda', async () => {
+    await registrar(unAdicionalValido({ nombre: 'Muñequera 1' })).expect(201);
+
+    await registrar(unAdicionalValido({ nombre: 'Munequera 1' })).expect(201);
+    await registrar(unAdicionalValido({ nombre: 'muñequera 01' })).expect(409);
+  });
+
   it('dos altas al mismo tiempo con el mismo nombre guardan solo una', async () => {
     const respuestas = await Promise.all(
       Array.from({ length: 4 }, () => registrar(unAdicionalValido())),
