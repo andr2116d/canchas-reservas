@@ -56,6 +56,7 @@ const DETALLE = {
       canceladaEn: true,
       devolucionEnDinero: true,
       devolucionEnCredito: true,
+      devolucionPorLaPasarela: true,
       retenido: true,
       devoluciones: { select: { monto: true } },
       credito: { select: { reservaId: true } },
@@ -211,6 +212,9 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       canceladaEn: fila.cancelacion.canceladaEn,
       devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
       devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
+      devolucionPorLaPasarela: aMonto(
+        fila.cancelacion.devolucionPorLaPasarela,
+      ),
       retenido: aMonto(fila.cancelacion.retenido),
       entregado: Monto.desdeCentimos(
         fila.cancelacion.devoluciones.reduce(

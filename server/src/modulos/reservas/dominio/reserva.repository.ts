@@ -56,6 +56,8 @@ export interface CancelacionGuardada {
   canceladaEn: Date;
   devolucionEnDinero: Monto;
   devolucionEnCredito: Monto;
+  /** Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó. */
+  devolucionPorLaPasarela: Monto;
   retenido: Monto;
   /** Lo ya entregado en dinero. */
   entregado: Monto;

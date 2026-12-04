@@ -1,6 +1,6 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
-import type { FormaDeDevolucion } from '../../cancelacion/api-cancelacion';
 import {
+  type ConfirmacionDeCancelacion,
   type DecisionDeCancelacion,
   decidirCancelacion,
 } from '../dominio/cancelacion-del-jugador';
@@ -10,16 +10,15 @@ import type { AvisosDeReserva } from './avisos-de-reserva.port';
 import type { RegistroDeCancelaciones } from './registro-de-cancelaciones.port';
 
 /** Lo que confirma el titular: cómo recibir la devolución y el total que se le mostró. */
-export interface PedidoDeCancelacion {
-  forma?: FormaDeDevolucion;
-  totalADevolver: string;
-}
+export type PedidoDeCancelacion = ConfirmacionDeCancelacion;
 
 export interface ReservaCancelada {
   codigo: string;
   estado: 'CANCELADA';
   devolucionEnDinero: string;
   devolucionEnCredito: string;
+  /** Lo que vuelve solo a la tarjeta o al Yape con que se pagó. */
+  devolucionPorLaPasarela: string;
   retenido: string;
 }
 
@@ -57,13 +56,15 @@ export class CancelarMiReservaUseCase {
 /** Lo que responde una cancelación: cómo se repartió lo pagado. */
 export function aReservaCancelada(
   codigo: string,
-  { devolucionEnDinero, devolucionEnCredito, retenido }: DecisionDeCancelacion,
+  decision: DecisionDeCancelacion,
 ): ReservaCancelada {
+  const { devolucionEnDinero, devolucionEnCredito, retenido } = decision;
   return {
     codigo,
     estado: 'CANCELADA',
     devolucionEnDinero: devolucionEnDinero.enSoles(),
     devolucionEnCredito: devolucionEnCredito.enSoles(),
+    devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
     retenido: retenido.enSoles(),
   };
 }
