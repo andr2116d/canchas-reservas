@@ -587,13 +587,15 @@ model Reserva {
 }
 
 enum MetodoDePago {
-  EFECTIVO @map("efectivo")
-  YAPE     @map("yape")
-  PLIN     @map("plin")
+  EFECTIVO  @map("efectivo")
+  YAPE      @map("yape")
+  PLIN      @map("plin")
   /// Cobrado en línea por la pasarela.
-  TARJETA  @map("tarjeta")
+  TARJETA   @map("tarjeta")
   /// Crédito a favor del titular por una cancelación.
-  CREDITO  @map("credito")
+  CREDITO   @map("credito")
+  /// QR pagado en línea desde Yape, Plin u otra app (una orden de la pasarela).
+  BILLETERA @map("billetera")
 
   @@map("metodo_de_pago")
 }
@@ -655,6 +657,10 @@ model IntentoDePago {
   autenticacionPedidaEn  DateTime?             @map("autenticacion_pedida_en") @db.Timestamptz(3)
   /// Cuándo se volvió a pedir el cobro con la verificación: una sola vez por intento.
   autenticacionEnviadaEn DateTime?             @map("autenticacion_enviada_en") @db.Timestamptz(3)
+  /// Con QR: el código de la orden en la pasarela, que vence con la reserva.
+  codigoDeOrden          String?               @unique @map("codigo_de_orden")
+  /// Con QR: la dirección de la imagen del QR que da la pasarela; se sirve a través del server.
+  qr                     String?
   reserva                Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
   pagos                  Pago[]
   devoluciones           DevolucionEnLinea[]
