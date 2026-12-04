@@ -113,6 +113,37 @@ describe('Plan de pago', () => {
       ).not.toThrow();
     });
 
+    it('con QR la parte va al final: completa lo que falta', () => {
+      expect(() =>
+        validarParte(unaParte({ medio: 'BILLETERA', monto: soles('20') })),
+      ).toThrow(
+        new ValorInvalidoError(
+          'El pago con QR va al final y completa lo que falta: S/ 30.00.',
+        ),
+      );
+      expect(() =>
+        validarParte(unaParte({ medio: 'BILLETERA', monto: soles('30') })),
+      ).not.toThrow();
+    });
+
+    it('con QR se paga entre S/ 6 y S/ 500, como pide Culqi para las billeteras', () => {
+      const conQr = (falta: string) =>
+        unaParte({
+          medio: 'BILLETERA',
+          falta: soles(falta),
+          monto: soles(falta),
+        });
+
+      expect(() => validarParte(conQr('5.99'))).toThrow(
+        new ValorInvalidoError(
+          'Con QR se paga desde S/ 6.00 hasta S/ 500.00. Usa tarjeta o Yape para esta parte.',
+        ),
+      );
+      expect(() => validarParte(conQr('500.01'))).toThrow(ValorInvalidoError);
+      expect(() => validarParte(conQr('6'))).not.toThrow();
+      expect(() => validarParte(conQr('500'))).not.toThrow();
+    });
+
     it('sin nada por pagar no acepta otra parte', () => {
       expect(() => validarParte(unaParte({ falta: cero }))).toThrow(
         new ValorInvalidoError('La reserva ya no tiene nada por pagar.'),

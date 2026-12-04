@@ -54,6 +54,9 @@ export type AperturaDelCobro =
       credito: Monto;
     };
 
+// Lo que necesita quien paga para abrir su app y escanear el QR antes de que venza con la reserva.
+const MINUTOS_PARA_ESCANEAR = 2;
+
 const sumar = (a: Monto, b: Monto) =>
   Monto.desdeCentimos(a.centimos + b.centimos);
 
@@ -70,6 +73,15 @@ function exigirQueEspereElPago(situacion: SituacionDelPago, ahora: Date) {
     );
   if (situacion.venceEn && situacion.venceEn <= ahora)
     throw new ConflictoError('La reserva venció. Crea una nueva.', {});
+}
+
+function exigirTiempoParaEscanear(situacion: SituacionDelPago, ahora: Date) {
+  const limite = ahora.getTime() + MINUTOS_PARA_ESCANEAR * 60_000;
+  if (situacion.venceEn && situacion.venceEn.getTime() < limite)
+    throw new ConflictoError(
+      'Queda muy poco tiempo para pagar con QR. Paga esta parte con tarjeta o Yape.',
+      {},
+    );
 }
 
 /** Valida la aceptación, la parte, el token y el correo juntos; sin nada por cobrar, la parte es cero. */
@@ -98,7 +110,8 @@ function validarPedido(
       return parte;
     },
     token: () => {
-      if (falta.centimos > 0 && !pedido.token.trim())
+      // Con QR no hay token: la orden la crea el server y quien paga solo la escanea.
+      if (falta.centimos > 0 && medio !== 'BILLETERA' && !pedido.token.trim())
         throw new ValorInvalidoError('Vuelve a ingresar los datos del pago.');
     },
     correo: () =>
@@ -144,6 +157,8 @@ export function decidirApertura(
   });
   if (falta.centimos === 0)
     return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };
+  if (medio === 'BILLETERA')
+    exigirTiempoParaEscanear(situacion, contexto.ahora);
   return { tipo: 'COBRAR', objetivo, medio, monto, credito, correo };
 }
 
