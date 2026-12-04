@@ -8,6 +8,9 @@ interface CobroPorVerificar {
   token: string;
   dispositivo?: string;
   monto: string;
+  /** El correo con que se paga y si es otro que el de la cuenta (entonces viaja en el pedido). */
+  correo: string;
+  otroCorreo: boolean;
   /** Se llama al abrir la verificación, para decir que se espera al banco. */
   alVerificar: () => void;
 }
@@ -20,8 +23,10 @@ export async function seguirConElBanco(respuesta: RespuestaDelPago, cobro: Cobro
   const { codigo, vista, token, dispositivo } = cobro;
   if (respuesta.tipo !== "resuelto" || !respuesta.resultado.pideAutenticacion || !vista.credenciales) return respuesta;
   cobro.alVerificar();
-  const verificacion = await verificarConElBanco(vista.credenciales.llavePublica, { token, centimos: aCentimos(cobro.monto), correo: vista.correo });
-  if (verificacion.tipo === "verificada") return autenticarPago(codigo, { token, dispositivo, autenticacion: verificacion.autenticacion });
+  const { correo, otroCorreo } = cobro;
+  const verificacion = await verificarConElBanco(vista.credenciales.llavePublica, { token, centimos: aCentimos(cobro.monto), correo });
+  if (verificacion.tipo === "verificada")
+    return autenticarPago(codigo, { token, dispositivo, autenticacion: verificacion.autenticacion, ...(otroCorreo && { correo }) });
   const dejada = await dejarAutenticacion(codigo);
   if (dejada.tipo === "error") return dejada;
   return { tipo: "resuelto", resultado: { ...dejada.resultado, mensaje: verificacion.mensaje } };

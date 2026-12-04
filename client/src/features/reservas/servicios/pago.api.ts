@@ -36,6 +36,8 @@ export interface PedidoDePago {
   versionDeCondiciones: string;
   /** La huella del dispositivo para la verificación del banco. */
   dispositivo?: string;
+  /** Otro correo solo para este pago. */
+  correo?: string;
 }
 
 export interface ResultadoDelPago {
@@ -74,7 +76,7 @@ export async function pagarReserva(codigo: string, pedido: PedidoDePago): Promis
 /** Vuelve a pedir el cobro con tarjeta con lo que respondió el banco al verificarla. */
 export async function autenticarPago(
   codigo: string,
-  pedido: { token: string; dispositivo?: string; autenticacion: AutenticacionDelBanco },
+  pedido: { token: string; dispositivo?: string; autenticacion: AutenticacionDelBanco; correo?: string },
 ): Promise<RespuestaDelPago> {
   return leerResultado(await enviarJson<ResultadoDelPago>(`${ruta(codigo)}/autenticacion`, "POST", pedido));
 }

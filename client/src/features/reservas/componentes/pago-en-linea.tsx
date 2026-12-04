@@ -9,6 +9,7 @@ import type { MiReserva } from "../servicios/reservas";
 import { CondicionesDelPago } from "./condiciones-del-pago";
 import { FormularioDeTarjeta } from "./pago/formulario-de-tarjeta";
 import { FormularioDeYape } from "./pago/formulario-de-yape";
+import { CorreoDelPago } from "./pago/correo-del-pago";
 import { ParteDelPago } from "./parte-del-pago";
 
 // Las respuestas que reconoce la pasarela de demostración; nunca cobran dinero.
@@ -38,7 +39,7 @@ function MedioDelPago({ pago }: { pago: ReturnType<typeof usePagoEnLinea> }) {
     return <BotonesDeDemostracion texto={enSoles(monto || "0.00")} enviando={enviando} alPagar={(token) => void pagar(async () => ({ tipo: "token", token }))} />;
   const { llavePublica } = vista.credenciales;
   if (eleccion.medio === "YAPE") return <FormularioDeYape llavePublica={llavePublica} monto={monto} enviando={enviando} alPagar={pagar} />;
-  return <FormularioDeTarjeta llavePublica={llavePublica} correo={vista.correo} monto={monto} enviando={enviando} verificando={verificando} alPagar={pagar} />;
+  return <FormularioDeTarjeta llavePublica={llavePublica} correo={pago.correoDelPago} monto={monto} enviando={enviando} verificando={verificando} alPagar={pagar} />;
 }
 
 /** Pagar la reserva en línea: adelanto o total, en partes con tarjeta o Yape, después de aceptar su regla de cancelación. */
@@ -64,7 +65,10 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
           <TextoDeEnvio enviando={enviando} texto="Confirmar con mi crédito" textoAlEnviar="Confirmando…" />
         </button>
       ) : (
-        <MedioDelPago pago={pago} />
+        <>
+          {pago.otroCorreo && <CorreoDelPago valor={eleccion.correo} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
+          <MedioDelPago pago={pago} />
+        </>
       )}
     </form>
   );

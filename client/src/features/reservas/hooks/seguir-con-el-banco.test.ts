@@ -12,13 +12,16 @@ const resultado = (cambios: object = {}): RespuestaDelPago => ({
   tipo: "resuelto",
   resultado: { codigo: "7K3Q9X", estado: "PENDIENTE_DE_PAGO", aprobado: false, mensaje: null, pideAutenticacion: false, ...cambios },
 });
-const cobro = (alVerificar = vi.fn()) => ({
+const cobro = (alVerificar = vi.fn(), cambios: { correo?: string; otroCorreo?: boolean } = {}) => ({
   codigo: "7K3Q9X",
   vista: vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" } }),
   token: "tkn_test_1",
   dispositivo: "huella-1",
   monto: "40.00",
+  correo: "ana@correo.pe",
+  otroCorreo: false,
   alVerificar,
+  ...cambios,
 });
 
 describe("seguirConElBanco", () => {
@@ -53,5 +56,15 @@ describe("seguirConElBanco", () => {
     expect(dejarAutenticacion).toHaveBeenCalledWith("7K3Q9X");
     expect(final).toEqual(resultado({ mensaje: "Tu banco no pudo verificar la tarjeta." }));
     expect(autenticarPago).not.toHaveBeenCalled();
+  });
+
+  it("con otro correo para el pago, verifica y reenvía con ese correo", async () => {
+    vi.mocked(verificarConElBanco).mockResolvedValue({ tipo: "verificada", autenticacion: AUTENTICACION });
+    vi.mocked(autenticarPago).mockResolvedValue(resultado({ aprobado: true }));
+
+    await seguirConElBanco(resultado({ pideAutenticacion: true }), cobro(vi.fn(), { correo: "otro@correo.pe", otroCorreo: true }));
+
+    expect(verificarConElBanco).toHaveBeenCalledWith("pk_test_publica", { token: "tkn_test_1", centimos: 4000, correo: "otro@correo.pe" });
+    expect(autenticarPago).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ correo: "otro@correo.pe" }));
   });
 });
