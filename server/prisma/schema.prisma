@@ -50,6 +50,8 @@ model Usuario {
   creadoEn                        DateTime                    @default(now()) @map("creado_en") @db.Timestamptz(3)
   actualizadoEn                   DateTime                    @updatedAt @map("actualizado_en") @db.Timestamptz(3)
   versionLegalAceptada            String?                     @map("version_legal_aceptada")
+  /// Desde cuándo el jugador aceptó recibir por WhatsApp los avisos de sus reservas; vacío si no.
+  avisosPorWhatsappDesde          DateTime?                   @map("avisos_por_whatsapp_desde") @db.Timestamptz(3)
   aceptacionLegalEn               DateTime?                   @map("aceptacion_legal_en") @db.Timestamptz(3)
   canalAceptacionLegal            String?                     @map("canal_aceptacion_legal")
   avisoDePrivacidadInformadoPorId Int?                        @map("aviso_de_privacidad_informado_por_id")
@@ -96,6 +98,7 @@ model Usuario {
   hojasRespondidas                HojaDeReclamacion[]         @relation("HojasRespondidas")
   cambiosDeHojas                  CambioDeHoja[]
   avisos                          Aviso[]
+  mensajesRecibidos               MensajeAlJugador[]
   enlacesDeRecuperacion           EnlaceDeRecuperacion[]
   cierresDeCaja                   CierreDeCaja[]
   reaperturasDeCaja               ReaperturaDeCaja[]
@@ -1287,4 +1290,48 @@ model CorrelativoDeComprobante {
 
   @@id([tipo, serie])
   @@map("correlativo_de_comprobante")
+}
+
+/// Cada aviso de una reserva que se mandó al jugador por correo y, si lo aceptó, por WhatsApp.
+/// La clave impide mandarlo dos veces, aunque dos instancias lo busquen a la vez.
+model MensajeAlJugador {
+  id        Int               @id @default(autoincrement())
+  /// Qué pasó y de qué: «aviso:15», «recordatorio-dia:42»…, sin datos personales.
+  clave     String            @unique
+  tipo      String
+  titularId Int               @map("titular_id")
+  creadoEn  DateTime          @default(now()) @map("creado_en") @db.Timestamptz(3)
+  titular   Usuario           @relation(fields: [titularId], references: [id])
+  whatsapp  WhatsappSaliente?
+
+  @@index([titularId, creadoEn])
+  @@map("mensaje_al_jugador")
+}
+
+enum EstadoDeWhatsapp {
+  PENDIENTE @map("pendiente")
+  ENVIADO   @map("enviado")
+  FALLIDO   @map("fallido")
+
+  @@map("estado_de_whatsapp")
+}
+
+/// La bandeja de salida de WhatsApp: cada mensaje con su plantilla aprobada por Meta, se reintenta si falla.
+model WhatsappSaliente {
+  id                  Int              @id @default(autoincrement())
+  mensajeId           Int              @unique @map("mensaje_id")
+  destinatarioCifrado String           @map("destinatario_cifrado")
+  plantilla           String
+  parametrosCifrados  String           @map("parametros_cifrados")
+  estado              EstadoDeWhatsapp @default(PENDIENTE)
+  intentos            Int              @default(0) @db.SmallInt
+  proximoIntentoEn    DateTime         @map("proximo_intento_en") @db.Timestamptz(3)
+  /// El identificador que da Meta al aceptar el mensaje (wamid).
+  codigoDeMeta        String?          @unique @map("codigo_de_meta")
+  ultimoError         String?          @map("ultimo_error")
+  enviadoEn           DateTime?        @map("enviado_en") @db.Timestamptz(3)
+  mensaje             MensajeAlJugador @relation(fields: [mensajeId], references: [id], onDelete: Restrict)
+
+  @@index([estado, proximoIntentoEn])
+  @@map("whatsapp_saliente")
 }
