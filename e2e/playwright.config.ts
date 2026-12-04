@@ -17,6 +17,9 @@ const RECEPCION = /pruebas\/recepcion\/.*\.spec\.ts/;
 const VENCIMIENTOS = /pruebas\/vencimientos\/.*\.spec\.ts/;
 const HORARIO_CON_RESERVAS = /pruebas\/horario-con-reservas\/.*\.spec\.ts/;
 const DASHBOARD = /pruebas\/reportes\/dashboard\.spec\.ts/;
+// Contra el sandbox de Culqi solo si se pide: E2E_CULQI=1 npx playwright test --project culqi.
+const CULQI = /pruebas\/pasarela-culqi\/.*\.spec\.ts/;
+const CONTRA_CULQI = Boolean(process.env.E2E_CULQI);
 
 export default defineConfig({
   testDir: "./pruebas",
@@ -35,8 +38,8 @@ export default defineConfig({
   },
   // Los proyectos que cambian reglas del local corren en serie, después de escritorio y celular.
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
-    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD] },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI] },
+    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI] },
     {
       name: "disponibilidad-escritorio",
       use: { ...devices["Desktop Chrome"] },
@@ -121,6 +124,7 @@ export default defineConfig({
       testMatch: DASHBOARD,
       dependencies: ["dashboard-escritorio"],
     },
+    ...(CONTRA_CULQI ? [{ name: "culqi", use: { ...devices["Desktop Chrome"] }, testMatch: CULQI }] : []),
   ],
   webServer: [
     {
@@ -146,6 +150,8 @@ export default defineConfig({
         COSTO_DEL_DESAFIO: "1",
         LIMITE_RECUPERACIONES_POR_HORA: "1000",
         LIMITE_COBROS_POR_IP: "1000",
+        // Las demás pruebas usan la pasarela de demostración.
+        PASARELA_DE_PAGOS: CONTRA_CULQI ? "culqi" : "demostracion",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
       },
