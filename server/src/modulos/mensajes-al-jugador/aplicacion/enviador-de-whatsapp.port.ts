@@ -1,0 +1,16 @@
+export const ENVIADOR_DE_WHATSAPP = Symbol('ENVIADOR_DE_WHATSAPP');
+
+/** Un mensaje de plantilla para un celular, con sus parámetros y la ruta del botón. */
+export interface WhatsappPorEnviar {
+  /** Con código de país y sin «+»: 51987654321. */
+  para: string;
+  plantilla: string;
+  parametros: string[];
+  ruta: string;
+}
+
+/** Envía por WhatsApp. Devuelve el código que dio Meta; lanza un error con el motivo si no se envió. */
+export interface EnviadorDeWhatsapp {
+  readonly modo: 'REGISTRO' | 'META';
+  enviar(mensaje: WhatsappPorEnviar): Promise<{ codigo: string }>;
+}
