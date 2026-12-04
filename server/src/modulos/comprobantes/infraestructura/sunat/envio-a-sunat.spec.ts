@@ -42,7 +42,7 @@ describe('Envío a SUNAT', () => {
 
     const [url, pedido] = pedirHttp.mock.calls[0];
     expect(url).toBe(CREDENCIALES.url);
-    const sobre = String(pedido?.body);
+    const sobre = pedido?.body as string;
     expect(sobre).toContain(
       '<wsse:Username>10609940463MODDATOS</wsse:Username>',
     );

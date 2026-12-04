@@ -1,4 +1,7 @@
 import JSZip from 'jszip';
+import type { RespuestaDeSunat } from '../../aplicacion/sunat.port';
+
+export type { RespuestaDeSunat } from '../../aplicacion/sunat.port';
 
 /** Dónde y con qué usuario y clave SOL se envía a SUNAT (en el servicio de pruebas, RUC + MODDATOS). */
 export interface CredencialesDeSunat {
@@ -6,21 +9,6 @@ export interface CredencialesDeSunat {
   usuario: string;
   clave: string;
 }
-
-/**
- * Lo que respondió SUNAT: la constancia de recepción (CDR) aceptada o rechazada, o una excepción
- * (la recepción no terminó y se vuelve a enviar). Rangos del Manual del programador de SUNAT.
- */
-export type RespuestaDeSunat =
-  | {
-      tipo: 'ACEPTADO';
-      codigo: string;
-      descripcion: string;
-      observaciones: string[];
-      cdr: string;
-    }
-  | { tipo: 'RECHAZADO'; codigo: string; descripcion: string; cdr: string }
-  | { tipo: 'EXCEPCION'; codigo: string | null; descripcion: string };
 
 const ESPERA = 30_000;
 // Del 2000 al 3999, errores que generan rechazo; del 4000 en adelante, observaciones.
