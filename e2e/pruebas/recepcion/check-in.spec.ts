@@ -182,14 +182,16 @@ test("7. hace check-in sin cobro cuando el turno ya está pagado", async () => {
 });
 
 test("8. cambia a En juego y guarda el momento y la persona", async () => {
-  const { codigo } = await prepararReserva();
+  const { codigo, inicio } = await prepararReserva();
   await pagina.goto("/recepcion");
   await expect(fila(pagina, codigo)).toContainText("Confirmada");
   const respuesta = await enviar(codigo, { monto: "30.00", metodo: "EFECTIVO" });
   expect(respuesta.status()).toBe(200);
   const guardada = await datosDelCheckIn(codigo);
   expect(guardada).toMatchObject({ estado: "en_juego", checkInPorId: recepcionistaId, checkInEn: new Date((await respuesta.json()).checkInEn) });
-  await expect(fila(pagina, codigo)).toContainText("En juego", { timeout: 10_000 });
+  // Antes de su hora la cancha puede seguir ocupada: la agenda dice que llegó hasta que empieza.
+  const comoSeVe = new Date() < inicio ? /Llegó a las \d{2}:\d{2}/ : "En juego";
+  await expect(fila(pagina, codigo)).toContainText(comoSeVe, { timeout: 10_000 });
 });
 
 test("9. el saldo queda disponible para la caja del cobrador, separado por método", async () => {
