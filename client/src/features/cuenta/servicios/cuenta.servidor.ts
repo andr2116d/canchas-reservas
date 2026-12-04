@@ -19,3 +19,16 @@ export const obtenerMisSesiones = (cookie: string) => consultar<SesionDeLaCuenta
 
 /** Los últimos inicios de sesión de quien consulta. */
 export const obtenerMisAccesos = (cookie: string) => consultar<{ ocurridoEn: string }>("cuenta/accesos", cookie);
+
+/** Si el jugador acepta WhatsApp, con el final de su celular. */
+export interface PermisoDeWhatsapp {
+  acepta: boolean;
+  desde: string | null;
+  celular: string | null;
+}
+
+/** El permiso de WhatsApp del jugador; vacío si no se pudo leer. */
+export async function obtenerPermisoDeWhatsapp(cookie: string): Promise<PermisoDeWhatsapp | null> {
+  const respuesta = await consultarApiPrivada("cuenta/avisos-por-whatsapp", cookie);
+  return respuesta.ok ? ((await respuesta.json()) as PermisoDeWhatsapp) : null;
+}
