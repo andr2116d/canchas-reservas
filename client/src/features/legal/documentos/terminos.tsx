@@ -3,7 +3,7 @@ import type { ApartadoLegal } from "../componentes/documento-legal";
 import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { QuienPresta } from "../componentes/datos-del-proveedor";
 
-export const VIGENCIA_DE_LOS_TERMINOS = "24 de noviembre de 2026";
+export const VIGENCIA_DE_LOS_TERMINOS = "4 de diciembre de 2026";
 
 const quienPrestaElServicio = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
   id: "quien",
@@ -43,7 +43,10 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
     id: "cancelar",
     titulo: "¿Puedo cancelar?",
     contenido: (
-      <p>Sí. Lo que se devuelve depende de con cuánta anticipación canceles y está en la <Link href="/legal/cancelaciones">política de cancelaciones y devoluciones</Link>. Cada reserva conserva la regla que regía al crearla.</p>
+      <>
+        <p>Sí. Lo que se devuelve depende de con cuánta anticipación canceles y está en la <Link href="/legal/cancelaciones">política de cancelaciones y devoluciones</Link>. Cada reserva conserva la regla que regía al crearla.</p>
+        <p>Eliges cómo recibirlo: a los medios con que pagaste, todo en recepción o todo como crédito. Lo pagado con tarjeta o Yape en la web vuelve solo a su medio. Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción.</p>
+      </>
     ),
   },
   {
