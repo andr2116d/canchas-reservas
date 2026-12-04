@@ -33,9 +33,35 @@ export interface CobroParaLaPasarela {
   autenticacion?: AutenticacionDelBanco;
 }
 
+/** Un cobro aprobado lleva su cargo; uno con QR no tiene cargo (es una orden pagada). */
 export type RespuestaDeLaPasarela =
-  | { aprobado: true; codigoDeCargo: string }
+  | { aprobado: true; codigoDeCargo: string | null }
   | { aprobado: false; mensaje: string };
+
+/** La orden con QR de la parte que completa el pago; vence con la reserva. */
+export interface OrdenParaLaPasarela {
+  intentoId: number;
+  codigoDeReserva: string;
+  monto: Monto;
+  venceEn: Date;
+  pagador: Pagador;
+  /** Solo la demostración lo lee, para simular si el QR se paga o vence. */
+  token: string;
+}
+
+export interface OrdenCreada {
+  codigoDeOrden: string;
+  /** La dirección de la imagen del QR en la pasarela. */
+  qr: string;
+}
+
+export type EstadoDeLaOrden = 'PENDIENTE' | 'PAGADA' | 'VENCIDA';
+
+/** La imagen del QR tal cual la da la pasarela, para servirla desde el server. */
+export interface ImagenDelQr {
+  tipo: 'image/png' | 'image/svg+xml';
+  contenido: Buffer;
+}
 
 /** Un cobro puede quedar esperando que quien paga verifique su tarjeta con el banco. */
 export type RespuestaDelCobro =
@@ -76,6 +102,15 @@ export interface PasarelaDePagos {
 
   /** Lo que pasó con un cobro sin respuesta; lanza un error si aún no se puede saber. */
   consultar(cobro: CobroPorConsultar): Promise<RespuestaDeLaPasarela>;
+
+  /** Crea la orden con QR. Lanza un error si no se pudo: no se cobra nada. */
+  crearOrden(orden: OrdenParaLaPasarela): Promise<OrdenCreada>;
+
+  /** En qué está una orden; lanza un error si no se pudo saber. */
+  consultarOrden(codigoDeOrden: string): Promise<EstadoDeLaOrden>;
+
+  /** Trae la imagen del QR de una orden; solo desde la dirección de la pasarela. */
+  imagenDelQr(qr: string): Promise<ImagenDelQr>;
 
   /** Devuelve un monto de un cargo al mismo medio. Lanza un error si no se pudo. */
   devolver(devolucion: {

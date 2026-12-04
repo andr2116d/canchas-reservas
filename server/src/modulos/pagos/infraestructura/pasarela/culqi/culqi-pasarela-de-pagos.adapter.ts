@@ -3,11 +3,17 @@ import type {
   CredencialesDelNavegador,
   CobroParaLaPasarela,
   CobroPorConsultar,
+  EstadoDeLaOrden,
+  ImagenDelQr,
+  OrdenCreada,
+  OrdenParaLaPasarela,
   PasarelaDePagos,
   RespuestaDeLaPasarela,
   RespuestaDelCobro,
 } from '../../../aplicacion/pasarela-de-pagos.port';
 import type { ClienteDeCulqi, RespuestaDeCulqi } from './cliente-de-culqi';
+import { traerImagenDelQr } from './imagen-del-qr';
+import { consultarOrdenEnCulqi, crearOrdenEnCulqi } from './ordenes-de-culqi';
 import {
   CODIGO_DE_CARGO,
   esCargoAprobado,
@@ -28,7 +34,10 @@ const RECHAZOS_DEL_BANCO = [
   'venta_denegada',
 ];
 
-/** Cobra, consulta y devuelve con la API de Culqi. El cargo lleva el intento en su metadata. */
+/**
+ * Cobra, consulta y devuelve con la API de Culqi, y crea y consulta las órdenes con QR. El cargo
+ * y la orden llevan el intento en su metadata.
+ */
 export class CulqiPasarelaDePagosAdapter implements PasarelaDePagos {
   readonly modo = 'CULQI' as const;
   // Culqi rechaza correos de más de 50 caracteres en sus tokens y cargos (probado en su sandbox).
@@ -45,6 +54,18 @@ export class CulqiPasarelaDePagosAdapter implements PasarelaDePagos {
       cuerpoDelCargo(cobro),
     );
     return leerRespuestaDelCargo(respuesta, cobro);
+  }
+
+  crearOrden(orden: OrdenParaLaPasarela): Promise<OrdenCreada> {
+    return crearOrdenEnCulqi(this.cliente, orden);
+  }
+
+  consultarOrden(codigoDeOrden: string): Promise<EstadoDeLaOrden> {
+    return consultarOrdenEnCulqi(this.cliente, codigoDeOrden);
+  }
+
+  imagenDelQr(qr: string): Promise<ImagenDelQr> {
+    return traerImagenDelQr(qr);
   }
 
   async consultar(cobro: CobroPorConsultar): Promise<RespuestaDeLaPasarela> {

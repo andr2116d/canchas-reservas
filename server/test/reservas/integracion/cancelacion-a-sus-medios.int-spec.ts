@@ -22,7 +22,7 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const pagar = (cuerpo: object) =>
+  const pagar = (cuerpo: Record<string, unknown>) =>
     api()
       .post(`/api/reservas/${reserva.codigo}/pago`)
       .set('Cookie', escenario.jugador)
