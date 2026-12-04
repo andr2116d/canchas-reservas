@@ -34,3 +34,21 @@ export function leerConfiguracionDeWhatsapp(
     version: entorno.WHATSAPP_VERSION?.trim() || VERSION_POR_DEFECTO,
   };
 }
+
+/**
+ * Fuera de producción, todo WhatsApp va a WHATSAPP_DESTINO_DE_PRUEBA (con código de país, sin «+»):
+ * el número de prueba de Meta solo escribe a los números que se agregan en su lista.
+ */
+export function leerDestinoDePrueba(entorno: Entorno): string | null {
+  const destino = entorno.WHATSAPP_DESTINO_DE_PRUEBA?.trim();
+  if (!destino) return null;
+  if (entorno.NODE_ENV === 'production')
+    throw new Error(
+      'En producción no se usa WHATSAPP_DESTINO_DE_PRUEBA: cada aviso va al celular del titular.',
+    );
+  if (!/^\d{10,15}$/.test(destino))
+    throw new Error(
+      'WHATSAPP_DESTINO_DE_PRUEBA lleva el código de país y el número, sin «+»: 51987654321.',
+    );
+  return destino;
+}
