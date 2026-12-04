@@ -1,4 +1,7 @@
-import { ConflictoError } from '../../../compartido/dominio/dominio.error';
+import {
+  ConflictoError,
+  ReglaInvalidaError,
+} from '../../../compartido/dominio/dominio.error';
 import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
@@ -171,6 +174,28 @@ describe('PagarReservaUseCase', () => {
       pideAutenticacion: false,
     });
     expect(cuentas.intentos[0].estado).toBe('RECHAZADO');
+  });
+
+  it('el cargo usa el correo indicado para el pago si la cuenta tiene uno que la pasarela no acepta', async () => {
+    const { caso, pasarela } = preparar(
+      unaReservaPorPagar({ correoDeLaCuenta: `${'a'.repeat(45)}@correo.pe` }),
+    );
+
+    await caso.ejecutar(7, '7K3Q9X', unPedido({ correo: 'otro@correo.pe' }));
+
+    expect(pasarela.cobros[0].pagador.correo).toBe('otro@correo.pe');
+  });
+
+  it('sin otro correo, una cuenta con uno de más de 50 caracteres no abre el cobro', async () => {
+    const { caso, pasarela, cuentas } = preparar(
+      unaReservaPorPagar({ correoDeLaCuenta: `${'a'.repeat(45)}@correo.pe` }),
+    );
+
+    await expect(caso.ejecutar(7, '7K3Q9X', unPedido())).rejects.toThrow(
+      ReglaInvalidaError,
+    );
+    expect(cuentas.intentos).toEqual([]);
+    expect(pasarela.cobros).toEqual([]);
   });
 
   it('un código con otro formato no existe', async () => {

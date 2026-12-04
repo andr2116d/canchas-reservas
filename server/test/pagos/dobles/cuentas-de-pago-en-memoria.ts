@@ -31,6 +31,7 @@ export interface ReservaEnMemoria {
   credito: Monto;
   versionAceptada: string | null;
   pagos: { concepto: string; monto: Monto; metodo: string }[];
+  correoDeLaCuenta?: string;
 }
 
 interface IntentoEnMemoria {
@@ -97,13 +98,19 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
 
   abrir(
     pedido: { titularId: number; codigo: string; ahora: Date; version: string },
-    decidir: (situacion: SituacionDelPago) => AperturaDelCobro,
+    decidir: (
+      situacion: SituacionDelPago,
+      correoDeLaCuenta: string,
+    ) => AperturaDelCobro,
   ): Promise<AperturaGuardada> {
     const reserva = this.reservas.find(
       (r) => r.codigo === pedido.codigo && r.titularId === pedido.titularId,
     );
     if (!reserva) throw new ReservaNoEncontradaError();
-    const apertura = decidir(this.situacion(reserva));
+    const apertura = decidir(
+      this.situacion(reserva),
+      reserva.correoDeLaCuenta ?? PAGADOR.correo,
+    );
     reserva.versionAceptada = pedido.version;
     if (apertura.credito.centimos > 0) {
       reserva.pagos.push({

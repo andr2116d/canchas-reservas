@@ -80,7 +80,10 @@ export interface CuentasDePago {
    */
   abrir(
     pedido: { titularId: number; codigo: string; ahora: Date; version: string },
-    decidir: (situacion: SituacionDelPago) => AperturaDelCobro,
+    decidir: (
+      situacion: SituacionDelPago,
+      correoDeLaCuenta: string,
+    ) => AperturaDelCobro,
   ): Promise<AperturaGuardada>;
 
   /** Guarda la respuesta de un cobro en curso; si ya se resolvió, devuelve lo guardado. */

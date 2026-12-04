@@ -39,8 +39,16 @@ const unPedido = (cambios: Partial<PedidoDePago> = {}): PedidoDePago => ({
   ...cambios,
 });
 
-const abrir = (situacion = unaSituacion(), pedido = unPedido()) =>
-  decidirApertura(situacion, pedido, { ahora: AHORA, versionVigente: VERSION });
+const abrir = (
+  situacion = unaSituacion(),
+  pedido = unPedido(),
+  correoDeLaCuenta = 'ana@correo.pe',
+) =>
+  decidirApertura(situacion, pedido, {
+    ahora: AHORA,
+    versionVigente: VERSION,
+    correoDeLaCuenta,
+  });
 
 const mensajeDe = (accion: () => unknown) => {
   try {
@@ -108,6 +116,35 @@ describe('Apertura del cobro', () => {
     ).toEqual({
       monto: 'El monto no puede pasar de S/ 30.00, lo que falta pagar.',
       token: 'Vuelve a ingresar los datos del pago.',
+    });
+  });
+
+  it('cobra con el correo de la cuenta o con el indicado para el pago', () => {
+    expect(abrir()).toMatchObject({ correo: 'ana@correo.pe' });
+    expect(
+      abrir(unaSituacion(), unPedido({ correo: 'Otro@Correo.pe' })),
+    ).toMatchObject({ correo: 'otro@correo.pe' });
+  });
+
+  it('si el correo de la cuenta pasa de 50 caracteres, pide otro junto a los demás errores', () => {
+    const largo = `${'a'.repeat(45)}@correo.pe`;
+
+    expect(
+      mensajeDe(() => abrir(unaSituacion(), unPedido({ monto: 'x' }), largo)),
+    ).toEqual({
+      monto: expect.any(String),
+      correo:
+        'El correo de la cuenta tiene más de 50 caracteres y la pasarela no lo acepta. Ingresa otro para este pago.',
+    });
+  });
+
+  it('confirmar solo con crédito no necesita correo', () => {
+    const conCredito = unaSituacion({ creditoDisponible: Monto.crear('30') });
+
+    expect(
+      abrir(conCredito, unPedido(), `${'a'.repeat(45)}@correo.pe`),
+    ).toMatchObject({
+      tipo: 'CONFIRMAR_CON_CREDITO',
     });
   });
 

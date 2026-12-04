@@ -93,7 +93,10 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
 
   async abrir(
     pedido: { titularId: number; codigo: string; ahora: Date; version: string },
-    decidir: (situacion: SituacionDelPago) => AperturaDelCobro,
+    decidir: (
+      situacion: SituacionDelPago,
+      correoDeLaCuenta: string,
+    ) => AperturaDelCobro,
   ): Promise<AperturaGuardada> {
     try {
       return await this.prisma.$transaction((tx) =>
@@ -114,7 +117,10 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
   private async abrirEn(
     tx: Transaccion,
     pedido: { titularId: number; codigo: string; ahora: Date; version: string },
-    decidir: (situacion: SituacionDelPago) => AperturaDelCobro,
+    decidir: (
+      situacion: SituacionDelPago,
+      correoDeLaCuenta: string,
+    ) => AperturaDelCobro,
   ): Promise<AperturaGuardada> {
     const { titularId, codigo, ahora } = pedido;
     const [bloqueada] = await tx.$queryRaw<{ id: number }[]>`
@@ -127,7 +133,8 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
       select: CAMPOS,
     });
     const credito = await creditoDisponible(tx, titularId);
-    const apertura = decidir(aSituacion(fila, credito));
+    const pagador = await pagadorDe(tx, this.cifrador, titularId);
+    const apertura = decidir(aSituacion(fila, credito), pagador.correo);
     await guardarAceptacion(tx, {
       reservaId: fila.id,
       titularId,
@@ -139,7 +146,6 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
       { reservaId: fila.id, titularId, ahora },
       apertura.credito,
     );
-    const pagador = await pagadorDe(tx, this.cifrador, titularId);
     const intentoId = await guardarCobroEnCurso(
       tx,
       { reservaId: fila.id, ahora },
