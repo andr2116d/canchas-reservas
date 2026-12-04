@@ -60,7 +60,7 @@ const COMO_SE_DEVUELVE: ApartadoLegal[] = [
   {
     id: "qr",
     titulo: "¿Y si pagué con QR?",
-    contenido: <p>Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Esa parte se devuelve como crédito o en recepción, como elijas; si la regla de tu reserva no ofrece crédito, en recepción. Lo mismo vale para lo que pagaste en el local o con crédito. Te lo avisamos antes de que pagues con QR.</p>,
+    contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Esa parte se devuelve como crédito o en recepción, como elijas; si la regla de tu reserva no ofrece crédito, en recepción. Lo mismo vale para lo que pagaste en el local o con crédito. Te lo avisamos antes de que pagues con QR.</p>,
   },
 ];
 
@@ -98,7 +98,7 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
     {
       id: "vencida",
       titulo: "¿Y si mi reserva vence sin completar el pago?",
-      contenido: <p>El turno se libera y lo que hayas pagado se devuelve: lo pagado con tarjeta o Yape vuelve solo a su medio. Lo pagado con QR no puede volver al QR: queda a tu favor y eliges recibirlo como crédito o en recepción.</p>,
+      contenido: <p>El turno se libera y lo que hayas pagado con tarjeta o Yape vuelve solo a su medio. El pago con QR va siempre al final y completa lo que falta: si se paga, tu reserva queda pagada; si no lo pagas a tiempo, vence sin cobrarte.</p>,
     },
     {
       id: "local",
