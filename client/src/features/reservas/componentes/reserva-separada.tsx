@@ -18,7 +18,8 @@ function usePagaEnLinea(reserva: MiReserva): boolean {
   const ofrecido = reserva.acciones.includes("PAGAR_ADELANTO");
   const [abierto, setAbierto] = useState(ofrecido);
   if (ofrecido && !abierto) setAbierto(true);
-  return ofrecido || (abierto && reserva.estado === "PENDIENTE_DE_VALIDACION");
+  // Con un pago por validar se muestra igual: si es un QR, ahí sigue para escanearlo.
+  return ofrecido || abierto || reserva.estado === "PENDIENTE_DE_VALIDACION";
 }
 
 /** El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la regla y su estado. */

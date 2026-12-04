@@ -32,12 +32,25 @@ export function LogoDeYape() {
   );
 }
 
-/** Medios de pago aceptados en la web: tarjetas y Yape. */
+/** El pago con QR desde Yape, Plin u otra app, con su nombre en texto. */
+export function LogoDeQr() {
+  return (
+    <span role="img" aria-label="QR" className={`${FICHA} gap-1 text-sm font-black text-tinta`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+        <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm11-2h2v2h-2v-2zm-3 0h2v3h-2v-3zm5 3h3v2h-3v-2zm-5 2h3v3h-3v-3zm5 2h3v1h-3v-1z" />
+      </svg>
+      <span aria-hidden="true">QR</span>
+    </span>
+  );
+}
+
+/** Medios de pago aceptados en la web: tarjetas, Yape y QR. */
 export function MediosDePago({ className = "" }: { className?: string }) {
   return (
     <ul aria-label="Medios de pago aceptados" className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       <li><LogosDeTarjetas /></li>
       <li><LogoDeYape /></li>
+      <li><LogoDeQr /></li>
     </ul>
   );
 }
