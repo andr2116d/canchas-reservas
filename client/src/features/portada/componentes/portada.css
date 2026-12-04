@@ -77,69 +77,6 @@
   color: var(--color-capitan);
 }
 
-/* El marcador de precios: cifras grandes de capitán sobre la cancha, como el tablero de un estadio. */
-.marcador-de-precios {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  border-radius: 1.5rem;
-  background: var(--color-cancha);
-  color: var(--color-tiza);
-  box-shadow: 0 30px 60px -34px rgb(8 31 25 / 0.7);
-}
-
-.marcador-de-precios th,
-.marcador-de-precios td {
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  padding: 1rem 1.25rem;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.marcador-de-precios thead th {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--color-tiza);
-}
-
-.marcador-de-precios thead svg {
-  color: var(--color-capitan);
-}
-
-.marcador-de-precios tbody th {
-  font-weight: 800;
-  color: var(--color-papel);
-  white-space: nowrap;
-}
-
-.marcador-de-precios__moneda,
-.marcador-de-precios__centimos {
-  font-size: 0.45em;
-  color: rgb(220 235 123 / 0.75);
-}
-
-.marcador-de-precios tbody td {
-  font-family: var(--font-titular);
-  font-size: clamp(2.6rem, 6vw, 4rem);
-  font-weight: 900;
-  line-height: 1;
-  color: var(--color-capitan);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.marcador-de-precios tbody tr:last-child > * {
-  border-bottom: 0;
-}
-
-@media (max-width: 480px) {
-  .marcador-de-precios th,
-  .marcador-de-precios td {
-    padding: 0.8rem 0.7rem;
-  }
-}
-
 .seccion-de-la-portada--franjas {
   background-color: #eef3eb;
   background-image: repeating-linear-gradient(90deg, #eef3eb 0 7rem, #e8efe5 7rem 14rem);
