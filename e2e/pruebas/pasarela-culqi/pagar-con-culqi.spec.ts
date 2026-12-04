@@ -54,11 +54,17 @@ async function unaReservaPorPagar(navegador: Browser, desde: string) {
   return { contexto, pagina, violaciones };
 }
 
-async function pagarConTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
+async function escribirTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
   await pagina.getByLabel(/^Número de la tarjeta/).fill(tarjeta.numero);
   await pagina.getByLabel(/^Vence/).fill(tarjeta.vence);
   await pagina.getByLabel(/^CVV/).fill(tarjeta.cvv);
-  await pagina.getByRole("button", { name: /con tarjeta$/ }).click();
+}
+
+const pagarTodo = (pagina: Page) => pagina.getByRole("button", { name: /^Pagar S\/ / }).click();
+
+async function pagarConTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
+  await escribirTarjeta(pagina, tarjeta);
+  await pagarTodo(pagina);
 }
 
 test("pagar el adelanto con una tarjeta aprobada confirma la reserva", async ({ browser }) => {
@@ -83,21 +89,36 @@ test("una tarjeta sin fondos da el motivo del banco y no cobra", async ({ browse
   await contexto.close();
 });
 
-test("el total en partes: una con Yape y el resto con tarjeta", async ({ browser }) => {
+test("el total con un solo botón: una parte con Yape y el resto con tarjeta", async ({ browser }) => {
   const { contexto, pagina, violaciones } = await unaReservaPorPagar(browser, "12:30");
   await pagina.getByText(/^Total · /).click();
-  await pagina.getByRole("main").getByText("Yape", { exact: true }).click();
-  await pagina.getByLabel("Monto de este pago").fill("10");
+  await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
+  await pagina.getByLabel("Con Yape").fill("10");
   await pagina.getByLabel(/^Celular de tu Yape/).fill(YAPE.celular);
   await pagina.getByLabel(/^Código de aprobación/).fill(YAPE.codigo);
 
-  await pagina.getByRole("button", { name: "Pagar S/ 10 con Yape" }).click();
-  await expect(avisoFlotante(pagina, "Pago de S/ 10 recibido.")).toBeVisible({ timeout: 30_000 });
-  await pagina.getByRole("main").getByText("Tarjeta", { exact: true }).click();
   await pagarConTarjeta(pagina, APROBADA);
 
-  await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible({ timeout: 30_000 });
+  await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible({ timeout: 60_000 });
   await expect(pagina.getByRole("region", { name: "Lo que pagas" })).toContainText("con Yape");
+  expect(violaciones).toEqual([]);
+  await contexto.close();
+});
+
+test("tarjeta y QR: cobra la tarjeta y muestra el QR de Culqi, servido por nuestro server, para escanear", async ({ browser }) => {
+  const { contexto, pagina, violaciones } = await unaReservaPorPagar(browser, "20:30");
+  await pagina.getByText(/^Total · /).click();
+  await pagina.getByRole("checkbox", { name: "QR" }).check({ force: true });
+  await pagina.getByLabel("Con tarjeta").fill("10");
+
+  await pagarConTarjeta(pagina, APROBADA);
+
+  await expect(pagina.getByRole("heading", { name: /^Escanea y paga S\/ / })).toBeVisible({ timeout: 60_000 });
+  const qr = pagina.getByRole("img", { name: /^QR para pagar/ });
+  await expect.poll(() => qr.evaluate((imagen: HTMLImageElement) => imagen.naturalWidth)).toBeGreaterThan(0);
+  // En el sandbox nadie puede pagar el QR: sigue esperando, también al volver a abrir la reserva.
+  await pagina.reload();
+  await expect(pagina.getByRole("heading", { name: /^Escanea y paga S\/ / })).toBeVisible();
   expect(violaciones).toEqual([]);
   await contexto.close();
 });

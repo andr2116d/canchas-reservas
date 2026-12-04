@@ -49,16 +49,14 @@ test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) =>
   await contexto.close();
 });
 
-test("el total se paga en partes, con Yape y con tarjeta", async ({ browser }) => {
+test("el total se paga en partes con un solo botón, con Yape y con tarjeta", async ({ browser }) => {
   const { contexto, pagina } = await unaReservaPorPagar(browser, "12:30");
   await pagina.getByText(/^Total · /).click();
-  await pagina.getByRole("main").getByText("Yape", { exact: true }).click();
-  await pagina.getByLabel("Monto de este pago").fill("10");
+  await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
+  await pagina.getByLabel("Con Yape").fill("10");
   await aceptar(pagina);
 
-  await aprobar(pagina);
-  await expect(avisoFlotante(pagina, "Pago de S/ 10 recibido.")).toBeVisible();
-  await pagina.getByRole("main").getByText("Tarjeta", { exact: true }).click();
+  // Un solo botón cobra las dos partes: primero Yape y después la tarjeta.
   await aprobar(pagina);
 
   await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible();
@@ -80,5 +78,22 @@ test("un pago rechazado muestra el motivo y se puede volver a intentar", async (
   await aprobar(pagina);
 
   await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
+  await contexto.close();
+});
+
+test("con QR se muestra el QR al final y, al pagarse, la reserva queda confirmada", async ({ browser }) => {
+  const { contexto, pagina } = await unaReservaPorPagar(browser, "16:30");
+  await pagina.getByRole("checkbox", { name: /Tarjeta/ }).uncheck({ force: true });
+  await pagina.getByRole("checkbox", { name: "QR" }).check({ force: true });
+  await expect(pagina.getByRole("note")).toContainText("Lo pagado con QR no se devuelve al QR");
+  await aceptar(pagina);
+
+  await aprobar(pagina);
+
+  await expect(pagina.getByRole("heading", { name: /^Escanea y paga S\/ / })).toBeVisible();
+  await expect(pagina.getByRole("img", { name: /^QR para pagar/ })).toBeVisible();
+  // En demostración el QR se da por pagado la primera vez que la pantalla pregunta.
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible({ timeout: 15_000 });
+  await expect(pagina.getByText(/Pagaste el adelanto con QR/)).toBeVisible();
   await contexto.close();
 });
