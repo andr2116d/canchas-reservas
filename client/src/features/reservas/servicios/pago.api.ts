@@ -45,6 +45,8 @@ export interface PedidoDePago {
   dispositivo?: string;
   /** Otro correo solo para este pago. */
   correo?: string;
+  /** Si el comprobante va como factura a una empresa. */
+  factura?: { ruc: string; razonSocial: string; direccion?: string };
 }
 
 export interface ResultadoDelPago {

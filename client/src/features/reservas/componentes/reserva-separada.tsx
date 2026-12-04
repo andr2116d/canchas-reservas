@@ -6,6 +6,7 @@ import type { MiReserva } from "../servicios/reservas";
 import { CambioDeCancha } from "./cambio-de-cancha";
 import { CargoPorMaterial } from "./cargo-por-material";
 import { EstadoDeLaSeparacion } from "./estado-de-la-separacion";
+import { ComprobantesDeLaReserva } from "./comprobantes-de-la-reserva";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { TurnoPorConfirmar } from "./turno-por-confirmar";
@@ -31,6 +32,7 @@ export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
       <TurnoPorConfirmar cancha={reserva.cancha} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} />
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
       <PagosDeMiReserva reserva={reserva} />
+      <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
       {reserva.plazos.length > 0 && <PlazosDeCancelacion plazos={reserva.plazos} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
       <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />

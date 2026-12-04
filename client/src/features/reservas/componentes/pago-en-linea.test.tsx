@@ -200,4 +200,22 @@ describe("PagoEnLinea", () => {
 
     expect(screen.getByRole("button", { name: /Pagando…/ })).toBeDisabled();
   });
+
+  it("pide factura para una empresa: revisa el RUC y la envía con cada parte", async () => {
+    const usuario = await mostrar();
+    vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
+    await aceptar(usuario);
+    await usuario.click(screen.getByRole("radio", { name: /Factura para una empresa/ }));
+    await usuario.type(screen.getByLabelText(/^RUC/), "20131312956");
+
+    await aprobar(usuario);
+    expect(screen.getByText("El RUC no es válido: revisa sus dígitos.")).toBeInTheDocument();
+    expect(pagarReserva).not.toHaveBeenCalled();
+    await usuario.clear(screen.getByLabelText(/^RUC/));
+    await usuario.type(screen.getByLabelText(/^RUC/), "20131312955");
+    await usuario.type(screen.getByLabelText(/^Razón social/), "Deportes del Norte S.A.C.");
+    await aprobar(usuario);
+
+    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ factura: { ruc: "20131312955", razonSocial: "Deportes del Norte S.A.C." } }));
+  });
 });

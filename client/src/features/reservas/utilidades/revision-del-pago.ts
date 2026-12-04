@@ -3,6 +3,7 @@ import type { ResultadoDelPlan } from "../hooks/cobrar-plan";
 import type { PlanElegido } from "../hooks/use-plan-elegido";
 import type { VistaDelPago } from "../servicios/pago.api";
 import { errorDelCorreoDelPago, pideOtroCorreo } from "./correo-del-pago";
+import { erroresDeLaFactura } from "./factura-del-pago";
 import { erroresDelPlan, partesDelPlan } from "./plan-de-pago";
 import { erroresDeLaTarjeta } from "./tarjeta";
 import { erroresDeYape } from "./yape";
@@ -22,6 +23,7 @@ export function erroresAntesDePagar(plan: PlanElegido, datos: DatosDeLosMedios, 
   Object.assign(encontrados, erroresDelPlan(partesDelPlan(plan.medios, plan.montos, falta), { ...vista, restantes }));
   const correo = pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(plan.correo, vista.largoMaximoDelCorreo) : undefined;
   if (correo) encontrados.correo = correo;
+  Object.assign(encontrados, erroresDeLaFactura(plan.factura));
   if (!vista.credenciales) return encontrados;
   if (plan.medios.includes("TARJETA")) Object.assign(encontrados, erroresDeLaTarjeta(datos.tarjeta, new Date()));
   if (plan.medios.includes("YAPE")) Object.assign(encontrados, erroresDeYape(datos.yape));
