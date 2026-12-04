@@ -48,6 +48,15 @@ describe('Plantillas de WhatsApp en Meta', () => {
     },
   );
 
+  it.each(Object.entries(PLANTILLAS))(
+    '%s no empieza ni termina con un parámetro, como exige Meta',
+    (_, plantilla) => {
+      const sinSignos = plantilla.cuerpo.replace(/^[\s¡¿]+|[\s.,;:!?]+$/g, '');
+
+      expect(sinSignos).not.toMatch(/^\{\{\d+\}\}|\{\{\d+\}\}$/);
+    },
+  );
+
   it('los botones solo apuntan a una web con HTTPS', () => {
     expect(leerUrlDeLosBotones('https://laprevia.andr2116d.online/')).toBe(
       'https://laprevia.andr2116d.online',

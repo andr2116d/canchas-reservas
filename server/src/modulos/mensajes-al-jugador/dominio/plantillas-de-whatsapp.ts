@@ -51,14 +51,14 @@ export const PLANTILLAS = {
   RECORDATORIO: {
     nombre: 'laprevia_recordatorio',
     cuerpo:
-      'Hola {{1}}, te esperamos {{2}} en {{3}}, a las {{4}}. Tu código de reserva es {{5}}.',
+      'Hola {{1}}, te esperamos {{2}} en {{3}}, a las {{4}}. Tu código de reserva es {{5}}; muéstralo en recepción al llegar.',
     ejemplo: ['Ana', 'mañana', 'la Cancha 1', '19:00', '7K3Q9X'],
     boton: 'Ver mi reserva',
   },
   CHECK_IN: {
     nombre: 'laprevia_check_in',
     cuerpo:
-      'Hola {{1}}, ya puedes hacer check-in para tu turno de las {{2}} en {{3}}. Acércate a recepción con tu código {{4}}.',
+      'Hola {{1}}, ya puedes hacer check-in para tu turno de las {{2}} en {{3}}. Acércate a recepción con tu código {{4}} para empezar a jugar.',
     ejemplo: ['Ana', '19:00', 'la Cancha 1', '7K3Q9X'],
     boton: 'Ver mi reserva',
   },
