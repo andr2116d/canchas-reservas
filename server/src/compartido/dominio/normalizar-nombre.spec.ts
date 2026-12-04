@@ -19,7 +19,7 @@ describe('normalizarNombre', () => {
     ];
 
     expect(new Set(formas.map(normalizarNombre))).toEqual(
-      new Set(['canchanº2']),
+      new Set(['cancha2']),
     );
   });
 
@@ -47,6 +47,34 @@ describe('normalizarNombre', () => {
     expect(normalizarNombre('LA PEÑA')).toBe(normalizarNombre('la peña'));
     expect(normalizarNombre('La Pen\u0303a')).toBe(normalizarNombre('La Peña'));
     expect(normalizarNombre('Cañón')).toBe('cañon');
+  });
+
+  it('el número escrito con o sin abreviatura es el mismo', () => {
+    const formas = [
+      'Cancha 1',
+      'Cancha N1',
+      'cancha n 1',
+      'Cancha N. 1',
+      'Cancha Nro 1',
+      'Cancha Nro. 1',
+      'Cancha Núm. 1',
+      'Cancha Número 1',
+      'Cancha #1',
+      'Cancha # 01',
+    ];
+
+    expect(new Set(formas.map(normalizarNombre))).toEqual(new Set(['cancha1']));
+  });
+
+  it('la n solo es número si va suelta antes de la cifra', () => {
+    expect(normalizarNombre('Sartén 1')).toBe('sarten1');
+    expect(normalizarNombre('Cancha Norte 1')).toBe('canchanorte1');
+    expect(normalizarNombre('Cancha N')).toBe('canchan');
+  });
+
+  it('el guion y el guion bajo separan como un espacio', () => {
+    expect(normalizarNombre('Cancha-1')).toBe(normalizarNombre('Cancha 1'));
+    expect(normalizarNombre('la_peña-grande')).toBe(normalizarNombre('La Peña Grande'));
   });
 });
 

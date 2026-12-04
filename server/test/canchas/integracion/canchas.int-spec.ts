@@ -126,6 +126,22 @@ describe('Canchas', () => {
     await registrar([unaCanchaValida({ nombre: 'Cancha 10' })]).expect(201);
   });
 
+  it('no deja otra cancha con el mismo número escrito con abreviatura o con guion', async () => {
+    await registrar([unaCanchaValida({ nombre: 'Cancha 1' })]).expect(201);
+
+    for (const nombre of [
+      'Cancha N1',
+      'Cancha Nro. 1',
+      'Cancha #1',
+      'Cancha-1',
+    ]) {
+      await registrar([unaCanchaValida({ nombre })]).expect(409);
+    }
+    await registrar([unaCanchaValida({ nombre: 'Cancha Norte 1' })]).expect(
+      201,
+    );
+  });
+
   it('distingue la ñ de la n en el nombre', async () => {
     await registrar([unaCanchaValida({ nombre: 'La Peña' })]).expect(201);
 
