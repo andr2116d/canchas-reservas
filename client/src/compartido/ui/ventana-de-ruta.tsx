@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { useDialogoModal } from "./use-dialogo-modal";
 
 interface VentanaDeRutaProps {
   /** Qué hace la ventana, para quien usa lector de pantalla. */
@@ -15,12 +16,7 @@ interface VentanaDeRutaProps {
  */
 export function VentanaDeRuta({ etiqueta, children }: VentanaDeRutaProps) {
   const router = useRouter();
-  const dialogo = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const elemento = dialogo.current;
-    if (elemento && !elemento.open) elemento.showModal();
-  }, []);
+  const { dialogo, alCerrarElDialogo } = useDialogoModal(true, () => router.back());
 
   // El clic en el fondo llega al propio diálogo; un clic en la tarjeta llega a lo que hay dentro.
   function alHacerClic(evento: MouseEvent<HTMLDialogElement>) {
@@ -28,7 +24,7 @@ export function VentanaDeRuta({ etiqueta, children }: VentanaDeRutaProps) {
   }
 
   return (
-    <dialog ref={dialogo} aria-label={etiqueta} onClose={() => router.back()} onClick={alHacerClic} className="ventana-de-ruta">
+    <dialog ref={dialogo} aria-label={etiqueta} onClose={alCerrarElDialogo} onClick={alHacerClic} className="ventana-de-ruta">
       <div className="ventana-de-ruta__tarjeta">
         <button type="button" onClick={() => dialogo.current?.close()} aria-label="Cerrar y volver" className="ventana-de-ruta__cerrar">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
