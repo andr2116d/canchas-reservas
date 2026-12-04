@@ -7,7 +7,9 @@ import {
   AVISOS_DE_PAGO,
   type AvisosDePago,
 } from './aplicacion/avisos-de-pago.port';
+import { AutenticarPagoUseCase } from './aplicacion/autenticar-pago.use-case';
 import { ConsultarPagoUseCase } from './aplicacion/consultar-pago.use-case';
+import { DejarAutenticacionUseCase } from './aplicacion/dejar-autenticacion.use-case';
 import {
   DEVOLUCIONES_EN_LINEA,
   type DevolucionesEnLinea,
@@ -68,6 +70,25 @@ import { DevolucionesDeVencidasTarea } from './infraestructura/tareas/devolucion
           version: VERSION_LEGAL_DEL_REGISTRO,
         }),
       inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
+    },
+    {
+      provide: AutenticarPagoUseCase,
+      useFactory: (
+        cuentas: CuentasDePago,
+        pasarela: PasarelaDePagos,
+        avisos: AvisosDePago,
+        reloj: Reloj,
+      ) => new AutenticarPagoUseCase({ cuentas, pasarela, avisos, reloj }),
+      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
+    },
+    {
+      provide: DejarAutenticacionUseCase,
+      useFactory: (
+        cuentas: CuentasDePago,
+        avisos: AvisosDePago,
+        reloj: Reloj,
+      ) => new DejarAutenticacionUseCase(cuentas, avisos, reloj),
+      inject: [CUENTAS_DE_PAGO, AVISOS_DE_PAGO, RELOJ],
     },
     {
       provide: ResolverCobrosSinRespuestaUseCase,

@@ -1,9 +1,12 @@
+import { ConflictoError } from '../../../src/compartido/dominio/dominio.error';
 import { ReservaNoEncontradaError } from '../../../src/compartido/dominio/reserva-no-encontrada.error';
 import { Monto } from '../../../src/compartido/dominio/monto.value-object';
 import type {
   AperturaGuardada,
+  CobroPorAutenticar,
   CobroResuelto,
   CuentasDePago,
+  PedidoSobreLaReserva,
   ReservaParaPagar,
 } from '../../../src/modulos/pagos/aplicacion/cuentas-de-pago.port';
 import type { RespuestaDeLaPasarela } from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
@@ -36,7 +39,18 @@ interface IntentoEnMemoria {
   estado: 'EN_CURSO' | 'APROBADO' | 'RECHAZADO';
   creadoEn: Date;
   mensaje: string | null;
+  autenticacionPedidaEn: Date | null;
+  autenticacionEnviadaEn: Date | null;
 }
+
+type DecidirResultado = Parameters<CuentasDePago['resolver']>[2];
+
+const PAGADOR = {
+  correo: 'ana@correo.pe',
+  nombres: 'Ana',
+  apellidos: 'Ríos',
+  celular: '987654321',
+};
 
 const suma = (montos: Monto[]) =>
   Monto.desdeCentimos(
@@ -97,12 +111,7 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
         reserva.credito.centimos - apertura.credito.centimos,
       );
     }
-    const pagador = {
-      correo: 'ana@correo.pe',
-      nombres: 'Ana',
-      apellidos: 'Ríos',
-      celular: '987654321',
-    };
+    const pagador = PAGADOR;
     if (apertura.tipo === 'CONFIRMAR_CON_CREDITO') {
       reserva.estado = 'CONFIRMADA';
       return Promise.resolve({
@@ -138,6 +147,8 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
       estado: 'EN_CURSO',
       creadoEn,
       mensaje: null,
+      autenticacionPedidaEn: null,
+      autenticacionEnviadaEn: null,
     });
     return id;
   }
@@ -180,13 +191,66 @@ export class CuentasDePagoEnMemoria implements CuentasDePago {
     });
   }
 
-  cobrosSinRespuesta(antesDe: Date): Promise<number[]> {
+  esperarAutenticacion(intentoId: number, ahora: Date): Promise<void> {
+    const intento = this.intentos.find(({ id }) => id === intentoId)!;
+    if (intento.estado === 'EN_CURSO' && intento.medio === 'TARJETA')
+      intento.autenticacionPedidaEn ??= ahora;
+    return Promise.resolve();
+  }
+
+  private esperandoAutenticacion(pedido: PedidoSobreLaReserva) {
+    const reserva = this.reservas.find(
+      (r) => r.codigo === pedido.codigo && r.titularId === pedido.titularId,
+    );
+    if (!reserva) throw new ReservaNoEncontradaError();
+    return this.intentos.find(
+      (i) =>
+        i.codigo === reserva.codigo &&
+        i.estado === 'EN_CURSO' &&
+        i.autenticacionPedidaEn &&
+        !i.autenticacionEnviadaEn,
+    );
+  }
+
+  tomarAutenticacion(
+    pedido: PedidoSobreLaReserva & { vigenteDesde: Date },
+  ): Promise<CobroPorAutenticar> {
+    const intento = this.esperandoAutenticacion(pedido);
+    if (!intento || intento.creadoEn < pedido.vigenteDesde)
+      throw new ConflictoError('No hay un pago esperando la verificación.', {});
+    intento.autenticacionEnviadaEn = pedido.ahora;
+    return Promise.resolve({
+      intentoId: intento.id,
+      titularId: pedido.titularId,
+      monto: intento.monto,
+      pagador: PAGADOR,
+    });
+  }
+
+  dejarAutenticacion(
+    pedido: PedidoSobreLaReserva,
+    mensaje: string,
+    decidir: DecidirResultado,
+  ): Promise<CobroResuelto> {
+    const intento = this.esperandoAutenticacion(pedido);
+    if (!intento)
+      throw new ConflictoError('No hay un pago esperando la verificación.', {});
+    return this.resolver(
+      intento.id,
+      { aprobado: false, mensaje, ahora: pedido.ahora },
+      decidir,
+    );
+  }
+
+  cobrosSinRespuesta(
+    antesDe: Date,
+  ): Promise<{ intentoId: number; desde: Date }[]> {
     return Promise.resolve(
       this.intentos
         .filter(
           ({ estado, creadoEn }) => estado === 'EN_CURSO' && creadoEn < antesDe,
         )
-        .map(({ id }) => id),
+        .map(({ id, creadoEn }) => ({ intentoId: id, desde: creadoEn })),
     );
   }
 }

@@ -13,8 +13,10 @@ import { PrismaService } from '../../../../compartido/infraestructura/prisma/pri
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
   AperturaGuardada,
+  CobroPorAutenticar,
   CobroResuelto,
   CuentasDePago,
+  PedidoSobreLaReserva,
   ReservaParaPagar,
 } from '../../aplicacion/cuentas-de-pago.port';
 import type { RespuestaDeLaPasarela } from '../../aplicacion/pasarela-de-pagos.port';
@@ -25,11 +27,12 @@ import type {
 } from '../../dominio/apertura-del-cobro';
 import type { ObjetivoDelPago } from '../../dominio/plan-de-pago';
 import { CAMPOS, aSituacion } from './reserva-para-pagar';
+import { type DecidirResultado, resolverEn } from './respuesta-en-prisma';
 import {
-  acotar,
-  bloquearPorIntento,
-  guardarRespuesta,
-} from './respuesta-en-prisma';
+  bloquearReservaDelTitular,
+  cobroQueEsperaAlBanco,
+  tomarCobroPorAutenticar,
+} from './autenticacion-en-prisma';
 import {
   guardarAceptacion,
   guardarCobroEnCurso,
@@ -140,49 +143,61 @@ export class PrismaCuentasDePagoAdapter implements CuentasDePago {
   resolver(
     intentoId: number,
     respuesta: RespuestaDeLaPasarela & { ahora: Date },
-    decidir: (
-      situacion: SituacionDelPago,
-      cobro: { objetivo: ObjetivoDelPago; monto: Monto },
-    ) => ResultadoDelCobro,
+    decidir: DecidirResultado,
   ): Promise<CobroResuelto> {
-    return this.prisma.$transaction(async (tx) => {
-      const { intento, fila } = await bloquearPorIntento(tx, intentoId);
-      if (intento.estado !== 'EN_CURSO')
-        return {
-          codigo: fila.codigo,
-          titularId: fila.titularId,
-          estado: fila.estado as CobroResuelto['estado'],
-          aprobado: intento.estado === 'APROBADO',
-          mensaje: intento.mensaje,
-        };
-      const cobro = {
-        objetivo: intento.objetivo,
-        monto: aMonto(intento.monto),
-      };
-      const resultado = decidir(aSituacion(fila), cobro);
-      await guardarRespuesta(tx, {
-        intentoId,
-        medio: intento.medio,
-        fila,
-        respuesta,
-        resultado,
-      });
-      return {
-        codigo: fila.codigo,
-        titularId: fila.titularId,
-        estado: resultado.estado,
-        aprobado: respuesta.aprobado,
-        mensaje: respuesta.aprobado ? null : acotar(respuesta.mensaje),
-      };
+    return this.prisma.$transaction((tx) =>
+      resolverEn(tx, intentoId, respuesta, decidir),
+    );
+  }
+
+  async esperarAutenticacion(intentoId: number, ahora: Date): Promise<void> {
+    await this.prisma.intentoDePago.updateMany({
+      where: {
+        id: intentoId,
+        estado: 'EN_CURSO',
+        medio: 'TARJETA',
+        autenticacionPedidaEn: null,
+      },
+      data: { autenticacionPedidaEn: ahora },
     });
   }
 
-  async cobrosSinRespuesta(antesDe: Date): Promise<number[]> {
+  tomarAutenticacion(
+    pedido: PedidoSobreLaReserva & { vigenteDesde: Date },
+  ): Promise<CobroPorAutenticar> {
+    return this.prisma.$transaction((tx) =>
+      tomarCobroPorAutenticar(tx, this.cifrador, pedido),
+    );
+  }
+
+  dejarAutenticacion(
+    pedido: PedidoSobreLaReserva,
+    mensaje: string,
+    decidir: DecidirResultado,
+  ): Promise<CobroResuelto> {
+    return this.prisma.$transaction(async (tx) => {
+      const reservaId = await bloquearReservaDelTitular(tx, pedido);
+      const intentoId = await cobroQueEsperaAlBanco(tx, reservaId);
+      const respuesta = {
+        aprobado: false as const,
+        mensaje,
+        ahora: pedido.ahora,
+      };
+      return resolverEn(tx, intentoId, respuesta, decidir);
+    });
+  }
+
+  async cobrosSinRespuesta(
+    antesDe: Date,
+  ): Promise<{ intentoId: number; desde: Date }[]> {
     const filas = await this.prisma.intentoDePago.findMany({
       where: { estado: 'EN_CURSO', creadoEn: { lt: antesDe } },
-      select: { id: true },
+      select: { id: true, creadoEn: true },
       orderBy: { id: 'asc' },
     });
-    return filas.map(({ id }) => id);
+    return filas.map(({ id, creadoEn }) => ({
+      intentoId: id,
+      desde: creadoEn,
+    }));
   }
 }

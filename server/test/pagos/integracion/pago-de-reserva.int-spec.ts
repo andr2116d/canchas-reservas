@@ -95,6 +95,7 @@ describe('Pagar una reserva en línea', () => {
       estado: 'CONFIRMADA',
       aprobado: true,
       mensaje: null,
+      pideAutenticacion: false,
     });
     const fila = await guardada();
     expect(fila).toMatchObject({

@@ -1,14 +1,17 @@
 import type {
   CobroParaLaPasarela,
+  CobroPorConsultar,
   PasarelaDePagos,
   RespuestaDeLaPasarela,
+  RespuestaDelCobro,
 } from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
 
 /** Pasarela que responde lo que la prueba le indica y recuerda cada cobro pedido. */
 export class PasarelaDePrueba implements PasarelaDePagos {
   readonly modo = 'DEMOSTRACION' as const;
   readonly cobros: CobroParaLaPasarela[] = [];
-  respuesta: RespuestaDeLaPasarela | 'SIN_RESPUESTA' = {
+  readonly consultas: CobroPorConsultar[] = [];
+  respuesta: RespuestaDelCobro | 'SIN_RESPUESTA' = {
     aprobado: true,
     codigoDeCargo: 'chr_test_1',
   };
@@ -17,14 +20,15 @@ export class PasarelaDePrueba implements PasarelaDePagos {
     mensaje: 'El pago no se completó.',
   };
 
-  cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDeLaPasarela> {
+  cobrar(cobro: CobroParaLaPasarela): Promise<RespuestaDelCobro> {
     this.cobros.push(cobro);
     if (this.respuesta === 'SIN_RESPUESTA')
       return Promise.reject(new Error('La pasarela no respondió.'));
     return Promise.resolve(this.respuesta);
   }
 
-  consultar(): Promise<RespuestaDeLaPasarela> {
+  consultar(cobro: CobroPorConsultar): Promise<RespuestaDeLaPasarela> {
+    this.consultas.push(cobro);
     return Promise.resolve(this.respuestaConsultada);
   }
 

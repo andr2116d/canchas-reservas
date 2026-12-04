@@ -1,4 +1,11 @@
-import { IsBoolean, IsIn, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import {
   MEDIOS_EN_LINEA,
   type MedioEnLinea,
@@ -12,6 +19,7 @@ const MONTO = { message: 'Ingresa el monto en soles, por ejemplo 50 o 49.90.' };
 const TOKEN = { message: 'Vuelve a ingresar los datos del pago.' };
 const ACEPTA = { message: 'Acepta la regla de cancelación de esta reserva.' };
 const VERSION = { message: 'Recarga la página y revisa las condiciones.' };
+const DISPOSITIVO = { message: 'Recarga la página y vuelve a pagar.' };
 
 /** Una parte del pago. Los datos de la tarjeta nunca llegan: solo el token de la pasarela. */
 export class PagoDeReservaDto {
@@ -35,4 +43,9 @@ export class PagoDeReservaDto {
   @IsString(VERSION)
   @MaxLength(20, VERSION)
   versionDeCondiciones: string;
+
+  /** La huella del dispositivo para que el banco verifique la tarjeta. */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9-]{1,100}$/, DISPOSITIVO)
+  dispositivo?: string;
 }

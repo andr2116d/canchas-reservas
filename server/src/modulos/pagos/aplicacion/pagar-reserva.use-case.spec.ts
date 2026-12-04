@@ -51,6 +51,7 @@ describe('PagarReservaUseCase', () => {
       estado: 'CONFIRMADA',
       aprobado: true,
       mensaje: null,
+      pideAutenticacion: false,
     });
     expect(pasarela.cobros[0]).toMatchObject({
       intentoId: 1,
@@ -88,6 +89,7 @@ describe('PagarReservaUseCase', () => {
       estado: 'PENDIENTE_DE_PAGO',
       aprobado: false,
       mensaje: 'Fondos insuficientes.',
+      pideAutenticacion: false,
     });
     expect(reserva.pagos).toEqual([]);
   });
@@ -123,6 +125,52 @@ describe('PagarReservaUseCase', () => {
       ),
     );
     expect(cuentas.intentos[0].estado).toBe('EN_CURSO');
+  });
+
+  it('envía a la pasarela la huella del dispositivo para la verificación del banco', async () => {
+    const { caso, pasarela } = preparar();
+
+    await caso.ejecutar(7, '7K3Q9X', unPedido({ dispositivo: 'huella-1' }));
+
+    expect(pasarela.cobros[0].dispositivo).toBe('huella-1');
+  });
+
+  it('si el banco pide verificar la tarjeta, el cobro espera sin cobrar ni avisar', async () => {
+    const { caso, pasarela, cuentas, reserva, avisos } = preparar();
+    pasarela.respuesta = { aprobado: false, pideAutenticacion: true };
+
+    const resultado = await caso.ejecutar(7, '7K3Q9X', unPedido());
+
+    expect(resultado).toEqual({
+      codigo: '7K3Q9X',
+      estado: 'PENDIENTE_DE_PAGO',
+      aprobado: false,
+      mensaje: null,
+      pideAutenticacion: true,
+    });
+    expect(cuentas.intentos[0]).toMatchObject({
+      estado: 'EN_CURSO',
+      autenticacionPedidaEn: new Date('2026-12-10T15:00:00Z'),
+    });
+    expect(reserva.pagos).toEqual([]);
+    expect(avisos.enviados).toEqual([]);
+  });
+
+  it('Yape no se verifica con un banco: si la pasarela lo pide, el cobro se rechaza', async () => {
+    const { caso, pasarela, cuentas } = preparar();
+    pasarela.respuesta = { aprobado: false, pideAutenticacion: true };
+
+    const resultado = await caso.ejecutar(
+      7,
+      '7K3Q9X',
+      unPedido({ medio: 'YAPE' }),
+    );
+
+    expect(resultado).toMatchObject({
+      aprobado: false,
+      pideAutenticacion: false,
+    });
+    expect(cuentas.intentos[0].estado).toBe('RECHAZADO');
   });
 
   it('un código con otro formato no existe', async () => {
