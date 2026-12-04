@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,4 +52,22 @@ describe("VentanaDeRuta", () => {
     fireEvent.click(ventana);
     expect(volver).toHaveBeenCalledTimes(1);
   });
+
+  it("si la página se oculta al navegar, se cierra sin volver atrás: el fondo no queda inerte", () => {
+    const pagina = (modo: "visible" | "hidden") => (
+      <Activity mode={modo}>
+        <VentanaDeRuta etiqueta="Inicia sesión">
+          <p>Formulario</p>
+        </VentanaDeRuta>
+      </Activity>
+    );
+    const { rerender, container } = render(pagina("visible"));
+    const dialogo = container.querySelector("dialog")!;
+
+    rerender(pagina("hidden"));
+
+    expect(dialogo.open).toBe(false);
+    expect(volver).not.toHaveBeenCalled();
+  });
 });
+
