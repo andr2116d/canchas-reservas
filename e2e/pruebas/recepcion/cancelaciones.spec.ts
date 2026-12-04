@@ -64,7 +64,7 @@ test("desde la agenda cancela a pedido del cliente, el turno queda libre y la de
   await expect(turno).toContainText(cancha);
   await expect(pagina.getByRole("radio", { name: /A pedido del cliente/ })).toBeChecked();
   await expect(pagina.getByText(/El cliente pagó S\/ 30\.00\. Con 24 h o más de anticipación/)).toBeVisible();
-  await pagina.getByRole("radio", { name: /Devolución en dinero/ }).check();
+  await pagina.getByRole("radio", { name: /Todo en recepción/ }).check();
   await pagina.getByRole("button", { name: "Confirmar cancelación" }).click();
 
   await expect(avisoFlotante(pagina, "Reserva cancelada.")).toBeVisible();
@@ -92,7 +92,7 @@ test("por una falla del local pide qué falló, devuelve el 100 % y habilita el 
 
   await pagina.getByRole("radio", { name: /Falla del local/ }).check();
   await expect(pagina.getByText(/Por una falla del local se devuelve el 100 % de lo pagado/)).toBeVisible();
-  await pagina.getByRole("radio", { name: /Crédito para otra reserva/ }).check();
+  await pagina.getByRole("radio", { name: /Todo como crédito/ }).check();
   await pagina.getByRole("button", { name: "Confirmar cancelación" }).click();
   await expect(pagina.getByText("Describe la falla del local en 10 a 300 caracteres.")).toBeVisible();
   await campo(pagina, "Qué falló").fill(FALLA);
@@ -122,7 +122,7 @@ test("una reserva que cruza un bloqueo de emergencia se cancela por falla del lo
   await tarjeta(pagina, codigo).getByRole("link", { name: "Cancelar por falla del local" }).click();
   await expect(pagina.getByRole("radio", { name: /Falla del local/ })).toBeChecked();
   await campo(pagina, "Qué falló").fill("La cancha se inundó por la lluvia.");
-  await pagina.getByRole("radio", { name: /Devolución en dinero/ }).check();
+  await pagina.getByRole("radio", { name: /Todo en recepción/ }).check();
   await pagina.getByRole("button", { name: "Confirmar cancelación" }).click();
 
   // Vuelve a la pestaña de donde vino, ya sin la reserva; lo que falta devolver queda en «Por devolver».
