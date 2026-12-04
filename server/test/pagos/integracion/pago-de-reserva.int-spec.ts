@@ -218,4 +218,17 @@ describe('Pagar una reserva en línea', () => {
     });
     expect((await guardada()).versionDeCondiciones).toBeNull();
   });
+
+  it('acepta otro correo solo para el pago y rechaza uno inválido en su campo, sin abrir el cobro', async () => {
+    const invalido = await pagar(unaParte({ correo: 'no-es-correo' })).expect(
+      400,
+    );
+
+    expect(invalido.body.errores.correo).toBe(
+      'El correo no tiene un formato válido.',
+    );
+    expect((await guardada()).intentosDePago).toEqual([]);
+    await pagar(unaParte({ correo: 'otro@correo.pe' })).expect(200);
+    expect((await guardada()).estado).toBe('CONFIRMADA');
+  });
 });

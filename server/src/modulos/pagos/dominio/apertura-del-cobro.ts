@@ -2,6 +2,7 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { correoDelPago } from './correo-del-pago';
 import {
   type MedioEnLinea,
   type MontosDeLaReserva,
@@ -33,6 +34,8 @@ export interface PedidoDePago {
   versionDeCondiciones: string;
   /** La huella del dispositivo para que el banco verifique la tarjeta, si la pasarela la usa. */
   dispositivo?: string;
+  /** Otro correo solo para este pago, si el de la cuenta no sirve a la pasarela. */
+  correo?: string;
 }
 
 export type AperturaDelCobro =
@@ -42,6 +45,8 @@ export type AperturaDelCobro =
       medio: MedioEnLinea;
       monto: Monto;
       credito: Monto;
+      /** El correo con que se cobra. */
+      correo: string;
     }
   | {
       tipo: 'CONFIRMAR_CON_CREDITO';
@@ -67,13 +72,14 @@ function exigirQueEspereElPago(situacion: SituacionDelPago, ahora: Date) {
     throw new ConflictoError('La reserva venció. Crea una nueva.', {});
 }
 
-/** Valida la aceptación, la parte y el token juntos; sin nada por cobrar, la parte es cero. */
+/** Valida la aceptación, la parte, el token y el correo juntos; sin nada por cobrar, la parte es cero. */
 function validarPedido(
   pedido: PedidoDePago,
   falta: Monto,
-  cobrosAprobados: number,
-): Monto {
+  situacion: { cobrosAprobados: number; correoDeLaCuenta: string },
+): { monto: Monto; correo: string } {
   const { medio } = pedido;
+  const { cobrosAprobados, correoDeLaCuenta } = situacion;
   return validarCampos({
     aceptaCondiciones: () => {
       if (!pedido.aceptaCondiciones)
@@ -91,7 +97,11 @@ function validarPedido(
       if (falta.centimos > 0 && !pedido.token.trim())
         throw new ValorInvalidoError('Vuelve a ingresar los datos del pago.');
     },
-  }).monto;
+    correo: () =>
+      falta.centimos > 0
+        ? correoDelPago(correoDeLaCuenta, pedido.correo)
+        : correoDeLaCuenta,
+  });
 }
 
 /**
@@ -101,7 +111,7 @@ function validarPedido(
 export function decidirApertura(
   situacion: SituacionDelPago,
   pedido: PedidoDePago,
-  contexto: { ahora: Date; versionVigente: string },
+  contexto: { ahora: Date; versionVigente: string; correoDeLaCuenta: string },
 ): AperturaDelCobro {
   exigirQueEspereElPago(situacion, contexto.ahora);
   if (
@@ -116,10 +126,14 @@ export function decidirApertura(
   const credito = creditoAplicable(creditoDisponible, situacion, pagado);
   const { objetivo, medio } = pedido;
   const falta = porPagar(objetivo, situacion, sumar(pagado, credito));
-  const monto = validarPedido(pedido, falta, cobrosAprobados);
+  const { correoDeLaCuenta } = contexto;
+  const { monto, correo } = validarPedido(pedido, falta, {
+    cobrosAprobados,
+    correoDeLaCuenta,
+  });
   if (falta.centimos === 0)
     return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };
-  return { tipo: 'COBRAR', objetivo, medio, monto, credito };
+  return { tipo: 'COBRAR', objetivo, medio, monto, credito, correo };
 }
 
 export interface ResultadoDelCobro {

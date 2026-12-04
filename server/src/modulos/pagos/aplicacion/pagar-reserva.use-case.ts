@@ -37,10 +37,11 @@ export class PagarReservaUseCase {
     const ahora = this.d.reloj.ahora();
     const { apertura, intentoId, pagador } = await this.d.cuentas.abrir(
       { titularId, codigo, ahora, version: this.d.version },
-      (situacion) =>
+      (situacion, correoDeLaCuenta) =>
         decidirApertura(situacion, pedido, {
           ahora,
           versionVigente: this.d.version,
+          correoDeLaCuenta,
         }),
     );
     const resuelto =
@@ -51,7 +52,7 @@ export class PagarReservaUseCase {
             monto: apertura.monto,
             medio: apertura.medio,
             token: pedido.token,
-            pagador,
+            pagador: { ...pagador, correo: apertura.correo },
             dispositivo: pedido.dispositivo ?? null,
           })
         : CONFIRMADA_CON_CREDITO(codigo);

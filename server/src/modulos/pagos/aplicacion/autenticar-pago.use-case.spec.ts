@@ -1,4 +1,7 @@
-import { ConflictoError } from '../../../compartido/dominio/dominio.error';
+import {
+  ConflictoError,
+  ReglaInvalidaError,
+} from '../../../compartido/dominio/dominio.error';
 import { ReservaNoEncontradaError } from '../../../compartido/dominio/reserva-no-encontrada.error';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import {
@@ -131,5 +134,26 @@ describe('AutenticarPagoUseCase', () => {
     await expect(caso.ejecutar(7, 'no-es', conElBanco)).rejects.toBeInstanceOf(
       ReservaNoEncontradaError,
     );
+  });
+
+  it('reenvía el cobro con el mismo correo indicado para el pago', async () => {
+    const { caso, pasarela } = await unCobroEsperandoAlBanco();
+
+    await caso.ejecutar(7, '7K3Q9X', {
+      ...conElBanco,
+      correo: 'otro@correo.pe',
+    });
+
+    expect(pasarela.cobros[1].pagador.correo).toBe('otro@correo.pe');
+  });
+
+  it('un correo inválido se rechaza sin tomar el cobro: la verificación se puede reenviar', async () => {
+    const { caso, cuentas } = await unCobroEsperandoAlBanco();
+
+    await expect(
+      caso.ejecutar(7, '7K3Q9X', { ...conElBanco, correo: 'no-es' }),
+    ).rejects.toThrow(ReglaInvalidaError);
+
+    expect(cuentas.intentos[0].autenticacionEnviadaEn).toBeNull();
   });
 });
