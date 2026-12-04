@@ -1,35 +1,8 @@
-import type { DesgloseDelIgv } from '../../dominio/montos-del-comprobante';
 import { montoEnLetras } from '../../dominio/montos-del-comprobante';
-import {
-  type Adquirente,
-  CODIGO_DEL_TIPO,
-  type MotivoDeLaNota,
-  type TipoDeComprobante,
-} from '../../dominio/comprobante';
+import { CODIGO_DEL_TIPO } from '../../dominio/comprobante';
+import type { ComprobanteParaFirmar } from '../../dominio/comprobante-para-firmar';
 
-export interface Emisor {
-  ruc: string;
-  razonSocial: string;
-  direccion: string;
-}
-
-/** Lo que va en el XML de una boleta, factura o nota de crédito antes de firmarlo. */
-export interface ComprobanteParaFirmar {
-  tipo: TipoDeComprobante;
-  serie: string;
-  numero: number;
-  fechaDeEmision: string;
-  horaDeEmision: string;
-  emisor: Emisor;
-  adquirente: Adquirente;
-  descripcion: string;
-  desglose: DesgloseDelIgv;
-  nota: {
-    modifica: { tipo: 'BOLETA' | 'FACTURA'; serie: string; numero: number };
-    motivo: MotivoDeLaNota;
-    sustento: string;
-  } | null;
-}
+export type { ComprobanteParaFirmar } from '../../dominio/comprobante-para-firmar';
 
 const ESPACIOS = {
   cac: 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',

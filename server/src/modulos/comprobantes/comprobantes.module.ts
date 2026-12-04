@@ -1,0 +1,90 @@
+import { Module } from '@nestjs/common';
+import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
+import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
+import { SesionesModule } from '../sesiones/api-sesiones';
+import {
+  COMPROBANTES,
+  type Comprobantes,
+} from './aplicacion/comprobantes.port';
+import {
+  COMPROBANTES_DEL_TITULAR,
+  type ComprobantesDelTitular,
+} from './aplicacion/comprobantes-del-titular.port';
+import { EmitirComprobantesUseCase } from './aplicacion/emitir-comprobantes.use-case';
+import {
+  EMISOR,
+  type EmisorDeComprobantes,
+  SUNAT,
+  type Sunat,
+} from './aplicacion/sunat.port';
+import { VerComprobantesUseCase } from './aplicacion/ver-comprobantes.use-case';
+import { DatosDelLocalEmisorAdapter } from './infraestructura/emisor/datos-del-local-emisor.adapter';
+import { ComprobantesController } from './infraestructura/http/comprobantes.controller';
+import { representacionImpresa } from './infraestructura/pdf/representacion-impresa';
+import { PrismaComprobantesAdapter } from './infraestructura/persistencia/prisma-comprobantes.adapter';
+import { PrismaComprobantesDelTitularAdapter } from './infraestructura/persistencia/prisma-comprobantes-del-titular.adapter';
+import { leerConfiguracionDeSunat } from './infraestructura/sunat/configuracion-de-sunat';
+import { SunatAdapter } from './infraestructura/sunat/sunat.adapter';
+import { EmisionDeComprobantesTarea } from './infraestructura/tareas/emision-de-comprobantes.tarea';
+
+/** Una vuelta que no emite nada: sin certificado configurado, fuera de producción no hay comprobantes. */
+const SIN_COMPROBANTES = {
+  ejecutar: () => Promise.resolve(0),
+} as unknown as EmitirComprobantesUseCase;
+
+/** Boletas, facturas y notas de crédito electrónicas de los cobros en línea, enviadas a SUNAT. */
+@Module({
+  imports: [SesionesModule, DatosDelLocalModule],
+  controllers: [ComprobantesController],
+  providers: [
+    { provide: COMPROBANTES, useClass: PrismaComprobantesAdapter },
+    {
+      provide: COMPROBANTES_DEL_TITULAR,
+      useClass: PrismaComprobantesDelTitularAdapter,
+    },
+    { provide: EMISOR, useClass: DatosDelLocalEmisorAdapter },
+    {
+      provide: SUNAT,
+      useFactory: () => {
+        const configuracion = leerConfiguracionDeSunat(process.env);
+        return configuracion ? new SunatAdapter(configuracion) : null;
+      },
+    },
+    {
+      provide: EmitirComprobantesUseCase,
+      useFactory: (
+        comprobantes: Comprobantes,
+        sunat: Sunat | null,
+        emisor: EmisorDeComprobantes,
+        reloj: Reloj,
+      ) =>
+        sunat
+          ? new EmitirComprobantesUseCase({
+              comprobantes,
+              sunat,
+              emisor,
+              reloj,
+            })
+          : SIN_COMPROBANTES,
+      inject: [COMPROBANTES, SUNAT, EMISOR, RELOJ],
+    },
+    {
+      provide: VerComprobantesUseCase,
+      useFactory: (
+        comprobantes: ComprobantesDelTitular,
+        emisor: EmisorDeComprobantes,
+        sunat: Sunat | null,
+      ) =>
+        new VerComprobantesUseCase(
+          comprobantes,
+          emisor,
+          sunat?.entorno ?? 'PRUEBAS',
+          representacionImpresa,
+        ),
+      inject: [COMPROBANTES_DEL_TITULAR, EMISOR, SUNAT],
+    },
+    EmisionDeComprobantesTarea,
+  ],
+  exports: [EmitirComprobantesUseCase],
+})
+export class ComprobantesModule {}
