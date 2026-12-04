@@ -29,7 +29,9 @@ async function prepararCanchas(admin: Page): Promise<CanchasDelLocal> {
   const existentes = (await (await admin.request.get("/api/canchas")).json()) as { id: number; nombre: string; estado: string }[];
   const faltan = CANCHAS.filter((c) => !existentes.some((e) => e.nombre === c.nombre));
   if (faltan.length > 0) {
-    await guardar(admin, "post", "/api/canchas", { canchas: faltan.map((c) => ({ ...c, caracteristicas: [], nota: "" })) });
+    // Otra prueba en paralelo puede crearlas primero: el 409 por nombre repetido no es un fallo.
+    const alta = await admin.request.post("/api/canchas", { data: { canchas: faltan.map((c) => ({ ...c, caracteristicas: [], nota: "" })) } });
+    expect([200, 201, 409], `/api/canchas respondió ${alta.status()}`).toContain(alta.status());
   }
   const todas = (await (await admin.request.get("/api/canchas")).json()) as { id: number; nombre: string; estado: string }[];
   const ids = Object.fromEntries(CANCHAS.map((c) => [c.nombre, todas.find((e) => e.nombre === c.nombre)!.id])) as CanchasDelLocal;
