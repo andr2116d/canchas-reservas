@@ -28,16 +28,21 @@ export class PrismaDevolucionesEnLineaAdapter implements DevolucionesEnLinea {
   constructor(private readonly prisma: PrismaService) {}
 
   async prepararLasDeVencidas(): Promise<void> {
-    await this.prisma.$executeRaw`
-      INSERT INTO devolucion_en_linea (intento_de_pago_id, motivo, monto)
-      SELECT i.id, 'vencimiento', i.monto
-      FROM intento_de_pago i
-      JOIN reserva r ON r.id = i.reserva_id
-      WHERE i.estado = 'aprobado' AND r.estado = 'expirada'
-        AND NOT EXISTS (
-          SELECT 1 FROM devolucion_en_linea d WHERE d.intento_de_pago_id = i.id
-        )
-      ON CONFLICT (intento_de_pago_id, motivo) DO NOTHING`;
+    await this.prisma.$transaction(async (tx) => {
+      // Una instancia a la vez: el disparador del tope rechaza la fila que otra acaba de insertar
+      // antes de que ON CONFLICT la descarte.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('devoluciones_de_vencidas'))::text`;
+      await tx.$executeRaw`
+        INSERT INTO devolucion_en_linea (intento_de_pago_id, motivo, monto)
+        SELECT i.id, 'vencimiento', i.monto
+        FROM intento_de_pago i
+        JOIN reserva r ON r.id = i.reserva_id
+        WHERE i.estado = 'aprobado' AND r.estado = 'expirada'
+          AND NOT EXISTS (
+            SELECT 1 FROM devolucion_en_linea d WHERE d.intento_de_pago_id = i.id
+          )
+        ON CONFLICT (intento_de_pago_id, motivo) DO NOTHING`;
+    });
   }
 
   conLaSiguiente(
