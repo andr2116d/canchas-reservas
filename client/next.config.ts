@@ -13,6 +13,8 @@ const enDesarrollo = process.env.NODE_ENV !== "production";
 // animaciones de cdnjs: se permite solo su carpeta o archivo, y las ventanas por dominio (no leen la página).
 const CULQI_TOKENS = "https://secure.culqi.com";
 const CULQI_3DS = "https://3ds.culqi.com";
+// Al terminar el desafío del banco, la ventana pasa por la API de Culqi antes de volver al sitio.
+const CULQI_VUELTA_DEL_BANCO = "https://api.culqi.com/cybersource_challenge_returned";
 // ThreatMetrix reparte la huella entre subdominios variables de online-metrix.net.
 const HUELLA_ANTIFRAUDE = ["https://*.online-metrix.net", "https://m.vnforapps.com/fp/", "https://m.vnforapps.com/tags.js"].join(" ");
 const VENTANAS_ANTIFRAUDE = "https://*.online-metrix.net https://m.vnforapps.com";
@@ -20,6 +22,7 @@ const VENTANAS_ANTIFRAUDE = "https://*.online-metrix.net https://m.vnforapps.com
 // (cardinaltrusted.com en pruebas, cardinalcommerce.com en producción).
 const VERIFICACION_DEL_BANCO = "https://*.cardinaltrusted.com https://*.cardinalcommerce.com";
 const ANIMACIONES_DE_3DS = "https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css";
+const RUTA_DE_VUELTA_DEL_BANCO = "/verificacion-del-banco";
 const POLITICA_DE_CONTENIDO = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${CULQI_3DS} ${HUELLA_ANTIFRAUDE}${enDesarrollo ? " 'unsafe-eval'" : ""}`,
@@ -27,7 +30,7 @@ const POLITICA_DE_CONTENIDO = [
   `img-src 'self' data: blob: ${HUELLA_ANTIFRAUDE}`,
   "font-src 'self'",
   `connect-src 'self' ${CULQI_TOKENS} ${CULQI_3DS} ${HUELLA_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}${enDesarrollo ? " ws:" : ""}`,
-  `frame-src ${CULQI_3DS} ${VENTANAS_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}`,
+  `frame-src 'self' ${CULQI_3DS} ${CULQI_VUELTA_DEL_BANCO} ${VENTANAS_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}`,
   "object-src 'none'",
   "base-uri 'self'",
   `form-action 'self' ${VERIFICACION_DEL_BANCO}`,
@@ -67,7 +70,18 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: CABECERAS_DE_SEGURIDAD }];
+    return [
+      { source: "/:path*", headers: CABECERAS_DE_SEGURIDAD },
+      // La ventana del banco vuelve a esta ruta dentro de un iframe de la página de pago: solo ella
+      // se deja mostrar en un iframe, y solo del mismo sitio. La última regla manda.
+      {
+        source: RUTA_DE_VUELTA_DEL_BANCO,
+        headers: [
+          { key: "Content-Security-Policy", value: POLITICA_DE_CONTENIDO.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
