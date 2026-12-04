@@ -1,4 +1,4 @@
-import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { ValorInvalidoError } from './valor-invalido.error';
 
 const DIGITOS = 11;
 // Tipos de contribuyente de SUNAT: persona natural (10), entidades (15, 16, 17) y empresas (20).

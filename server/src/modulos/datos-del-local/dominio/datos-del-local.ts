@@ -9,7 +9,7 @@ import {
 } from './horario-de-oficina.value-object';
 import { type Distrito, leerDistrito, NOMBRE_DEL_DISTRITO } from './distrito';
 import { RazonSocial } from './razon-social.value-object';
-import { Ruc } from './ruc.value-object';
+import { Ruc } from '../../../compartido/dominio/ruc.value-object';
 import { TelefonoFijo } from './telefono-fijo.value-object';
 
 /** Lo que llega para guardar: cada dato como texto; un teléfono vacío es que no hay. */
