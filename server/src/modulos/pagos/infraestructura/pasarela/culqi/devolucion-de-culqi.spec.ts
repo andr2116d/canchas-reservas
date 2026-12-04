@@ -1,5 +1,4 @@
 import { Monto } from '../../../../../compartido/dominio/monto.value-object';
-import { unCobroParaLaPasarela } from '../../../../../../test/pagos/fabricas/cobro-para-la-pasarela';
 import {
   CARGO_APROBADO,
   unCargo,

@@ -4,7 +4,6 @@ import {
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
 import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
-import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { creditoDisponible } from '../../../../compartido/infraestructura/prisma/credito-disponible';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
@@ -25,10 +24,8 @@ import type {
 } from '../../aplicacion/pasarela-de-pagos.port';
 import type {
   AperturaDelCobro,
-  ResultadoDelCobro,
   SituacionDelPago,
 } from '../../dominio/apertura-del-cobro';
-import type { ObjetivoDelPago } from '../../dominio/plan-de-pago';
 import { CAMPOS, aSituacion } from './reserva-para-pagar';
 import { type DecidirResultado, resolverEn } from './respuesta-en-prisma';
 import {
