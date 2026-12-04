@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type {
   EstadoDeLaOrden,
   OrdenCreada,
@@ -27,7 +28,9 @@ function cuerpoDeLaOrden(orden: OrdenParaLaPasarela) {
     amount: orden.monto.centimos,
     currency_code: 'PEN',
     description: `Reserva ${codigoDeReserva} en La Previa`,
-    order_number: `laprevia-${intentoId}`,
+    // Culqi lo exige único (1 a 36 caracteres) en toda la cuenta: los ids de una base que se
+    // reinicia (pruebas) se repetirían, así que lleva además un sufijo aleatorio.
+    order_number: `${codigoDeReserva}-${intentoId}-${randomBytes(4).toString('hex')}`,
     expiration_date: Math.floor(orden.venceEn.getTime() / 1000),
     client_details: {
       first_name: pagador.nombres,
