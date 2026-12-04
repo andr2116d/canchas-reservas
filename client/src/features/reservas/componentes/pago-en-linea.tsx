@@ -66,7 +66,7 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
         </button>
       ) : (
         <>
-          {pago.otroCorreo && <CorreoDelPago valor={eleccion.correo} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
+          {pago.otroCorreo && <CorreoDelPago valor={eleccion.correo} maximo={vista.largoMaximoDelCorreo ?? 0} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
           <MedioDelPago pago={pago} />
         </>
       )}

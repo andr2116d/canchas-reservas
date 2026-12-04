@@ -25,6 +25,8 @@ export interface VistaDelPago {
   credenciales: { llavePublica: string } | null;
   /** El correo de la cuenta, que piden los tokens. */
   correo: string;
+  /** El tope de largo del correo de la pasarela; `null` si no tiene. */
+  largoMaximoDelCorreo: number | null;
 }
 
 export interface PedidoDePago {

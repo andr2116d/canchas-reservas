@@ -168,7 +168,7 @@ describe("PagoEnLinea", () => {
 
   it("con Culqi y un correo de cuenta de más de 50 caracteres, pide otro para el pago antes de crear el token", async () => {
     const largo = `${"a".repeat(45)}@correo.pe`;
-    const usuario = await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" }, correo: largo }));
+    const usuario = await mostrar(vistaDelPagoDePrueba({ modo: "CULQI", credenciales: { llavePublica: "pk_test_publica" }, correo: largo, largoMaximoDelCorreo: 50 }));
     await aceptar(usuario);
     await usuario.type(screen.getByLabelText(/^Número de la tarjeta/), "4111111111111111");
     await usuario.type(screen.getByLabelText(/^Vence/), "0930");

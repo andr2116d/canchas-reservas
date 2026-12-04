@@ -26,6 +26,7 @@ declare global {
 export type ResultadoDeLaVerificacion = { tipo: "verificada"; autenticacion: AutenticacionDelBanco } | { tipo: "error"; mensaje: string };
 
 export const BIBLIOTECA_3DS = "https://3ds.culqi.com";
+export const RUTA_DE_VUELTA_DEL_BANCO = "/verificacion-del-banco";
 const NO_VERIFICADA = "Tu banco no pudo verificar la tarjeta. No se cobró nada: prueba otra vez o con otra tarjeta.";
 const SIN_BIBLIOTECA = "No pudimos abrir la verificación de tu banco. Revisa tu conexión y vuelve a intentarlo.";
 // Lo que se espera a que quien paga termine con su banco; el token vence a los 5 minutos.
@@ -105,7 +106,9 @@ export async function verificarConElBanco(
     return { tipo: "error", mensaje: SIN_BIBLIOTECA };
   }
   biblioteca.reset();
-  biblioteca.settings = { charge: { totalAmount: pedido.centimos, returnUrl: window.location.href, currency: "PEN" }, card: { email: pedido.correo } };
+  // La ventana del banco vuelve a una ruta que se deja mostrar en un iframe del mismo sitio.
+  const returnUrl = `${window.location.origin}${RUTA_DE_VUELTA_DEL_BANCO}`;
+  biblioteca.settings = { charge: { totalAmount: pedido.centimos, returnUrl, currency: "PEN" }, card: { email: pedido.correo } };
   biblioteca.options = { showModal: false, showLoading: true, showIcon: false, style: { btnColor: "#17573f", btnTextColor: "#fbfcf8" } };
   const { respuesta, terminar } = esperarRespuesta();
   await biblioteca.initAuthentication(pedido.token).catch(() => terminar({ tipo: "error", mensaje: SIN_BIBLIOTECA }));

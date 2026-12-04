@@ -18,6 +18,7 @@ export function vistaDelPagoDePrueba(cambios: Partial<VistaDelPago> = {}): Vista
     modo: "DEMOSTRACION",
     credenciales: null,
     correo: "ana@correo.pe",
+    largoMaximoDelCorreo: null,
     ...cambios,
   };
 }
