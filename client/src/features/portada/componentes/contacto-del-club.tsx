@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { direccionLegible } from "@/compartido/club/utilidades/direccion-legible";
 import { horarioDeOficinaEnPalabras } from "@/compartido/club/utilidades/horario-de-oficina";
 import { enlaceDeTelefono, telefonoLegible } from "@/compartido/club/utilidades/telefonos";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
@@ -21,7 +22,7 @@ function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
   const telefonos = [local?.celular, local?.fijo].filter((t): t is string => Boolean(t));
   return (
     <address className="grid gap-3 not-italic">
-      <Dato termino="Dirección">{local ? local.direccion : POR_CONFIGURAR}</Dato>
+      <Dato termino="Dirección">{local ? direccionLegible(local.direccion) : POR_CONFIGURAR}</Dato>
       <Dato termino={telefonos.length > 1 ? "Teléfonos" : "Teléfono"}>
         {local ? telefonos.map((t) => <a key={t} href={enlaceDeTelefono(t)} className={`${ENLACE} w-fit tabular-nums`}>{telefonoLegible(t)}</a>) : POR_CONFIGURAR}
       </Dato>

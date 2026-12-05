@@ -53,6 +53,13 @@ describe("Secciones de la portada", () => {
     expect(screen.getByText("Oficina").nextSibling).toHaveTextContent("Lunes a viernes, de 08:00 a 16:00");
   });
 
+  it("el contacto muestra legible una dirección guardada en mayúsculas", () => {
+    const local = { ...club.local!, direccion: "AV. HONORIO DELGADO MZ Q LT 10, Trujillo, Trujillo, La Libertad" };
+    render(<ContactoDelClub horario={club.horario} local={local} />);
+
+    expect(screen.getByText("Av. Honorio Delgado Mz Q Lt 10, Trujillo, La Libertad")).toBeInTheDocument();
+  });
+
   it("con un solo teléfono muestra solo ese", () => {
     render(<ContactoDelClub horario={club.horario} local={{ ...club.local!, fijo: null }} />);
 
