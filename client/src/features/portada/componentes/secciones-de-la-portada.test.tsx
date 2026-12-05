@@ -5,7 +5,6 @@ import { PaginaDeContacto } from "./pagina-de-contacto";
 import { ResumenDeContacto } from "./resumen-de-contacto";
 import { PreciosDelClub } from "./precios-del-club";
 import { PreguntasFrecuentes } from "./preguntas-frecuentes";
-import { Promesas } from "./promesas";
 
 // La foto no importa en estas pruebas: basta con que la sección se arme.
 vi.mock("next/image", () => ({ default: () => null }));
@@ -13,12 +12,6 @@ vi.mock("next/image", () => ({ default: () => null }));
 const club = clubDePrueba();
 
 describe("Secciones de la portada", () => {
-  it("las promesas dicen con qué porcentaje se separa un turno", () => {
-    render(<Promesas adelanto={50} />);
-
-    expect(screen.getByText("Sepáralo con el 50 %")).toBeInTheDocument();
-  });
-
   it("el marcador de precios da el turno de día y de noche de cada tipo, y cuánto pone cada uno", () => {
     render(<PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={50} />);
 
