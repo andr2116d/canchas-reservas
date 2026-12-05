@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const SECCIONES = ["Arma tu partido", "El local, desde arriba.", "El precio que ves es el que pagas.", "Cómo reservar y lo que se pregunta.", "Te esperamos."];
+const SECCIONES = ["Arma tu partido", "El local, desde arriba.", "El precio que ves es el que pagas.", "Reserva en cuatro pasos.", "Te esperamos."];
 const PAGINAS_LEGALES = [
   { enlace: "Términos y condiciones", ruta: "/legal/terminos" },
   { enlace: "Política de privacidad", ruta: "/legal/privacidad" },
@@ -52,6 +52,20 @@ for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
     await sinDesborde(page);
   });
 }
+
+test("cada resumen de la portada lleva a su página completa", async ({ page }) => {
+  for (const { enlace, ruta, titulo } of [
+    { enlace: "Calcular cuánto pone cada uno", ruta: "/precios", titulo: "Precios" },
+    { enlace: "Ver preguntas frecuentes", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
+    { enlace: "Ver contacto", ruta: "/contacto", titulo: "Contacto" },
+  ]) {
+    await page.goto("/");
+    await page.getByRole("main").getByRole("link", { name: enlace }).click();
+
+    await expect(page).toHaveURL(ruta, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+  }
+});
 
 test("la web lleva el logo del club y se comparte con su nombre, su descripción y una imagen", async ({ page, request }) => {
   await page.goto("/");

@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
-import { ContactoDelClub } from "./contacto-del-club";
+import { PaginaDeContacto } from "./pagina-de-contacto";
+import { ResumenDeContacto } from "./resumen-de-contacto";
 import { PreciosDelClub } from "./precios-del-club";
 import { PreguntasFrecuentes } from "./preguntas-frecuentes";
 import { Promesas } from "./promesas";
@@ -44,7 +45,7 @@ describe("Secciones de la portada", () => {
   });
 
   it("el contacto muestra la dirección, cada teléfono para llamar y el correo para escribir", () => {
-    render(<ContactoDelClub horario={club.horario} local={club.local} />);
+    render(<PaginaDeContacto club={{ horario: club.horario, local: club.local }} />);
 
     expect(screen.getByText("Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
@@ -55,19 +56,34 @@ describe("Secciones de la portada", () => {
 
   it("el contacto muestra legible una dirección guardada en mayúsculas", () => {
     const local = { ...club.local!, direccion: "AV. HONORIO DELGADO MZ Q LT 10, Trujillo, Trujillo, La Libertad" };
-    render(<ContactoDelClub horario={club.horario} local={local} />);
+    render(<PaginaDeContacto club={{ horario: club.horario, local }} />);
 
     expect(screen.getByText("Av. Honorio Delgado Mz Q Lt 10, Trujillo, La Libertad")).toBeInTheDocument();
   });
 
+  it("el resumen de la portada da la dirección, el teléfono y el horario, sin el correo", () => {
+    render(<ResumenDeContacto horario={club.horario} local={club.local} />);
+
+    expect(screen.getByText("Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
+    expect(screen.getByText("Lunes").nextSibling).toHaveTextContent("08:00 – 23:00");
+    expect(screen.queryByRole("link", { name: "contacto@laprevia.pe" })).not.toBeInTheDocument();
+  });
+
+  it("el resumen sin datos del local dice dónde se configuran", () => {
+    render(<ResumenDeContacto horario={club.horario} local={null} />);
+
+    expect(screen.getByText("La dirección y el teléfono se configuran en administración")).toBeInTheDocument();
+  });
+
   it("con un solo teléfono muestra solo ese", () => {
-    render(<ContactoDelClub horario={club.horario} local={{ ...club.local!, fijo: null }} />);
+    render(<PaginaDeContacto club={{ horario: club.horario, local: { ...club.local!, fijo: null } }} />);
 
     expect(screen.getAllByRole("link", { name: /^\d|^\(/ })).toHaveLength(1);
   });
 
   it("el contacto muestra el horario agrupado y dice qué datos faltan configurar", () => {
-    render(<ContactoDelClub horario={club.horario} local={null} />);
+    render(<PaginaDeContacto club={{ horario: club.horario, local: null }} />);
 
     expect(screen.getByText("Lunes").nextSibling).toHaveTextContent("08:00 – 23:00");
     expect(screen.getByText("Martes a domingo").nextSibling).toHaveTextContent("Cerrado");
