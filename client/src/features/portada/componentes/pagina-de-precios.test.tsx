@@ -8,11 +8,11 @@ vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <span role
 describe("PaginaDePrecios", () => {
   afterEach(cleanup);
 
-  it("muestra el marcador, la calculadora, la regla de cancelación y el material con su precio por unidad", () => {
+  it("muestra el marcador con la cuenta por persona, la regla de cancelación y el material con su precio por unidad", () => {
     render(<PaginaDePrecios club={clubDePrueba()} />);
 
     expect(screen.getByRole("table", { name: "Precio de un turno por cancha, con IGV" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "¿Cuánto pone cada uno?" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "¿Cuánto pone cada uno?" })).toBeInTheDocument();
     const siCancelas = screen.getByRole("region", { name: "Si cancelas" });
     expect(within(siCancelas).getByRole("link", { name: "Ver la política completa" })).toHaveAttribute("href", "/legal/cancelaciones");
     const material = screen.getByRole("region", { name: "Material que prestamos" });
@@ -36,10 +36,10 @@ describe("PaginaDePrecios", () => {
     expect(screen.queryByRole("region", { name: "Material que prestamos" })).not.toBeInTheDocument();
   });
 
-  it("sin tarifas no inventa precios ni muestra la calculadora", () => {
+  it("sin tarifas no inventa precios ni muestra la cuenta por persona", () => {
     render(<PaginaDePrecios club={clubDePrueba({ tarifas: [] })} />);
 
     expect(screen.getByText("Pronto publicaremos nuestros precios.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "¿Cuánto pone cada uno?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "¿Cuánto pone cada uno?" })).not.toBeInTheDocument();
   });
 });

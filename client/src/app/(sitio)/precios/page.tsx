@@ -15,7 +15,7 @@ async function PreciosCargados() {
 export default function PaginaDeLosPrecios() {
   return (
     <>
-      <CabeceraDePagina titulo="Precios" bajada="El precio que ves es el que pagas: un turno completo por cancha, con IGV incluido." />
+      <CabeceraDePagina titulo="Precios" bajada="Turno completo por cancha, con IGV. Toca un precio y di cuántos juegan: te decimos cuánto pone cada uno." />
       <div className="envoltura-del-sitio -mt-16 pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando precios…" />}>
           <PreciosCargados />

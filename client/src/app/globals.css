@@ -43,6 +43,14 @@
   --color-error-fondo: #fbeceb;
 }
 
+/* Lo que cambia por un toque entra desde abajo: una cifra, una tarjeta. */
+@keyframes entrar-desde-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
 /* La página no rebota al llegar a sus bordes y, si el sistema la estira igual, se ve el mismo fondo. */
 html {
   background: var(--color-tiza);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
 import { PaginaDeContacto } from "./pagina-de-contacto";
 import { ResumenDeContacto } from "./resumen-de-contacto";
-import { PreciosDelClub } from "./precios-del-club";
+import { NotasDePrecios, PreciosDelClub } from "./precios-del-club";
 import { PreguntasFrecuentes } from "./preguntas-frecuentes";
 
 // La foto no importa en estas pruebas: basta con que la sección se arme.
@@ -12,19 +12,28 @@ vi.mock("next/image", () => ({ default: () => null }));
 const club = clubDePrueba();
 
 describe("Secciones de la portada", () => {
-  it("el marcador de precios da el turno de día y de noche de cada tipo, y cuánto pone cada uno", () => {
-    render(<PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={50} />);
+  it("el marcador de precios da el turno de día y de noche de cada tipo, desde qué hora es de noche y cuánto dura", () => {
+    render(<PreciosDelClub tarifas={club.tarifas} horario={club.horario} />);
 
     const marcador = screen.getByRole("table", { name: "Precio de un turno por cancha, con IGV" });
     const futbol5 = within(marcador).getByRole("row", { name: /Fútbol 5/ });
     expect(within(futbol5).getAllByRole("cell").map((celda) => celda.textContent)).toEqual(["S/ 60.00", "S/ 80.00"]);
-    expect(within(marcador).getByRole("columnheader", { name: /Bajo los reflectores/ })).toHaveTextContent("desde las 18:00");
-    expect(screen.getByText(/Entre 10, un turno de fútbol 5 de noche sale a/)).toHaveTextContent("S/ 8.00");
+    expect(within(marcador).getByRole("columnheader", { name: /De noche/ })).toHaveTextContent("desde las 18:00");
+    expect(within(futbol5).getByRole("rowheader")).toHaveTextContent("Fútbol 51 hora");
+  });
+
+  it("lo que conviene saber dice con cuánto se separa y el cobro en proporción solo si algún turno cruza a la noche", () => {
+    const { rerender } = render(<NotasDePrecios tarifas={club.tarifas} adelanto={50} />);
     expect(screen.getByText(/Lo separas con el/)).toHaveTextContent("Lo separas con el 50 % de adelanto o pagas el total.");
+    expect(screen.queryByText(/en proporción/)).not.toBeInTheDocument();
+
+    rerender(<NotasDePrecios tarifas={club.tarifas.map((t) => ({ ...t, cruzaLaNoche: true }))} adelanto={null} />);
+
+    expect(screen.getByText(/en proporción a cada franja/)).toBeInTheDocument();
   });
 
   it("sin tarifas guardadas no inventa precios", () => {
-    render(<PreciosDelClub tarifas={[]} horario={null} adelanto={null} />);
+    render(<PreciosDelClub tarifas={[]} horario={null} />);
 
     expect(screen.getByText("Pronto publicaremos nuestros precios.")).toBeInTheDocument();
   });

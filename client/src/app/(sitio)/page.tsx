@@ -11,6 +11,7 @@ import { Presentacion } from "@/features/portada/componentes/presentacion";
 import { ResumenDeContacto } from "@/features/portada/componentes/resumen-de-contacto";
 import { EncabezadoDeLaPortada, SeccionDeLaPortada } from "@/features/portada/componentes/seccion-de-la-portada";
 import { VerMas } from "@/features/portada/componentes/ver-mas";
+import { tituloDePrecios } from "@/features/portada/utilidades/cuenta-del-turno";
 
 /** Las secciones que dependen de lo que guardó administración: cada una resume su página. */
 async function SeccionesDelClub() {
@@ -24,8 +25,8 @@ async function SeccionesDelClub() {
           encabezado={<EncabezadoDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las libres se ven en verde vivo. Toca cualquier cancha para ver cuándo está libre y reservarla." oscura />}
         />
       </section>
-      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Ver precios, cancelación y material que prestamos</VerMas>}>
-        <PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={club.adelanto} />
+      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo={tituloDePrecios(club.tarifas)} bajada="Toca un precio y di cuántos juegan: te decimos cuánto pone cada uno." accion={<VerMas href="/precios">Ver precios, cancelación y material que prestamos</VerMas>}>
+        <PreciosDelClub tarifas={club.tarifas} horario={club.horario} />
       </SeccionDeLaPortada>
       <SeccionDeLaPortada id="como-reservar" antetitulo="Antes del pitazo" titulo="Reserva en cuatro pasos." conFranjas accion={<VerMas href="/preguntas">Ver todas las preguntas</VerMas>}>
         <ComoReservar enFila />
