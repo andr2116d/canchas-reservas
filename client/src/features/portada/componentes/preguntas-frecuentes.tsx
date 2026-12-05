@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
-import { reglaEnPalabras } from "@/compartido/club/utilidades/regla-en-palabras";
+import { ReglaDeCancelacion } from "./regla-de-cancelacion";
 
 function Pregunta({ titulo, abierta, children }: { titulo: string; abierta?: boolean; children: React.ReactNode }) {
   return (
@@ -16,11 +15,7 @@ function Cancelar({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
   return (
     <>
       <p>Sí, desde tu cuenta, hasta que empiece el turno. Lo que se devuelve del adelanto depende de cuánto antes canceles:</p>
-      <table className="tabla-de-la-regla">
-        <thead><tr><th scope="col">Si cancelas</th><th scope="col">Se devuelve</th></tr></thead>
-        <tbody>{reglaEnPalabras(cancelacion).map((fila) => <tr key={fila.cuando}><td>{fila.cuando}</td><td>{fila.devolucion}</td></tr>)}</tbody>
-      </table>
-      <p>Lo que pagaste por encima del adelanto se devuelve siempre. <Link href="/legal/cancelaciones" className="font-bold text-botella underline">Ver la política completa</Link></p>
+      <ReglaDeCancelacion cancelacion={cancelacion} />
     </>
   );
 }

@@ -1,0 +1,45 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
+import { PaginaDePrecios } from "./pagina-de-precios";
+
+vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
+
+describe("PaginaDePrecios", () => {
+  afterEach(cleanup);
+
+  it("muestra el marcador, la calculadora, la regla de cancelación y el material con su precio por unidad", () => {
+    render(<PaginaDePrecios club={clubDePrueba()} />);
+
+    expect(screen.getByRole("table", { name: "Precio de un turno por cancha, con IGV" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Cuánto pone cada uno?" })).toBeInTheDocument();
+    const siCancelas = screen.getByRole("region", { name: "Si cancelas" });
+    expect(within(siCancelas).getByRole("link", { name: "Ver la política completa" })).toHaveAttribute("href", "/legal/cancelaciones");
+    const material = screen.getByRole("region", { name: "Material que prestamos" });
+    expect(within(material).getByText("Balón").closest("li")).toHaveTextContent("S/ 45.00");
+    expect(within(material).getByRole("img", { name: /Foto referencial de un balón/ })).toBeInTheDocument();
+  });
+
+  it("explica el cobro en proporción solo si algún turno empieza de día y termina de noche", () => {
+    const club = clubDePrueba();
+    const { rerender } = render(<PaginaDePrecios club={club} />);
+    expect(screen.queryByText(/se cobra en proporción/)).not.toBeInTheDocument();
+
+    rerender(<PaginaDePrecios club={{ ...club, tarifas: [{ ...club.tarifas[0], cruzaLaNoche: true }] }} />);
+
+    expect(screen.getByText("Un turno que empieza de día y termina de noche se cobra en proporción a cada franja.")).toBeInTheDocument();
+  });
+
+  it("sin material activo no muestra ese bloque", () => {
+    render(<PaginaDePrecios club={clubDePrueba({ adicionales: [] })} />);
+
+    expect(screen.queryByRole("region", { name: "Material que prestamos" })).not.toBeInTheDocument();
+  });
+
+  it("sin tarifas no inventa precios ni muestra la calculadora", () => {
+    render(<PaginaDePrecios club={clubDePrueba({ tarifas: [] })} />);
+
+    expect(screen.getByText("Pronto publicaremos nuestros precios.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "¿Cuánto pone cada uno?" })).not.toBeInTheDocument();
+  });
+});
