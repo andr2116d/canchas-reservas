@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { enSoles } from "@/compartido/ui/textos-del-local";
+import { duraUnaHora } from "../../utilidades/duracion-del-turno";
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { textoDeLaFranja } from "../../utilidades/textos-del-mapa";
 import { type Franja, franjaDe, SelectorDeFranja } from "./selector-de-franja";
@@ -55,11 +56,12 @@ export function ListaDeHoras({ horas, elegida, inicioDeLaNoche, alElegir }: List
               className="hora-de-inicio"
             >
               <span className="font-titular text-[1.75rem] leading-none font-extrabold tabular-nums">{hora.desde}</span>
+              {!duraUnaHora(hora) && <span className="hora-de-inicio__hasta">a {hora.hasta}</span>}
               <BarraDeLibres hora={hora} />
               <span className="font-bold whitespace-nowrap tabular-nums">{enSoles(hora.precio)}</span>
               <span className="hora-de-inicio__detalle">
                 <span>{hora.libres === 0 ? "Sin canchas libres" : `${hora.libres} de ${hora.total} libres`}</span>
-                {hora.corto && <span>Turno corto, hasta las {hora.hasta}</span>}
+                {hora.corto && <span>Turno corto</span>}
                 <span className="tabular-nums">{hora.adelanto ? `Adelanto ${enSoles(hora.adelanto)}` : "Adelanto por definir"}</span>
               </span>
             </button>

@@ -7,6 +7,7 @@ import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar"
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
 import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import { fechasEntre, nombreCorto, numeroDelDia } from "../../utilidades/fechas-de-la-tira";
+import { duraUnaHora, notaDelCobro, rangoDelTurno } from "../../utilidades/duracion-del-turno";
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { type Franja, franjaDe, SelectorDeFranja } from "../eleccion/selector-de-franja";
 import { useAltoQueSeDespliega } from "../../hooks/use-alto-que-se-despliega";
@@ -39,13 +40,39 @@ function DiasDeLaSemana() {
   );
 }
 
-function HorasDeLaFranja({ horas, elegida, alElegir }: { horas: HoraDelTipo[]; elegida?: string; alElegir: (desde: string) => void }) {
+const libresDeLaHora = ({ libres }: HoraDelTipo) => (libres === 0 ? "lleno" : libres === 1 ? "1 libre" : `${libres} libres`);
+
+/** Lo que dice de una hora un lector de pantalla: el turno, si cruza a la noche o es corto, y cuántas quedan. */
+function etiquetaDeLaHora(hora: HoraDelTipo): string {
+  const partes = [duraUnaHora(hora) ? hora.desde : `${hora.desde} a ${hora.hasta}`];
+  if (hora.franja === "MIXTA") partes.push("empieza de día y termina de noche");
+  if (hora.corto) partes.push("turno corto");
+  return [...partes, libresDeLaHora(hora)].join(", ");
+}
+
+function Luna() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>;
+}
+
+/** Hasta cuándo va un turno que no dura una hora: con luna si termina de noche, y «corto» si es el del final. */
+function HastaCuando({ hora }: { hora: HoraDelTipo }) {
   return (
-    <div role="group" aria-label="Hora de inicio" className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
+    <span className="flex items-center gap-1 text-[0.7rem] font-semibold">
+      a {hora.hasta}{hora.franja === "MIXTA" && <Luna />}{hora.corto && <span className="arma-tu-partido__corto">corto</span>}
+    </span>
+  );
+}
+
+function HorasDeLaFranja({ horas, elegida, alElegir }: { horas: HoraDelTipo[]; elegida?: string; alElegir: (desde: string) => void }) {
+  // Con turnos de más de una hora, cada hora dice hasta cuándo va y necesita más ancho.
+  const largas = horas.some((hora) => !duraUnaHora(hora));
+  return (
+    <div role="group" aria-label="Hora de inicio" className={`grid gap-1.5 ${largas ? "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"}`}>
       {horas.map((hora) => (
-        <button key={hora.desde} type="button" aria-pressed={hora.desde === elegida} disabled={hora.libres === 0} aria-label={`${hora.desde}, ${hora.libres === 0 ? "lleno" : hora.libres === 1 ? "1 libre" : `${hora.libres} libres`}`} onClick={() => alElegir(hora.desde)} className="arma-tu-partido__hora">
+        <button key={hora.desde} type="button" aria-pressed={hora.desde === elegida} disabled={hora.libres === 0} aria-label={etiquetaDeLaHora(hora)} onClick={() => alElegir(hora.desde)} className="arma-tu-partido__hora">
           <span className="font-titular text-xl leading-none font-extrabold tabular-nums">{hora.desde}</span>
-          <span className="text-[0.7rem]">{hora.libres === 0 ? "Lleno" : `${hora.libres} libres`}</span>
+          {!duraUnaHora(hora) && <HastaCuando hora={hora} />}
+          <span className="text-[0.7rem]">{hora.libres === 0 ? "Lleno" : `${hora.libres} ${hora.libres === 1 ? "libre" : "libres"}`}</span>
         </button>
       ))}
     </div>
@@ -64,18 +91,20 @@ function Resultado() {
   if (mapa.local !== "ABIERTO") return <div className="flex flex-col gap-3"><p className="text-tiza">{SIN_TURNOS[mapa.local]}</p>{mapa.local === "CERRADO" && verElSiguiente}</div>;
   if (tipo.estado === "SIN_TARIFA") return <p className="text-tiza">{NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: pronto se podrá reservar.</p>;
   if (!hora) return <div className="flex flex-col gap-3"><p className="text-tiza">Ya no quedan horas con canchas libres este día.</p>{verElSiguiente}</div>;
+  const nota = notaDelCobro(hora, tipo.inicioDeLaNoche);
   return (
     <div className="flex flex-col gap-4 border-t border-white/15 pt-4">
       <div aria-live="polite" className="flex items-end justify-between gap-4">
         <p className="flex flex-col text-tiza">
           <strong className="text-lg leading-tight text-papel">{hora.libres === 0 ? "No quedan canchas libres" : libresEnPalabras(hora.libres)}</strong>{" "}
-          <span>{cuando(mapa.fecha, mapa.hoy)} a las {hora.desde}</span>
+          <span>{cuando(mapa.fecha, mapa.hoy)} {duraUnaHora(hora) ? `a las ${hora.desde}` : rangoDelTurno(hora)}</span>
         </p>
         <p className="flex flex-col items-end text-right text-tiza">
           <span className="whitespace-nowrap"><strong className="font-titular text-3xl leading-none font-black text-capitan tabular-nums">{enSoles(hora.precio)}</strong> el turno</span>{" "}
           {hora.adelanto && <span className="text-sm whitespace-nowrap">separas con {enSoles(hora.adelanto)}</span>}
         </p>
       </div>
+      {nota && <p className="-mt-1 text-sm text-tiza/80">{nota}</p>}
       <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande w-full">Elegir cancha</Link>
     </div>
   );

@@ -53,3 +53,45 @@ export function mapaDePrueba(cambios: Partial<MapaDelDia> = {}): MapaDelDia {
     ...cambios,
   };
 }
+
+function turnoLargo({ desde, hasta, franja, precio, corto = false }: Pick<TurnoDelMapa, "desde" | "hasta" | "franja" | "precio"> & { corto?: boolean }): TurnoDelMapa {
+  return {
+    desde,
+    hasta,
+    corto,
+    franja,
+    precio,
+    adelanto: (Number(precio) / 2).toFixed(2),
+    inicio: new Date(Date.UTC(2026, 10, 25, Number(desde.slice(0, 2)) + 5)).toISOString(),
+    canchas: [
+      { canchaId: 1, estado: "DISPONIBLE" },
+      { canchaId: 2, estado: "OCUPADO" },
+    ],
+  };
+}
+
+/**
+ * Turnos de 2 horas desde las 15:00 hasta el cierre a las 22:00, con la noche desde las 18:00:
+ * el de 17:00 cruza a la noche y el de 21:00 es el turno corto del final, cobrados en proporción.
+ */
+export function mapaDeTurnosLargos(): MapaDelDia {
+  const mapa = mapaDePrueba();
+  return {
+    ...mapa,
+    tipos: [
+      {
+        tipo: "FUTBOL_5",
+        estado: "CON_TURNOS",
+        duracionDelTurnoHoras: 2,
+        inicioDeLaNoche: "18:00",
+        canchas: mapa.tipos[0].canchas,
+        turnos: [
+          turnoLargo({ desde: "15:00", hasta: "17:00", franja: "DIA", precio: "60.00" }),
+          turnoLargo({ desde: "17:00", hasta: "19:00", franja: "MIXTA", precio: "70.00" }),
+          turnoLargo({ desde: "19:00", hasta: "21:00", franja: "NOCHE", precio: "80.00" }),
+          turnoLargo({ desde: "21:00", hasta: "22:00", franja: "NOCHE", precio: "40.00", corto: true }),
+        ],
+      },
+    ],
+  };
+}

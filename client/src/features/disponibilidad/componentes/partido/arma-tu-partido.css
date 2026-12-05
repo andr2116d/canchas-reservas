@@ -93,3 +93,18 @@
   outline: 3px solid var(--color-capitan);
   outline-offset: 2px;
 }
+
+/* El turno corto del final se marca junto a su hora de fin. */
+.arma-tu-partido__corto {
+  border-radius: 999px;
+  padding: 0 0.3rem;
+  background: rgb(220 235 123 / 0.22);
+  color: var(--color-capitan);
+  font-size: 0.6rem;
+  text-transform: lowercase;
+}
+
+.arma-tu-partido__hora[aria-pressed="true"] .arma-tu-partido__corto {
+  background: var(--color-cancha);
+  color: var(--color-papel);
+}
