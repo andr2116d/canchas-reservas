@@ -20,3 +20,18 @@
 .marco-del-jugador > .contenido-interno {
   padding-top: 7rem;
 }
+
+/* Tarjeta clara de las páginas del sitio: precios, preguntas y contacto. */
+.tarjeta-del-sitio {
+  border: 1px solid var(--color-linea);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  background: var(--color-papel);
+  box-shadow: 0 24px 48px -36px rgb(8 31 25 / 0.45);
+}
+
+/* La foto llega hasta el borde de la tarjeta. */
+.tarjeta-del-sitio--con-foto {
+  overflow: hidden;
+  padding: 0;
+}

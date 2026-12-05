@@ -25,6 +25,9 @@ export function PreguntasFrecuentes({ cancelacion, adicionales }: Pick<ClubPubli
   return (
     <div className="flex flex-col gap-2.5">
       <Pregunta titulo="¿Puedo cancelar mi reserva?" abierta><Cancelar cancelacion={cancelacion} /></Pregunta>
+      <Pregunta titulo="¿Cómo pago?">
+        <p>En línea, con tarjeta, Yape o QR desde Yape, Plin u otra app de tu banco. Pagas el adelanto o el total, y puedes repartirlo en hasta 3 partes entre esos medios. Si queda saldo, lo pagas en el local.</p>
+      </Pregunta>
       <Pregunta titulo="¿Y si la cancha no se puede usar?">
         <p>Si el local cierra una cancha por una emergencia, eliges entre la devolución del 100 %, reprogramar sin costo o un crédito.</p>
       </Pregunta>
