@@ -115,9 +115,12 @@ test("la web pública muestra la dirección, los teléfonos, el correo y la iden
   await expect(page.getByText(DIRECCION_COMPLETA).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
   await expect(page.getByRole("link", { name: "(044) 123456" })).toHaveAttribute("href", "tel:+5144123456");
-  await expect(page.getByRole("link", { name: "contacto@laprevia.pe" }).first()).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
-  await expect(page.getByRole("contentinfo")).toContainText(`${local.razonSocial} · RUC ${local.ruc}`);
+  const proveedor = page.getByRole("contentinfo").getByLabel("Quién presta el servicio");
+  await expect(proveedor).toContainText(`Razón social${local.razonSocial}`);
+  await expect(proveedor).toContainText(`RUC${local.ruc}`);
 
+  await page.goto("/contacto");
+  await expect(page.getByRole("link", { name: "contacto@laprevia.pe" }).first()).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
   await expect(page.getByText("Lunes a viernes, de 08:00 a 16:00")).toBeVisible();
 
   await page.goto("/libro-de-reclamaciones");

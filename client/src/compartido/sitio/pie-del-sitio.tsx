@@ -70,9 +70,7 @@ export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
         </Columna>
       </div>
       <div className="pie-del-sitio__proveedor envoltura-del-sitio">
-        <address className="not-italic">
-          La Previa · {identidad}
-        </address>
+        <address aria-label="Quién presta el servicio" className="not-italic">{identidad}</address>
         <p>© 2026 La Previa. Precios en soles, con IGV incluido.</p>
       </div>
     </footer>
