@@ -61,18 +61,18 @@
   scroll-margin-top: 4.5rem;
 }
 
-.seccion-de-la-portada--oscura {
-  overflow-x: clip;
+/* La maqueta del local ocupa su sección de borde a borde, con su propio cielo. */
+.seccion-del-local {
+  scroll-margin-top: 4.5rem;
   background-color: var(--color-cancha);
-  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
   color: var(--color-tiza);
 }
 
-.seccion-de-la-portada--oscura .titulo-de-la-portada {
+.seccion-del-local .titulo-de-la-portada {
   color: var(--color-papel);
 }
 
-.seccion-de-la-portada--oscura .antetitulo-de-la-portada {
+.seccion-del-local .antetitulo-de-la-portada {
   color: var(--color-capitan);
 }
 

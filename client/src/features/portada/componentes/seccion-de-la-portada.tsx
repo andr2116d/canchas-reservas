@@ -7,13 +7,14 @@ interface SeccionDeLaPortadaProps {
   bajada?: string;
   /** Fondo de franjas de césped claro, para alternar con las secciones de tiza. */
   conFranjas?: boolean;
-  /** Sobre la cancha oscura, como el plano del local. */
-  oscura?: boolean;
   accion?: ReactNode;
   children: ReactNode;
 }
 
-type EncabezadoDeLaPortadaProps = Pick<SeccionDeLaPortadaProps, "id" | "antetitulo" | "titulo" | "bajada" | "oscura">;
+type EncabezadoDeLaPortadaProps = Pick<SeccionDeLaPortadaProps, "id" | "antetitulo" | "titulo" | "bajada"> & {
+  /** Sobre la cancha oscura, como la maqueta del local. */
+  oscura?: boolean;
+};
 
 /** El antetítulo, el título (con el id que nombra a la sección) y la bajada de una sección. */
 export function EncabezadoDeLaPortada({ id, antetitulo, titulo, bajada, oscura }: EncabezadoDeLaPortadaProps) {
@@ -27,13 +28,13 @@ export function EncabezadoDeLaPortada({ id, antetitulo, titulo, bajada, oscura }
 }
 
 /** Sección de la portada con su antetítulo, su título, una bajada y su contenido. */
-export function SeccionDeLaPortada({ id, antetitulo, titulo, bajada, conFranjas, oscura, accion, children }: SeccionDeLaPortadaProps) {
-  const fondo = oscura ? "seccion-de-la-portada--oscura" : conFranjas ? "seccion-de-la-portada--franjas" : "";
+export function SeccionDeLaPortada({ id, antetitulo, titulo, bajada, conFranjas, accion, children }: SeccionDeLaPortadaProps) {
+  const fondo = conFranjas ? "seccion-de-la-portada--franjas" : "";
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className={`seccion-de-la-portada ${fondo}`}>
       <div className="envoltura-del-sitio flex flex-col gap-9">
         <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <EncabezadoDeLaPortada id={id} antetitulo={antetitulo} titulo={titulo} bajada={bajada} oscura={oscura} />
+          <EncabezadoDeLaPortada id={id} antetitulo={antetitulo} titulo={titulo} bajada={bajada} />
           {accion}
         </header>
         {children}

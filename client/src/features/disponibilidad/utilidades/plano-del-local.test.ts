@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapaDePrueba } from "../../../../test/features/disponibilidad/mapa-de-prueba";
 import type { TipoDelMapa } from "../servicios/disponibilidad";
-import { conteoDeEstados, disponerCanchas, estadosALaHora, horaVecina } from "./plano-del-local";
+import { columnasQueMejorCaben, conteoDeEstados, disponerCanchas, estadosALaHora, horaVecina, marcasDeLaLinea, momentoDeLaHora } from "./plano-del-local";
 import { horasPorJugar } from "./turnos-por-hora";
 
 const cancha = (id: number) => ({ id, nombre: `Cancha ${id}`, tieneIluminacion: true });
@@ -13,7 +13,7 @@ const tipo = (t: TipoDelMapa["tipo"], cantidad: number, desde = 1): TipoDelMapa 
 
 describe("disponerCanchas", () => {
   it("pone el tamaño elegido adelante y el otro detrás, sin que dos canchas se pisen", () => {
-    const { canchas } = disponerCanchas([tipo("FUTBOL_5", 12), tipo("FUTBOL_7", 11, 20)], "FUTBOL_5", 6);
+    const { canchas } = disponerCanchas([tipo("FUTBOL_5", 12), tipo("FUTBOL_7", 11, 20)], "FUTBOL_5", 2.4);
 
     const futbol5 = canchas.filter((c) => c.tipo === "FUTBOL_5");
     const futbol7 = canchas.filter((c) => c.tipo === "FUTBOL_7");
@@ -23,20 +23,47 @@ describe("disponerCanchas", () => {
         if (a !== b) expect(Math.abs(a.x - b.x) >= (a.largo + b.largo) / 2 || Math.abs(a.z - b.z) >= (a.ancho + b.ancho) / 2).toBe(true);
   });
 
-  it("reparte las canchas en filas de hasta las columnas que caben, centradas", () => {
-    const { canchas, enfoque } = disponerCanchas([tipo("FUTBOL_5", 12)], "FUTBOL_5", 3);
+  it("reparte las canchas en filas con las columnas que mejor caben, centradas", () => {
+    const { canchas, enfoque } = disponerCanchas([tipo("FUTBOL_5", 12)], "FUTBOL_5", 0.8);
 
-    expect(new Set(canchas.map((c) => c.x)).size).toBe(3);
-    expect(new Set(canchas.map((c) => c.z)).size).toBe(4);
+    const columnas = new Set(canchas.map((c) => c.x)).size;
+    expect(columnas).toBe(columnasQueMejorCaben("FUTBOL_5", 12, 0.8));
+    expect(new Set(canchas.map((c) => c.z)).size).toBe(Math.ceil(12 / columnas));
     expect(enfoque.minX + enfoque.maxX).toBeCloseTo(0);
   });
 
   it("el enfoque encuadra solo el tamaño elegido", () => {
-    const { canchas, enfoque } = disponerCanchas([tipo("FUTBOL_5", 4), tipo("FUTBOL_7", 4, 20)], "FUTBOL_7", 6);
+    const { canchas, enfoque } = disponerCanchas([tipo("FUTBOL_5", 4), tipo("FUTBOL_7", 4, 20)], "FUTBOL_7", 2.4);
 
     const futbol7 = canchas.filter((c) => c.tipo === "FUTBOL_7");
     expect(enfoque.minZ).toBeCloseTo(Math.min(...futbol7.map((c) => c.z - c.ancho / 2)));
     expect(enfoque.maxZ).toBeCloseTo(Math.max(...futbol7.map((c) => c.z + c.ancho / 2)));
+  });
+});
+
+describe("columnasQueMejorCaben", () => {
+  it("en una zona ancha pone más columnas que en una angosta", () => {
+    expect(columnasQueMejorCaben("FUTBOL_5", 12, 2.4)).toBeGreaterThan(columnasQueMejorCaben("FUTBOL_5", 12, 0.8));
+  });
+
+  it("con pocas canchas no deja columnas vacías", () => {
+    expect(columnasQueMejorCaben("FUTBOL_7", 2, 3)).toBe(2);
+  });
+});
+
+describe("momentoDeLaHora", () => {
+  it("de día hasta el turno que termina cuando empieza la noche, que es el atardecer", () => {
+    expect(momentoDeLaHora({ hasta: "12:00", franja: "DIA" }, "18:00")).toBe("DIA");
+    expect(momentoDeLaHora({ hasta: "18:00", franja: "DIA" }, "18:00")).toBe("ATARDECER");
+  });
+
+  it("un turno que cruza a la noche es el atardecer y uno de noche, la noche", () => {
+    expect(momentoDeLaHora({ hasta: "19:00", franja: "MIXTA" }, "18:00")).toBe("ATARDECER");
+    expect(momentoDeLaHora({ hasta: "20:00", franja: "NOCHE" }, "18:00")).toBe("NOCHE");
+  });
+
+  it("sin hora elegida, de día", () => {
+    expect(momentoDeLaHora(undefined, undefined)).toBe("DIA");
   });
 });
 
@@ -77,5 +104,19 @@ describe("horaVecina", () => {
   it("en los extremos no hay otra", () => {
     expect(horaVecina(horas, "16:00", -1)).toBeUndefined();
     expect(horaVecina(horas, "20:00", 1)).toBeUndefined();
+  });
+});
+
+describe("marcasDeLaLinea", () => {
+  it("con pocas horas las marca todas", () => {
+    expect(marcasDeLaLinea(4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("con muchas marca ocho, repartidas, con la primera y la última", () => {
+    const marcas = marcasDeLaLinea(31);
+
+    expect(marcas).toHaveLength(8);
+    expect(marcas[0]).toBe(0);
+    expect(marcas.at(-1)).toBe(30);
   });
 });

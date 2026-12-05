@@ -26,19 +26,40 @@ export interface Enfoque {
 
 // Proporciones de una cancha de cada tamaño; el fútbol 7 es más grande, como en el local.
 const MEDIDAS: Record<TipoDeCancha, { largo: number; ancho: number }> = {
-  FUTBOL_5: { largo: 2.6, ancho: 1.6 },
-  FUTBOL_7: { largo: 3.6, ancho: 2.2 },
+  FUTBOL_5: { largo: 2.4, ancho: 1.3 },
+  FUTBOL_7: { largo: 3.3, ancho: 1.95 },
 };
-const SEPARACION = 0.5;
-const ENTRE_TAMANOS = 1.8;
+const SEPARACION = 0.42;
+const ENTRE_TAMANOS = 1.4;
+// Lo que suben las etiquetas sobre la fila de atrás, en unidades de la escena.
+const AIRE_DE_LAS_ETIQUETAS = 0.6;
 
-/** Filas anchas: el tablero se ve más ancho que alto, con 4 canchas o con 50. */
-const columnasPara = (cantidad: number, maximas: number) => Math.max(1, Math.min(maximas, cantidad, Math.ceil(Math.sqrt(cantidad * 3))));
+/** Cuánto se inclina la cámara: casi de frente en una pantalla ancha, más desde arriba en una angosta. */
+export const elevacionPara = (aspectoDeLaZona: number) => ((aspectoDeLaZona < 1.2 ? 44 : 33) * Math.PI) / 180;
+
+/** Lo que ocupa en pantalla un bloque de `columnas`, en unidades de la escena vistas por la cámara. */
+function huella(tipo: TipoDeCancha, cantidad: number, columnas: number, inclinacion: number) {
+  const { largo, ancho } = MEDIDAS[tipo];
+  const filas = Math.ceil(cantidad / columnas);
+  const fondo = filas * ancho + (filas - 1) * SEPARACION;
+  return { ancho: columnas * largo + (columnas - 1) * SEPARACION, alto: fondo * Math.sin(inclinacion) + AIRE_DE_LAS_ETIQUETAS };
+}
+
+/** Las columnas con que el bloque se ve más grande en la zona libre: igual con 4 canchas que con 50. */
+export function columnasQueMejorCaben(tipo: TipoDeCancha, cantidad: number, aspectoDeLaZona: number): number {
+  const inclinacion = elevacionPara(aspectoDeLaZona);
+  let mejor = { columnas: 1, escala: 0 };
+  for (let columnas = 1; columnas <= Math.max(cantidad, 1); columnas++) {
+    const { ancho, alto } = huella(tipo, cantidad, columnas, inclinacion);
+    const escala = Math.min(aspectoDeLaZona / ancho, 1 / alto);
+    if (escala > mejor.escala) mejor = { columnas, escala };
+  }
+  return mejor.columnas;
+}
 
 /** Las canchas de un tamaño en filas, con la primera fila al fondo para leerse como un texto; termina en `hastaZ`. */
-function bloque(tipo: TipoDelMapa, hastaZ: number, maximas: number): { canchas: CanchaEnElTablero[]; enfoque: Enfoque } {
+function bloque(tipo: TipoDelMapa, hastaZ: number, columnas: number): { canchas: CanchaEnElTablero[]; enfoque: Enfoque } {
   const { largo, ancho } = MEDIDAS[tipo.tipo];
-  const columnas = columnasPara(tipo.canchas.length, maximas);
   const filas = Math.ceil(tipo.canchas.length / columnas);
   const anchoDelBloque = columnas * largo + (columnas - 1) * SEPARACION;
   const fondo = filas * ancho + (filas - 1) * SEPARACION;
@@ -54,19 +75,30 @@ function bloque(tipo: TipoDelMapa, hastaZ: number, maximas: number): { canchas: 
   return { canchas, enfoque: { minX: -anchoDelBloque / 2, maxX: anchoDelBloque / 2, minZ: desdeZ, maxZ: hastaZ } };
 }
 
-/** Dónde va cada cancha: el tamaño elegido adelante, el otro detrás; el enfoque encuadra el elegido. */
-export function disponerCanchas(tipos: TipoDelMapa[], elegido: TipoDeCancha, columnasMaximas: number): { canchas: CanchaEnElTablero[]; enfoque: Enfoque } {
+/**
+ * Dónde va cada cancha: el tamaño elegido adelante, con las columnas que mejor llenan la zona libre,
+ * y el otro detrás; el enfoque encuadra el elegido.
+ */
+export function disponerCanchas(tipos: TipoDelMapa[], elegido: TipoDeCancha, aspectoDeLaZona: number): { canchas: CanchaEnElTablero[]; enfoque: Enfoque } {
   const ordenados = [...tipos].sort((a, b) => Number(b.tipo === elegido) - Number(a.tipo === elegido));
   const canchas: CanchaEnElTablero[] = [];
   let hastaZ = 0;
   let enfoque: Enfoque | undefined;
   for (const tipo of ordenados) {
-    const dispuesto = bloque(tipo, hastaZ, columnasMaximas);
+    const dispuesto = bloque(tipo, hastaZ, columnasQueMejorCaben(tipo.tipo, tipo.canchas.length, aspectoDeLaZona));
     canchas.push(...dispuesto.canchas);
     enfoque ??= dispuesto.enfoque;
     hastaZ = dispuesto.enfoque.minZ - ENTRE_TAMANOS;
   }
   return { canchas, enfoque: enfoque ?? { minX: 0, maxX: 0, minZ: 0, maxZ: 0 } };
+}
+
+/** La luz de la escena a esa hora: de día, al atardecer (el turno que llega a la noche) o de noche. */
+export type Momento = "DIA" | "ATARDECER" | "NOCHE";
+
+export function momentoDeLaHora(hora: Pick<HoraDelTipo, "hasta" | "franja"> | undefined, inicioDeLaNoche: string | undefined): Momento {
+  if (!hora || (hora.franja === "DIA" && hora.hasta !== inicioDeLaNoche)) return "DIA";
+  return hora.franja === "NOCHE" ? "NOCHE" : "ATARDECER";
 }
 
 /** El estado de cada cancha a la hora elegida: las del otro tamaño solo se ven, sin estado. */
@@ -93,4 +125,13 @@ export function conteoDeEstados(estados: EstadoEnElPlano[]): { estado: EstadoDel
 export function horaVecina(horas: HoraDelTipo[], desde: string, paso: 1 | -1): string | undefined {
   const indice = horas.findIndex((h) => h.desde === desde);
   return indice === -1 ? undefined : horas[indice + paso]?.desde;
+}
+
+const MARCAS_DE_LA_LINEA = 8;
+
+/** Qué horas de la línea llevan su número debajo: como mucho ocho, repartidas, y siempre la primera y la última. */
+export function marcasDeLaLinea(cantidad: number): number[] {
+  if (cantidad <= MARCAS_DE_LA_LINEA) return Array.from({ length: cantidad }, (_, i) => i);
+  const salto = (cantidad - 1) / (MARCAS_DE_LA_LINEA - 1);
+  return Array.from({ length: MARCAS_DE_LA_LINEA }, (_, i) => Math.round(i * salto));
 }
