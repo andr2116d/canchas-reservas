@@ -142,3 +142,9 @@ export function diaVecino({ fecha, hoy, ultimaFecha }: Pick<MapaDelDia, "fecha" 
   const vecino = sumarDias(fecha, paso);
   return vecino < hoy || vecino > ultimaFecha ? undefined : vecino;
 }
+
+/** La próxima hora, después de la que se ve, en que la cancha de esa posición del tipo queda libre. */
+export function proximaHoraLibre(horas: HoraDelTipo[], posicion: number, desde: string): HoraDelTipo | undefined {
+  const indice = horas.findIndex((h) => h.desde === desde);
+  return horas.slice(indice + 1).find((h) => h.estados[posicion] === "DISPONIBLE");
+}

@@ -39,7 +39,7 @@ function motorFalso() {
 
 async function mostrar() {
   vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
-  render(
+  const resultado = render(
     <ProveedorDelPartido>
       <ArmaTuPartido />
       <PlanoDelLocal canchas={CANCHAS} encabezado={<h2>El local, desde arriba.</h2>} />
@@ -47,6 +47,7 @@ async function mostrar() {
   );
   await screen.findByText("mañana a las 17:00");
   await act(async () => { await new Promise((listo) => setTimeout(listo, 0)); });
+  return resultado;
 }
 
 const canchas = () => screen.getByRole("list", { name: /^Canchas de fútbol 5/ });
@@ -59,32 +60,64 @@ describe("PlanoDelLocal", () => {
   });
   afterEach(cleanup);
 
-  it("sin WebGL2 dibuja el local en 2D, con un enlace por cancha libre", async () => {
+  it("sin WebGL2 dibuja el local en 2D, con cada cancha y su estado a esa hora", async () => {
     await mostrar();
 
-    expect(within(canchas()).getByRole("link", { name: "Cancha 1, techada: libre a las 17:00. Reservarla" })).toHaveAttribute(
-      "href",
-      "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1",
-    );
-    expect(within(canchas()).getByRole("img", { name: "Cancha 2, solo de día: pendiente a las 17:00" })).toBeInTheDocument();
+    expect(within(canchas()).getByRole("button", { name: "Cancha 1, techada: libre a las 17:00" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(canchas()).getByRole("button", { name: "Cancha 2, solo de día: pendiente a las 17:00" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("tocar una cancha que no está libre dice por qué y lleva a la hora en que se libera, donde se reserva", async () => {
+    const usuario = userEvent.setup();
+    await mostrar();
+    fireEvent.change(screen.getByRole("slider", { name: "Mover la hora del plano" }), { target: { value: "0" } });
+
+    await usuario.click(within(canchas()).getByRole("button", { name: /^Cancha 1, techada: ya empezó/ }));
+
+    const tarjeta = screen.getByRole("article", { name: "Cancha 1" });
+    expect(tarjeta).toHaveTextContent("Ya empezó");
+    expect(within(tarjeta).queryByRole("link")).not.toBeInTheDocument();
+    await usuario.click(within(tarjeta).getByRole("button", { name: "Ver a las 17:00, cuando queda libre" }));
+    expect(within(screen.getByRole("article", { name: "Cancha 1" })).getByRole("link", { name: "Reservar Cancha 1" })).toBeInTheDocument();
+  });
+
+  it("la cancha tocada se queda al mover la hora, aunque deje de estar libre", async () => {
+    const usuario = userEvent.setup();
+    await mostrar();
+
+    await usuario.click(within(canchas()).getByRole("button", { name: /^Cancha 2/ }));
+    await usuario.click(screen.getByRole("button", { name: "Hora siguiente" }));
+
+    expect(screen.getByRole("article", { name: "Cancha 2" })).toHaveTextContent("Sin luz");
+    expect(screen.queryByText("Te sugerimos")).not.toBeInTheDocument();
+  });
+
+  it("tocar en la escena una cancha del otro tamaño cambia a ese tamaño", async () => {
+    const falso = motorFalso();
+    falso.canchaEn.mockReturnValue(3 as never);
+    const { container } = await mostrar();
+
+    fireEvent.click(container.querySelector("canvas") as HTMLCanvasElement);
+
+    expect(screen.getByRole("button", { name: "Fútbol 7, sin precio" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("con la escena 3D, cada cancha del tamaño elegido lleva su nombre encima, donde cae en el dibujo", async () => {
     motorFalso();
     await mostrar();
 
-    const enlace = within(canchas()).getByRole("link", { name: /^Cancha 1, techada: libre/ });
+    const enlace = within(canchas()).getByRole("button", { name: /^Cancha 1, techada: libre/ });
     expect(enlace.closest("li")).toHaveStyle({ left: "10px", top: "20px" });
     expect(within(canchas()).queryByText("Cancha 3")).not.toBeInTheDocument();
   });
 
-  it("al señalar o enfocar una cancha libre la resalta en la escena", async () => {
+  it("al señalar o enfocar una cancha la resalta en la escena", async () => {
     const falso = motorFalso();
     await mostrar();
 
-    await userEvent.setup().hover(within(canchas()).getByRole("link", { name: /^Cancha 1/ }));
+    await userEvent.setup().hover(within(canchas()).getByRole("button", { name: /^Cancha 2/ }));
 
-    expect(falso.resaltar).toHaveBeenCalledWith(1);
+    expect(falso.resaltar).toHaveBeenCalledWith(2);
   });
 
   it("la luz sigue a la hora: el turno que llega a la noche es el atardecer y después es de noche", async () => {
@@ -102,18 +135,19 @@ describe("PlanoDelLocal", () => {
     await mostrar();
 
     const tarjeta = screen.getByRole("article", { name: "Cancha 1" });
+    expect(tarjeta).toHaveTextContent("Te sugerimos");
     expect(tarjeta).toHaveTextContent("Fútbol 5 con luz, techada, mañana 25 de 17:00 a 18:00.");
     expect(tarjeta).toHaveTextContent("S/ 60.00separas con S/ 30.00");
     expect(within(tarjeta).getByRole("link", { name: "Reservar Cancha 1" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
     expect(falso.ultimo()?.elegida).toBe(1);
   });
 
-  it("si a esa hora no queda ninguna libre lo dice y no ofrece reservar", async () => {
+  it("si a esa hora no queda ninguna libre lo dice e invita a tocar una", async () => {
     await mostrar();
 
     fireEvent.change(screen.getByRole("slider", { name: "Mover la hora del plano" }), { target: { value: "3" } });
 
-    expect(screen.getByText("A las 19:00 no quedan canchas de fútbol 5 libres. Mueve la hora para ver otras.")).toBeInTheDocument();
+    expect(screen.getByText("A las 19:00 no quedan canchas de fútbol 5 libres. Toca una para ver cuándo se libera.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Reservar Cancha/ })).not.toBeInTheDocument();
   });
 

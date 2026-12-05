@@ -16,16 +16,16 @@ interface EscenaDelLocalProps {
   momento: Momento;
   detalles: Detalles;
   desde?: string;
-  /** Adónde lleva reservar cada cancha libre, por su id. */
-  enlaces: Map<number, string>;
-  /** La cancha que se ofrece y su precio: va levantada en la escena y con el precio en su nombre. */
-  elegida?: { id: number; precio: string };
+  /** La cancha de la tarjeta y su precio a esa hora: va levantada y destacada. */
+  elegida?: { id: number; precio?: string };
+  /** Al tocar una cancha, también una del otro tamaño en el fondo. */
+  alTocar: (id: number) => void;
   /** Lo que va sobre la escena, arriba (título y tamaño) y abajo (leyenda, hora y tarjeta). */
   arriba: ReactNode;
   abajo: ReactNode;
 }
 
-type NombresDelPlanoProps = Pick<EscenaDelLocalProps, "elegido" | "detalles" | "desde" | "enlaces" | "elegida"> & {
+type NombresDelPlanoProps = Pick<EscenaDelLocalProps, "elegido" | "detalles" | "desde" | "elegida" | "alTocar"> & {
   canchas: CanchaEnLaEscena[];
   posiciones: Map<number, { x: number; y: number }>;
   enTresDimensiones: boolean;
@@ -33,7 +33,7 @@ type NombresDelPlanoProps = Pick<EscenaDelLocalProps, "elegido" | "detalles" | "
 };
 
 /** Las canchas del tamaño elegido con su nombre: sobre la escena en 3D, o como fichas del plano 2D. */
-function NombresDelPlano({ canchas, elegido, detalles, desde, enlaces, elegida, posiciones, enTresDimensiones, alSenalar }: NombresDelPlanoProps) {
+function NombresDelPlano({ canchas, elegido, detalles, desde, elegida, alTocar, posiciones, enTresDimensiones, alSenalar }: NombresDelPlanoProps) {
   return (
     <ul aria-label={`Canchas de ${NOMBRE_DEL_TIPO[elegido].toLowerCase()}${desde ? ` a las ${desde}` : ""}`} className={enTresDimensiones ? "nombres-del-plano" : "plano-en-dos-dimensiones"}>
       {canchas.map((cancha) => {
@@ -42,7 +42,7 @@ function NombresDelPlano({ canchas, elegido, detalles, desde, enlaces, elegida, 
         const lugar: CSSProperties | undefined = enTresDimensiones && punto ? { left: `${punto.x}px`, top: `${punto.y}px` } : undefined;
         return (
           <li key={cancha.id} style={lugar}>
-            <CanchaDelPlano cancha={cancha} estado={cancha.estado} detalles={detalles} desde={desde} enlace={enlaces.get(cancha.id)} precioDeLaElegida={elegida?.id === cancha.id ? elegida.precio : undefined} alSenalar={alSenalar} />
+            <CanchaDelPlano cancha={cancha} estado={cancha.estado} detalles={detalles} desde={desde} elegida={elegida?.id === cancha.id} precio={elegida?.precio} alTocar={alTocar} alSenalar={alSenalar} />
           </li>
         );
       })}
@@ -62,10 +62,10 @@ function Cielo() {
 }
 
 /**
- * La maqueta del local con Three.js: el lienzo dibuja y encima van los nombres como enlaces de verdad
+ * La maqueta del local con Three.js: el lienzo dibuja y encima van los nombres como botones de verdad
  * (teclado y lector de pantalla). Mientras carga, o si el equipo no puede con el 3D, va en 2D.
  */
-export function EscenaDelLocal({ tipos, elegido, estados, momento, detalles, desde, enlaces, elegida, arriba, abajo }: EscenaDelLocalProps) {
+export function EscenaDelLocal({ tipos, elegido, estados, momento, detalles, desde, elegida, alTocar, arriba, abajo }: EscenaDelLocalProps) {
   const { contenedor, lienzo, escenario, motor, modo, aspecto, posiciones, refrescar } = useMotorDelPlano();
   const { canchas, enfoque } = useMemo(() => disponerCanchas(tipos, elegido, aspecto), [tipos, elegido, aspecto]);
   const enEscena = useMemo(() => canchas.map((c) => ({ ...c, estado: estados.get(c.id) ?? "SIN_HORA" })), [canchas, estados]);
@@ -76,13 +76,9 @@ export function EscenaDelLocal({ tipos, elegido, estados, momento, detalles, des
     refrescar();
   }, [motor, enEscena, enfoque, momento, elegida?.id, refrescar]);
 
-  // El dibujo responde al puntero como los nombres: una cancha libre se levanta y al tocarla se reserva.
-  const libreEn = (evento: MouseEvent<HTMLCanvasElement>) => {
-    const id = motor?.canchaEn(evento.nativeEvent.offsetX, evento.nativeEvent.offsetY);
-    return id !== undefined && estados.get(id) === "DISPONIBLE" && enlaces.has(id) ? id : undefined;
-  };
-  const enlaceDe = (id: number) => contenedor.current?.querySelector<HTMLAnchorElement>(`a[data-cancha="${id}"]`);
-  const lista = <NombresDelPlano canchas={delElegido} {...{ elegido, detalles, desde, enlaces, elegida, posiciones }} enTresDimensiones={modo === "3d"} alSenalar={(id) => motor?.resaltar(id)} />;
+  // El dibujo responde al puntero como los nombres: la cancha bajo el puntero se levanta y al tocarla se elige.
+  const canchaEn = (evento: MouseEvent<HTMLCanvasElement>) => motor?.canchaEn(evento.nativeEvent.offsetX, evento.nativeEvent.offsetY);
+  const lista = <NombresDelPlano canchas={delElegido} {...{ elegido, detalles, desde, elegida, alTocar, posiciones }} enTresDimensiones={modo === "3d"} alSenalar={(id) => motor?.resaltar(id)} />;
 
   return (
     <div ref={contenedor} data-modo={modo} data-momento={momento} className="maqueta">
@@ -91,9 +87,9 @@ export function EscenaDelLocal({ tipos, elegido, estados, momento, detalles, des
         ref={lienzo}
         aria-hidden="true"
         className="maqueta__lienzo"
-        onPointerMove={(e) => { const id = libreEn(e); motor?.resaltar(id); e.currentTarget.style.cursor = id === undefined ? "" : "pointer"; }}
+        onPointerMove={(e) => { const id = canchaEn(e); motor?.resaltar(id); e.currentTarget.style.cursor = id === undefined ? "" : "pointer"; }}
         onPointerLeave={() => motor?.resaltar(undefined)}
-        onClick={(e) => { const id = libreEn(e); if (id !== undefined) enlaceDe(id)?.click(); }}
+        onClick={(e) => { const id = canchaEn(e); if (id !== undefined) alTocar(id); }}
       />
       {arriba}
       {/* La zona libre de controles donde cabe el tamaño elegido; sin 3D, ahí va el plano 2D desde el principio. */}

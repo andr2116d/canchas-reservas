@@ -21,7 +21,7 @@ async function SeccionesDelClub() {
       <section id="canchas" aria-labelledby="canchas-titulo" className="seccion-del-local">
         <PlanoDelLocal
           canchas={club.canchas}
-          encabezado={<EncabezadoDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las libres se ven en verde vivo. Toca una para reservarla." oscura />}
+          encabezado={<EncabezadoDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las libres se ven en verde vivo. Toca cualquier cancha para ver cuándo está libre y reservarla." oscura />}
         />
       </section>
       <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Calcular cuánto pone cada uno</VerMas>}>
