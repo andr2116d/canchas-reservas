@@ -7,7 +7,7 @@ import fotoDelBalon from "../../../../public/imagenes/balon.jpg";
 export function MaterialQuePrestamos({ adicionales }: Pick<ClubPublico, "adicionales">) {
   if (adicionales.length === 0) return null;
   return (
-    <section aria-labelledby="material-titulo" className="tarjeta-de-precios tarjeta-de-precios--con-foto">
+    <section aria-labelledby="material-titulo" className="tarjeta-del-sitio tarjeta-del-sitio--con-foto">
       <figure className="relative">
         <Image src={fotoDelBalon} alt="Foto referencial de un balón gastado junto a la línea de la cancha" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[5/2] w-full object-cover" />
         <figcaption className="absolute bottom-2 left-2 rounded-full bg-tinta/70 px-2.5 py-0.5 text-xs font-medium text-papel">Foto referencial</figcaption>

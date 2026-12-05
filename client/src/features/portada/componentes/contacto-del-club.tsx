@@ -18,7 +18,7 @@ function Dato({ termino, children }: { termino: string; children: ReactNode }) {
 }
 
 /** Dirección, cada teléfono que haya para llamar y el correo; sin datos, dónde se configuran. */
-function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
+export function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
   const telefonos = [local?.celular, local?.fijo].filter((t): t is string => Boolean(t));
   return (
     <address className="grid gap-3 not-italic">
@@ -32,6 +32,36 @@ function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
   );
 }
 
+/** Los días que abren las canchas, agrupados cuando comparten horas. */
+export function HorarioDeAtencion({ horario }: Pick<ClubPublico, "horario">) {
+  if (!horario) return <p className="text-grava">Pronto publicaremos nuestro horario.</p>;
+  return (
+    <dl className="flex flex-col gap-1">
+      {agruparHorario(horario.dias).map((tramo) => (
+        <div key={tramo.dias} className="flex justify-between gap-4 border-b border-dashed border-linea py-1.5 last:border-b-0">
+          <dt>{tramo.dias}</dt>
+          <dd className="font-bold tabular-nums">{tramo.horas}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Sobre la foto del equipo: crear la cuenta o ver los turnos libres. */
+export function InvitacionDelClub({ className = "" }: { className?: string }) {
+  return (
+    <aside aria-labelledby="invitacion-titulo" className={`invitacion-del-club ${className}`}>
+      <Image src={fotoDelEquipo} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="invitacion-del-club__foto" />
+      <h2 id="invitacion-titulo" className="font-titular text-5xl leading-none font-black text-papel">¿Armamos el partido?</h2>
+      <p className="text-tiza/85">Crea tu cuenta y reserva tu próximo turno en un minuto.</p>
+      <div className="flex flex-wrap gap-3">
+        <EnlaceDePaginaCompleta href="/registro" className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Crear mi cuenta</EnlaceDePaginaCompleta>
+        <Link href={RUTA_DE_RESERVAR} className="boton-del-sitio boton-del-sitio--vidrio boton-del-sitio--grande">Ver turnos libres</Link>
+      </div>
+    </aside>
+  );
+}
+
 /** Cómo llegar y cuándo atiende el club, junto a una invitación a crear la cuenta. */
 export function ContactoDelClub({ horario, local }: Pick<ClubPublico, "horario" | "local">) {
   return (
@@ -40,29 +70,10 @@ export function ContactoDelClub({ horario, local }: Pick<ClubPublico, "horario" 
         <DatosDeContacto local={local} />
         <section aria-labelledby="horario-titulo" className="flex flex-col gap-2">
           <h3 id="horario-titulo" className="font-extrabold">Horario de atención</h3>
-          {horario ? (
-            <dl className="flex flex-col gap-1">
-              {agruparHorario(horario.dias).map((tramo) => (
-                <div key={tramo.dias} className="flex justify-between gap-4 border-b border-dashed border-linea pb-1">
-                  <dt>{tramo.dias}</dt>
-                  <dd className="font-bold tabular-nums">{tramo.horas}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-grava">Pronto publicaremos nuestro horario.</p>
-          )}
+          <HorarioDeAtencion horario={horario} />
         </section>
       </div>
-      <aside aria-labelledby="invitacion-titulo" className="invitacion-del-club">
-        <Image src={fotoDelEquipo} alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="invitacion-del-club__foto" />
-        <h3 id="invitacion-titulo" className="font-titular text-5xl leading-none font-black text-papel">¿Armamos el partido?</h3>
-        <p className="text-tiza/85">Crea tu cuenta y reserva tu próximo turno en un minuto.</p>
-        <div className="flex flex-wrap gap-3">
-          <EnlaceDePaginaCompleta href="/registro" className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Crear mi cuenta</EnlaceDePaginaCompleta>
-          <Link href={RUTA_DE_RESERVAR} className="boton-del-sitio boton-del-sitio--vidrio boton-del-sitio--grande">Ver turnos libres</Link>
-        </div>
-      </aside>
+      <InvitacionDelClub />
     </div>
   );
 }

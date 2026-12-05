@@ -47,7 +47,7 @@ export function CalculadoraDelTurno({ tarifas }: { tarifas: TarifaDelClub[] }) {
   const cuenta = cuentaDelTurno(tarifa, franja, jugadores);
   const elegirTipo = (elegido: TipoDeCancha) => { setTipo(elegido); setJugadores(JUGADORES[elegido]); };
   return (
-    <section aria-labelledby="calculadora-titulo" className="calculadora-del-turno">
+    <section aria-labelledby="calculadora-titulo" className="tarjeta-del-sitio calculadora-del-turno">
       <h2 id="calculadora-titulo" className="font-titular text-3xl leading-none font-black text-tinta">¿Cuánto pone cada uno?</h2>
       {tarifas.length > 1 && <Opciones nombre="Cancha" opciones={tarifas.map((t) => ({ valor: t.tipo, texto: NOMBRE_DEL_TIPO[t.tipo] }))} elegida={tipo} alElegir={elegirTipo} />}
       <Opciones nombre="Hora" opciones={FRANJAS.map(({ franja: valor, texto }) => ({ valor, texto }))} elegida={franja} alElegir={setFranja} />
