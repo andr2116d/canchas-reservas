@@ -168,6 +168,8 @@
 
 .nombres-del-plano .cancha-del-plano {
   display: inline-flex;
+  cursor: pointer;
+  transition: transform 100ms ease;
   align-items: baseline;
   gap: 0.3rem;
   border-radius: 999px;
@@ -193,6 +195,10 @@
   outline: 3px solid var(--color-capitan);
 }
 
+.cancha-del-plano:active {
+  transform: scale(0.95);
+}
+
 .cancha-del-plano__detalle {
   font-size: 0.8em;
   font-weight: 600;
@@ -213,8 +219,11 @@
 
 .plano-en-dos-dimensiones .cancha-del-plano {
   display: flex;
+  width: 100%;
   flex-direction: column;
   justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
   aspect-ratio: 16 / 10;
   border-radius: 0.6rem;
   padding: 0.45rem 0.6rem;
@@ -275,7 +284,11 @@
     font-size: 0.8125rem;
   }
 
-  .nombres-del-plano .cancha-del-plano__detalle {
+  .nombres-del-plano .cancha-del-plano:active {
+  transform: scale(0.95);
+}
+
+.cancha-del-plano__detalle {
     display: none;
   }
 

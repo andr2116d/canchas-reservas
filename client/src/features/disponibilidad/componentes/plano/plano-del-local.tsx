@@ -1,9 +1,9 @@
 "use client";
 
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, type RefObject, useMemo, useRef, useState } from "react";
+import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
 import type { CanchaDelClub } from "@/compartido/club/servicios/club";
 import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
-import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { TipoDelMapa } from "../../servicios/disponibilidad";
 import { estadosALaHora, momentoDeLaHora } from "../../utilidades/plano-del-local";
@@ -29,10 +29,35 @@ function useVistaDelPartido(canchas: CanchaDelClub[]) {
   const tipos = useMemo(() => (mapa ? mapa.tipos.filter((t) => t.canchas.length > 0) : tiposSinTurnos(canchas)), [mapa, canchas]);
   const elegido = tipo?.tipo ?? tipos[0]?.tipo;
   const estados = useMemo(() => (elegido ? estadosALaHora(tipos, elegido, hora?.desde) : new Map()), [tipos, elegido, hora?.desde]);
-  const enlaces = new Map<number, string>();
-  if (mapa && hora) for (const [id, estado] of estados) if (estado === "DISPONIBLE") enlaces.set(id, direccionDeLaEleccion({ fecha: mapa.fecha, tipo: elegido, desde: hora.desde, canchaId: id }));
   const momento = momentoDeLaHora(hora, tipo?.estado === "CON_TURNOS" ? tipo.inicioDeLaNoche : undefined);
-  return { activa, mapa, tipos, elegido, hora, estados, enlaces, momento, elegida: elegida && hora ? { id: elegida.id, precio: enSoles(hora.precio) } : undefined };
+  return { activa, mapa, tipos, elegido, hora, estados, momento, sugerida: elegida?.id };
+}
+
+const sinMovimiento = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Acerca la tarjeta si quedó fuera de la vista, como en el celular, donde va debajo de la maqueta. */
+function acercarLaTarjeta(tablero: RefObject<HTMLDivElement | null>) {
+  requestAnimationFrame(() => {
+    const tarjeta = tablero.current?.querySelector(".tarjeta-de-la-cancha");
+    if (typeof tarjeta?.scrollIntoView === "function") tarjeta.scrollIntoView({ block: "nearest", behavior: sinMovimiento() ? "auto" : "smooth" });
+  });
+}
+
+/**
+ * La cancha de la tarjeta: la que se tocó, aunque no esté libre, o la que sugiere el panel. Tocar una
+ * del otro tamaño cambia de tamaño. La tocada se queda al mover la hora, para ver cómo cambia.
+ */
+function useCanchaDeLaTarjeta(tipos: TipoDelMapa[], elegido: TipoDeCancha | undefined, sugerida: number | undefined, tablero: RefObject<HTMLDivElement | null>) {
+  const { elegirTipo } = usePartido();
+  const [tocada, setTocada] = useState<number>();
+  const vigente = tipos.find((t) => t.tipo === elegido)?.canchas.some((c) => c.id === tocada) ? tocada : undefined;
+  const tocar = (id: number) => {
+    const suTipo = tipos.find((t) => t.canchas.some((c) => c.id === id))?.tipo;
+    if (suTipo && suTipo !== elegido) elegirTipo(suTipo);
+    setTocada(id);
+    acercarLaTarjeta(tablero);
+  };
+  return { id: vigente ?? sugerida, esSugerida: vigente === undefined, tocar };
 }
 
 interface PlanoDelLocalProps {
@@ -48,6 +73,8 @@ interface PlanoDelLocalProps {
 export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
   const vista = useVistaDelPartido(canchas);
   const { elegido, tipos, estados, hora } = vista;
+  const tablero = useRef<HTMLDivElement>(null);
+  const tarjeta = useCanchaDeLaTarjeta(tipos, elegido, vista.sugerida, tablero);
   if (!elegido) return <div className="envoltura-del-sitio flex flex-col gap-6">{encabezado}{(vista.mapa || canchas.length === 0) && <p className="text-tiza/80">Pronto publicaremos nuestras canchas.</p>}</div>;
   const detalles: Detalles = Object.fromEntries(canchas.map((c) => [c.id, c.caracteristicas]));
   const delElegido = tipos.find((t) => t.tipo === elegido)?.canchas.map((c) => estados.get(c.id) ?? "SIN_HORA") ?? [];
@@ -59,14 +86,16 @@ export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
   );
   // Hasta hidratarse, el tablero solo guarda su lugar: la elección llega en el navegador.
   const abajo = (
-    <div className="tablero-del-plano">
+    <div ref={tablero} className="tablero-del-plano">
       {vista.activa && (
         <>
           <TiempoDelPlano momento={vista.momento} estados={delElegido} />
-          <TarjetaDeLaCancha detalles={detalles} />
+          <TarjetaDeLaCancha detalles={detalles} canchaId={tarjeta.id} esSugerida={tarjeta.esSugerida} />
         </>
       )}
     </div>
   );
-  return <EscenaDelLocal tipos={tipos} elegido={elegido} estados={estados} momento={vista.momento} detalles={detalles} desde={hora?.desde} enlaces={vista.enlaces} elegida={vista.elegida} arriba={arriba} abajo={abajo} />;
+  const libre = tarjeta.id !== undefined && estados.get(tarjeta.id) === "DISPONIBLE";
+  const elegida = tarjeta.id === undefined ? undefined : { id: tarjeta.id, precio: libre && hora ? enSoles(hora.precio) : undefined };
+  return <EscenaDelLocal tipos={tipos} elegido={elegido} estados={estados} momento={vista.momento} detalles={detalles} desde={hora?.desde} elegida={elegida} alTocar={tarjeta.tocar} arriba={arriba} abajo={abajo} />;
 }

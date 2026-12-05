@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import type { CanchaEnElTablero, EstadoEnElPlano } from "../../utilidades/plano-del-local";
@@ -20,7 +19,7 @@ function etiquetaDe(cancha: CanchaEnElTablero, estado: EstadoEnElPlano, detalles
   return `${nombreConDetalles(cancha, detalles)}: ${TEXTO_DEL_ESTADO[estado].toLowerCase()} a las ${desde}`;
 }
 
-/** Lo que se lee junto al nombre: el estado de las que no están libres y el precio de la que se ofrece. */
+/** Lo que se lee junto al nombre: el estado de las que no están libres y el precio de la elegida si lo está. */
 const DETALLE: Partial<Record<EstadoEnElPlano, string>> = {
   PENDIENTE: "por pagar",
   OCUPADO: "ocupada",
@@ -34,31 +33,35 @@ interface CanchaDelPlanoProps {
   estado: EstadoEnElPlano;
   detalles: Detalles;
   desde?: string;
-  /** Adónde lleva reservarla; solo una libre lo tiene. */
-  enlace?: string;
-  /** El precio, si es la cancha que se ofrece: se destaca. */
-  precioDeLaElegida?: string;
-  alSenalar?: (id: number | undefined) => void;
+  /** La que se ve en la tarjeta: se destaca y, si está libre, lleva su precio. */
+  elegida: boolean;
+  precio?: string;
+  alTocar: (id: number) => void;
+  alSenalar: (id: number | undefined) => void;
 }
 
-/** Una cancha del plano con su nombre: una libre lleva a reservarla; las demás solo se describen. */
-export function CanchaDelPlano({ cancha, estado, detalles, desde, enlace, precioDeLaElegida, alSenalar }: CanchaDelPlanoProps) {
-  const detalle = precioDeLaElegida ? `libre · ${precioDeLaElegida}` : DETALLE[estado];
-  const contenido = (
-    <>
+/** Una cancha del plano con su nombre: al tocarla se elige y la tarjeta cuenta cómo está y si se reserva. */
+export function CanchaDelPlano({ cancha, estado, detalles, desde, elegida, precio, alTocar, alSenalar }: CanchaDelPlanoProps) {
+  const detalle = elegida && estado === "DISPONIBLE" && precio ? `libre · ${precio}` : DETALLE[estado];
+  const resaltar = () => alSenalar(cancha.id);
+  const soltar = () => alSenalar(undefined);
+  return (
+    <button
+      type="button"
+      data-cancha={cancha.id}
+      data-estado={estado}
+      data-elegida={elegida ? "" : undefined}
+      aria-pressed={elegida}
+      aria-label={etiquetaDe(cancha, estado, detalles, desde)}
+      className="cancha-del-plano"
+      onClick={() => alTocar(cancha.id)}
+      onMouseEnter={resaltar}
+      onMouseLeave={soltar}
+      onFocus={resaltar}
+      onBlur={soltar}
+    >
       <span className="cancha-del-plano__nombre">{cancha.nombre}</span>
       {detalle && <small className="cancha-del-plano__detalle">{detalle}</small>}
-    </>
+    </button>
   );
-  const marcas = { "data-cancha": cancha.id, "data-estado": estado, "data-elegida": precioDeLaElegida ? "" : undefined, className: "cancha-del-plano" };
-  if (enlace && estado === "DISPONIBLE") {
-    const resaltar = () => alSenalar?.(cancha.id);
-    const soltar = () => alSenalar?.(undefined);
-    return (
-      <Link href={enlace} {...marcas} aria-label={`${etiquetaDe(cancha, estado, detalles, desde)}. Reservarla`} onMouseEnter={resaltar} onMouseLeave={soltar} onFocus={resaltar} onBlur={soltar}>
-        {contenido}
-      </Link>
-    );
-  }
-  return <span role="img" {...marcas} aria-label={etiquetaDe(cancha, estado, detalles, desde)}>{contenido}</span>;
 }

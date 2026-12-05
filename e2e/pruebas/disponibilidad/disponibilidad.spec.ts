@@ -147,7 +147,7 @@ test("el jugador ve los turnos dentro de la misma web, con su cuenta en la barra
   await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toHaveCount(0);
 });
 
-test("el panel de la foto y el plano del local se mueven juntos y una cancha libre lleva a reservarla", async ({ page }) => {
+test("el panel de la foto y el plano del local se mueven juntos y una cancha libre se reserva desde su tarjeta", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("form", { name: "Arma tu partido" });
   await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
@@ -156,7 +156,8 @@ test("el panel de la foto y el plano del local se mueven juntos y una cancha lib
 
   await expect(panel).toContainText("a las 20:30");
   const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
-  await plano.getByRole("link", { name: "Disp Uno: libre a las 20:30. Reservarla" }).click();
+  await plano.getByRole("button", { name: "Disp Uno: libre a las 20:30" }).click();
+  await page.getByRole("article", { name: "Disp Uno" }).getByRole("link", { name: "Reservar Disp Uno" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/reservar\\?fecha=${MANANA}&tipo=FUTBOL_5&desde=20%3A30&cancha=\\d+`));
   await expect(tuTurno(page)).toContainText("Disp Uno");
@@ -176,7 +177,7 @@ test("las flechas del plano cambian la hora también en el panel", async ({ page
   await expect(page.getByRole("list", { name: "Canchas de fútbol 5 a las 21:30" })).toBeVisible();
 });
 
-test("una cancha sin luz no se ofrece de noche en el plano y lo dice", async ({ page }) => {
+test("una cancha sin luz no se reserva de noche en el plano y su tarjeta dice por qué", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("form", { name: "Arma tu partido" });
   await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
@@ -184,6 +185,9 @@ test("una cancha sin luz no se ofrece de noche en el plano y lo dice", async ({ 
   await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
 
   const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
-  await expect(plano.getByRole("img", { name: "Disp Dos, solo de día: sin luz a las 20:30" })).toBeVisible();
-  await expect(plano.getByRole("link", { name: /^Disp Dos/ })).toHaveCount(0);
+  await plano.getByRole("button", { name: "Disp Dos, solo de día: sin luz a las 20:30" }).click();
+
+  const tarjeta = page.getByRole("article", { name: "Disp Dos" });
+  await expect(tarjeta).toContainText("No tiene luz para jugar de noche: se reserva solo de día.");
+  await expect(tarjeta.getByRole("link")).toHaveCount(0);
 });

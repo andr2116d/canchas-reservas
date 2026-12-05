@@ -358,6 +358,60 @@
   color: var(--color-botella);
   font-size: 0.8125rem;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Una cancha que no está libre se dice con el color de su estado, como en la maqueta. */
+.tarjeta-de-la-cancha:not([data-estado="DISPONIBLE"]) .tarjeta-de-la-cancha__estado {
+  background: #e6ebe5;
+  color: var(--color-tinta);
+}
+
+.tarjeta-de-la-cancha[data-estado="PENDIENTE"] .tarjeta-de-la-cancha__estado {
+  background: #f1ecc8;
+  color: #5c5414;
+}
+
+.tarjeta-de-la-cancha__sugerida {
+  margin-bottom: -0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-botella);
+}
+
+.tarjeta-de-la-cancha__por-que {
+  border-top: 1px dashed var(--color-linea);
+  padding-top: 0.7rem;
+  font-size: 0.9375rem;
+  color: var(--color-tinta);
+}
+
+/* Ir a la hora en que se libera: un botón de borde, para no competir con «Reservar». */
+.tarjeta-de-la-cancha__ir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  border: 2px solid var(--color-botella);
+  border-radius: 999px;
+  color: var(--color-botella);
+  font-weight: 800;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+
+.tarjeta-de-la-cancha__ir:active {
+  transform: scale(0.98);
+}
+
+.tarjeta-de-la-cancha__ir:focus-visible {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .tarjeta-de-la-cancha__ir:hover {
+    background: #e7f0c2;
+  }
 }
 
 .tarjeta-de-la-cancha__turno,

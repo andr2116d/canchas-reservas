@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapaDePrueba } from "../../../../test/features/disponibilidad/mapa-de-prueba";
 import type { TipoDelMapa } from "../servicios/disponibilidad";
-import { columnasQueMejorCaben, conteoDeEstados, diaVecino, disponerCanchas, estadosALaHora, horaVecina, marcasDeLaLinea, momentoDeLaHora } from "./plano-del-local";
+import { columnasQueMejorCaben, conteoDeEstados, diaVecino, disponerCanchas, estadosALaHora, horaVecina, marcasDeLaLinea, momentoDeLaHora, proximaHoraLibre } from "./plano-del-local";
 import { horasPorJugar } from "./turnos-por-hora";
 
 const cancha = (id: number) => ({ id, nombre: `Cancha ${id}`, tieneIluminacion: true });
@@ -131,5 +131,18 @@ describe("diaVecino", () => {
   it("no va antes de hoy ni después del último día", () => {
     expect(diaVecino(dias, -1)).toBeUndefined();
     expect(diaVecino({ ...dias, fecha: "2026-11-26" }, 1)).toBeUndefined();
+  });
+});
+
+describe("proximaHoraLibre", () => {
+  const horas = horasPorJugar(mapaDePrueba().tipos[0], "2026-11-24T00:00:00.000Z");
+
+  it("da la primera hora siguiente en que esa cancha está libre", () => {
+    expect(proximaHoraLibre(horas, 0, "16:00")?.desde).toBe("17:00");
+  });
+
+  it("si no vuelve a quedar libre ese día, ninguna", () => {
+    expect(proximaHoraLibre(horas, 0, "19:00")).toBeUndefined();
+    expect(proximaHoraLibre(horas, 1, "16:00")).toBeUndefined();
   });
 });
