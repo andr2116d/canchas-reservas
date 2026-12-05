@@ -233,10 +233,31 @@
 .pie-del-sitio__proveedor {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem 2rem;
+  gap: 1.25rem 2rem;
   padding-top: 1.6rem;
   font-size: 0.84rem;
+}
+
+/* Quién presta el servicio: cada dato con su nombre encima, para que no se lean como uno solo. */
+.identidad-del-local {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 2.25rem;
+}
+
+.identidad-del-local dt {
+  margin-bottom: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-capitan);
+}
+
+.identidad-del-local dd {
+  color: var(--color-tiza);
 }
 
 .insignia-del-libro {
