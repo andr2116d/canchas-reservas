@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
@@ -117,9 +116,14 @@ function Resultado() {
 export function ArmaTuPartido() {
   const partido = usePartido();
   const { mapa, tipo, horas, hora } = partido;
-  // La franja elegida vale para su tipo: si el tipo cambia, aquí o desde el plano, se vuelve a la de la hora.
-  const [franjaElegida, setFranjaElegida] = useState<{ tipo?: string; franja: Franja }>();
-  const franja = (franjaElegida?.tipo === tipo?.tipo ? franjaElegida?.franja : undefined) ?? (hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]));
+  // La franja es la de la hora elegida: así el cierre siempre habla de lo que se ve.
+  const franja = hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]);
+  // Al cambiar de franja se elige su primera hora con canchas libres; si está llena, su primera hora.
+  const elegirFranja = (elegida: Franja) => {
+    const deLaFranja = horas.filter((h) => franjaDe(h) === elegida);
+    const primera = deLaFranja.find((h) => h.libres > 0) ?? deLaFranja[0];
+    if (primera) partido.elegirHora(primera.desde);
+  };
   const { contenido, estilo } = useAltoQueSeDespliega<HTMLDivElement>();
   return (
     <form aria-label="Arma tu partido" onSubmit={(evento) => evento.preventDefault()} className="arma-tu-partido">
@@ -138,7 +142,7 @@ export function ArmaTuPartido() {
             </div>
           )}
           <DiasDeLaSemana />
-          {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={(elegida) => setFranjaElegida({ tipo: tipo?.tipo, franja: elegida })} className="arma-tu-partido__opciones" />}
+          {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={elegirFranja} className="arma-tu-partido__opciones" />}
           {franja && <HorasDeLaFranja horas={horas.filter((h) => franjaDe(h) === franja)} elegida={hora?.desde} alElegir={partido.elegirHora} />}
           <Resultado />
         </div>
