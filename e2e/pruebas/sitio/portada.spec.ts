@@ -10,19 +10,48 @@ const PAGINAS_LEGALES = [
 
 const pie = (pagina: Page) => pagina.getByRole("contentinfo");
 
-test("la portada presenta el club con sus secciones y el menú lleva a cada una", async ({ page, isMobile }) => {
+const SECCIONES_DE_LA_BARRA = [
+  { enlace: "Precios", ruta: "/precios", titulo: "Precios" },
+  { enlace: "Preguntas", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
+  { enlace: "Contacto", ruta: "/contacto", titulo: "Contacto" },
+  { enlace: "Canchas", ruta: "/canchas", titulo: "Nuestras canchas" },
+];
+
+const sinDesborde = async (pagina: Page) => {
+  const [ancho, visible] = await pagina.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho).toBeLessThanOrEqual(visible);
+};
+
+test("la portada presenta el club con sus secciones, sin ensanchar la página", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Nos vemos en la cancha." })).toBeVisible();
   for (const seccion of SECCIONES) await expect(page.getByRole("heading", { level: 2, name: seccion })).toBeAttached();
-  if (isMobile) await page.getByRole("button", { name: "Menú" }).click();
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Preguntas" }).click();
-
-  await expect(page).toHaveURL("/#preguntas");
-  await expect(page.getByRole("heading", { level: 2, name: "Cómo reservar y lo que se pregunta." })).toBeInViewport();
-  const [ancho, visible] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-  expect(ancho).toBeLessThanOrEqual(visible);
+  await sinDesborde(page);
 });
+
+/** En el celular las secciones van tras «Menú»: se vuelve a tocar hasta que la página responde. */
+async function abrirElMenu(pagina: Page) {
+  const menu = pagina.getByRole("navigation", { name: "Principal" });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await pagina.getByRole("button", { name: "Menú" }).click();
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+}
+
+for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
+  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page, isMobile }) => {
+    await page.goto("/reservar");
+    if (isMobile) await abrirElMenu(page);
+
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: enlace }).click();
+
+    // Next cambia la dirección cuando llega la página nueva, que se arma con los datos del club.
+    await expect(page).toHaveURL(ruta, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeInViewport();
+    await sinDesborde(page);
+  });
+}
 
 test("la web lleva el logo del club y se comparte con su nombre, su descripción y una imagen", async ({ page, request }) => {
   await page.goto("/");

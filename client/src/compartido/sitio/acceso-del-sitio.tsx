@@ -2,17 +2,18 @@ import Link from "next/link";
 import { destinoDeSesion, type EstadoDeSesion, RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { AccionesDelJugador } from "./acciones-del-jugador";
+import { BotonDeReservar } from "./boton-de-reservar";
 import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
 import { MenuDelSitio } from "./menu-del-sitio";
 import { SECCIONES_DEL_JUGADOR } from "./rutas-del-sitio";
 
-/** Sin sesión, ingresar o crear la cuenta; el personal vuelve a su panel desde aquí. */
+/** Sin sesión, ingresar y el botón de reservar; el personal vuelve a su panel desde aquí. */
 function AccesoSinCuentaDeJugador({ sesion }: { sesion?: EstadoDeSesion }) {
   if (sesion) return <Link href={destinoDeSesion(sesion)} className="boton-del-sitio boton-del-sitio--capitan">Ir a mi panel</Link>;
   return (
     <>
       <EnlaceDePaginaCompleta href={RUTA_DE_ACCESO} className="boton-del-sitio boton-del-sitio--vidrio boton-del-sitio--solo-pantalla-ancha">Ingresar</EnlaceDePaginaCompleta>
-      <EnlaceDePaginaCompleta href="/registro" className="boton-del-sitio boton-del-sitio--capitan">Crear cuenta</EnlaceDePaginaCompleta>
+      <BotonDeReservar />
     </>
   );
 }

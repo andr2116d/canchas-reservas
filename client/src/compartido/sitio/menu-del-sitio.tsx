@@ -6,7 +6,7 @@ import { useState } from "react";
 import { esSeccionActual } from "@/compartido/marco/secciones-del-panel";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
 import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
-import { SECCIONES_DE_LA_PORTADA } from "./rutas-del-sitio";
+import { SECCIONES_DEL_SITIO } from "./rutas-del-sitio";
 
 interface MenuDelSitioProps {
   /** Por defecto, las del sitio; con la cuenta de jugador, las suyas. */
@@ -21,7 +21,7 @@ const INICIO_DEL_JUGADOR = "/inicio";
  * Las secciones de la barra, con la actual marcada: en pantallas anchas a la vista; en el celular,
  * tras «Menú». Sin sesión, el menú del celular también lleva a ingresar, porque ahí no hay espacio.
  */
-export function MenuDelSitio({ secciones = SECCIONES_DE_LA_PORTADA, mostrarIngreso = false }: MenuDelSitioProps) {
+export function MenuDelSitio({ secciones = SECCIONES_DEL_SITIO, mostrarIngreso = false }: MenuDelSitioProps) {
   const [abierto, setAbierto] = useState(false);
   const rutaActual = usePathname();
   return (

@@ -10,11 +10,15 @@ vi.mock("next/navigation", () => ({ usePathname: () => ruta.actual }));
 describe("MenuDelSitio", () => {
   afterEach(cleanup);
 
-  it("lleva a cada sección de la portada desde cualquier página", () => {
+  it("lleva a la página propia de cada sección, sin reservar, que va aparte como botón", () => {
     render(<MenuDelSitio />);
 
-    expect(screen.getByRole("link", { name: "Canchas" })).toHaveAttribute("href", "/canchas");
-    expect(screen.getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/#contacto");
+    expect(screen.getAllByRole("link").map((enlace) => [enlace.textContent, enlace.getAttribute("href")])).toEqual([
+      ["Canchas", "/canchas"],
+      ["Precios", "/precios"],
+      ["Preguntas", "/preguntas"],
+      ["Contacto", "/contacto"],
+    ]);
   });
 
   it("en el celular se abre con «Menú» y se cierra al elegir una sección", async () => {
@@ -40,12 +44,11 @@ describe("MenuDelSitio", () => {
     expect(screen.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", "/iniciar-sesion");
   });
 
-  it("reservar es su propia página y se marca cuando se está en ella", () => {
-    ruta.actual = "/reservar";
+  it("marca la sección en la que se está", () => {
+    ruta.actual = "/precios";
     render(<MenuDelSitio />);
 
-    expect(screen.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", "/reservar");
-    expect(screen.getByRole("link", { name: "Reservar" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Canchas" })).not.toHaveAttribute("aria-current");
   });
 
