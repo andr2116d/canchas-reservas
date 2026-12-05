@@ -30,17 +30,14 @@ describe("MenuDelSitio", () => {
     expect(boton).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("incluye «Ingresar» en el menú móvil cuando no hay sesión y se cierra al pulsarlo", async () => {
+  it("incluye «Ingresar» en el menú móvil cuando no hay sesión, hacia la página completa de siempre", async () => {
     const usuario = userEvent.setup();
     render(<MenuDelSitio mostrarIngreso />);
-    const boton = screen.getByRole("button", { name: "Menú" });
 
-    await usuario.click(boton);
-    const ingresar = screen.getByRole("link", { name: "Ingresar" });
-    expect(ingresar).toHaveAttribute("href", "/iniciar-sesion");
+    await usuario.click(screen.getByRole("button", { name: "Menú" }));
 
-    await usuario.click(ingresar);
-    expect(boton).toHaveAttribute("aria-expanded", "false");
+    // Un enlace común: carga la página completa y Next no la abre como ventana.
+    expect(screen.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", "/iniciar-sesion");
   });
 
   it("reservar es su propia página y se marca cuando se está en ella", () => {

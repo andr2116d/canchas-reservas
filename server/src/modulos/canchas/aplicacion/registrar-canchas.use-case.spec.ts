@@ -87,13 +87,15 @@ describe('RegistrarCanchasUseCase', () => {
   });
 
   it('rechaza un nombre que ya usa otra cancha, sin importar mayúsculas ni tildes', async () => {
-    await registrar.ejecutar([unaCanchaValida({ nombre: 'Peña' })], 1);
+    await registrar.ejecutar([unaCanchaValida({ nombre: 'Peña Única' })], 1);
 
-    const error = await errorAlRegistrar([unaCanchaValida({ nombre: 'PENA' })]);
+    const error = await errorAlRegistrar([
+      unaCanchaValida({ nombre: 'PEÑA UNICA' }),
+    ]);
 
     expect(error).toBeInstanceOf(ConflictoError);
     expect((error as ConflictoError).errores).toEqual({
-      'canchas.0.nombre': 'Ya existe una cancha llamada «PENA».',
+      'canchas.0.nombre': 'Ya existe una cancha llamada «PEÑA UNICA».',
     });
     expect(await canchas.listar()).toHaveLength(1);
   });

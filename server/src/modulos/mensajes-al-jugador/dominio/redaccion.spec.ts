@@ -18,9 +18,16 @@ const unHecho = (cambios: Partial<Hecho> = {}): Hecho => ({
 });
 const URL = 'https://laprevia.andr2116d.online';
 
+/** La redacción de un hecho de reserva, que siempre lleva correo. */
+function conCorreo(hecho: Hecho) {
+  const { correo, whatsapp } = redactar(hecho, URL);
+  if (!correo) throw new Error('El hecho de una reserva debía llevar correo.');
+  return { correo, whatsapp };
+}
+
 describe('Redacción de los mensajes al jugador', () => {
   it('el turno separado dice hasta cuándo pagar, por correo y por WhatsApp, con el enlace a la reserva', () => {
-    const { correo, whatsapp } = redactar(unHecho(), URL);
+    const { correo, whatsapp } = conCorreo(unHecho());
 
     expect(correo.asunto).toBe(
       'Separaste la Cancha 1 · paga antes de las 18:45',
@@ -45,9 +52,8 @@ describe('Redacción de los mensajes al jugador', () => {
   });
 
   it('la confirmación dice que el comprobante está en la reserva', () => {
-    const { correo, whatsapp } = redactar(
+    const { correo, whatsapp } = conCorreo(
       unHecho({ tipo: 'RESERVA_CONFIRMADA' }),
-      URL,
     );
 
     expect(correo.asunto).toBe('Tu reserva 7K3Q9X está confirmada');
@@ -94,7 +100,7 @@ describe('Redacción de los mensajes al jugador', () => {
   ] as const)(
     '%s solo avisa la novedad: el detalle se ve en la web',
     (tipo, novedad) => {
-      const { correo, whatsapp } = redactar(unHecho({ tipo }), URL);
+      const { correo, whatsapp } = conCorreo(unHecho({ tipo }));
 
       expect(whatsapp).toMatchObject({
         plantilla: 'NOVEDAD_DE_RESERVA',

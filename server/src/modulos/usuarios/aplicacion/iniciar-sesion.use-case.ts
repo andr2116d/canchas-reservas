@@ -14,6 +14,8 @@ export interface DatosInicioSesion {
   contrasena: string;
   /** Resumen del navegador desde el que se entra. */
   dispositivo?: string;
+  /** Desde la ventana de reservar: solo entra una cuenta de jugador. */
+  soloJugador?: boolean;
 }
 
 export type VerificarContrasena = (
@@ -32,7 +34,8 @@ export type ResultadoInicioSesion =
     }
   | { tipo: 'credenciales-invalidas' }
   | { tipo: 'cuenta-inactiva' }
-  | { tipo: 'contrasena-temporal-vencida' };
+  | { tipo: 'contrasena-temporal-vencida' }
+  | { tipo: 'cuenta-del-personal' };
 
 /** Comprueba credenciales y registra la apertura de sesión. */
 export class IniciarSesionUseCase {
@@ -48,6 +51,8 @@ export class IniciarSesionUseCase {
 
   async ejecutar(datos: DatosInicioSesion): Promise<ResultadoInicioSesion> {
     const correo = leerCorreo(datos.correo);
+    if (this.esDelPersonalAlReservar(datos, correo))
+      return { tipo: 'cuenta-del-personal' };
     const usuario = correo && (await this.accesos.buscarPorCorreo(correo));
     const valida = await this.verificarContrasena(
       datos.contrasena,
@@ -62,6 +67,8 @@ export class IniciarSesionUseCase {
       return { tipo: 'credenciales-invalidas' };
     }
     if (usuario.estado !== 'ACTIVO') return { tipo: 'cuenta-inactiva' };
+    if (datos.soloJugador && usuario.rol !== 'JUGADOR')
+      return { tipo: 'cuenta-del-personal' };
     if (
       usuario.requiereCambiarContrasena &&
       temporalVencida(
@@ -88,6 +95,15 @@ export class IniciarSesionUseCase {
       contrasenaTemporalVenceEn: usuario.contrasenaTemporalVenceEn,
       sesion: credencial,
     };
+  }
+
+  // El dominio del personal se ve en el correo: avisarlo no revela si la cuenta existe.
+  private esDelPersonalAlReservar(datos: DatosInicioSesion, correo?: Correo) {
+    return Boolean(
+      datos.soloJugador &&
+      correo &&
+      !this.contexto.correos.correspondeAlRol('JUGADOR', correo),
+    );
   }
 }
 

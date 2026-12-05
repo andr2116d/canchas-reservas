@@ -17,6 +17,7 @@ import {
   ESTADOS_DE_RESERVA,
   leerFiltroDeLaAgenda,
 } from '../dominio/filtro-de-la-agenda';
+import { llegoAntesDelTurno } from '../dominio/llegada-antes-del-turno';
 import { sinLlegar } from '../dominio/reglas-de-la-ausencia';
 import { turnoSigueEnPie } from '../dominio/reglas-de-la-reubicacion';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
@@ -46,6 +47,8 @@ export interface TurnoDeLaAgenda {
   venceEn: Date | null;
   /** Confirmada y ya pasó la tolerancia de llegada: recepción puede marcarla ausente. */
   sinLlegar: boolean;
+  /** Hizo check-in antes de su hora: hasta el inicio se muestra que llegó, no que juega. */
+  llegoEn: Date | null;
   acciones: AccionDeLaAgenda[];
   minutosPendienteDeCierre: number | null;
   cargoRechazado: string | null;
@@ -107,6 +110,7 @@ function aTurno(
 ): TurnoDeLaAgenda {
   const estado = estadoALaVista(reserva, ahora);
   const saldo = saldoDeLaReserva(reserva.precio, pagado);
+  const llegoEn = llegoAntesDelTurno(reserva, ahora);
   return {
     codigo: reserva.codigo,
     estado,
@@ -121,6 +125,7 @@ function aTurno(
     pagada: saldo.centimos === 0,
     venceEn: estado === 'PENDIENTE_DE_PAGO' ? reserva.venceEn : null,
     sinLlegar: disponibles.sinLlegar,
+    llegoEn,
     minutosPendienteDeCierre:
       estado === 'EN_JUEGO' &&
       disponibles.gestionarMaterial &&
@@ -128,8 +133,10 @@ function aTurno(
         ? Math.floor((ahora.getTime() - reserva.fin.getTime()) / MS_POR_MINUTO)
         : null,
     cargoRechazado: reserva.cargoRechazado ?? null,
-    acciones: accionesPermitidas(estado).filter((accion) =>
-      DISPONIBLE[accion](disponibles),
+    // Un turno que aún no empieza no se finaliza.
+    acciones: accionesPermitidas(estado).filter(
+      (accion) =>
+        DISPONIBLE[accion](disponibles) && !(llegoEn && accion === 'FINALIZAR'),
     ),
   };
 }
@@ -255,6 +262,7 @@ export class ConsultarAgendaUseCase {
         reubicar,
       });
       if (turno.venceEn) cambios.push(turno.venceEn.getTime());
+      if (turno.llegoEn) cambios.push(reserva.inicio.getTime());
       if (puede.checkIn && estado === 'EN_JUEGO')
         cambios.push(
           proximoCambioDeCierre(reserva.fin, turno.minutosPendienteDeCierre),

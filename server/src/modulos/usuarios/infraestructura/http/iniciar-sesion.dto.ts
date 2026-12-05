@@ -1,4 +1,4 @@
-import { IsString, Length } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
 import type { DatosInicioSesion } from '../../aplicacion/iniciar-sesion.use-case';
 
 const MENSAJE = { message: 'Correo o contraseña incorrectos.' };
@@ -11,6 +11,10 @@ export class IniciarSesionDto implements DatosInicioSesion {
   @IsString(MENSAJE)
   @Length(1, 64, MENSAJE)
   contrasena: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Indica si se ingresa para reservar.' })
+  soloJugador?: boolean;
 }
 
 export class CambiarContrasenaTemporalDto {

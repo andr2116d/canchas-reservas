@@ -45,6 +45,9 @@ interface DestinoDeSesion {
   contrasenaTemporalVenceEn?: Date;
 }
 
+const CUENTA_DEL_PERSONAL =
+  'Con una cuenta del personal no se reserva. Ingresa con una cuenta de jugador.';
+
 /** El motivo por el que no se abrió la sesión, sin decir si el correo existe. */
 function rechazoDelInicio(
   resultado: Exclude<ResultadoInicioSesion, { tipo: 'sesion-abierta' }>,
@@ -54,6 +57,11 @@ function rechazoDelInicio(
     return new ForbiddenException(
       cuerpo('La contraseña temporal venció. Pide una nueva a administración.'),
     );
+  if (resultado.tipo === 'cuenta-del-personal')
+    return new ForbiddenException({
+      mensaje: CUENTA_DEL_PERSONAL,
+      errores: { correo: CUENTA_DEL_PERSONAL },
+    });
   if (resultado.tipo === 'cuenta-inactiva')
     return new ForbiddenException(
       cuerpo('La cuenta está inactiva. Contacta a La Previa.'),
@@ -89,6 +97,7 @@ export class InicioDeSesionController {
     const resultado = await this.iniciarSesion.ejecutar({
       correo: datos.correo,
       contrasena: datos.contrasena,
+      soloJugador: datos.soloJugador,
       dispositivo: resumirDispositivo(agente),
     });
     // La contraseña fue correcta: los fallos anteriores de este correo ya no cuentan.

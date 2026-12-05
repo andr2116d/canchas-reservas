@@ -7,6 +7,8 @@ export type ResultadoAcceso =
 interface Credenciales {
   correo: string;
   contrasena: string;
+  /** Desde la ventana de reservar: el server solo deja entrar a una cuenta de jugador. */
+  soloJugador?: boolean;
 }
 
 interface ErrorDeAcceso {

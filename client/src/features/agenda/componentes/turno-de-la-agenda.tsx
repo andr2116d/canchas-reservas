@@ -21,10 +21,22 @@ function Cliente({ cliente }: { cliente: TurnoDeLaAgenda["cliente"] }) {
   );
 }
 
+/** Si llegó antes de su hora, la cancha puede seguir ocupada: dice que llegó, no que juega. */
+function Etiqueta({ turno }: { turno: TurnoDeLaAgenda }) {
+  if (turno.llegoEn)
+    return (
+      <>
+        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO.CONFIRMADA}`}>Llegó a las {horaEnLima(turno.llegoEn)}</span>
+        <span className="text-xs text-grava">Empieza a las {turno.desde}</span>
+      </>
+    );
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[turno.estado]}`}>{NOMBRE_DEL_ESTADO[turno.estado]}</span>;
+}
+
 function Estado({ turno }: { turno: TurnoDeLaAgenda }) {
   return (
     <span className="flex flex-col items-end gap-1 text-right lg:order-3 lg:items-start lg:text-left">
-      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${COLOR_DEL_ESTADO[turno.estado]}`}>{NOMBRE_DEL_ESTADO[turno.estado]}</span>
+      <Etiqueta turno={turno} />
       {turno.sinLlegar && <span className="inline-flex rounded-full border border-alerta px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-alerta">Sin llegar</span>}
       {turno.minutosPendienteDeCierre !== null && (
         <span className="text-xs font-bold text-alerta">Pendiente de cierre · {turno.minutosPendienteDeCierre} min</span>

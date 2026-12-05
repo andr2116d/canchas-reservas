@@ -1,13 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-
-/** Junta los avisos del navegador cuando la página rompe su política de contenido. */
-function vigilarLaPolitica(pagina: Page) {
-  const violaciones: string[] = [];
-  pagina.on("console", (mensaje) => {
-    if (mensaje.text().includes("Content Security Policy")) violaciones.push(mensaje.text());
-  });
-  return violaciones;
-}
+import { expect, test } from "@playwright/test";
+import { vigilarLaPolitica } from "../../soporte/politica-de-seguridad";
 
 test("cada página llega con las cabeceras de seguridad y sin violar su política", async ({ page }) => {
   const violaciones = vigilarLaPolitica(page);
@@ -37,12 +29,3 @@ for (const ruta of ["/", "/reservar", "/canchas", "/legal/terminos", "/legal/pri
   });
 }
 
-test("abrir la ventana de ingreso sobre la página no viola la política", async ({ page }) => {
-  const violaciones = vigilarLaPolitica(page);
-  await page.goto("/");
-
-  await page.getByRole("banner").getByRole("link", { name: "Crear cuenta" }).click();
-
-  await expect(page.getByRole("dialog", { name: "Crea tu cuenta de jugador" })).toBeVisible();
-  expect(violaciones).toEqual([]);
-});
