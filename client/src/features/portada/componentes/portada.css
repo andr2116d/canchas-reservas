@@ -68,17 +68,21 @@
   color: var(--color-tiza);
 }
 
-.seccion-del-local .titulo-de-la-portada {
+.seccion-del-local .titulo-de-la-portada,
+.seccion-de-la-portada--cancha .titulo-de-la-portada {
   color: var(--color-papel);
 }
 
-.seccion-del-local .antetitulo-de-la-portada {
+.seccion-del-local .antetitulo-de-la-portada,
+.seccion-de-la-portada--cancha .antetitulo-de-la-portada {
   color: var(--color-capitan);
 }
 
-.seccion-de-la-portada--franjas {
-  background-color: #eef3eb;
-  background-image: repeating-linear-gradient(90deg, #eef3eb 0 7rem, #e8efe5 7rem 14rem);
+/* Una sección sobre la cancha oscura, con el césped cortado en franjas, para alternar con las de tiza. */
+.seccion-de-la-portada--cancha {
+  background-color: var(--color-cancha);
+  background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
+  color: var(--color-tiza);
 }
 
 /* El local en cifras: una franja clara entre la foto y el plano, con las cifras como en un marcador. */

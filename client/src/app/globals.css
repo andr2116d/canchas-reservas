@@ -20,6 +20,7 @@
 @import "../compartido/sitio/paginas-del-sitio.css";
 @import "../features/portada/componentes/portada.css";
 @import "../features/portada/componentes/marcador-de-precios.css";
+@import "../features/portada/componentes/linea-del-partido.css";
 @import "../features/legal/componentes/legal.css";
 @import "../features/inicio/componentes/inicio.css";
 
