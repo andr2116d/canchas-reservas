@@ -78,45 +78,75 @@
   background-image: repeating-linear-gradient(90deg, #eef3eb 0 7rem, #e8efe5 7rem 14rem);
 }
 
-.promesas {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding-block: 2.2rem;
+/* El local en cifras: una franja clara entre la foto y el plano, con las cifras como en un marcador. */
+.marcador-del-local {
+  border-block: 1px solid var(--color-linea);
+  background: var(--color-papel);
 }
 
-.promesas li {
+.marcador-del-local__datos {
+  display: grid;
+  grid-template-columns: repeat(var(--cantidad, 4), minmax(0, 1fr));
+}
+
+.marcador-del-local__datos > li + li {
+  border-left: 1px solid var(--color-linea);
+}
+
+.marcador-del-local__dato {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  border-left: 1px solid rgb(244 246 239 / 0.15);
-  padding-inline: 1.5rem;
+  gap: 0.15rem;
+  height: 100%;
+  padding: 1.9rem 1.5rem;
+  transition: background-color 150ms ease;
 }
 
-.promesas li:first-child {
-  border-left: 0;
+.marcador-del-local__datos > li:first-child .marcador-del-local__dato {
   padding-left: 0;
 }
 
-@media (max-width: 860px) {
-  .promesas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 1.6rem;
-  }
-
-  .promesas li:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
+@media (hover: hover) {
+  .marcador-del-local__dato:hover {
+    background: var(--color-tiza);
   }
 }
 
-@media (max-width: 480px) {
-  .promesas {
-    grid-template-columns: minmax(0, 1fr);
+.marcador-del-local__dato:focus-visible {
+  outline: 3px solid var(--color-botella);
+  outline-offset: -3px;
+}
+
+.marcador-del-local__cifra {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-titular);
+  font-size: clamp(2.6rem, 4.5vw, 3.6rem);
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--color-cancha);
+  font-variant-numeric: tabular-nums;
+}
+
+/* En tableta y celular, dos por fila; el borde separa las columnas y las filas. */
+@media (max-width: 860px) {
+  .marcador-del-local__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .promesas li {
+  .marcador-del-local__datos > li:nth-child(odd) {
     border-left: 0;
+  }
+
+  .marcador-del-local__datos > li:nth-child(n + 3) {
+    border-top: 1px solid var(--color-linea);
+  }
+
+  .marcador-del-local__datos > li:nth-child(odd) .marcador-del-local__dato {
     padding-left: 0;
+  }
+
+  .marcador-del-local__dato {
+    padding: 1.4rem 1rem;
   }
 }
 

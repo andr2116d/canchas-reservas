@@ -5,9 +5,9 @@ import { ArmaTuPartido } from "@/features/disponibilidad/componentes/partido/arm
 import { ProveedorDelPartido } from "@/features/disponibilidad/componentes/partido/contexto-del-partido";
 import { PlanoDelLocal } from "@/features/disponibilidad/componentes/partido/plano-del-local";
 import { ComoReservar } from "@/features/portada/componentes/como-reservar";
+import { MarcadorDelLocal } from "@/features/portada/componentes/marcador-del-local";
 import { PreciosDelClub } from "@/features/portada/componentes/precios-del-club";
 import { Presentacion } from "@/features/portada/componentes/presentacion";
-import { Promesas } from "@/features/portada/componentes/promesas";
 import { ResumenDeContacto } from "@/features/portada/componentes/resumen-de-contacto";
 import { SeccionDeLaPortada } from "@/features/portada/componentes/seccion-de-la-portada";
 import { VerMas } from "@/features/portada/componentes/ver-mas";
@@ -18,7 +18,7 @@ async function SeccionesDelClub() {
   const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
   return (
     <>
-      <Promesas adelanto={club.adelanto} />
+      <MarcadorDelLocal club={club} />
       <SeccionDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las canchas que brillan están libres a la hora que elegiste arriba. Toca una para reservarla." oscura>
         <PlanoDelLocal caracteristicas={caracteristicas} />
       </SeccionDeLaPortada>
