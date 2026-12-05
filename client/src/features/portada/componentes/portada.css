@@ -12,10 +12,13 @@
   padding-block: 7.5rem 3rem;
 }
 
+/* En escritorio la foto ocupa toda la primera pantalla: lo que sigue aparece al bajar, nunca cortado
+ * al pie. El texto y el panel se centran en ella; el panel crece hacia ambos lados. */
 @media (min-width: 1024px) {
   .presentacion-del-club__contenido {
     grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-    min-height: min(46rem, 100svh);
+    align-content: center;
+    min-height: 100svh;
     padding-bottom: 3.5rem;
   }
 }
