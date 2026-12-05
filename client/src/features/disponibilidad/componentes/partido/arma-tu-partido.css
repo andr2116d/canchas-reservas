@@ -1,8 +1,5 @@
 /* «Arma tu partido»: vidrio verde sobre la foto, con controles claros que se leen sobre la cancha. */
 .arma-tu-partido {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
   width: 100%;
   border: 1px solid rgb(255 255 255 / 0.22);
   border-radius: 1.75rem;
@@ -13,6 +10,26 @@
     0 30px 60px -30px rgb(0 0 0 / 0.75);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+/* El alto sigue al contenido con una transición: el panel se desenrolla hacia abajo. El margen del
+ * recorte deja ver el contorno de foco de los botones del borde. */
+.arma-tu-partido__despliegue {
+  overflow: clip;
+  overflow-clip-margin: 0.5rem;
+  transition: height 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arma-tu-partido__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arma-tu-partido__despliegue {
+    transition: none;
+  }
 }
 
 .arma-tu-partido__opciones {
