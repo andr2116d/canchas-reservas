@@ -17,6 +17,47 @@ import { ConsultarElClubUseCase } from './consultar-el-club.use-case';
 const GUARDADA = { guardadaEn: new Date(0), guardadaPor: 'Valeria León' };
 const GUARDADO = { guardadoEn: new Date(0), guardadoPor: 'Valeria León' };
 
+function unaTarifa(
+  cambios: Partial<{
+    precioDia: string;
+    precioNoche: string;
+    duracionDelTurno: string;
+  }> = {},
+) {
+  return {
+    ...GUARDADA,
+    tarifa: construirTarifa('FUTBOL_7', {
+      precioDia: '120',
+      precioNoche: '150',
+      duracionDelTurno: '1',
+      ofreceTurnoCorto: false,
+      ...cambios,
+    }),
+  };
+}
+
+/** Abre el lunes y el sábado hasta las 23:00, con la noche desde las 18:00. */
+function unHorario(apertura: { lunes: string; sabado: string }) {
+  return {
+    ...GUARDADO,
+    horario: construirHorario({
+      inicioDeLaNoche: '18:00',
+      dias: [
+        { dia: 'LUNES', abierto: true, abre: apertura.lunes, cierra: '23:00' },
+        {
+          dia: 'SABADO',
+          abierto: true,
+          abre: apertura.sabado,
+          cierra: '23:00',
+        },
+        ...['MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'DOMINGO'].map(
+          (dia) => ({ dia, abierto: false }),
+        ),
+      ],
+    }),
+  };
+}
+
 function preparar() {
   const tarifas = new EnMemoriaTarifaRepository();
   const horarios = new EnMemoriaHorarioRepository();
@@ -106,8 +147,47 @@ describe('Consultar lo que se muestra del club', () => {
         precioDia: '120.00',
         precioNoche: '150.00',
         duracionDelTurnoHoras: 2,
+        adelantoDia: null,
+        adelantoNoche: null,
+        cruzaLaNoche: false,
       },
     ]);
+  });
+
+  it('da el adelanto de un turno de día y de uno de noche, redondeado a céntimos', async () => {
+    const { consultar, tarifas, adelantos } = preparar();
+    tarifas.versiones.push(
+      unaTarifa({ precioDia: '80', precioNoche: '95.50' }),
+    );
+    adelantos.versiones.push({
+      ...GUARDADO,
+      porcentaje: PorcentajeDeAdelanto.crear('33'),
+    });
+
+    const [tarifa] = (await consultar.ejecutar()).tarifas;
+
+    expect(tarifa.adelantoDia).toBe('26.40');
+    expect(tarifa.adelantoNoche).toBe('31.52');
+  });
+
+  it('dice que la tarifa cruza la noche si algún turno del horario empieza de día y termina de noche', async () => {
+    const { consultar, tarifas, horarios } = preparar();
+    tarifas.versiones.push(unaTarifa({ duracionDelTurno: '2' }));
+    horarios.versiones.push(unHorario({ lunes: '08:00', sabado: '07:00' }));
+
+    const [tarifa] = (await consultar.ejecutar()).tarifas;
+
+    expect(tarifa.cruzaLaNoche).toBe(true);
+  });
+
+  it('dice que la tarifa no cruza la noche si cada turno queda de día o de noche', async () => {
+    const { consultar, tarifas, horarios } = preparar();
+    tarifas.versiones.push(unaTarifa({ duracionDelTurno: '2' }));
+    horarios.versiones.push(unHorario({ lunes: '08:00', sabado: '08:00' }));
+
+    const [tarifa] = (await consultar.ejecutar()).tarifas;
+
+    expect(tarifa.cruzaLaNoche).toBe(false);
   });
 
   it('da el horario de los días que abre, con su hora de noche', async () => {

@@ -3,6 +3,7 @@ export {
   type TarifaRepository,
 } from './dominio/tarifa.repository';
 export { construirTarifa } from './aplicacion/construir-tarifa';
+export type { Tarifa } from './dominio/tarifa';
 export {
   turnosConPrecio,
   type TurnoConPrecio,
