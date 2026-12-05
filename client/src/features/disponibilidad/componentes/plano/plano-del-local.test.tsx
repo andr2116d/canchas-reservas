@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mapaDePrueba } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
@@ -8,7 +8,6 @@ import { consultarMapa } from "../../servicios/disponibilidad.api";
 import { ArmaTuPartido } from "../partido/arma-tu-partido";
 import { ProveedorDelPartido } from "../partido/contexto-del-partido";
 import type { EstadoDeLaEscena, MotorDelPlano } from "./motor-del-plano";
-import { ControlesDelPlano } from "./controles-del-plano";
 import { PlanoDelLocal } from "./plano-del-local";
 
 vi.mock("../../servicios/disponibilidad.api", () => ({ consultarMapa: vi.fn() }));
@@ -43,8 +42,7 @@ async function mostrar() {
   render(
     <ProveedorDelPartido>
       <ArmaTuPartido />
-      <ControlesDelPlano />
-      <PlanoDelLocal canchas={CANCHAS} />
+      <PlanoDelLocal canchas={CANCHAS} encabezado={<h2>El local, desde arriba.</h2>} />
     </ProveedorDelPartido>,
   );
   await screen.findByText("mañana a las 17:00");
@@ -89,14 +87,34 @@ describe("PlanoDelLocal", () => {
     expect(falso.resaltar).toHaveBeenCalledWith(1);
   });
 
-  it("de noche le pide a la escena los reflectores encendidos", async () => {
+  it("la luz sigue a la hora: el turno que llega a la noche es el atardecer y después es de noche", async () => {
     const falso = motorFalso();
     await mostrar();
-    expect(falso.ultimo()?.noche).toBe(false);
+    expect(falso.ultimo()?.momento).toBe("ATARDECER");
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Hora siguiente" }));
 
-    expect(falso.ultimo()?.noche).toBe(true);
+    expect(falso.ultimo()?.momento).toBe("NOCHE");
+  });
+
+  it("ofrece la cancha sugerida: levantada en la escena, con su precio, el adelanto y el botón para reservarla", async () => {
+    const falso = motorFalso();
+    await mostrar();
+
+    const tarjeta = screen.getByRole("article", { name: "Cancha 1" });
+    expect(tarjeta).toHaveTextContent("Fútbol 5 con luz, techada, mañana 25 de 17:00 a 18:00.");
+    expect(tarjeta).toHaveTextContent("S/ 60.00separas con S/ 30.00");
+    expect(within(tarjeta).getByRole("link", { name: "Reservar Cancha 1" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
+    expect(falso.ultimo()?.elegida).toBe(1);
+  });
+
+  it("si a esa hora no queda ninguna libre lo dice y no ofrece reservar", async () => {
+    await mostrar();
+
+    fireEvent.change(screen.getByRole("slider", { name: "Mover la hora del plano" }), { target: { value: "3" } });
+
+    expect(screen.getByText("A las 19:00 no quedan canchas de fútbol 5 libres. Mueve la hora para ver otras.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Reservar Cancha/ })).not.toBeInTheDocument();
   });
 
   it("la leyenda dice solo los estados que hay a esa hora, con cuántas", async () => {
@@ -106,7 +124,7 @@ describe("PlanoDelLocal", () => {
   });
 });
 
-describe("ControlesDelPlano", () => {
+describe("La hora y el tamaño de la maqueta", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(escucharCambios).mockReturnValue(() => undefined);
@@ -116,7 +134,8 @@ describe("ControlesDelPlano", () => {
   it("las flechas cambian la hora, también en el panel, y en la última no siguen", async () => {
     const usuario = userEvent.setup();
     await mostrar();
-    expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("Mañana 25 · 17:00");
+    expect(screen.getByText("Mañana 25", { selector: ".linea-de-la-hora__dia" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("17:00");
 
     await usuario.click(screen.getByRole("button", { name: "Hora siguiente" }));
     await usuario.click(screen.getByRole("button", { name: "Hora siguiente" }));
@@ -124,6 +143,18 @@ describe("ControlesDelPlano", () => {
     expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("19:00");
     expect(await screen.findByText(/a las 19:00/, { selector: "span" })).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Hora siguiente" }));
+    expect(screen.getByRole("button", { name: "Hora siguiente" })).toBeDisabled();
+  });
+
+  it("la línea de la hora se mueve con el teclado o arrastrándola y cambia también el panel", async () => {
+    await mostrar();
+    const linea = screen.getByRole("slider", { name: "Mover la hora del plano" });
+    expect(linea).toHaveAttribute("aria-valuetext", "a las 17:00");
+
+    fireEvent.change(linea, { target: { value: "4" } });
+
+    expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("20:00");
+    expect(await screen.findByText(/a las 20:00/, { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hora siguiente" })).toBeDisabled();
   });
 

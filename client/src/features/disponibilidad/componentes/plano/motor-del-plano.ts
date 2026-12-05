@@ -1,27 +1,41 @@
-import { DirectionalLight, HemisphereLight, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, type Mesh, type MeshBasicMaterial, OrthographicCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { esDibujoPorSoftware } from "../../utilidades/dibujo-por-software";
-import type { Enfoque } from "../../utilidades/plano-del-local";
-import { altoDeLaLosa, type CanchaEnLaEscena, colocarCanchas, colocarRayas, colocarReflectores, crearPiezas, pintarTerreno, type Piezas } from "./piezas-del-plano";
+import { elevacionPara, type Enfoque, type Momento } from "../../utilidades/plano-del-local";
+import { encuadrar, type Marco, marcoPara, nieblaPara, orientar, type Zona } from "./camara-del-plano";
+import { iluminar, LUZ, type Luz, mezclarLuz } from "./luz-del-plano";
+import { altoDeLaCancha, type CanchaEnLaEscena, colocarCanchas, crearCanchas, type PiezasDeLasCanchas } from "./piezas-del-plano";
+import { colocarReflectores, crearReflectores, encender, type Reflectores } from "./reflectores-del-plano";
+import { crearZocalo } from "./zocalo-del-plano";
+
+export type { Zona } from "./camara-del-plano";
 
 export interface EstadoDeLaEscena {
   canchas: CanchaEnLaEscena[];
   enfoque: Enfoque;
-  noche: boolean;
+  momento: Momento;
+  /** La cancha que se ofrece reservar: va levantada y con el borde de capitán. */
+  elegida?: number;
 }
 
 export interface MotorDelPlano {
   mostrar(estado: EstadoDeLaEscena): void;
-  medir(ancho: number, alto: number): void;
-  /** Dónde cae en el lienzo, en píxeles, el centro de cada cancha. */
+  /** El tamaño del lienzo y la zona libre de controles donde debe caber el tamaño elegido. */
+  medir(ancho: number, alto: number, zona: Zona): void;
+  /** Dónde cae en el lienzo, en píxeles, cada cancha: el pie de su nombre. */
   posiciones(): Map<number, { x: number; y: number }>;
   canchaEn(x: number, y: number): number | undefined;
   resaltar(id: number | undefined): void;
   destruir(): void;
 }
 
-const ANGULO_DE_VISTA = 30;
-const ELEVACION = (54 * Math.PI) / 180;
-const DURACION_DEL_PASEO = 450;
+/** Cómo se ve la escena en un momento: qué encuadra la cámara, con qué luz y desde dónde hay neblina. */
+interface Toma {
+  marco: Marco;
+  luz: Luz;
+  niebla: { cerca: number; lejos: number };
+}
+
+const DURACION_DEL_CAMBIO = 500;
 
 function nombreDelMotor(renderer: WebGLRenderer): string | undefined {
   const contexto = renderer.getContext();
@@ -37,145 +51,155 @@ function crearRenderer(lienzo: HTMLCanvasElement): WebGLRenderer | null {
       renderer.dispose();
       return null;
     }
-    // Más de 1.5 píxeles por punto no se nota en un plano y en un celular viejo cuesta el doble.
+    // Más de 1.5 píxeles por punto no se nota en una maqueta y en un celular viejo cuesta el doble.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.toneMapping = ACESFilmicToneMapping;
     return renderer;
   } catch {
     return null;
   }
 }
 
-// Dónde cae en la pantalla el borde delantero del tamaño elegido: cerca del pie, con aire para su nombre.
-const PIE_DEL_ENCUADRE = -0.72;
-
-/**
- * Dónde se pone la cámara para que el tamaño elegido entre entero. Si sobra alto, se lo baja hacia el
- * pie y arriba queda el otro tamaño como contexto, en vez de un césped vacío.
- */
-function encuadre(enfoque: Enfoque, aspecto: number) {
-  const tangente = Math.tan(((ANGULO_DE_VISTA / 2) * Math.PI) / 180);
-  // La fila delantera se ve más ancha por la perspectiva: se deja aire a los lados.
-  const ancho = (enfoque.maxX - enfoque.minX) * 1.12 + 1.2;
-  const fondo = (enfoque.maxZ - enfoque.minZ) * Math.sin(ELEVACION) + 1.6;
-  const distancia = Math.max(ancho / (2 * tangente * aspecto), fondo / (2 * tangente)) * 1.05;
-  const alejamiento = new Vector3(0, distancia * Math.sin(ELEVACION), distancia * Math.cos(ELEVACION));
-  const mira = new Vector3((enfoque.minX + enfoque.maxX) / 2, 0, (enfoque.minZ + enfoque.maxZ) / 2);
-  const prueba = new PerspectiveCamera(ANGULO_DE_VISTA, aspecto, 0.1, 200);
-  // Dos pasadas bastan: se corre la mira hacia el fondo hasta que el borde delantero llega al pie.
-  for (let i = 0; i < 2; i++) {
-    prueba.position.copy(mira).add(alejamiento);
-    prueba.lookAt(mira);
-    prueba.updateMatrixWorld();
-    const pie = new Vector3(mira.x, 0, enfoque.maxZ).project(prueba).y;
-    if (pie <= PIE_DEL_ENCUADRE) break;
-    mira.z -= ((pie - PIE_DEL_ENCUADRE) / 2) * distancia * tangente;
+/** Saca de la escena unas piezas y libera lo que ocupaban en la GPU. */
+function liberar(escena: Scene, mallas: Mesh[]) {
+  for (const malla of mallas) {
+    const material = malla.material as MeshBasicMaterial;
+    material.map?.dispose();
+    material.dispose();
+    malla.geometry.dispose();
+    escena.remove(malla);
   }
-  return { mira, posicion: mira.clone().add(alejamiento) };
 }
 
-function iluminar(escena: Scene) {
-  const cielo = new HemisphereLight();
-  const sol = new DirectionalLight();
-  sol.position.set(-6, 12, 8);
-  escena.add(cielo, sol);
-  return (noche: boolean) => {
-    cielo.color.set(noche ? "#9fb3d9" : "#fff6e0");
-    cielo.groundColor.set(noche ? "#0a1a14" : "#3c5a45");
-    cielo.intensity = noche ? 0.9 : 2.2;
-    sol.color.set(noche ? "#c7d4ff" : "#fff2d6");
-    sol.intensity = noche ? 0.35 : 1.3;
-  };
-}
-
-/** La escena del local: dibuja solo cuando algo cambia, nunca en un ciclo continuo. */
+/** La maqueta del local: dibuja solo cuando algo cambia, nunca en un ciclo continuo. */
 class Motor implements MotorDelPlano {
   private readonly escena = new Scene();
-  private readonly camara = new PerspectiveCamera(ANGULO_DE_VISTA, 1, 0.1, 200);
+  private readonly camara = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   private readonly luces = iluminar(this.escena);
-  private piezas: Piezas | undefined;
+  private readonly zocalo = crearZocalo(this.escena);
+  private piezas: { canchas: PiezasDeLasCanchas; reflectores: Reflectores; capacidad: number } | undefined;
   private estado: EstadoDeLaEscena | undefined;
   private resaltada: number | undefined;
-  private mira = new Vector3();
-  private paseo = 0;
+  private lienzo = { ancho: 1, alto: 1 };
+  private zona: Zona | undefined;
+  private toma: Toma | undefined;
+  private cambio = 0;
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly lienzo: HTMLCanvasElement, private readonly sinMovimiento: boolean) {}
+  constructor(private readonly renderer: WebGLRenderer, private readonly sinMovimiento: boolean) {}
 
   private dibujar() {
     this.renderer.render(this.escena, this.camara);
-    this.lienzo.dispatchEvent(new Event("plano:movido"));
+    this.renderer.domElement.dispatchEvent(new Event("plano:movido"));
   }
 
-  /** Lleva la cámara al encuadre nuevo con un paseo corto; sin animación si se pidió menos movimiento. */
-  private apuntar(destino: ReturnType<typeof encuadre>) {
-    cancelAnimationFrame(this.paseo);
-    const desde = { posicion: this.camara.position.clone(), mira: this.mira.clone() };
-    const inmediato = this.sinMovimiento || desde.posicion.lengthSq() === 0;
+  private aplicar(toma: Toma) {
+    this.toma = toma;
+    encuadrar(this.camara, toma.marco);
+    this.luces.aplicar(toma.luz);
+    this.luces.neblina.near = toma.niebla.cerca;
+    this.luces.neblina.far = toma.niebla.lejos;
+    this.zocalo.pintar(toma.luz.zocalo, toma.luz.reflectores > 0.7);
+    if (this.piezas) encender(this.piezas.reflectores, toma.luz.reflectores);
+    this.renderer.toneMappingExposure = 1 + 0.15 * toma.luz.reflectores;
+    this.dibujar();
+  }
+
+  /**
+   * Lleva la escena a la toma nueva. La cámara va directo (al cambiar de tamaño las canchas cambian de
+   * lugar); la luz pasa en medio segundo, como pasa el día.
+   */
+  private llevarA(destino: Toma, inmediato = false) {
+    cancelAnimationFrame(this.cambio);
+    const desde = this.toma;
+    // Entre dos horas con la misma luz no hay nada que animar: un solo cuadro.
+    if (!desde || inmediato || this.sinMovimiento || desde.luz === destino.luz) return this.aplicar(destino);
     const inicio = performance.now();
     const paso = (ahora: number) => {
-      const t = inmediato ? 1 : Math.min(1, (ahora - inicio) / DURACION_DEL_PASEO);
+      const t = Math.min(1, (ahora - inicio) / DURACION_DEL_CAMBIO);
       const suave = 1 - (1 - t) ** 3;
-      this.camara.position.lerpVectors(desde.posicion, destino.posicion, suave);
-      this.mira = desde.mira.clone().lerp(destino.mira, suave);
-      this.camara.lookAt(this.mira);
-      this.dibujar();
-      if (t < 1) this.paseo = requestAnimationFrame(paso);
+      this.aplicar(t < 1 ? { ...destino, luz: mezclarLuz(desde.luz, destino.luz, suave) } : destino);
+      if (t < 1) this.cambio = requestAnimationFrame(paso);
     };
-    paso(inicio);
+    this.cambio = requestAnimationFrame(paso);
+  }
+
+  private tomaPara(estado: EstadoDeLaEscena, zona: Zona): Toma {
+    return { marco: marcoPara(this.camara, estado.enfoque, this.lienzo, zona), luz: LUZ[estado.momento], niebla: nieblaPara(this.camara, estado.enfoque) };
+  }
+
+  /** Las piezas alcanzan para tantas canchas; si el local creció, se vuelven a crear. */
+  private piezasPara(cantidad: number) {
+    if (this.piezas && this.piezas.capacidad >= cantidad) return this.piezas;
+    if (this.piezas) liberar(this.escena, [...Object.values(this.piezas.canchas), ...Object.values(this.piezas.reflectores)]);
+    this.piezas = { canchas: crearCanchas(this.escena, cantidad), reflectores: crearReflectores(this.escena, cantidad), capacidad: cantidad };
+    const nitidez = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    for (const malla of Object.values(this.piezas.canchas)) {
+      const textura = (malla.material as MeshBasicMaterial).map;
+      if (textura) textura.anisotropy = nitidez;
+    }
+    return this.piezas;
+  }
+
+  private colocar() {
+    if (!this.estado) return;
+    const piezas = this.piezasPara(this.estado.canchas.length);
+    colocarCanchas(piezas.canchas, this.estado.canchas, this.levantadas());
+    colocarReflectores(piezas.reflectores, this.estado.canchas, this.estado.momento);
+    this.zocalo.ajustar(this.estado.canchas, this.estado.enfoque);
+  }
+
+  private levantadas(): Set<number> {
+    return new Set([this.estado?.elegida, this.resaltada].filter((id): id is number => id !== undefined));
   }
 
   mostrar(nuevo: EstadoDeLaEscena) {
-    const piezas = (this.piezas ??= crearPiezas(this.escena, nuevo.canchas.length));
-    const cambioElEnfoque = JSON.stringify(nuevo.enfoque) !== JSON.stringify(this.estado?.enfoque);
     this.estado = nuevo;
-    this.luces(nuevo.noche);
-    pintarTerreno(piezas, nuevo.noche);
-    colocarCanchas(piezas, nuevo.canchas, this.resaltada);
-    colocarRayas(piezas, nuevo.canchas);
-    colocarReflectores(piezas, nuevo.canchas, nuevo.noche);
-    if (cambioElEnfoque) this.apuntar(encuadre(nuevo.enfoque, this.camara.aspect));
-    else this.dibujar();
+    this.colocar();
+    if (this.zona) this.llevarA(this.tomaPara(nuevo, this.zona));
   }
 
-  medir(ancho: number, alto: number) {
+  medir(ancho: number, alto: number, zona: Zona) {
+    this.lienzo = { ancho, alto };
+    this.zona = zona;
     this.renderer.setSize(ancho, alto, false);
-    this.camara.aspect = ancho / Math.max(alto, 1);
-    this.camara.updateProjectionMatrix();
-    if (this.estado) this.apuntar(encuadre(this.estado.enfoque, this.camara.aspect));
+    orientar(this.camara, elevacionPara(zona.ancho / Math.max(zona.alto, 1)));
+    if (this.estado) this.llevarA(this.tomaPara(this.estado, zona), true);
   }
 
   posiciones() {
-    const { width, height } = this.lienzo.getBoundingClientRect();
+    const { ancho, alto } = this.lienzo;
+    const levantadas = this.levantadas();
     return new Map(
       (this.estado?.canchas ?? []).map((c) => {
-        const punto = new Vector3(c.x, altoDeLaLosa(c, this.resaltada), c.z).project(this.camara);
-        return [c.id, { x: ((punto.x + 1) / 2) * width, y: ((1 - punto.y) / 2) * height }];
+        const punto = new Vector3(c.x, altoDeLaCancha(c, levantadas) + 0.12, c.z).project(this.camara);
+        return [c.id, { x: ((punto.x + 1) / 2) * ancho, y: ((1 - punto.y) / 2) * alto }];
       }),
     );
   }
 
   canchaEn(x: number, y: number) {
     if (!this.piezas || !this.estado) return undefined;
-    const { width, height } = this.lienzo.getBoundingClientRect();
     const rayo = new Raycaster();
-    rayo.setFromCamera(new Vector2((x / width) * 2 - 1, -(y / height) * 2 + 1), this.camara);
-    const indice = rayo.intersectObject(this.piezas.losas)[0]?.instanceId;
+    rayo.setFromCamera(new Vector2((x / this.lienzo.ancho) * 2 - 1, -(y / this.lienzo.alto) * 2 + 1), this.camara);
+    const indice = rayo.intersectObject(this.piezas.canchas.losas)[0]?.instanceId;
     return indice === undefined ? undefined : this.estado.canchas[indice]?.id;
   }
 
   resaltar(id: number | undefined) {
-    if (id === this.resaltada || !this.piezas || !this.estado) return;
+    if (id === this.resaltada || !this.estado) return;
     this.resaltada = id;
-    colocarCanchas(this.piezas, this.estado.canchas, id);
+    this.colocar();
     this.dibujar();
   }
 
   destruir() {
-    cancelAnimationFrame(this.paseo);
+    cancelAnimationFrame(this.cambio);
     this.escena.traverse((objeto) => {
-      const malla = objeto as { geometry?: { dispose(): void }; material?: { dispose(): void; map?: { dispose(): void } | null } };
+      const malla = objeto as Partial<Mesh>;
+      const material = malla.material as MeshBasicMaterial | undefined;
       malla.geometry?.dispose();
-      malla.material?.map?.dispose();
-      malla.material?.dispose();
+      material?.map?.dispose();
+      material?.dispose();
     });
     this.renderer.dispose();
   }
@@ -184,5 +208,5 @@ class Motor implements MotorDelPlano {
 /** Crea el motor sobre el lienzo, o nada si el equipo no puede dibujarlo bien. */
 export function crearMotor(lienzo: HTMLCanvasElement, sinMovimiento: boolean): MotorDelPlano | null {
   const renderer = crearRenderer(lienzo);
-  return renderer && new Motor(renderer, lienzo, sinMovimiento);
+  return renderer && new Motor(renderer, sinMovimiento);
 }

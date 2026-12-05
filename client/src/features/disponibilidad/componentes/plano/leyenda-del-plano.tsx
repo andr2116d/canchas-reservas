@@ -15,7 +15,7 @@ export function LeyendaDelPlano({ estados }: { estados: EstadoEnElPlano[] }) {
   const conteo = conteoDeEstados(estados);
   if (conteo.length === 0) return null;
   return (
-    <ul aria-label="Qué significa cada color" className="leyenda-del-plano">
+    <ul aria-label="Qué significa cada color" className="vidrio-del-plano leyenda-del-plano">
       {conteo.map(({ estado, cantidad }) => (
         <li key={estado}>
           <span aria-hidden="true" data-estado={estado} className="leyenda-del-plano__muestra" />

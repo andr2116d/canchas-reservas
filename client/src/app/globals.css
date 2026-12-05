@@ -14,6 +14,7 @@
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
 @import "../features/disponibilidad/componentes/partido/arma-tu-partido.css";
 @import "../features/disponibilidad/componentes/plano/plano.css";
+@import "../features/disponibilidad/componentes/plano/tablero-del-plano.css";
 @import "../features/reservas/componentes/reservas.css";
 @import "../compartido/sitio/sitio.css";
 @import "../compartido/sitio/paginas-del-sitio.css";

@@ -1,15 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { CanchaDelClub } from "@/compartido/club/servicios/club";
 import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { TipoDelMapa } from "../../servicios/disponibilidad";
-import { estadosALaHora } from "../../utilidades/plano-del-local";
+import { estadosALaHora, momentoDeLaHora } from "../../utilidades/plano-del-local";
 import { usePartido } from "../partido/contexto-del-partido";
 import type { Detalles } from "./cancha-del-plano";
 import { EscenaDelLocal } from "./escena-del-local";
 import { LeyendaDelPlano } from "./leyenda-del-plano";
+import { LineaDeLaHora } from "./linea-de-la-hora";
+import { SelectorDeTamano } from "./selector-de-tamano";
+import { TarjetaDeLaCancha } from "./tarjeta-de-la-cancha";
 
 /** Mientras llegan los turnos, el plano usa las canchas que trajo la página: ocupa su lugar desde el principio. */
 function tiposSinTurnos(canchas: CanchaDelClub[]): TipoDelMapa[] {
@@ -18,27 +22,52 @@ function tiposSinTurnos(canchas: CanchaDelClub[]): TipoDelMapa[] {
     .filter((t) => t.canchas.length > 0);
 }
 
-/**
- * El local visto desde arriba a la hora elegida, con la leyenda de lo que hay. De día con sol y de
- * noche bajo los reflectores. El orden de las canchas es por nombre, no el del local real.
- */
-export function PlanoDelLocal({ canchas }: { canchas: CanchaDelClub[] }) {
+/** Lo que se ve de la elección compartida; hasta hidratarse, nada, igual que en el servidor. */
+function useVistaDelPartido(canchas: CanchaDelClub[]) {
   const partido = usePartido();
-  // Los turnos llegan en el navegador: hasta hidratarse se dibuja lo mismo que el servidor, las canchas sin estado.
   const activa = usePaginaActiva();
-  const { mapa, tipo, hora } = activa ? partido : { mapa: undefined, tipo: undefined, hora: undefined };
+  const { mapa, tipo, hora, elegida } = activa ? partido : { mapa: undefined, tipo: undefined, hora: undefined, elegida: undefined };
   const tipos = useMemo(() => (mapa ? mapa.tipos.filter((t) => t.canchas.length > 0) : tiposSinTurnos(canchas)), [mapa, canchas]);
   const elegido = tipo?.tipo ?? tipos[0]?.tipo;
   const estados = useMemo(() => (elegido ? estadosALaHora(tipos, elegido, hora?.desde) : new Map()), [tipos, elegido, hora?.desde]);
-  if (!elegido) return mapa || canchas.length === 0 ? <p className="text-tiza/80">Pronto publicaremos nuestras canchas.</p> : null;
-  const detalles: Detalles = Object.fromEntries(canchas.map((c) => [c.id, c.caracteristicas]));
   const enlaces = new Map<number, string>();
   if (mapa && hora) for (const [id, estado] of estados) if (estado === "DISPONIBLE") enlaces.set(id, direccionDeLaEleccion({ fecha: mapa.fecha, tipo: elegido, desde: hora.desde, canchaId: id }));
+  const momento = momentoDeLaHora(hora, tipo?.estado === "CON_TURNOS" ? tipo.inicioDeLaNoche : undefined);
+  return { activa, mapa, tipos, elegido, hora, estados, enlaces, momento, elegida: elegida && hora ? { id: elegida.id, precio: enSoles(hora.precio) } : undefined };
+}
+
+interface PlanoDelLocalProps {
+  canchas: CanchaDelClub[];
+  /** El título de la sección: va sobre la maqueta, donde el otro tamaño se apaga. */
+  encabezado: ReactNode;
+}
+
+/**
+ * El local como una maqueta a la hora elegida: de día con sol, al atardecer y de noche bajo los
+ * reflectores. Debajo, la hora y la cancha que se ofrece. El orden es por nombre, no el del local real.
+ */
+export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
+  const vista = useVistaDelPartido(canchas);
+  const { elegido, tipos, estados, hora } = vista;
+  if (!elegido) return <div className="envoltura-del-sitio flex flex-col gap-6">{encabezado}{(vista.mapa || canchas.length === 0) && <p className="text-tiza/80">Pronto publicaremos nuestras canchas.</p>}</div>;
+  const detalles: Detalles = Object.fromEntries(canchas.map((c) => [c.id, c.caracteristicas]));
   const delElegido = tipos.find((t) => t.tipo === elegido)?.canchas.map((c) => estados.get(c.id) ?? "SIN_HORA") ?? [];
-  return (
-    <div className="plano-del-local">
-      <EscenaDelLocal tipos={tipos} elegido={elegido} estados={estados} noche={Boolean(hora && hora.franja !== "DIA")} detalles={detalles} desde={hora?.desde} enlaces={enlaces} />
-      <LeyendaDelPlano estados={delElegido} />
-    </div>
+  const arriba = (
+    <>
+      <div className="maqueta__encabezado">{encabezado}</div>
+      <SelectorDeTamano tipos={tipos} elegido={elegido} desde={hora?.desde} />
+    </>
   );
+  const abajo = (
+    <>
+      <LeyendaDelPlano estados={delElegido} />
+      {vista.activa && (
+        <div className="tablero-del-plano">
+          <LineaDeLaHora />
+          <TarjetaDeLaCancha detalles={detalles} />
+        </div>
+      )}
+    </>
+  );
+  return <EscenaDelLocal tipos={tipos} elegido={elegido} estados={estados} momento={vista.momento} detalles={detalles} desde={hora?.desde} enlaces={vista.enlaces} elegida={vista.elegida} arriba={arriba} abajo={abajo} />;
 }
