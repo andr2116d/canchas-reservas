@@ -13,7 +13,8 @@ export function Presentacion({ panel }: { panel: ReactNode }) {
           <h1 id="presentacion-titulo" className="font-titular text-[clamp(3.4rem,7.4vw,6.25rem)] leading-[0.9] font-black text-balance text-papel">Nos vemos en la cancha.</h1>
           <p className="max-w-[32rem] text-lg text-pretty text-tiza/90">Mira al momento qué canchas quedan libres, elige la tuya y sepárala con un adelanto. El precio que ves es el que pagas.</p>
         </div>
-        {panel}
+        {/* Arriba, para que el panel crezca hacia abajo sin mover lo que ya se ve. */}
+        <div className="self-start">{panel}</div>
       </div>
     </section>
   );

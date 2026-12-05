@@ -9,6 +9,7 @@ import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import { fechasEntre, nombreCorto, numeroDelDia } from "../../utilidades/fechas-de-la-tira";
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { type Franja, franjaDe, SelectorDeFranja } from "../eleccion/selector-de-franja";
+import { useAltoQueSeDespliega } from "../../hooks/use-alto-que-se-despliega";
 import { usePartido } from "./contexto-del-partido";
 
 const SIN_TURNOS = { CERRADO: "El local no abre este día. Elige otro.", SIN_HORARIO: "Pronto publicaremos el horario de atención." } as const;
@@ -76,31 +77,36 @@ function Resultado() {
 
 /**
  * Sobre la foto de la portada: cuántos juegan, el día, de día o de noche y la hora, con cuántas
- * canchas quedan libres al momento. Lleva a reservar con todo lo elegido.
+ * canchas quedan libres al momento. Se despliega hacia abajo y lleva a reservar con lo elegido.
  */
 export function ArmaTuPartido() {
   const partido = usePartido();
   const { mapa, tipo, horas, hora } = partido;
   const [franjaElegida, setFranjaElegida] = useState<Franja>();
   const franja = franjaElegida ?? (hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]));
+  const { contenido, estilo } = useAltoQueSeDespliega<HTMLDivElement>();
   return (
     <form aria-label="Arma tu partido" onSubmit={(evento) => evento.preventDefault()} className="arma-tu-partido">
-      <h2 className="font-titular text-4xl leading-none font-black text-papel">Arma tu partido</h2>
-      {partido.error && <p role="alert" className="rounded-xl bg-error-fondo px-3 py-2 font-semibold text-error">{partido.error}</p>}
-      {!mapa && !partido.error && <p className="text-tiza">Buscando turnos libres…</p>}
-      {mapa && mapa.tipos.length > 1 && (
-        <div role="group" aria-label="Cuántos juegan" className="arma-tu-partido__opciones">
-          {mapa.tipos.map((t) => (
-            <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo?.tipo} onClick={() => { setFranjaElegida(undefined); partido.elegirTipo(t.tipo); }} className="selector-de-tipo">
-              {NOMBRE_DEL_TIPO[t.tipo]}
-            </button>
-          ))}
+      <div className="arma-tu-partido__despliegue" style={estilo}>
+        <div ref={contenido} className="arma-tu-partido__contenido">
+          <h2 className="font-titular text-4xl leading-none font-black text-papel">Arma tu partido</h2>
+          {partido.error && <p role="alert" className="rounded-xl bg-error-fondo px-3 py-2 font-semibold text-error">{partido.error}</p>}
+          {!mapa && !partido.error && <p className="text-tiza">Buscando turnos libres…</p>}
+          {mapa && mapa.tipos.length > 1 && (
+            <div role="group" aria-label="Cuántos juegan" className="arma-tu-partido__opciones">
+              {mapa.tipos.map((t) => (
+                <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo?.tipo} onClick={() => { setFranjaElegida(undefined); partido.elegirTipo(t.tipo); }} className="selector-de-tipo">
+                  {NOMBRE_DEL_TIPO[t.tipo]}
+                </button>
+              ))}
+            </div>
+          )}
+          <DiasDeLaSemana />
+          {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={setFranjaElegida} className="arma-tu-partido__opciones" />}
+          {franja && <HorasDeLaFranja horas={horas.filter((h) => franjaDe(h) === franja)} elegida={hora?.desde} alElegir={partido.elegirHora} />}
+          <Resultado />
         </div>
-      )}
-      <DiasDeLaSemana />
-      {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={setFranjaElegida} className="arma-tu-partido__opciones" />}
-      {franja && <HorasDeLaFranja horas={horas.filter((h) => franjaDe(h) === franja)} elegida={hora?.desde} alElegir={partido.elegirHora} />}
-      <Resultado />
+      </div>
     </form>
   );
 }
