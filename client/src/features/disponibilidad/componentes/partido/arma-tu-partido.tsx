@@ -65,12 +65,18 @@ function Resultado() {
   if (tipo.estado === "SIN_TARIFA") return <p className="text-tiza">{NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: pronto se podrá reservar.</p>;
   if (!hora) return <div className="flex flex-col gap-3"><p className="text-tiza">Ya no quedan horas con canchas libres este día.</p>{verElSiguiente}</div>;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
-      <p aria-live="polite" className="text-tiza">
-        <strong className="block text-lg text-papel">{hora.libres === 0 ? "No quedan canchas libres" : libresEnPalabras(hora.libres)} {cuando(mapa.fecha, mapa.hoy)} a las {hora.desde}</strong>
-        {enSoles(hora.precio)} el turno{hora.adelanto && ` · separas con ${enSoles(hora.adelanto)}`}
-      </p>
-      <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande">Elegir cancha</Link>
+    <div className="flex flex-col gap-4 border-t border-white/15 pt-4">
+      <div aria-live="polite" className="flex items-end justify-between gap-4">
+        <p className="flex flex-col text-tiza">
+          <strong className="text-lg leading-tight text-papel">{hora.libres === 0 ? "No quedan canchas libres" : libresEnPalabras(hora.libres)}</strong>{" "}
+          <span>{cuando(mapa.fecha, mapa.hoy)} a las {hora.desde}</span>
+        </p>
+        <p className="flex flex-col items-end text-right text-tiza">
+          <span className="whitespace-nowrap"><strong className="font-titular text-3xl leading-none font-black text-capitan tabular-nums">{enSoles(hora.precio)}</strong> el turno</span>{" "}
+          {hora.adelanto && <span className="text-sm whitespace-nowrap">separas con {enSoles(hora.adelanto)}</span>}
+        </p>
+      </div>
+      <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className="boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande w-full">Elegir cancha</Link>
     </div>
   );
 }
