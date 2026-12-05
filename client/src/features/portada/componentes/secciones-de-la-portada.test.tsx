@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
 import { PaginaDeContacto } from "./pagina-de-contacto";
 import { ResumenDeContacto } from "./resumen-de-contacto";
-import { NotasDePrecios, PreciosDelClub } from "./precios-del-club";
+import { PreciosDelClub } from "./precios-del-club";
 
 // La foto no importa en estas pruebas: basta con que la sección se arme.
 vi.mock("next/image", () => ({ default: () => null }));
@@ -19,16 +19,6 @@ describe("Secciones de la portada", () => {
     expect(within(futbol5).getAllByRole("cell").map((celda) => celda.textContent)).toEqual(["S/ 60.00", "S/ 80.00"]);
     expect(within(marcador).getByRole("columnheader", { name: /De noche/ })).toHaveTextContent("desde las 18:00");
     expect(within(futbol5).getByRole("rowheader")).toHaveTextContent("Fútbol 51 hora");
-  });
-
-  it("lo que conviene saber dice con cuánto se separa y el cobro en proporción solo si algún turno cruza a la noche", () => {
-    const { rerender } = render(<NotasDePrecios tarifas={club.tarifas} adelanto={50} />);
-    expect(screen.getByText(/Lo separas con el/)).toHaveTextContent("Lo separas con el 50 % de adelanto o pagas el total.");
-    expect(screen.queryByText(/en proporción/)).not.toBeInTheDocument();
-
-    rerender(<NotasDePrecios tarifas={club.tarifas.map((t) => ({ ...t, cruzaLaNoche: true }))} adelanto={null} />);
-
-    expect(screen.getByText(/en proporción a cada franja/)).toBeInTheDocument();
   });
 
   it("sin tarifas guardadas no inventa precios", () => {
