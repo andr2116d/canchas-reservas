@@ -32,7 +32,7 @@ export function TarjetaDeLaCancha({ detalles }: { detalles: Detalles }) {
   const techada = detalles[elegida.id]?.includes("TECHADA") ? ", techada" : "";
   const nota = notaDelCobro(hora, tipo.inicioDeLaNoche);
   return (
-    <article aria-labelledby="cancha-que-se-ofrece" className="tarjeta-de-la-cancha">
+    <article key={`${elegida.id}-${hora.desde}`} aria-labelledby="cancha-que-se-ofrece" className="tarjeta-de-la-cancha">
       <div className="tarjeta-de-la-cancha__cabeza">
         <h3 id="cancha-que-se-ofrece">{elegida.nombre}</h3>
         <span className="tarjeta-de-la-cancha__estado">Libre</span>

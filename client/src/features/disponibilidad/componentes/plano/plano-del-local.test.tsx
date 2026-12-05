@@ -134,7 +134,6 @@ describe("La hora y el tamaño de la maqueta", () => {
   it("las flechas cambian la hora, también en el panel, y en la última no siguen", async () => {
     const usuario = userEvent.setup();
     await mostrar();
-    expect(screen.getByText("Mañana 25", { selector: ".linea-de-la-hora__dia" })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("17:00");
 
     await usuario.click(screen.getByRole("button", { name: "Hora siguiente" }));
@@ -149,13 +148,32 @@ describe("La hora y el tamaño de la maqueta", () => {
   it("la línea de la hora se mueve con el teclado o arrastrándola y cambia también el panel", async () => {
     await mostrar();
     const linea = screen.getByRole("slider", { name: "Mover la hora del plano" });
-    expect(linea).toHaveAttribute("aria-valuetext", "a las 17:00");
+    expect(linea).toHaveAttribute("aria-valuetext", "a las 17:00, 1 libre");
 
     fireEvent.change(linea, { target: { value: "4" } });
 
     expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("20:00");
     expect(await screen.findByText(/a las 20:00/, { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hora siguiente" })).toBeDisabled();
+  });
+
+  it("dice hasta cuándo va el turno, con qué luz se juega y cuántas canchas hay en cada estado", async () => {
+    await mostrar();
+
+    expect(screen.getByRole("status", { name: "Hora que se ve en el plano" })).toHaveTextContent("17:00 a 18:00");
+    expect(screen.getByText("Atardecer: se encienden las luces")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Qué significa cada color" })).toHaveTextContent("1 libre1 separada por pagar");
+  });
+
+  it("las flechas del día cambian el día que se ve, sin pasar de hoy", async () => {
+    const usuario = userEvent.setup();
+    await mostrar();
+    const dia = screen.getByRole("group", { name: "Día del plano" });
+    expect(dia).toHaveTextContent("Mañana25");
+
+    await usuario.click(within(dia).getByRole("button", { name: "Día anterior" }));
+
+    expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-24", expect.anything());
   });
 
   it("cada tamaño dice cuántas libres tiene a esa hora y al tocarlo lo elige", async () => {

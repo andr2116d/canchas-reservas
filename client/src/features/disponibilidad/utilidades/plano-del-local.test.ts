@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapaDePrueba } from "../../../../test/features/disponibilidad/mapa-de-prueba";
 import type { TipoDelMapa } from "../servicios/disponibilidad";
-import { columnasQueMejorCaben, conteoDeEstados, disponerCanchas, estadosALaHora, horaVecina, marcasDeLaLinea, momentoDeLaHora } from "./plano-del-local";
+import { columnasQueMejorCaben, conteoDeEstados, diaVecino, disponerCanchas, estadosALaHora, horaVecina, marcasDeLaLinea, momentoDeLaHora } from "./plano-del-local";
 import { horasPorJugar } from "./turnos-por-hora";
 
 const cancha = (id: number) => ({ id, nombre: `Cancha ${id}`, tieneIluminacion: true });
@@ -118,5 +118,18 @@ describe("marcasDeLaLinea", () => {
     expect(marcas).toHaveLength(8);
     expect(marcas[0]).toBe(0);
     expect(marcas.at(-1)).toBe(30);
+  });
+});
+
+describe("diaVecino", () => {
+  const dias = { fecha: "2026-11-25", hoy: "2026-11-25", ultimaFecha: "2026-11-26" };
+
+  it("pasa al día siguiente dentro de los días que se pueden consultar", () => {
+    expect(diaVecino(dias, 1)).toBe("2026-11-26");
+  });
+
+  it("no va antes de hoy ni después del último día", () => {
+    expect(diaVecino(dias, -1)).toBeUndefined();
+    expect(diaVecino({ ...dias, fecha: "2026-11-26" }, 1)).toBeUndefined();
   });
 });

@@ -10,10 +10,9 @@ import { estadosALaHora, momentoDeLaHora } from "../../utilidades/plano-del-loca
 import { usePartido } from "../partido/contexto-del-partido";
 import type { Detalles } from "./cancha-del-plano";
 import { EscenaDelLocal } from "./escena-del-local";
-import { LeyendaDelPlano } from "./leyenda-del-plano";
-import { LineaDeLaHora } from "./linea-de-la-hora";
 import { SelectorDeTamano } from "./selector-de-tamano";
 import { TarjetaDeLaCancha } from "./tarjeta-de-la-cancha";
+import { TiempoDelPlano } from "./tiempo-del-plano";
 
 /** Mientras llegan los turnos, el plano usa las canchas que trajo la página: ocupa su lugar desde el principio. */
 function tiposSinTurnos(canchas: CanchaDelClub[]): TipoDelMapa[] {
@@ -58,16 +57,16 @@ export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
       <SelectorDeTamano tipos={tipos} elegido={elegido} desde={hora?.desde} />
     </>
   );
+  // Hasta hidratarse, el tablero solo guarda su lugar: la elección llega en el navegador.
   const abajo = (
-    <>
-      <LeyendaDelPlano estados={delElegido} />
+    <div className="tablero-del-plano">
       {vista.activa && (
-        <div className="tablero-del-plano">
-          <LineaDeLaHora />
+        <>
+          <TiempoDelPlano momento={vista.momento} estados={delElegido} />
           <TarjetaDeLaCancha detalles={detalles} />
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
   return <EscenaDelLocal tipos={tipos} elegido={elegido} estados={estados} momento={vista.momento} detalles={detalles} desde={hora?.desde} enlaces={vista.enlaces} elegida={vista.elegida} arriba={arriba} abajo={abajo} />;
 }
