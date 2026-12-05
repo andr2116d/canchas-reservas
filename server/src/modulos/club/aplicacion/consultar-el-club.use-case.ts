@@ -1,8 +1,8 @@
-import {
-  TIPOS_DE_CANCHA,
-  type TipoDeCancha,
-} from '../../../compartido/dominio/tipo-de-cancha';
-import type { AdelantoRepository } from '../../adelanto/api-adelanto';
+import { TIPOS_DE_CANCHA } from '../../../compartido/dominio/tipo-de-cancha';
+import type {
+  AdelantoRepository,
+  PorcentajeDeAdelanto,
+} from '../../adelanto/api-adelanto';
 import type { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
 import type {
   RangoDeCancelacion,
@@ -20,13 +20,9 @@ import type {
   CanchaDelClub,
   CatalogoDelClub,
 } from './catalogo-del-club.port';
+import { type TarifaDelClub, tarifaDelClub } from './tarifa-del-club';
 
-export interface TarifaDelClub {
-  tipo: TipoDeCancha;
-  precioDia: string;
-  precioNoche: string;
-  duracionDelTurnoHoras: number;
-}
+export type { TarifaDelClub } from './tarifa-del-club';
 
 export interface DiaDelClub {
   dia: DiaDeLaSemana;
@@ -90,19 +86,21 @@ export class ConsultarElClubUseCase {
   constructor(private readonly de: DependenciasDelClub) {}
 
   async ejecutar(): Promise<ClubPublico> {
-    const [canchas, adicionales, horario, adelanto, regla, tarifas, local] =
+    const [canchas, adicionales, horario, adelanto, regla, local] =
       await Promise.all([
         this.de.catalogo.canchasOperativas(),
         this.de.catalogo.adicionalesActivos(),
         this.de.horarios.vigente(),
         this.de.adelantos.vigente(),
         this.de.reglas.vigente(),
-        this.tarifasVigentes(),
         this.localVigente(),
       ]);
     return {
       canchas,
-      tarifas,
+      tarifas: await this.tarifasVigentes(
+        horario?.horario,
+        adelanto?.porcentaje,
+      ),
       horario: horario ? { dias: diasQueAbre(horario.horario) } : null,
       adelanto: adelanto?.porcentaje.valor ?? null,
       cancelacion: regla ? [...regla.regla.rangos] : null,
@@ -118,21 +116,15 @@ export class ConsultarElClubUseCase {
     return publicos;
   }
 
-  private async tarifasVigentes(): Promise<TarifaDelClub[]> {
+  private async tarifasVigentes(
+    horario?: HorarioSemanal,
+    porcentaje?: PorcentajeDeAdelanto,
+  ): Promise<TarifaDelClub[]> {
     const versiones = await Promise.all(
       TIPOS_DE_CANCHA.map((tipo) => this.de.tarifas.vigente(tipo)),
     );
     return versiones.flatMap((version) =>
-      version
-        ? [
-            {
-              tipo: version.tarifa.tipo,
-              precioDia: version.tarifa.precioDia.enSoles(),
-              precioNoche: version.tarifa.precioNoche.enSoles(),
-              duracionDelTurnoHoras: version.tarifa.duracion.horas,
-            },
-          ]
-        : [],
+      version ? [tarifaDelClub(version.tarifa, horario, porcentaje)] : [],
     );
   }
 }

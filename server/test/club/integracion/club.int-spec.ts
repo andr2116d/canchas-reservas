@@ -105,6 +105,9 @@ describe('Lo que se muestra del club', () => {
         precioDia: '60.00',
         precioNoche: '80.00',
         duracionDelTurnoHoras: 1,
+        adelantoDia: '30.00',
+        adelantoNoche: '40.00',
+        cruzaLaNoche: false,
       },
     ]);
     expect(body.adelanto).toBe(50);
