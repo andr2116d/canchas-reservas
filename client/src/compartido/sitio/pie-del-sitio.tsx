@@ -7,7 +7,7 @@ import { BotonDePreferencias } from "./boton-de-preferencias";
 import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 import { InsigniaDelLibro } from "./insignia-del-libro";
 import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
-import { PAGINAS_LEGALES, SECCIONES_DE_LA_PORTADA, SECCIONES_DEL_JUGADOR } from "./rutas-del-sitio";
+import { PAGINAS_LEGALES, RUTA_DE_RESERVAR, SECCIONES_DEL_JUGADOR, SECCIONES_DEL_SITIO } from "./rutas-del-sitio";
 
 const SIN_CUENTA = [
   { ruta: RUTA_DE_ACCESO, texto: "Ingresar", completa: true },
@@ -61,7 +61,7 @@ export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
           <InsigniaDelLibro />
           <MediosDePago />
         </div>
-        <Columna id="pie-club" titulo="El club" enlaces={SECCIONES_DE_LA_PORTADA.filter((s) => s.texto !== "Preguntas")} />
+        <Columna id="pie-club" titulo="El club" enlaces={[{ ruta: RUTA_DE_RESERVAR, texto: "Reservar" }, ...SECCIONES_DEL_SITIO]} />
         <Suspense fallback={<Columna id="pie-cuenta" titulo="Tu cuenta" enlaces={SIN_CUENTA} />}>
           <CuentaSegunLaSesion />
         </Suspense>
