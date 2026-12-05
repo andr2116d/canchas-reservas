@@ -15,12 +15,11 @@ import { VerMas } from "@/features/portada/componentes/ver-mas";
 /** Las secciones que dependen de lo que guardó administración: cada una resume su página. */
 async function SeccionesDelClub() {
   const club = await consultarElClub();
-  const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
   return (
     <>
       <MarcadorDelLocal club={club} />
       <SeccionDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las canchas que brillan están libres a la hora que elegiste arriba. Toca una para reservarla." oscura>
-        <PlanoDelLocal caracteristicas={caracteristicas} />
+        <PlanoDelLocal canchas={club.canchas} />
       </SeccionDeLaPortada>
       <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Calcular cuánto pone cada uno</VerMas>}>
         <PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={club.adelanto} />
