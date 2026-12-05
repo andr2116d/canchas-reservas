@@ -27,17 +27,17 @@ export function EncabezadoDeLaPortada({ id, antetitulo, titulo, bajada, oscura }
   );
 }
 
-/** Sección de la portada con su antetítulo, su título, una bajada y su contenido. */
+/** Sección de la portada con su antetítulo, su título, una bajada, su contenido y, al pie, su «Ver más». */
 export function SeccionDeLaPortada({ id, antetitulo, titulo, bajada, conFranjas, accion, children }: SeccionDeLaPortadaProps) {
   const fondo = conFranjas ? "seccion-de-la-portada--franjas" : "";
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className={`seccion-de-la-portada ${fondo}`}>
       <div className="envoltura-del-sitio flex flex-col gap-9">
-        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <header>
           <EncabezadoDeLaPortada id={id} antetitulo={antetitulo} titulo={titulo} bajada={bajada} />
-          {accion}
         </header>
         {children}
+        {accion}
       </div>
     </section>
   );
