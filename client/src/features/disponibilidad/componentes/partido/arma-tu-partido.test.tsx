@@ -29,7 +29,7 @@ describe("ArmaTuPartido", () => {
     mostrar();
 
     expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 17:00");
-    expect(screen.getByText("S/ 60.00 el turno · separas con S/ 30.00")).toBeInTheDocument();
+    expect(await panel()).toHaveTextContent("S/ 60.00 el turno separas con S/ 30.00");
     expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
   });
 
