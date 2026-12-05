@@ -3,7 +3,12 @@ import {
   ADELANTO_REPOSITORY,
   type AdelantoRepository,
   AdelantoModule,
+  VentanaDeLlegadaUseCase,
 } from '../adelanto/api-adelanto';
+import {
+  PlazoDePagoModule,
+  PlazoVigenteUseCase,
+} from '../plazo-de-pago/api-plazo-de-pago';
 import {
   CancelacionModule,
   REGLA_DE_CANCELACION_REPOSITORY,
@@ -35,8 +40,15 @@ import { ClubController } from './infraestructura/http/club.controller';
 import { PrismaCatalogoDelClubAdapter } from './infraestructura/persistencia/prisma-catalogo-del-club.adapter';
 
 /** Reglas guardadas que definen precios y condiciones: tarifas, horario, adelanto y cancelación. */
-type ReglasDelClub = Omit<DependenciasDelClub, 'catalogo' | 'local'>;
+type ReglasDelClub = Pick<
+  DependenciasDelClub,
+  'tarifas' | 'horarios' | 'adelantos' | 'reglas'
+>;
 const REGLAS_DEL_CLUB = Symbol('REGLAS_DEL_CLUB');
+
+/** Lo que rige al separar un turno: el plazo para pagarlo y la ventana de llegada. */
+type CondicionesDeReserva = Pick<DependenciasDelClub, 'plazo' | 'llegada'>;
+const CONDICIONES_DE_RESERVA = Symbol('CONDICIONES_DE_RESERVA');
 
 /** Información pública del club para la portada y las páginas legales. */
 @Module({
@@ -46,6 +58,7 @@ const REGLAS_DEL_CLUB = Symbol('REGLAS_DEL_CLUB');
     AdelantoModule,
     CancelacionModule,
     DatosDelLocalModule,
+    PlazoDePagoModule,
   ],
   controllers: [ClubController],
   providers: [
@@ -66,14 +79,30 @@ const REGLAS_DEL_CLUB = Symbol('REGLAS_DEL_CLUB');
       ],
     },
     {
+      provide: CONDICIONES_DE_RESERVA,
+      useFactory: (
+        plazo: PlazoVigenteUseCase,
+        llegada: VentanaDeLlegadaUseCase,
+      ): CondicionesDeReserva => ({ plazo, llegada }),
+      inject: [PlazoVigenteUseCase, VentanaDeLlegadaUseCase],
+    },
+    {
       provide: ConsultarElClubUseCase,
       useFactory: (
         reglas: ReglasDelClub,
+        condiciones: CondicionesDeReserva,
         catalogo: CatalogoDelClub,
         local: DatosPublicosDelLocalUseCase,
-      ) => new ConsultarElClubUseCase({ ...reglas, catalogo, local }),
+      ) =>
+        new ConsultarElClubUseCase({
+          ...reglas,
+          ...condiciones,
+          catalogo,
+          local,
+        }),
       inject: [
         REGLAS_DEL_CLUB,
+        CONDICIONES_DE_RESERVA,
         CATALOGO_DEL_CLUB,
         DatosPublicosDelLocalUseCase,
       ],
