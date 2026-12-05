@@ -22,6 +22,6 @@ test("la página de precios explica el cobro en proporción cuando un turno cruz
 
   await page.goto("/precios");
 
-  await expect(page.getByText("Un turno que empieza de día y termina de noche se cobra en proporción a cada franja.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Turnos que cruzan a la noche" })).toContainText("se cobra en proporción");
   await expect(page.getByRole("region", { name: "Si cancelas" })).toBeVisible();
 });

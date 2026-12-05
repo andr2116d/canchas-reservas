@@ -20,14 +20,30 @@ describe("PaginaDePrecios", () => {
     expect(within(material).getByRole("img", { name: /Foto referencial de un balón/ })).toBeInTheDocument();
   });
 
-  it("explica el cobro en proporción solo si algún turno empieza de día y termina de noche", () => {
+  it("explica el cobro en proporción, con un ejemplo de las tarifas, solo si algún turno cruza a la noche", () => {
     const club = clubDePrueba();
     const { rerender } = render(<PaginaDePrecios club={club} />);
-    expect(screen.queryByText(/se cobra en proporción/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Turnos que cruzan a la noche" })).not.toBeInTheDocument();
 
     rerender(<PaginaDePrecios club={{ ...club, tarifas: [{ ...club.tarifas[0], cruzaLaNoche: true }] }} />);
 
-    expect(screen.getByText("Un turno que empieza de día y termina de noche se cobra en proporción a cada franja.")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Turnos que cruzan a la noche" })).toHaveTextContent("la mitad de S/ 60.00 más la mitad de S/ 80.00 = S/ 70.00");
+  });
+
+  it("dice cómo se cobra con el adelanto guardado y los topes de cada medio", () => {
+    render(<PaginaDePrecios club={clubDePrueba()} />);
+
+    const cobro = screen.getByRole("region", { name: "Cómo se cobra" });
+    expect(cobro).toHaveTextContent("50 %del turno para separarlo, o pagas el total.");
+    expect(cobro).toHaveTextContent("S/ 2000por cobro con Yape");
+  });
+
+  it("al cancelar dice en soles lo que vuelve del adelanto de un turno real", () => {
+    render(<PaginaDePrecios club={clubDePrueba()} />);
+
+    const tabla = within(screen.getByRole("region", { name: "Si cancelas" })).getByRole("table");
+    expect(within(tabla).getByRole("columnheader", { name: "Con S/ 40.00 de adelanto (fútbol 5 de noche)" })).toBeInTheDocument();
+    expect(within(tabla).getAllByRole("row").map((fila) => fila.lastChild?.textContent)).toEqual(["Con S/ 40.00 de adelanto (fútbol 5 de noche)", "S/ 40.00", "S/ 0.00"]);
   });
 
   it("sin material activo no muestra ese bloque", () => {
