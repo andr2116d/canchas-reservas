@@ -6,8 +6,20 @@ export interface TurnoDePrueba {
   desde: string;
 }
 
-/** El local de prueba cobra S/ 60 de día y S/ 80 de noche (desde las 18:00), con 50 % de adelanto. */
-export const montosDelTurno = (desde: string) => (desde >= "18:00" ? { precio: "80.00", adelanto: "40.00" } : { precio: "60.00", adelanto: "30.00" });
+const NOCHE = 18 * 60;
+const DIA_EN_CENTIMOS = 6000;
+const NOCHE_EN_CENTIMOS = 8000;
+
+/**
+ * El local de prueba cobra S/ 60 de día y S/ 80 de noche (desde las 18:00) por turno de 1 hora,
+ * con 50 % de adelanto. Un turno que cruza a la noche se cobra en proporción, como en el server.
+ */
+export function montosDelTurno(desde: string) {
+  const [hora, minuto] = desde.split(":").map(Number);
+  const deDia = Math.max(0, Math.min(60, NOCHE - (hora * 60 + minuto)));
+  const precio = Math.round((DIA_EN_CENTIMOS * deDia + NOCHE_EN_CENTIMOS * (60 - deDia)) / 60);
+  return { precio: (precio / 100).toFixed(2), adelanto: (Math.round(precio / 2) / 100).toFixed(2) };
+}
 
 /** Pide separar el turno con la sesión de `request` y los montos del local; devuelve la respuesta. */
 export function pedirSeparar(request: APIRequestContext, turno: TurnoDePrueba, adicionales: number[] = []) {
