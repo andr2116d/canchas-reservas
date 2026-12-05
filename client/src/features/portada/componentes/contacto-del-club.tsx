@@ -27,8 +27,28 @@ export function DatosDeContacto({ local }: Pick<ClubPublico, "local">) {
         {local ? telefonos.map((t) => <a key={t} href={enlaceDeTelefono(t)} className={`${ENLACE} w-fit tabular-nums`}>{telefonoLegible(t)}</a>) : POR_CONFIGURAR}
       </Dato>
       <Dato termino="Correo">{local ? <a href={`mailto:${local.correo}`} className={`${ENLACE} w-fit break-all`}>{local.correo}</a> : POR_CONFIGURAR}</Dato>
-      {local && <Dato termino="Oficina">{horarioDeOficinaEnPalabras(local.horarioDeOficina)}</Dato>}
     </address>
+  );
+}
+
+/**
+ * Quién presta el servicio, como pide la ley: razón social y RUC (la dirección va en el contacto), y el
+ * horario de oficina en que se atienden y responden los reclamos.
+ */
+export function DatosDelProveedor({ local }: Pick<ClubPublico, "local">) {
+  return (
+    <section aria-labelledby="proveedor-titulo" className="tarjeta-del-sitio flex flex-col gap-4">
+      <h2 id="proveedor-titulo" className="font-titular text-3xl leading-none font-black text-tinta">Datos del proveedor</h2>
+      <div className="grid gap-3">
+        <Dato termino="Razón social">{local ? local.razonSocial : POR_CONFIGURAR}</Dato>
+        <Dato termino="RUC">{local ? <span className="tabular-nums">{local.ruc}</span> : POR_CONFIGURAR}</Dato>
+        <Dato termino="Oficina">{local ? `${horarioDeOficinaEnPalabras(local.horarioDeOficina)}, para atender reclamos` : POR_CONFIGURAR}</Dato>
+      </div>
+      <div className="mt-auto flex flex-wrap gap-3 pt-2">
+        <Link href="/libro-de-reclamaciones" className="boton-del-sitio boton-del-sitio--capitan">Libro de Reclamaciones</Link>
+        <Link href="/libro-de-reclamaciones/seguimiento" className={`${ENLACE} self-center`}>Seguir un reclamo</Link>
+      </div>
+    </section>
   );
 }
 

@@ -1,9 +1,13 @@
 import type { ClubPublico } from "@/compartido/club/servicios/club";
-import { DatosDeContacto, HorarioDeAtencion, InvitacionDelClub } from "./contacto-del-club";
+import { AQuienAcudir } from "./a-quien-acudir";
+import { DatosDeContacto, DatosDelProveedor, HorarioDeAtencion, InvitacionDelClub } from "./contacto-del-club";
 
 const TITULO = "font-titular text-3xl leading-none font-black text-tinta";
 
-/** Dónde está el local, cómo llamarlo o escribirle, cuándo abre y la invitación a reservar. */
+/**
+ * Todo para comunicarse con el local: dónde está y cómo llamar o escribir, cuándo abre, a quién acudir
+ * según el caso y los datos del proveedor, con la invitación a reservar.
+ */
 export function PaginaDeContacto({ club }: { club: Pick<ClubPublico, "horario" | "local"> }) {
   return (
     <div className="flex flex-col gap-6">
@@ -17,7 +21,11 @@ export function PaginaDeContacto({ club }: { club: Pick<ClubPublico, "horario" |
           <HorarioDeAtencion horario={club.horario} />
         </section>
       </div>
-      <InvitacionDelClub className="min-h-[17rem]" />
+      <AQuienAcudir />
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        <DatosDelProveedor local={club.local} />
+        <InvitacionDelClub className="min-h-[17rem]" />
+      </div>
     </div>
   );
 }
