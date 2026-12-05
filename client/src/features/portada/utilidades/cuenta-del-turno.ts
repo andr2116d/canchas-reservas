@@ -1,5 +1,5 @@
 import type { TarifaDelClub } from "@/compartido/club/servicios/club";
-import { dividirEntre } from "@/compartido/club/utilidades/precio-por-persona";
+import { dividirEntre, precioPorPersona } from "@/compartido/club/utilidades/precio-por-persona";
 
 export type FranjaDelPrecio = "DIA" | "NOCHE";
 
@@ -27,4 +27,16 @@ export function cuentaDelTurno(tarifa: TarifaDelClub, franja: FranjaDelPrecio, j
     adelanto,
     adelantoPorPersona: adelanto && dividirEntre(adelanto, jugadores),
   };
+}
+
+/** Lo menos que pone cada uno por un turno completo, entre los que entran en la cancha: el «desde» de los precios. */
+export function menorPrecioPorPersona(tarifas: TarifaDelClub[]): string | undefined {
+  const montos = tarifas.flatMap((t) => [t.precioDia, t.precioNoche].map((precio) => precioPorPersona(precio, t.tipo)));
+  return montos.sort((a, b) => Number(a) - Number(b))[0];
+}
+
+/** El título de los precios en la página principal: desde cuánto sale por persona, o que aún no hay precios. */
+export function tituloDePrecios(tarifas: TarifaDelClub[]): string {
+  const desde = menorPrecioPorPersona(tarifas);
+  return desde ? `Desde S/ ${desde} por persona.` : "Pronto, nuestros precios.";
 }

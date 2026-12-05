@@ -1,5 +1,4 @@
 import type { ClubPublico } from "@/compartido/club/servicios/club";
-import { CalculadoraDelTurno } from "./calculadora-del-turno";
 import { MarcadorDePrecios } from "./marcador-de-precios";
 import { MaterialQuePrestamos } from "./material-que-prestamos";
 import { NotasDePrecios } from "./precios-del-club";
@@ -16,18 +15,13 @@ function SiCancelas({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
   );
 }
 
-/** Los precios del local: el marcador, la calculadora para dividir el turno, la cancelación y el material. */
+/** Los precios del local: el marcador con la cuenta por persona, lo que conviene saber, la cancelación y el material. */
 export function PaginaDePrecios({ club }: { club: ClubPublico }) {
   if (club.tarifas.length === 0) return <p className="tarjeta-del-sitio text-grava">Pronto publicaremos nuestros precios.</p>;
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
-        <div className="flex flex-col gap-6">
-          <MarcadorDePrecios tarifas={club.tarifas} horario={club.horario} />
-          <NotasDePrecios tarifas={club.tarifas} adelanto={club.adelanto} />
-        </div>
-        <CalculadoraDelTurno tarifas={club.tarifas} />
-      </div>
+      <MarcadorDePrecios tarifas={club.tarifas} horario={club.horario} />
+      <NotasDePrecios tarifas={club.tarifas} adelanto={club.adelanto} />
       <div className="grid items-start gap-6 md:grid-cols-2">
         <SiCancelas cancelacion={club.cancelacion} />
         <MaterialQuePrestamos adicionales={club.adicionales} />
