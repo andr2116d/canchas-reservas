@@ -15,7 +15,7 @@ async function ContactoCargado() {
 export default function PaginaDeContactoDelClub() {
   return (
     <>
-      <CabeceraDePagina titulo="Contacto" bajada="Dónde estamos, cómo llamarnos y cuándo atendemos." />
+      <CabeceraDePagina titulo="Contacto" bajada="Dónde estamos, cómo llamarnos, a quién acudir según el caso y quién presta el servicio." />
       <div className="envoltura-del-sitio -mt-16 pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando contacto…" />}>
           <ContactoCargado />

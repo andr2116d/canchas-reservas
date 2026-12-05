@@ -54,7 +54,7 @@ describe("PaginaDeContacto", () => {
   it("sin datos del local ni horario dice qué falta, sin inventarlo", () => {
     render(<PaginaDeContacto club={{ local: null, horario: null }} />);
 
-    expect(screen.getAllByText("Se configura en administración")).toHaveLength(3);
+    expect(within(screen.getByRole("region", { name: "Llámanos o escríbenos" })).getAllByText("Se configura en administración")).toHaveLength(3);
     expect(screen.getByText("Pronto publicaremos nuestro horario.")).toBeInTheDocument();
   });
 });

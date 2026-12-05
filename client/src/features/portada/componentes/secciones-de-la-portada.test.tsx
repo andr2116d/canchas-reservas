@@ -34,7 +34,24 @@ describe("Secciones de la portada", () => {
     expect(screen.getByRole("link", { name: "987 654 321" })).toHaveAttribute("href", "tel:+51987654321");
     expect(screen.getByRole("link", { name: "(044) 123456" })).toHaveAttribute("href", "tel:+5144123456");
     expect(screen.getByRole("link", { name: "contacto@laprevia.pe" })).toHaveAttribute("href", "mailto:contacto@laprevia.pe");
-    expect(screen.getByText("Oficina").nextSibling).toHaveTextContent("Lunes a viernes, de 08:00 a 16:00");
+  });
+
+  it("el contacto da los datos del proveedor: razón social, RUC y el horario de oficina para reclamos", () => {
+    render(<PaginaDeContacto club={{ horario: club.horario, local: club.local }} />);
+
+    const proveedor = screen.getByRole("region", { name: "Datos del proveedor" });
+    expect(proveedor).toHaveTextContent("Inversiones La Previa S.A.C.");
+    expect(proveedor).toHaveTextContent("20131312955");
+    expect(within(proveedor).getByText("Oficina").nextSibling).toHaveTextContent("Lunes a viernes, de 08:00 a 16:00, para atender reclamos");
+  });
+
+  it("el contacto dice a quién acudir según el caso", () => {
+    render(<PaginaDeContacto club={{ horario: club.horario, local: club.local }} />);
+
+    const casos = screen.getByRole("region", { name: "A quién acudir según el caso" });
+    expect(within(casos).getByRole("link", { name: "Libro de Reclamaciones" })).toHaveAttribute("href", "/libro-de-reclamaciones");
+    expect(within(casos).getByRole("link", { name: "Olvidé mi contraseña" })).toHaveAttribute("href", "/recuperar-contrasena");
+    expect(casos).toHaveTextContent("En recepción, con tu documento: en efectivo, Yape o Plin.");
   });
 
   it("el contacto muestra legible una dirección guardada en mayúsculas", () => {
@@ -70,6 +87,7 @@ describe("Secciones de la portada", () => {
 
     expect(screen.getByText("Lunes").nextSibling).toHaveTextContent("08:00 – 23:00");
     expect(screen.getByText("Martes a domingo").nextSibling).toHaveTextContent("Cerrado");
-    expect(screen.getAllByText("Se configura en administración")).toHaveLength(3);
+    expect(within(screen.getByRole("region", { name: "Llámanos o escríbenos" })).getAllByText("Se configura en administración")).toHaveLength(3);
+    expect(within(screen.getByRole("region", { name: "Datos del proveedor" })).getAllByText("Se configura en administración")).toHaveLength(3);
   });
 });

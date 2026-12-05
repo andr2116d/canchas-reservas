@@ -254,3 +254,27 @@
     transform: translateX(0.2rem);
   }
 }
+
+/* A quién acudir: cada caso con su canal, en columnas que se acomodan al ancho. */
+.casos-de-contacto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.caso-de-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-top: 3px solid var(--color-capitan);
+  padding-top: 0.8rem;
+}
+
+.caso-de-contacto dt {
+  font-weight: 800;
+  color: var(--color-tinta);
+}
+
+.caso-de-contacto dd {
+  color: var(--color-grava);
+}
