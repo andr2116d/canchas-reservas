@@ -282,3 +282,55 @@
   background: linear-gradient(0deg, rgb(9 33 26 / 0.95) 20%, rgb(9 33 26 / 0.2));
   content: "";
 }
+
+/* «Ver más» de cada sección: una barra a todo el ancho al pie, que dice qué hay en la página. */
+.ver-mas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  border: 1.5px solid rgb(14 59 46 / 0.18);
+  border-radius: 1.25rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.5rem;
+  background: var(--color-papel);
+  color: var(--color-cancha);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 100ms ease;
+}
+
+.ver-mas__flecha {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--color-cancha);
+  color: var(--color-capitan);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ver-mas:active {
+  transform: scale(0.99);
+}
+
+.ver-mas:focus-visible {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .ver-mas:hover {
+    border-color: var(--color-cancha);
+    background: var(--color-cancha);
+    color: var(--color-papel);
+  }
+
+  .ver-mas:hover .ver-mas__flecha {
+    background: var(--color-capitan);
+    color: var(--color-cancha);
+    transform: translateX(0.2rem);
+  }
+}

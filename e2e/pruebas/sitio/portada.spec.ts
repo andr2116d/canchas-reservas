@@ -55,9 +55,9 @@ for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
 
 test("cada resumen de la portada lleva a su página completa", async ({ page }) => {
   for (const { enlace, ruta, titulo } of [
-    { enlace: "Calcular cuánto pone cada uno", ruta: "/precios", titulo: "Precios" },
-    { enlace: "Ver preguntas frecuentes", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
-    { enlace: "Ver contacto", ruta: "/contacto", titulo: "Contacto" },
+    { enlace: "Ver precios, cancelación y material que prestamos", ruta: "/precios", titulo: "Precios" },
+    { enlace: "Ver todas las preguntas", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
+    { enlace: "Ver todos los datos de contacto", ruta: "/contacto", titulo: "Contacto" },
   ]) {
     await page.goto("/");
     await page.getByRole("main").getByRole("link", { name: enlace }).click();

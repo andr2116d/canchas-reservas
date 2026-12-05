@@ -24,13 +24,13 @@ async function SeccionesDelClub() {
           encabezado={<EncabezadoDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las libres se ven en verde vivo. Toca cualquier cancha para ver cuándo está libre y reservarla." oscura />}
         />
       </section>
-      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Calcular cuánto pone cada uno</VerMas>}>
+      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Ver precios, cancelación y material que prestamos</VerMas>}>
         <PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={club.adelanto} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="como-reservar" antetitulo="Antes del pitazo" titulo="Reserva en cuatro pasos." conFranjas accion={<VerMas href="/preguntas">Ver preguntas frecuentes</VerMas>}>
+      <SeccionDeLaPortada id="como-reservar" antetitulo="Antes del pitazo" titulo="Reserva en cuatro pasos." conFranjas accion={<VerMas href="/preguntas">Ver todas las preguntas</VerMas>}>
         <ComoReservar enFila />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos." accion={<VerMas href="/contacto">Ver contacto</VerMas>}>
+      <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos." accion={<VerMas href="/contacto">Ver todos los datos de contacto</VerMas>}>
         <ResumenDeContacto horario={club.horario} local={club.local} />
       </SeccionDeLaPortada>
     </>
