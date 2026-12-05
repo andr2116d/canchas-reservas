@@ -9,9 +9,8 @@
   grid-template-areas:
     "encabezado tamano"
     "escenario escenario"
-    "leyenda leyenda"
     "tablero tablero";
-  gap: 1.25rem 2rem;
+  gap: 1.5rem 2rem;
   overflow: hidden;
   padding: 5.5rem max(1.25rem, calc((100% - 74rem) / 2 + 1.25rem)) 4.5rem;
   color: var(--color-tiza);
@@ -44,10 +43,12 @@
   opacity: 1;
 }
 
+/* Arriba el lienzo se funde con el cielo: el título se lee limpio y el otro tamaño queda de fondo. */
 .maqueta__lienzo {
   display: block;
   width: 100%;
   height: 100%;
+  mask-image: linear-gradient(to bottom, transparent 5rem, black 19rem);
 }
 
 .maqueta:not([data-modo="3d"]) .maqueta__lienzo {
@@ -58,7 +59,6 @@
 .maqueta__encabezado,
 .maqueta__escenario,
 .selector-de-tamano,
-.leyenda-del-plano,
 .tablero-del-plano {
   position: relative;
   z-index: 1;
@@ -92,7 +92,7 @@
 
 .selector-de-tamano {
   grid-area: tamano;
-  align-self: start;
+  align-self: end;
   justify-self: end;
   display: flex;
   gap: 0.25rem;
@@ -105,7 +105,11 @@
   border-radius: 0.9rem;
   padding: 0.3rem 1rem;
   font-weight: 700;
-  transition: background-color 150ms ease;
+  transition: background-color 200ms ease, color 200ms ease, transform 100ms ease;
+}
+
+.selector-de-tamano button:active {
+  transform: scale(0.96);
 }
 
 .selector-de-tamano button[aria-pressed="true"] {
@@ -245,35 +249,11 @@
   background-size: auto;
 }
 
-.leyenda-del-plano {
-  grid-area: leyenda;
-  justify-self: start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  border-radius: 1rem;
-  padding: 0.6rem 1rem;
-  font-size: 0.875rem;
-}
-
-.leyenda-del-plano li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.leyenda-del-plano__muestra {
-  width: 1.2rem;
-  height: 0.8rem;
-  flex: none;
-  border-radius: 0.25rem;
-}
-
 /* En el celular todo va en una columna, la cámara mira más desde arriba y los nombres no llevan detalle. */
 @media (max-width: 767px) {
   .maqueta {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "encabezado" "tamano" "escenario" "leyenda" "tablero";
+    grid-template-areas: "encabezado" "tamano" "escenario" "tablero";
     padding-block: 4rem 2.5rem;
   }
 

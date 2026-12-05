@@ -1,5 +1,6 @@
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
-import type { EstadoDelTurno, TipoDelMapa } from "../servicios/disponibilidad";
+import { sumarDias } from "@/compartido/ui/fecha-en-lima";
+import type { EstadoDelTurno, MapaDelDia, TipoDelMapa } from "../servicios/disponibilidad";
 import { canchasALaHora, type HoraDelTipo } from "./turnos-por-hora";
 
 /** El estado con que se dibuja una cancha: el de su turno, o que es del otro tamaño o que no hay hora elegida. */
@@ -134,4 +135,10 @@ export function marcasDeLaLinea(cantidad: number): number[] {
   if (cantidad <= MARCAS_DE_LA_LINEA) return Array.from({ length: cantidad }, (_, i) => i);
   const salto = (cantidad - 1) / (MARCAS_DE_LA_LINEA - 1);
   return Array.from({ length: MARCAS_DE_LA_LINEA }, (_, i) => Math.round(i * salto));
+}
+
+/** El día anterior o el siguiente que se puede consultar: desde hoy hasta el último día con turnos. */
+export function diaVecino({ fecha, hoy, ultimaFecha }: Pick<MapaDelDia, "fecha" | "hoy" | "ultimaFecha">, paso: 1 | -1): string | undefined {
+  const vecino = sumarDias(fecha, paso);
+  return vecino < hoy || vecino > ultimaFecha ? undefined : vecino;
 }
