@@ -62,6 +62,26 @@ describe("PlanoDelLocal", () => {
     expect(within(await plano()).getByRole("link", { name: /Cancha 1, techada: libre a las 18:00/ })).toBeInTheDocument();
   });
 
+  it("el tamaño elegido va adelante y en grande; el otro queda atrás, chico", async () => {
+    mostrar();
+
+    const lista = await plano();
+    expect(within(lista).getByText("Cancha 1").closest("li[data-tipo]")).toHaveAttribute("data-elegido");
+    expect(within(lista).getByText("Cancha 3").closest("li[data-tipo]")).not.toHaveAttribute("data-elegido");
+  });
+
+  it("al tocar el conteo de otro tamaño lo elige, también en el panel", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    const futbol7 = await screen.findByRole("button", { name: "1 cancha de fútbol 7" });
+
+    await usuario.click(futbol7);
+
+    expect(screen.getByRole("group", { name: "Cuántos juegan" })).toContainElement(screen.getByRole("button", { name: "Fútbol 7", pressed: true }));
+    expect(screen.getByRole("button", { name: /canchas de fútbol 5$/ })).toHaveAttribute("aria-pressed", "false");
+    expect(within(await plano()).getByText("Cancha 3").closest("li[data-tipo]")).toHaveAttribute("data-elegido");
+  });
+
   it("sin canchas publicadas no dibuja el plano", async () => {
     mostrar(mapaDePrueba({ tipos: [] }));
 

@@ -82,8 +82,9 @@ function Resultado() {
 export function ArmaTuPartido() {
   const partido = usePartido();
   const { mapa, tipo, horas, hora } = partido;
-  const [franjaElegida, setFranjaElegida] = useState<Franja>();
-  const franja = franjaElegida ?? (hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]));
+  // La franja elegida vale para su tipo: si el tipo cambia, aquí o desde el plano, se vuelve a la de la hora.
+  const [franjaElegida, setFranjaElegida] = useState<{ tipo?: string; franja: Franja }>();
+  const franja = (franjaElegida?.tipo === tipo?.tipo ? franjaElegida?.franja : undefined) ?? (hora ? franjaDe(hora) : horas[0] && franjaDe(horas[0]));
   const { contenido, estilo } = useAltoQueSeDespliega<HTMLDivElement>();
   return (
     <form aria-label="Arma tu partido" onSubmit={(evento) => evento.preventDefault()} className="arma-tu-partido">
@@ -95,14 +96,14 @@ export function ArmaTuPartido() {
           {mapa && mapa.tipos.length > 1 && (
             <div role="group" aria-label="Cuántos juegan" className="arma-tu-partido__opciones">
               {mapa.tipos.map((t) => (
-                <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo?.tipo} onClick={() => { setFranjaElegida(undefined); partido.elegirTipo(t.tipo); }} className="selector-de-tipo">
+                <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo?.tipo} onClick={() => partido.elegirTipo(t.tipo)} className="selector-de-tipo">
                   {NOMBRE_DEL_TIPO[t.tipo]}
                 </button>
               ))}
             </div>
           )}
           <DiasDeLaSemana />
-          {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={setFranjaElegida} className="arma-tu-partido__opciones" />}
+          {franja && <SelectorDeFranja horas={horas} vista={franja} alElegir={(elegida) => setFranjaElegida({ tipo: tipo?.tipo, franja: elegida })} className="arma-tu-partido__opciones" />}
           {franja && <HorasDeLaFranja horas={horas.filter((h) => franjaDe(h) === franja)} elegida={hora?.desde} alElegir={partido.elegirHora} />}
           <Resultado />
         </div>

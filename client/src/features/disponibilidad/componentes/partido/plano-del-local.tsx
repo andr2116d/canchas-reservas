@@ -51,7 +51,7 @@ function Pabellon({ tipo, detalles }: { tipo: TipoDelMapa; detalles: Detalles })
   const items: CanchaEnElPlano[] = !esElegido ? tipo.canchas.map((cancha) => ({ cancha, estado: "OTRO_TIPO" })) : hora ? canchasALaHora(tipo, hora.desde) : tipo.canchas.map((cancha) => ({ cancha, estado: "SIN_HORA" }));
   const estilo = { "--columnas": columnasPara(tipo.canchas.length), "--columnas-celular": Math.min(columnasPara(tipo.canchas.length), 3) } as CSSProperties;
   return (
-    <li className="plano-del-local__pabellon" data-tipo={tipo.tipo} style={estilo}>
+    <li className="plano-del-local__pabellon" data-tipo={tipo.tipo} data-elegido={esElegido ? "" : undefined} style={estilo}>
       <p className="plano-del-local__rotulo">{NOMBRE_DEL_TIPO[tipo.tipo]}</p>
       <ul className="plano-del-local__canchas">
         {items.map((item) => <li key={item.cancha.id}><Cancha item={item} desde={esElegido ? hora?.desde : undefined} tipo={tipo} detalles={detalles} /></li>)}
@@ -60,15 +60,19 @@ function Pabellon({ tipo, detalles }: { tipo: TipoDelMapa; detalles: Detalles })
   );
 }
 
-/** Cuántas quedan libres de cada tamaño a la hora elegida. */
+const canchasEnPalabras = (n: number) => (n === 1 ? "1 cancha" : `${n} canchas`);
+
+/** Cuántas quedan libres de cada tamaño a la hora elegida; tocar otro tamaño lo elige, también en el panel. */
 function Conteo() {
-  const { mapa, tipo: elegido, hora } = usePartido();
+  const { mapa, tipo: elegido, hora, elegirTipo } = usePartido();
   return (
     <ul className="flex flex-col gap-2">
       {mapa?.tipos.filter((t) => t.canchas.length > 0).map((t) => {
-        const libres = t.tipo === elegido?.tipo && hora ? canchasALaHora(t, hora.desde).filter((c) => c.estado === "DISPONIBLE").length : undefined;
+        const esElegido = t.tipo === elegido?.tipo;
+        const libres = esElegido && hora ? canchasALaHora(t, hora.desde).filter((c) => c.estado === "DISPONIBLE").length : undefined;
         const nombre = NOMBRE_DEL_TIPO[t.tipo].toLowerCase();
-        return <li key={t.tipo} className="rounded-2xl bg-white/6 px-4 py-3">{libres === undefined ? `${t.canchas.length} canchas de ${nombre}` : `${libres} de ${t.canchas.length} canchas de ${nombre} libres a las ${hora?.desde}`}</li>;
+        const texto = libres === undefined ? `${canchasEnPalabras(t.canchas.length)} de ${nombre}` : `${libres} de ${t.canchas.length} canchas de ${nombre} libres a las ${hora?.desde}`;
+        return <li key={t.tipo}><button type="button" aria-pressed={esElegido} onClick={() => elegirTipo(t.tipo)} className="plano-del-local__conteo">{texto}</button></li>;
       })}
     </ul>
   );
@@ -76,7 +80,8 @@ function Conteo() {
 
 /**
  * El local visto desde arriba: cada cancha en su sitio, por tamaño, iluminada si está libre a la hora
- * elegida en el panel de la foto. Una libre lleva a reservarla. El orden es por nombre, no el del local.
+ * elegida en el panel de la foto. El tamaño elegido va adelante y en grande; una libre lleva a
+ * reservarla. El orden es por nombre, no el del local.
  */
 export function PlanoDelLocal({ caracteristicas }: { caracteristicas: Detalles }) {
   const { mapa } = usePartido();

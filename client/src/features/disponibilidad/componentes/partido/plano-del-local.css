@@ -24,6 +24,36 @@
   gap: 0.65rem;
 }
 
+/* El conteo de cada tamaño también lo elige: el elegido se marca con el brazalete de capitán. */
+.plano-del-local__conteo {
+  width: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-tiza);
+  text-align: left;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.plano-del-local__conteo[aria-pressed="true"] {
+  border-color: var(--color-capitan);
+  background: rgb(220 235 123 / 0.12);
+  font-weight: 700;
+  color: var(--color-papel);
+}
+
+@media (hover: hover) {
+  .plano-del-local__conteo:hover:not([aria-pressed="true"]) {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
+.plano-del-local__conteo:focus-visible {
+  outline: 3px solid var(--color-capitan);
+  outline-offset: 2px;
+}
+
 .plano-del-local__muestra {
   width: 1.4rem;
   height: 0.9rem;
@@ -44,6 +74,7 @@
 .plano-del-local__terreno {
   --ancho-5: 7rem;
   --ancho-7: 8.75rem;
+  --ancho-otro: 4rem;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -59,14 +90,29 @@
 }
 
 .plano-del-local__terreno[data-muchas] {
-  --ancho-5: 4.75rem;
-  --ancho-7: 6rem;
+  --ancho-5: 6rem;
+  --ancho-7: 7.25rem;
+  --ancho-otro: 3rem;
 }
 
+/* El tamaño elegido va al final, que en el terreno inclinado queda adelante, y en grande. */
 .plano-del-local__pabellon {
+  --ancho: var(--ancho-5);
   display: grid;
   gap: 0.6rem;
   transform-style: preserve-3d;
+}
+
+.plano-del-local__pabellon[data-elegido] {
+  order: 1;
+}
+
+.plano-del-local__pabellon:not([data-elegido]) {
+  --ancho: var(--ancho-otro);
+}
+
+.plano-del-local__pabellon:not([data-elegido]) .plano-del-local__nombre {
+  display: none;
 }
 
 .plano-del-local__rotulo {
@@ -78,12 +124,13 @@
 
 .plano-del-local__canchas {
   display: grid;
-  grid-template-columns: repeat(var(--columnas), var(--ancho, var(--ancho-5)));
+  grid-template-columns: repeat(var(--columnas), var(--ancho));
   gap: 0.8rem;
   transform-style: preserve-3d;
+  transition: grid-template-columns 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.plano-del-local__pabellon[data-tipo="FUTBOL_7"] {
+.plano-del-local__pabellon[data-tipo="FUTBOL_7"][data-elegido] {
   --ancho: var(--ancho-7);
 }
 
@@ -204,16 +251,18 @@
     font-size: 0.85rem;
   }
 
-  .plano-del-local__terreno {
-    --ancho-5: 4.25rem;
-    --ancho-7: 5.25rem;
+  .plano-del-local__terreno,
+  .plano-del-local__terreno[data-muchas] {
+    --ancho-5: 4.75rem;
+    --ancho-7: 5.5rem;
+    --ancho-otro: 2.25rem;
     gap: 1.25rem;
     padding: 1.25rem;
     transform: rotateX(40deg) rotateZ(-12deg) scale(0.86);
   }
 
   .plano-del-local__canchas {
-    grid-template-columns: repeat(var(--columnas-celular), var(--ancho, var(--ancho-5)));
+    grid-template-columns: repeat(var(--columnas-celular), var(--ancho));
     gap: 0.5rem;
   }
 }
@@ -225,9 +274,11 @@
     contain: paint;
   }
 
-  .plano-del-local__terreno {
-    --ancho-5: 3.6rem;
-    --ancho-7: 4.5rem;
+  .plano-del-local__terreno,
+  .plano-del-local__terreno[data-muchas] {
+    --ancho-5: 4rem;
+    --ancho-7: 4.6rem;
+    --ancho-otro: 1.9rem;
     gap: 1rem;
     padding: 1rem;
     transform: rotateX(40deg) rotateZ(-12deg) scale(0.78);
@@ -235,7 +286,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plano-del-local__cancha {
+  .plano-del-local__cancha,
+  .plano-del-local__canchas {
     transition: none;
   }
 }
