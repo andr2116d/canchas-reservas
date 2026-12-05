@@ -60,6 +60,18 @@ describe("ArmaTuPartido", () => {
     expect(screen.getByText("Turno corto de 1 h, cobrado en proporción.")).toBeInTheDocument();
   });
 
+  it("al cambiar de franja elige su primera hora con canchas libres y el cierre la sigue", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 17:00");
+
+    await usuario.click(screen.getByRole("button", { name: /^De noche/ }));
+
+    expect(within(horas()).getByRole("button", { name: "18:00, 1 libre" })).toHaveAttribute("aria-pressed", "true");
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 18:00");
+    expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining("desde=18%3A00"));
+  });
+
   it("cada hora dice cuántas canchas quedan; una llena no se puede elegir", async () => {
     const usuario = userEvent.setup();
     mostrar();
