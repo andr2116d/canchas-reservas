@@ -9,3 +9,4 @@ export {
   VENTANA_INICIAL,
   type VentanaDeLlegada,
 } from './dominio/ventana-de-llegada';
+export { VentanaDeLlegadaUseCase } from './aplicacion/ventana-de-llegada.use-case';

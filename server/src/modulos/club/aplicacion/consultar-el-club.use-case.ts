@@ -2,7 +2,10 @@ import { TIPOS_DE_CANCHA } from '../../../compartido/dominio/tipo-de-cancha';
 import type {
   AdelantoRepository,
   PorcentajeDeAdelanto,
+  VentanaDeLlegada,
+  VentanaDeLlegadaUseCase,
 } from '../../adelanto/api-adelanto';
+import type { PlazoVigenteUseCase } from '../../plazo-de-pago/api-plazo-de-pago';
 import type { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
 import type {
   RangoDeCancelacion,
@@ -43,6 +46,10 @@ export interface ClubPublico {
   adicionales: AdicionalDelClub[];
   /** Identidad del local (razón social, RUC, dirección, teléfonos y correo); nula si no se guardó. */
   local: DatosDelLocalPublicos | null;
+  /** Cuánto se retiene un turno separado para pagarlo: el vigente o el de por defecto. */
+  minutosParaPagar: number;
+  /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
+  llegada: VentanaDeLlegada;
 }
 
 /** Los datos del local tal como se muestran al público. */
@@ -64,6 +71,8 @@ export interface DependenciasDelClub {
   reglas: Pick<ReglaDeCancelacionRepository, 'vigente'>;
   catalogo: CatalogoDelClub;
   local: Pick<DatosPublicosDelLocalUseCase, 'vigentes'>;
+  plazo: Pick<PlazoVigenteUseCase, 'ejecutar'>;
+  llegada: Pick<VentanaDeLlegadaUseCase, 'consultar'>;
 }
 
 function diasQueAbre(horario: HorarioSemanal): DiaDelClub[] {
@@ -95,6 +104,7 @@ export class ConsultarElClubUseCase {
         this.de.reglas.vigente(),
         this.localVigente(),
       ]);
+    const condiciones = await this.condicionesDeReserva();
     return {
       canchas,
       tarifas: await this.tarifasVigentes(
@@ -106,6 +116,20 @@ export class ConsultarElClubUseCase {
       cancelacion: regla ? [...regla.regla.rangos] : null,
       adicionales,
       local,
+      ...condiciones,
+    };
+  }
+
+  /** El plazo para pagar y la ventana de llegada que rigen para una reserva nueva. */
+  private async condicionesDeReserva() {
+    const [plazo, llegada] = await Promise.all([
+      this.de.plazo.ejecutar(),
+      this.de.llegada.consultar(),
+    ]);
+    const { minutosAntes, minutosDespues } = llegada.vigente ?? llegada.inicial;
+    return {
+      minutosParaPagar: plazo.valor,
+      llegada: { minutosAntes, minutosDespues },
     };
   }
 

@@ -41,6 +41,6 @@ import { PrismaVentanasDeLlegadaAdapter } from './infraestructura/persistencia/p
       inject: [ADELANTO_REPOSITORY],
     },
   ],
-  exports: [ADELANTO_REPOSITORY],
+  exports: [ADELANTO_REPOSITORY, VentanaDeLlegadaUseCase],
 })
 export class AdelantoModule {}
