@@ -155,11 +155,25 @@ test("el panel de la foto y el plano del local se mueven juntos y una cancha lib
   await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
 
   await expect(panel).toContainText("a las 20:30");
-  const plano = page.getByRole("list", { name: "Canchas del local, vistas desde arriba" });
+  const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
   await plano.getByRole("link", { name: "Disp Uno: libre a las 20:30. Reservarla" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/reservar\\?fecha=${MANANA}&tipo=FUTBOL_5&desde=20%3A30&cancha=\\d+`));
   await expect(tuTurno(page)).toContainText("Disp Uno");
+});
+
+test("las flechas del plano cambian la hora también en el panel", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
+  await panel.getByRole("button", { name: /^De noche/ }).click();
+  await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
+
+  await page.getByRole("button", { name: "Hora siguiente" }).click();
+
+  await expect(page.getByRole("status", { name: "Hora que se ve en el plano" })).toContainText("21:30");
+  await expect(panel).toContainText("a las 21:30");
+  await expect(page.getByRole("list", { name: "Canchas de fútbol 5 a las 21:30" })).toBeVisible();
 });
 
 test("una cancha sin luz no se ofrece de noche en el plano y lo dice", async ({ page }) => {
@@ -169,7 +183,7 @@ test("una cancha sin luz no se ofrece de noche en el plano y lo dice", async ({ 
   await panel.getByRole("button", { name: /^De noche/ }).click();
   await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
 
-  const plano = page.getByRole("list", { name: "Canchas del local, vistas desde arriba" });
+  const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
   await expect(plano.getByRole("img", { name: "Disp Dos, solo de día: sin luz a las 20:30" })).toBeVisible();
   await expect(plano.getByRole("link", { name: /^Disp Dos/ })).toHaveCount(0);
 });

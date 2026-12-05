@@ -1,0 +1,231 @@
+/* El plano del local: la escena 3D en una vitrina oscura, con los nombres encima y la leyenda debajo. */
+.plano-del-local {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.escena-del-local {
+  position: relative;
+  aspect-ratio: 16 / 6.5;
+  min-height: 20rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1.75rem;
+  background: radial-gradient(120% 90% at 50% 100%, #184a39, #0a2a20);
+  box-shadow: 0 40px 80px -50px rgb(0 0 0 / 0.8);
+}
+
+.escena-del-local:not([data-modo="3d"]) {
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+/* Lo del fondo se desvanece hacia arriba: es contexto, no se corta de golpe. */
+.escena-del-local__lienzo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(to bottom, transparent, black 22%);
+}
+
+.escena-del-local:not([data-modo="3d"]) .escena-del-local__lienzo {
+  display: none;
+}
+
+/* Los nombres sobre cada cancha: el lienzo no recibe el teclado, ellos sí. */
+.etiquetas-del-plano {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.etiquetas-del-plano > li {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.etiquetas-del-plano .cancha-del-plano {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  background: rgb(6 28 21 / 0.72);
+  color: var(--color-papel);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.7);
+}
+
+.etiquetas-del-plano .cancha-del-plano[data-estado="DISPONIBLE"] {
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+}
+
+.cancha-del-plano:focus-visible {
+  outline: 3px solid var(--color-papel);
+  outline-offset: 2px;
+}
+
+/* Sin 3D, el mismo local en 2D: cada cancha como una ficha vista desde arriba, con sus líneas. */
+.plano-en-dos-dimensiones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.7rem;
+  padding: 1.25rem;
+}
+
+@media (max-width: 639px) {
+  .plano-en-dos-dimensiones {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+    padding: 0.9rem;
+  }
+
+  .plano-en-dos-dimensiones .cancha-del-plano {
+    font-size: 0.75rem;
+  }
+}
+
+.plano-en-dos-dimensiones .cancha-del-plano {
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 10;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background-color: #25684e;
+  background-image: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45));
+  background-size: 2px 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+  color: var(--color-papel);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.plano-en-dos-dimensiones .cancha-del-plano[data-estado="DISPONIBLE"] {
+  background-color: #33a06d;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.6), 0 0 0 2px var(--color-capitan);
+}
+
+/* Los colores de cada estado, iguales en la escena, en el plano 2D y en la leyenda. */
+.plano-en-dos-dimensiones [data-estado="OCUPADO"], .leyenda-del-plano__muestra[data-estado="OCUPADO"] { background-color: #163f32; }
+.plano-en-dos-dimensiones [data-estado="PENDIENTE"], .leyenda-del-plano__muestra[data-estado="PENDIENTE"] { background-color: #7c7534; }
+.plano-en-dos-dimensiones [data-estado="SIN_LUZ"], .leyenda-del-plano__muestra[data-estado="SIN_LUZ"],
+.plano-en-dos-dimensiones [data-estado="YA_EMPEZO"], .leyenda-del-plano__muestra[data-estado="YA_EMPEZO"] { background-color: #1a2420; }
+.leyenda-del-plano__muestra[data-estado="DISPONIBLE"] { background-color: #33a06d; box-shadow: 0 0 0 2px var(--color-capitan); }
+.plano-en-dos-dimensiones [data-estado="MANTENIMIENTO"], .leyenda-del-plano__muestra[data-estado="MANTENIMIENTO"] {
+  background-image: repeating-linear-gradient(135deg, #2a2f2c 0 8px, #e5b93c 8px 16px);
+  background-size: auto;
+}
+
+.leyenda-del-plano {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  color: rgb(244 246 239 / 0.85);
+}
+
+.leyenda-del-plano li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.leyenda-del-plano__muestra {
+  width: 1.3rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 0.25rem;
+}
+
+/* Junto al título: el tamaño y la hora, en el mismo vidrio que «Arma tu partido». */
+.controles-del-plano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.controles-del-plano__grupo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.1rem;
+  padding: 0.25rem;
+  background: rgb(0 0 0 / 0.22);
+  color: var(--color-tiza);
+}
+
+.controles-del-plano__tipo {
+  min-height: 2.75rem;
+  border-radius: 0.9rem;
+  padding: 0.3rem 0.95rem;
+  font-weight: 700;
+  transition: background-color 150ms ease;
+}
+
+.controles-del-plano__tipo[aria-pressed="true"] {
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.controles-del-plano__libres {
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.controles-del-plano__hora > span {
+  padding-inline: 0.5rem;
+}
+
+.controles-del-plano__hora strong {
+  font-family: var(--font-titular);
+  font-size: 1.35rem;
+  color: var(--color-capitan);
+}
+
+.controles-del-plano__hora button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.9rem;
+  color: var(--color-papel);
+}
+
+.controles-del-plano__hora button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+@media (hover: hover) {
+  .controles-del-plano__tipo:hover:not([aria-pressed="true"]),
+  .controles-del-plano__hora button:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+.controles-del-plano button:focus-visible {
+  outline: 3px solid var(--color-capitan);
+  outline-offset: 2px;
+}
+
+/* En el celular la escena es más alta que ancha y los nombres, más chicos. */
+@media (max-width: 639px) {
+  .escena-del-local[data-modo="3d"] {
+    aspect-ratio: 4 / 5;
+    min-height: 0;
+  }
+
+  .etiquetas-del-plano .cancha-del-plano {
+    padding: 0.15rem 0.45rem;
+    font-size: 0.7rem;
+  }
+}
