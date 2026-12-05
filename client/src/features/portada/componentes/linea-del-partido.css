@@ -1,0 +1,148 @@
+/* De la reserva al pitazo: una línea de banda con cada momento colgando de ella. La cifra que rige es
+ * lo que se lee primero, en la letra del marcador; el pitazo cierra la línea. */
+.linea-del-partido {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.linea-del-partido__momentos {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 2rem;
+}
+
+/* La línea pasa por los puntos y se aclara hacia el pitazo. */
+.linea-del-partido__momentos::before {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  right: 1.5rem;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-capitan), rgb(220 235 123 / 0.35));
+}
+
+.linea-del-partido__momentos > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 2.25rem;
+}
+
+.linea-del-partido__momentos > li:not(.linea-del-partido__pitazo)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 3px solid var(--color-cancha);
+  border-radius: 999px;
+  background: var(--color-capitan);
+  box-shadow: 0 0 0 2px var(--color-capitan);
+}
+
+.linea-del-partido__nombre {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-capitan);
+}
+
+.linea-del-partido__cifra {
+  font-family: var(--font-titular);
+  font-size: clamp(2.25rem, 3.2vw, 2.85rem);
+  font-weight: 900;
+  line-height: 0.95;
+  white-space: nowrap;
+  color: var(--color-papel);
+  font-variant-numeric: tabular-nums;
+}
+
+.linea-del-partido__texto {
+  max-width: 34ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: rgb(244 246 239 / 0.8);
+  text-wrap: pretty;
+}
+
+.linea-del-partido__momentos > .linea-del-partido__pitazo {
+  align-items: center;
+  padding-top: 0;
+  font-family: var(--font-titular);
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--color-capitan);
+}
+
+.linea-del-partido__silbato {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.3rem;
+  border-radius: 999px;
+  background: var(--color-cancha);
+  color: var(--color-capitan);
+}
+
+.linea-del-partido__reglas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.linea-del-partido__reglas > li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  background: rgb(0 0 0 / 0.15);
+  font-size: 0.875rem;
+  color: var(--color-tiza);
+}
+
+.linea-del-partido__reglas > li::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--color-capitan);
+}
+
+/* En pantallas angostas la línea baja por la izquierda y cada momento cuelga a su derecha. */
+@media (max-width: 899px) {
+  .linea-del-partido__momentos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .linea-del-partido__momentos::before {
+    top: 0;
+    right: auto;
+    bottom: 1.5rem;
+    left: 0.5rem;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(180deg, var(--color-capitan), rgb(220 235 123 / 0.35));
+  }
+
+  .linea-del-partido__momentos > li {
+    padding-top: 0;
+    padding-left: 2.5rem;
+  }
+
+  .linea-del-partido__momentos > .linea-del-partido__pitazo {
+    flex-direction: row;
+    gap: 0.75rem;
+    padding-left: 0;
+  }
+
+  .linea-del-partido__silbato {
+    margin-top: 0;
+  }
+}

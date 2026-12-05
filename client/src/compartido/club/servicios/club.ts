@@ -65,4 +65,8 @@ export interface ClubPublico {
   adicionales: { nombre: string; descripcion: string | null; precio: string }[];
   /** Nula mientras administración no guarde los datos del local. */
   local: DatosDelLocalPublicos | null;
+  /** Cuánto se retiene un turno separado para pagarlo; si administración no guardó otro, el de por defecto. */
+  minutosParaPagar: number;
+  /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
+  llegada: { minutosAntes: number; minutosDespues: number };
 }

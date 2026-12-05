@@ -28,6 +28,8 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
       correo: "contacto@laprevia.pe",
       horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
     },
+    minutosParaPagar: 15,
+    llegada: { minutosAntes: 30, minutosDespues: 15 },
     ...cambios,
   };
 }

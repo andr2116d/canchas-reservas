@@ -4,7 +4,7 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { ArmaTuPartido } from "@/features/disponibilidad/componentes/partido/arma-tu-partido";
 import { ProveedorDelPartido } from "@/features/disponibilidad/componentes/partido/contexto-del-partido";
 import { PlanoDelLocal } from "@/features/disponibilidad/componentes/plano/plano-del-local";
-import { ComoReservar } from "@/features/portada/componentes/como-reservar";
+import { LineaDelPartido } from "@/features/portada/componentes/linea-del-partido";
 import { MarcadorDelLocal } from "@/features/portada/componentes/marcador-del-local";
 import { PreciosDelClub } from "@/features/portada/componentes/precios-del-club";
 import { Presentacion } from "@/features/portada/componentes/presentacion";
@@ -28,8 +28,8 @@ async function SeccionesDelClub() {
       <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo={tituloDePrecios(club.tarifas)} bajada="Toca un precio y di cuántos juegan: te decimos cuánto pone cada uno." accion={<VerMas href="/precios">Ver precios, cancelación y material que prestamos</VerMas>}>
         <PreciosDelClub tarifas={club.tarifas} horario={club.horario} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="como-reservar" antetitulo="Antes del pitazo" titulo="Reserva en cuatro pasos." conFranjas accion={<VerMas href="/preguntas">Ver todas las preguntas</VerMas>}>
-        <ComoReservar enFila />
+      <SeccionDeLaPortada id="como-reservar" antetitulo="Cómo reservar" titulo="De la reserva al pitazo." bajada="Lo que pasa desde que eliges la cancha hasta que empieza el partido, con los tiempos que rigen hoy." oscura accion={<VerMas href="/preguntas">Ver todas las preguntas</VerMas>}>
+        <LineaDelPartido club={club} />
       </SeccionDeLaPortada>
       <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos." accion={<VerMas href="/contacto">Ver todos los datos de contacto</VerMas>}>
         <ResumenDeContacto horario={club.horario} local={club.local} />

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // El título de los precios sale de las tarifas guardadas: desde cuánto pone cada uno.
-const SECCIONES = ["Arma tu partido", "El local, desde arriba.", /^(Desde S\/ \d+\.\d{2} por persona\.|Pronto, nuestros precios\.)$/, "Reserva en cuatro pasos.", "Te esperamos."];
+const SECCIONES = ["Arma tu partido", "El local, desde arriba.", /^(Desde S\/ \d+\.\d{2} por persona\.|Pronto, nuestros precios\.)$/, "De la reserva al pitazo.", "Te esperamos."];
 const PAGINAS_LEGALES = [
   { enlace: "Términos y condiciones", ruta: "/legal/terminos" },
   { enlace: "Política de privacidad", ruta: "/legal/privacidad" },
