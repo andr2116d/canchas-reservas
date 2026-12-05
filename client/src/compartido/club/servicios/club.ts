@@ -15,6 +15,11 @@ export interface TarifaDelClub {
   precioDia: string;
   precioNoche: string;
   duracionDelTurnoHoras: number;
+  /** Adelanto mínimo de un turno completo de día y de noche; nulo sin adelanto guardado. */
+  adelantoDia: string | null;
+  adelantoNoche: string | null;
+  /** Algún turno del horario vigente empieza de día y termina de noche, y se cobra en proporción. */
+  cruzaLaNoche: boolean;
 }
 
 export type DiaDeLaSemana = "LUNES" | "MARTES" | "MIERCOLES" | "JUEVES" | "VIERNES" | "SABADO" | "DOMINGO";
