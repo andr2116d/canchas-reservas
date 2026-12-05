@@ -5,10 +5,10 @@ const PASOS = [
   { titulo: "Llega y juega", texto: "Muestra tu reserva en recepción. Si queda saldo, lo pagas ahí." },
 ];
 
-/** Los pasos para reservar, en orden, sobre una línea de banda. */
-export function ComoReservar() {
+/** Los pasos para reservar, en orden, sobre una línea de banda; en la portada, en fila desde tableta. */
+export function ComoReservar({ enFila = false }: { enFila?: boolean }) {
   return (
-    <ol className="pasos-para-reservar">
+    <ol className={`pasos-para-reservar ${enFila ? "pasos-para-reservar--en-fila" : ""}`}>
       {PASOS.map((paso) => (
         <li key={paso.titulo}>
           <h3 className="text-lg font-extrabold text-tinta">{paso.titulo}</h3>

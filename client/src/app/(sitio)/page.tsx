@@ -5,14 +5,14 @@ import { ArmaTuPartido } from "@/features/disponibilidad/componentes/partido/arm
 import { ProveedorDelPartido } from "@/features/disponibilidad/componentes/partido/contexto-del-partido";
 import { PlanoDelLocal } from "@/features/disponibilidad/componentes/partido/plano-del-local";
 import { ComoReservar } from "@/features/portada/componentes/como-reservar";
-import { ContactoDelClub } from "@/features/portada/componentes/contacto-del-club";
 import { PreciosDelClub } from "@/features/portada/componentes/precios-del-club";
-import { PreguntasFrecuentes } from "@/features/portada/componentes/preguntas-frecuentes";
 import { Presentacion } from "@/features/portada/componentes/presentacion";
 import { Promesas } from "@/features/portada/componentes/promesas";
+import { ResumenDeContacto } from "@/features/portada/componentes/resumen-de-contacto";
 import { SeccionDeLaPortada } from "@/features/portada/componentes/seccion-de-la-portada";
+import { VerMas } from "@/features/portada/componentes/ver-mas";
 
-/** Las secciones que dependen de lo que guardó administración. */
+/** Las secciones que dependen de lo que guardó administración: cada una resume su página. */
 async function SeccionesDelClub() {
   const club = await consultarElClub();
   const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
@@ -22,17 +22,14 @@ async function SeccionesDelClub() {
       <SeccionDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las canchas que brillan están libres a la hora que elegiste arriba. Toca una para reservarla." oscura>
         <PlanoDelLocal caracteristicas={caracteristicas} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido. Divídelo entre tu equipo.">
+      <SeccionDeLaPortada id="precios" antetitulo="Precios" titulo="El precio que ves es el que pagas." bajada="Precio de un turno completo por cancha, con IGV incluido." accion={<VerMas href="/precios">Calcular cuánto pone cada uno</VerMas>}>
         <PreciosDelClub tarifas={club.tarifas} horario={club.horario} adelanto={club.adelanto} />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="preguntas" antetitulo="Antes del pitazo" titulo="Cómo reservar y lo que se pregunta." conFranjas>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <ComoReservar />
-          <PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />
-        </div>
+      <SeccionDeLaPortada id="como-reservar" antetitulo="Antes del pitazo" titulo="Reserva en cuatro pasos." conFranjas accion={<VerMas href="/preguntas">Ver preguntas frecuentes</VerMas>}>
+        <ComoReservar enFila />
       </SeccionDeLaPortada>
-      <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos.">
-        <ContactoDelClub horario={club.horario} local={club.local} />
+      <SeccionDeLaPortada id="contacto" antetitulo="Contacto" titulo="Te esperamos." accion={<VerMas href="/contacto">Ver contacto</VerMas>}>
+        <ResumenDeContacto horario={club.horario} local={club.local} />
       </SeccionDeLaPortada>
     </>
   );

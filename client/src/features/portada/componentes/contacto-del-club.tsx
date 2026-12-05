@@ -61,19 +61,3 @@ export function InvitacionDelClub({ className = "" }: { className?: string }) {
     </aside>
   );
 }
-
-/** Cómo llegar y cuándo atiende el club, junto a una invitación a crear la cuenta. */
-export function ContactoDelClub({ horario, local }: Pick<ClubPublico, "horario" | "local">) {
-  return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-6 rounded-3xl border border-linea bg-papel p-7">
-        <DatosDeContacto local={local} />
-        <section aria-labelledby="horario-titulo" className="flex flex-col gap-2">
-          <h3 id="horario-titulo" className="font-extrabold">Horario de atención</h3>
-          <HorarioDeAtencion horario={horario} />
-        </section>
-      </div>
-      <InvitacionDelClub />
-    </div>
-  );
-}
