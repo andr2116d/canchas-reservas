@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
+import { CabeceraDePagina } from "@/compartido/sitio/cabecera-de-pagina";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { CatalogoDeCanchas } from "@/features/catalogo-de-canchas/componentes/catalogo-de-canchas";
 
@@ -14,12 +15,7 @@ async function CanchasDelClub() {
 export default function PaginaDeLasCanchas() {
   return (
     <>
-      <header className="cabecera-de-cancha">
-        <div className="envoltura-del-sitio flex flex-col gap-3 pt-28 pb-24">
-          <h1 className="font-titular text-[clamp(3rem,8vw,5rem)] leading-[0.9] font-black text-balance text-papel">Nuestras canchas</h1>
-          <p className="max-w-xl text-lg text-tiza/85">Precio de un turno completo por cancha, con IGV incluido. Elige una y luego el día y la hora.</p>
-        </div>
-      </header>
+      <CabeceraDePagina titulo="Nuestras canchas" bajada="Precio de un turno completo por cancha, con IGV incluido. Elige una y luego el día y la hora." />
       <div className="envoltura-del-sitio -mt-16 pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando canchas…" />}>
           <CanchasDelClub />
