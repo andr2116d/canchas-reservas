@@ -1,16 +1,42 @@
 import type { ClubPublico } from "@/compartido/club/servicios/club";
-import { ComoReservar } from "./como-reservar";
-import { PreguntasFrecuentes } from "./preguntas-frecuentes";
+import { TemaDePreguntas } from "./preguntas/pregunta";
+import { PreguntasDeCancelar } from "./preguntas/preguntas-de-cancelar";
+import { PreguntasDePagar } from "./preguntas/preguntas-de-pagar";
+import { PreguntasDeReservar } from "./preguntas/preguntas-de-reservar";
+import { PreguntasDeReclamos, PreguntasDeTuCuenta } from "./preguntas/preguntas-de-tu-cuenta";
+import { PreguntasDeCanchasYMaterial, PreguntasDelPartido } from "./preguntas/preguntas-del-partido";
 
-/** Los pasos para reservar en una tarjeta y, al lado, lo que se suele preguntar. */
-export function PaginaDePreguntas({ club }: { club: Pick<ClubPublico, "cancelacion" | "adicionales"> }) {
+type DatosDeLasPreguntas = Pick<ClubPublico, "minutosParaPagar" | "llegada" | "adelanto" | "cancelacion" | "adicionales">;
+
+/** Los temas en el orden en que se viven: de reservar a reclamar, cada uno con sus preguntas. */
+function temas(club: DatosDeLasPreguntas) {
+  return [
+    { id: "reservar", titulo: "Reservar", preguntas: <PreguntasDeReservar minutosParaPagar={club.minutosParaPagar} /> },
+    { id: "pagar", titulo: "Pagar", preguntas: <PreguntasDePagar adelanto={club.adelanto} /> },
+    { id: "cancelar", titulo: "Cancelar y devoluciones", preguntas: <PreguntasDeCancelar cancelacion={club.cancelacion} /> },
+    { id: "el-dia-del-partido", titulo: "El día del partido", preguntas: <PreguntasDelPartido llegada={club.llegada} /> },
+    { id: "canchas-y-material", titulo: "Canchas y material", preguntas: <PreguntasDeCanchasYMaterial adicionales={club.adicionales} /> },
+    { id: "tu-cuenta", titulo: "Tu cuenta y tus datos", preguntas: <PreguntasDeTuCuenta /> },
+    { id: "reclamos", titulo: "Reclamos", preguntas: <PreguntasDeReclamos /> },
+  ];
+}
+
+/**
+ * Todo lo que se suele preguntar, por temas, con un índice para saltar a cada uno. Las respuestas usan
+ * las reglas que guardó administración: el plazo para pagar, el adelanto, la cancelación y la llegada.
+ */
+export function PaginaDePreguntas({ club }: { club: DatosDeLasPreguntas }) {
+  const lista = temas(club);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <section aria-labelledby="como-reservar-titulo" className="tarjeta-del-sitio flex flex-col gap-6">
-        <h2 id="como-reservar-titulo" className="font-titular text-3xl leading-none font-black text-tinta">Cómo reservar</h2>
-        <ComoReservar />
-      </section>
-      <PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />
+    <div className="tarjeta-del-sitio preguntas-por-tema">
+      <nav aria-label="Temas" className="preguntas-por-tema__indice">
+        <ul>
+          {lista.map((tema) => <li key={tema.id}><a href={`#${tema.id}`}>{tema.titulo}</a></li>)}
+        </ul>
+      </nav>
+      <div className="flex flex-col gap-10">
+        {lista.map((tema) => <TemaDePreguntas key={tema.id} id={tema.id} titulo={tema.titulo}>{tema.preguntas}</TemaDePreguntas>)}
+      </div>
     </div>
   );
 }

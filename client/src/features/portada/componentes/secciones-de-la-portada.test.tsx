@@ -4,7 +4,6 @@ import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
 import { PaginaDeContacto } from "./pagina-de-contacto";
 import { ResumenDeContacto } from "./resumen-de-contacto";
 import { NotasDePrecios, PreciosDelClub } from "./precios-del-club";
-import { PreguntasFrecuentes } from "./preguntas-frecuentes";
 
 // La foto no importa en estas pruebas: basta con que la sección se arme.
 vi.mock("next/image", () => ({ default: () => null }));
@@ -36,14 +35,6 @@ describe("Secciones de la portada", () => {
     render(<PreciosDelClub tarifas={[]} horario={null} />);
 
     expect(screen.getByText("Pronto publicaremos nuestros precios.")).toBeInTheDocument();
-  });
-
-  it("las preguntas responden con la regla de cancelación y los adicionales guardados", () => {
-    render(<PreguntasFrecuentes cancelacion={club.cancelacion} adicionales={club.adicionales} />);
-
-    expect(screen.getByRole("table")).toHaveTextContent("24 horas antes o más");
-    expect(screen.getByText("Balón")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver la política completa" })).toHaveAttribute("href", "/legal/cancelaciones");
   });
 
   it("el contacto muestra la dirección, cada teléfono para llamar y el correo para escribir", () => {
