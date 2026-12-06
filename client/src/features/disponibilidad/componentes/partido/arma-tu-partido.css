@@ -9,7 +9,6 @@
     inset 0 1px 0 rgb(255 255 255 / 0.28),
     0 30px 60px -30px rgb(0 0 0 / 0.75);
   backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
 }
 
 /* El alto sigue al contenido con una transición: el panel se desenrolla hacia abajo. El margen del

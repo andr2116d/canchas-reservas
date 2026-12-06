@@ -14,7 +14,6 @@
 .ventana-de-ruta::backdrop {
   background: rgb(8 31 25 / 0.5);
   backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 /* La página de atrás no se mueve mientras la ventana está abierta. */
