@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useMemo, useRef, useState } from "react
 import type { TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
 import type { CanchaDelClub } from "@/compartido/club/servicios/club";
 import { usePaginaActiva } from "@/compartido/formulario/use-pagina-activa";
+import { sinMovimiento } from "@/compartido/ui/sin-movimiento";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { TipoDelMapa } from "../../servicios/disponibilidad";
 import { estadosALaHora, momentoDeLaHora } from "../../utilidades/plano-del-local";
@@ -33,7 +34,6 @@ function useVistaDelPartido(canchas: CanchaDelClub[]) {
   return { activa, mapa, tipos, elegido, hora, estados, momento, sugerida: elegida?.id };
 }
 
-const sinMovimiento = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Acerca la tarjeta si quedó fuera de la vista, como en el celular, donde va debajo de la maqueta. */
 function acercarLaTarjeta(tablero: RefObject<HTMLDivElement | null>) {
