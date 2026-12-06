@@ -4,6 +4,8 @@ import { campo, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("../servicios/registro.api", () => ({ registrarJugador: vi.fn() }));
+vi.mock("../servicios/consulta-de-dni.api", () => ({ consultarDni: vi.fn().mockResolvedValue({ tipo: "no-disponible" }) }));
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => import("../../../../test/compartido/desafio/desafio-anti-bots-de-prueba"));
 
 describe("Registro: validación y restricciones mientras se escribe", () => {
     it("con DNI no deja escribir letras ni otros caracteres", async () => {

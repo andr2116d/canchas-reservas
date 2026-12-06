@@ -1,10 +1,12 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { campo, mostrarRegistro } from "../pruebas/pantalla-de-registro";
+import { campo, escribirElDni, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 import { analizarContrasena } from "@/compartido/formulario/seguridad-de-contrasena";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/compartido/formulario/seguridad-de-contrasena", () => ({ analizarContrasena: vi.fn() }));
+vi.mock("../servicios/consulta-de-dni.api", () => ({ consultarDni: vi.fn().mockResolvedValue({ tipo: "no-disponible" }) }));
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => import("../../../../test/compartido/desafio/desafio-anti-bots-de-prueba"));
 
 const analizarSimulado = vi.mocked(analizarContrasena);
 
@@ -46,6 +48,7 @@ describe("Indicador de seguridad de la contraseña", () => {
   it("considera los datos de la persona al analizar", async () => {
     analizarSimulado.mockResolvedValue({ nivel: "debil" });
     const persona = mostrarRegistro();
+    await escribirElDni(persona);
     await persona.type(campo("Nombres"), "Valeria");
 
     await persona.type(campo("Contraseña"), "v");

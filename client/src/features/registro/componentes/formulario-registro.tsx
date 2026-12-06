@@ -4,11 +4,11 @@ import type { FormEventHandler, ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CamposHastaActivar } from "@/compartido/formulario/campos-hasta-activar";
-import { CamposDelDocumento } from "@/compartido/formulario/campos-del-documento";
 import { filtrarCelular, filtrarDorsal } from "@/compartido/formulario/filtros-de-entrada";
 import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import type { DatosRegistro } from "../esquemas/registro.schema";
 import { AceptacionLegalDelRegistro } from "./aceptacion-legal-del-registro";
+import { DocumentoYNombres } from "./documento-y-nombres";
 import { CampoContrasena } from "./campo-contrasena";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 
@@ -31,17 +31,15 @@ function Grupo({ titulo, explicacion, children }: GrupoProps) {
   );
 }
 
-/** Quién es el jugador: nombre, edad, dorsal y documento. */
+/** Quién es el jugador: documento, nombre, edad y dorsal. */
 function GrupoDelJugador() {
   return (
     <Grupo titulo="Quién juega" explicacion="Para crear tu cuenta de titular debes tener 18 años cumplidos.">
+      <DocumentoYNombres />
       <div className="grid gap-4 sm:grid-cols-2">
-        <CampoDeTexto nombre="nombres" etiqueta="Nombres" autoComplete="given-name" maxLength={LARGOS.nombre} />
-        <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" autoComplete="family-name" maxLength={LARGOS.nombre} />
         <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" autoComplete="bday" />
         <CampoDeTexto nombre="dorsal" etiqueta="Dorsal" opcional inputMode="numeric" filtrarEntrada={filtrarDorsal} placeholder="Del 1 al 99" />
       </div>
-      <CamposDelDocumento />
     </Grupo>
   );
 }

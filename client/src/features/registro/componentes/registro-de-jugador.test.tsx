@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { botonCrearCuenta, campo, llenarDatosValidos, mostrarRegistro } from "../pruebas/pantalla-de-registro";
+import { botonCrearCuenta, campo, escribirElDni, llenarDatosValidos, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 import { registrarJugador } from "../servicios/registro.api";
 
 const reemplazarRuta = vi.fn();
@@ -8,6 +8,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: reemplazarRuta }),
 }));
 vi.mock("../servicios/registro.api", () => ({ registrarJugador: vi.fn() }));
+vi.mock("../servicios/consulta-de-dni.api", () => ({ consultarDni: vi.fn().mockResolvedValue({ tipo: "no-disponible" }) }));
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => import("../../../../test/compartido/desafio/desafio-anti-bots-de-prueba"));
 
 const registrarJugadorSimulado = vi.mocked(registrarJugador);
 const casillaLegal = () => screen.getByRole("checkbox", { name: /acepto los términos/i });
@@ -81,7 +83,7 @@ describe("RegistroDeJugador", () => {
 
       expect(campo("Nombres")).toHaveAccessibleDescription("Ingresa tus nombres.");
       expect(campo("Celular")).toHaveAccessibleDescription("Ingresa tu número de celular.");
-      expect(campo("Nombres")).toHaveFocus();
+      expect(campo("Número de documento")).toHaveFocus();
       expect(registrarJugadorSimulado).not.toHaveBeenCalled();
     });
   });
@@ -234,6 +236,7 @@ describe("RegistroDeJugador", () => {
     it("llena la ficha de jugador con el nombre mientras se escribe", async () => {
       const persona = mostrarRegistro();
 
+      await escribirElDni(persona);
       await persona.type(campo("Nombres"), "Valeria");
 
       expect(screen.getByTestId("ficha-nombres")).toHaveTextContent("Valeria");
