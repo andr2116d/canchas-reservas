@@ -13,113 +13,6 @@
   padding-inline: max(1.25rem, env(safe-area-inset-left, 0px));
 }
 
-/* Barra */
-.barra-del-sitio {
-  position: fixed;
-  top: calc(0.75rem + env(safe-area-inset-top, 0px));
-  right: 0;
-  left: 0;
-  z-index: 40;
-}
-
-.barra-del-sitio__vidrio {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: min(73rem, calc(100% - 1.5rem));
-  margin-inline: auto;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 1.25rem;
-  padding: 0.45rem 0.45rem 0.45rem 0.8rem;
-  background: linear-gradient(180deg, rgb(28 84 66 / 0.72), rgb(14 59 46 / 0.62));
-  color: var(--color-tiza);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 18px 40px -18px rgb(8 31 25 / 0.6);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .barra-del-sitio__vidrio {
-    background: rgb(14 59 46 / 0.97);
-  }
-}
-
-.menu-del-sitio ul {
-  display: flex;
-  gap: 0.15rem;
-}
-
-.menu-del-sitio a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.6rem;
-  border-radius: 999px;
-  padding: 0 0.85rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: rgb(244 246 239 / 0.85);
-  transition: background-color 150ms ease;
-}
-
-.menu-del-sitio a:hover {
-  background: rgb(255 255 255 / 0.12);
-  color: var(--color-papel);
-}
-
-.menu-del-sitio a:focus-visible,
-.menu-del-sitio__boton:focus-visible,
-.boton-del-sitio:focus-visible {
-  outline: 2px solid var(--color-capitan);
-  outline-offset: 2px;
-}
-
-.menu-del-sitio__boton {
-  display: none;
-}
-
-@media (max-width: 1023px) {
-  .menu-del-sitio {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    left: 0;
-    display: none;
-    border-radius: 1.1rem;
-    padding: 0.5rem;
-    background: rgb(14 59 46 / 0.97);
-    box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.6);
-  }
-
-  .menu-del-sitio[data-abierto] {
-    display: block;
-  }
-
-  .menu-del-sitio ul {
-    flex-direction: column;
-  }
-
-  .menu-del-sitio a {
-    width: 100%;
-    min-height: 3rem;
-    font-size: 1rem;
-  }
-
-  .menu-del-sitio__boton {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.6rem;
-    margin-left: auto;
-    border: 1px solid rgb(255 255 255 / 0.3);
-    border-radius: 999px;
-    padding: 0 0.95rem;
-    font-size: 0.9rem;
-    font-weight: 800;
-    color: var(--color-papel);
-  }
-}
-
 .boton-del-sitio {
   display: inline-flex;
   align-items: center;
@@ -156,6 +49,14 @@
 
 .boton-del-sitio--capitan:hover {
   background: #e8f39c;
+}
+
+/* Ya en reservar, el botón se hunde: delineado en vez de lleno, como un botón presionado. */
+.boton-del-sitio--capitan[aria-current="page"] {
+  border-color: var(--color-capitan);
+  background: rgb(220 235 123 / 0.14);
+  color: var(--color-capitan);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
 }
 
 .boton-del-sitio--vidrio {
