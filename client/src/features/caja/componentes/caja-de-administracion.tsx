@@ -7,7 +7,8 @@ import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { listarCierres, reabrirCaja, type Cierres } from "../api";
-import { useConsultaDeCaja, useCorreccionesDeCaja } from "../hooks";
+import { useConsulta } from "@/compartido/api/use-consulta";
+import { useCorreccionesDeCaja } from "../hooks";
 import { esquemaDeReapertura } from "../schemas";
 import { dinero, fechaHora } from "./resumen-de-caja";
 
@@ -111,7 +112,7 @@ function useCierresFiltrados(filtros: { titular: string; desde: string; hasta: s
     if (!senal.aborted && respuesta.tipo === "aceptado") setTitulares(respuesta.cuerpo.titulares);
     return respuesta;
   }, [filtros]);
-  const { respuesta, recargar } = useConsultaDeCaja(consultar, true);
+  const { respuesta, recargar } = useConsulta(consultar, true);
   useCorreccionesDeCaja(recargar);
   return { titulares, respuesta, recargar };
 }
