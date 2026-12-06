@@ -5,11 +5,9 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlanElegido } from "../../hooks/use-pago-en-linea";
 import type { MedioEnLinea, ObjetivoDelPago, VistaDelPago } from "../../servicios/pago.api";
 import { ORDEN_DE_LOS_MEDIOS, type ParteDelPlan } from "../../utilidades/plan-de-pago";
+import { BarraDeLaVaca } from "./barra-de-la-vaca";
+import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
 
-const OPCION = "flex cursor-pointer flex-col rounded-lg px-3 py-2.5 text-sm font-semibold text-grava transition-colors has-checked:bg-papel has-checked:text-botella has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-botella";
-const GRUPO = "grid gap-1 rounded-xl bg-linea/60 p-1";
-
-export const NOMBRE_DEL_MEDIO: Record<MedioEnLinea, string> = { TARJETA: "tarjeta", YAPE: "Yape", BILLETERA: "QR" };
 const LOGO: Record<MedioEnLinea, ReactNode> = { TARJETA: <>Tarjeta <LogosDeTarjetas /></>, YAPE: <LogoDeYape />, BILLETERA: <LogoDeQr /> };
 
 interface PlanDelPagoProps {
@@ -20,20 +18,25 @@ interface PlanDelPagoProps {
   alCambiar: (cambios: Partial<PlanElegido>) => void;
 }
 
+/** El adelanto o el total, con el monto en grande: es lo primero que se decide. */
 function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetivo: ObjetivoDelPago; alCambiar: PlanDelPagoProps["alCambiar"] }) {
   const opciones = [
-    { valor: "ADELANTO" as const, texto: `Adelanto · ${enSoles(vista.falta.ADELANTO)}`, detalle: "El resto lo pagas en el local." },
-    { valor: "TOTAL" as const, texto: `Total · ${enSoles(vista.falta.TOTAL)}`, detalle: "No pagas nada en el local." },
+    { valor: "ADELANTO" as const, nombre: "Adelanto", detalle: "El resto lo pagas en el local." },
+    { valor: "TOTAL" as const, nombre: "Total", detalle: "No pagas nada en el local." },
   ];
   return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-semibold text-tinta">¿Cuánto pagas?</legend>
-      <div className={`${GRUPO} grid-cols-2`}>
-        {opciones.map(({ valor, texto, detalle }) => (
-          <label key={valor} className={OPCION}>
-            <input type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor })} className="sr-only" />
-            <span>{texto}</span>
-            <span className="text-xs font-normal">{detalle}</span>
+    <fieldset className="plan-del-pago__bloque">
+      <legend className="plan-del-pago__pregunta">¿Cuánto pagas ahora?</legend>
+      <div className="plan-del-pago__objetivos">
+        {opciones.map(({ valor, nombre, detalle }) => (
+          <label key={valor} className="plan-del-pago__objetivo">
+            <input
+              type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor })} className="sr-only"
+              aria-label={`${nombre} · ${enSoles(vista.falta[valor])}`} aria-describedby={`detalle-del-${valor.toLowerCase()}`}
+            />
+            <span aria-hidden="true" className="plan-del-pago__nombre">{nombre}</span>
+            <strong aria-hidden="true">{enSoles(vista.falta[valor])}</strong>
+            <span id={`detalle-del-${valor.toLowerCase()}`} className="plan-del-pago__detalle">{detalle}</span>
           </label>
         ))}
       </div>
@@ -45,12 +48,14 @@ function Medios({ plan, restantes, error, alCambiar }: { plan: PlanElegido; rest
   const alternar = (medio: MedioEnLinea) =>
     alCambiar({ medios: plan.medios.includes(medio) ? plan.medios.filter((otro) => otro !== medio) : [...plan.medios, medio] });
   return (
-    <fieldset className="flex flex-col gap-1.5" aria-describedby="medios-del-pago-error">
-      <legend className="mb-1.5 text-sm font-semibold text-tinta">¿Cómo pagas?</legend>
-      <p className="text-xs text-grava">{restantes > 1 ? `Puedes combinar hasta ${restantes} medios: se cobran juntos con un solo botón.` : "Te queda un pago: elige un medio."}</p>
-      <div className={`${GRUPO} grid-cols-3`}>
+    <fieldset className="plan-del-pago__bloque" aria-describedby="medios-del-pago-ayuda medios-del-pago-error">
+      <legend className="plan-del-pago__pregunta">{restantes > 1 ? "¿Hacen la vaca? Combinen medios" : "¿Con qué pagas?"}</legend>
+      <p id="medios-del-pago-ayuda" className="text-sm text-grava">
+        {restantes > 1 ? `Hasta ${restantes} medios, cobrados juntos con un solo botón.` : "Te queda un pago: elige un medio."}
+      </p>
+      <div className="plan-del-pago__medios">
         {ORDEN_DE_LOS_MEDIOS.map((medio) => (
-          <label key={medio} className={`${OPCION} items-center justify-center gap-1.5`}>
+          <label key={medio} className="plan-del-pago__medio" data-medio={medio}>
             <input type="checkbox" name="medios" value={medio} checked={plan.medios.includes(medio)} onChange={() => alternar(medio)} className="sr-only" />
             {LOGO[medio]}
           </label>
@@ -64,36 +69,47 @@ function Medios({ plan, restantes, error, alCambiar }: { plan: PlanElegido; rest
 function Monto({ parte, esLaUltima, error, alCambiar }: { parte: ParteDelPlan; esLaUltima: boolean; error?: string; alCambiar: (monto: string) => void }) {
   const id = `monto-con-${parte.medio.toLowerCase()}`;
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-tinta">{`Con ${NOMBRE_DEL_MEDIO[parte.medio]}`}</label>
-      <div className="relative">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-semibold text-grava">S/</span>
-        <input id={id} inputMode="decimal" value={parte.monto} readOnly={esLaUltima} onChange={(evento) => alCambiar(filtrarMonto(evento.currentTarget.value))} aria-invalid={Boolean(error)} aria-describedby={`${id}-ayuda ${id}-error`} className="w-full rounded-lg border border-linea bg-papel py-2.5 pr-3.5 pl-9 text-base tabular-nums outline-none focus-visible:border-botella focus-visible:ring-3 focus-visible:ring-botella/25 aria-invalid:border-error read-only:bg-linea/40" />
-      </div>
-      <p id={`${id}-ayuda`} className="text-xs text-grava empty:hidden">{esLaUltima ? "Completa lo que falta." : ""}</p>
-      <p id={`${id}-error`} aria-live="polite" className="text-sm font-medium text-error empty:hidden">{error}</p>
+    <li className="plan-del-pago__parte" data-medio={parte.medio}>
+      <label htmlFor={id}>{`Con ${NOMBRE_DEL_MEDIO[parte.medio]}`}</label>
+      <span className="plan-del-pago__soles">
+        <span aria-hidden="true">S/</span>
+        <input id={id} inputMode="decimal" value={parte.monto} readOnly={esLaUltima} onChange={(evento) => alCambiar(filtrarMonto(evento.currentTarget.value))} aria-invalid={Boolean(error)} aria-describedby={`${id}-ayuda ${id}-error`} />
+      </span>
+      <p id={`${id}-ayuda`} className="plan-del-pago__ayuda empty:hidden">{esLaUltima ? "Completa lo que falta." : ""}</p>
+      <p id={`${id}-error`} aria-live="polite" className="plan-del-pago__error empty:hidden">{error}</p>
+    </li>
+  );
+}
+
+/** Cuánto pone cada medio: la barra que se reparte y una fila por medio; el último completa lo que falta. */
+function Reparto({ plan, partes, falta, errores, alCambiar }: Omit<PlanDelPagoProps, "vista"> & { falta: string }) {
+  return (
+    <div className="plan-del-pago__bloque">
+      <BarraDeLaVaca partes={partes} falta={falta} />
+      {partes.length > 1 && (
+        <ol className="plan-del-pago__partes">
+          {partes.map((parte, indice) => (
+            <Monto key={parte.medio} parte={parte} esLaUltima={indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => alCambiar({ montos: { ...plan.montos, [parte.medio]: monto } })} />
+          ))}
+        </ol>
+      )}
+      {partes.length === 1 && errores[partes[0].medio] && <p className="text-sm font-medium text-error">{errores[partes[0].medio]}</p>}
     </div>
   );
 }
 
-/** Qué se paga (adelanto o total), con qué medios y cuánto con cada uno; el último completa lo que falta. */
+/** Qué se paga (adelanto o total), con qué medios y cuánto con cada uno. */
 export function PlanDelPago({ vista, plan, partes, errores, alCambiar }: PlanDelPagoProps) {
   const restantes = vista.maximoDeCobros - vista.cobrosAprobados;
-  const sinCobro = vista.falta[plan.objetivo] === "0.00";
+  const falta = vista.falta[plan.objetivo];
+  const sinCobro = falta === "0.00";
   return (
-    <div className="flex flex-col gap-4">
+    <div className="plan-del-pago">
       <Objetivo vista={vista} objetivo={plan.objetivo} alCambiar={alCambiar} />
       {vista.credito !== "0.00" && <p className="text-sm">{`Usamos primero tu crédito: ${enSoles(vista.credito)}.`}</p>}
       {sinCobro && <p className="text-sm">Tu crédito cubre lo elegido: no se cobra nada.</p>}
       {!sinCobro && <Medios plan={plan} restantes={restantes} error={errores.medios} alCambiar={alCambiar} />}
-      {!sinCobro && partes.length > 1 && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          {partes.map((parte, indice) => (
-            <Monto key={parte.medio} parte={parte} esLaUltima={indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => alCambiar({ montos: { ...plan.montos, [parte.medio]: monto } })} />
-          ))}
-        </div>
-      )}
-      {!sinCobro && partes.length === 1 && errores[partes[0].medio] && <p className="text-sm font-medium text-error">{errores[partes[0].medio]}</p>}
+      {!sinCobro && <Reparto plan={plan} partes={partes} falta={falta} errores={errores} alCambiar={alCambiar} />}
     </div>
   );
 }

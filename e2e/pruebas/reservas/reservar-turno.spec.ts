@@ -256,7 +256,8 @@ test("la reserva guarda canal, autor, montos, regla, vencimiento y material, y u
   try {
     await page.goto(`/inicio/mis-reservas/${codigo}`);
     await expect(page.getByRole("region", { name: "Lo que pagas" })).toContainText("S/ 80.00");
-    await expect(page.getByRole("region", { name: "Si cancelas" })).toContainText("Se devuelve el 100 % del adelanto");
+    // Mientras se paga, la regla guardada va junto a la casilla que la acepta: con la nueva serían S/ 20.00.
+    await expect(page.getByText(/: se devuelven S\/ 40\.00 del adelanto\./).first()).toBeVisible();
   } finally {
     await guardarComoAdmin("/api/tarifas/FUTBOL_5", TARIFA);
     await guardarComoAdmin("/api/cancelacion/regla", REGLA);

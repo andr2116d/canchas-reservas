@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { useCuentaRegresiva } from "../hooks/use-cuenta-regresiva";
 import type { MiReserva } from "../servicios/reservas";
 import { CambioDeCancha } from "./cambio-de-cancha";
@@ -24,12 +25,19 @@ function usePagaEnLinea(reserva: MiReserva): boolean {
   return ofrecido || abierto || reserva.estado === "PENDIENTE_DE_VALIDACION";
 }
 
-/** El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la regla y su estado. */
+const VOLVER = { href: "/inicio/mis-reservas", texto: "Mis reservas" };
+
+/**
+ * El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la
+ * regla y su estado. Mientras espera el pago es el paso 3: el pago a lo ancho y el turno al costado.
+ */
 export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
   const pagaEnLinea = usePagaEnLinea(reserva);
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
-  return (
-    <div className="confirmar-reserva">
+  // Mientras se paga, incluso con un cobro por validar, el diseño no cambia: no se pierde lo escrito.
+  const pagando = pagaEnLinea && !!restantes;
+  const detalle = (
+    <>
       <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
         <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
       </section>
@@ -37,8 +45,27 @@ export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
       <PagosDeMiReserva reserva={reserva} />
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
-      {reserva.plazos.length > 0 && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
-      <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />
-    </div>
+      {/* Mientras se paga, la regla va en el pago, junto a la casilla que la acepta. */}
+      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
+    </>
+  );
+  const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />;
+  return (
+    <>
+      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : "Tu reserva"} volver={VOLVER} />
+      <div className="envoltura-del-sitio pb-16">
+        {pagando ? (
+          <div className="reserva-en-pago">
+            {estado}
+            <div className="reserva-en-pago__lateral">{detalle}</div>
+          </div>
+        ) : (
+          <div className="confirmar-reserva">
+            {detalle}
+            {estado}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

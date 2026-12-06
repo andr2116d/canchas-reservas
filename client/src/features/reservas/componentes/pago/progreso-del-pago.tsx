@@ -3,7 +3,7 @@ import type { EstadoDeLaParte } from "../../hooks/cobrar-plan";
 import type { MedioEnLinea } from "../../servicios/pago.api";
 import { aCentimos } from "../../utilidades/parte-del-pago";
 import type { ParteDelPlan } from "../../utilidades/plan-de-pago";
-import { NOMBRE_DEL_MEDIO } from "./plan-del-pago";
+import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
 
 const TEXTO: Record<EstadoDeLaParte, string> = {
   PAGANDO: "pagando…",

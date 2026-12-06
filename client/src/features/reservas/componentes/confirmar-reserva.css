@@ -39,6 +39,7 @@
 
 /* La ficha del partido en grande, como un pase con sombra de estadio. */
 .tarjeta-de-la-ficha {
+  container-type: inline-size;
   overflow: hidden;
   border-radius: 1.75rem;
   box-shadow: 0 40px 80px -40px rgb(8 31 25 / 0.8);
@@ -49,7 +50,7 @@
 }
 
 .tarjeta-de-la-ficha .ficha-del-partido__hora {
-  font-size: clamp(3.25rem, 9vw, 5rem);
+  font-size: clamp(2.75rem, 15cqi, 5rem);
 }
 
 .tarjeta-de-la-ficha .ficha-del-partido__cancha {
@@ -57,7 +58,7 @@
 }
 
 .tarjeta-de-la-ficha .ficha-del-partido__dorsal {
-  font-size: clamp(9rem, 22vw, 13rem);
+  font-size: clamp(8rem, 40cqi, 13rem);
 }
 
 /* La regla como una línea de tiempo: cada plazo con un tramo de color según cuánto vuelve. En el
@@ -98,7 +99,11 @@
   color: var(--color-grava);
 }
 
-@media (min-width: 640px) {
+.contenedor-de-plazos {
+  container-type: inline-size;
+}
+
+@container (min-width: 32rem) {
   .plazos-de-cancelacion {
     grid-template-columns: repeat(var(--plazos), minmax(0, 1fr));
     gap: 0.4rem;

@@ -14,7 +14,7 @@ const cuantoVuelve = (porcentaje: number) => (porcentaje === 100 ? "todo" : porc
  */
 export function PlazosDeCancelacion({ plazos, adelanto, nota }: { plazos: PlazoDeCancelacion[]; adelanto: string; nota: string }) {
   return (
-    <section aria-labelledby="titulo-plazos" className={TARJETA}>
+    <section aria-labelledby="titulo-plazos" className={`${TARJETA} contenedor-de-plazos`}>
       <h2 id="titulo-plazos" className="font-titular text-3xl font-black text-cancha">Si cancelas</h2>
       <p className="mt-1 text-sm text-grava">{nota}</p>
       <ol className="plazos-de-cancelacion" style={{ "--plazos": plazos.length } as CSSProperties}>
