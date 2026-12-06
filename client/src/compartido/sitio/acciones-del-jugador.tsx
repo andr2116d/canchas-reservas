@@ -16,7 +16,7 @@ export function AccionesDelJugador({ venceEn }: { venceEn: string }) {
   const { cerrar, cerrando, error } = useCerrarSesion(SALIDA_DEL_JUGADOR);
   useVigenciaDeSesion(venceEn, SALIDA_DEL_JUGADOR);
   return (
-    <div className="relative flex items-center gap-1">
+    <div className="acciones-del-jugador relative flex items-center gap-1">
       <CampanaDeAvisos rol="JUGADOR" />
       <MenuDeLaCuenta rol="JUGADOR" cerrar={cerrar} cerrando={cerrando} />
       {error && (

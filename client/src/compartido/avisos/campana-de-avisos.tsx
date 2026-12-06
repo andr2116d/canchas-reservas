@@ -13,7 +13,7 @@ const SEGUNDOS_DEL_AVISO_FLOTANTE = 6;
 
 function IconoDeCampana() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" focusable="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="pestana-del-sitio__icono size-5" focusable="false">
       <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
@@ -46,9 +46,11 @@ export function CampanaDeAvisos({ rol }: { rol: Rol }) {
 
   return (
     <div ref={contenedor} className="menu-de-la-cuenta">
-      <button ref={boton} type="button" aria-label={etiqueta} aria-expanded={abierto} aria-controls={id} onClick={alternar} className="barra-de-vidrio__cuenta relative">
+      <button ref={boton} type="button" aria-label={etiqueta} aria-expanded={abierto} aria-controls={id} onClick={alternar} className="barra-de-vidrio__cuenta pestana-del-sitio relative">
         <IconoDeCampana />
-        {sinLeer > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-5 rounded-full bg-error px-1 text-center text-xs leading-5 font-bold text-white tabular-nums">{sinLeer}</span>}
+        {/* En la barra de pestañas del celular la campana dice su nombre debajo, como las demás. */}
+        <span aria-hidden="true" className="solo-en-la-pestana">Avisos</span>
+        {sinLeer > 0 && <span aria-hidden="true" className="campana-de-avisos__contador absolute -top-1 -right-1 min-w-5 rounded-full bg-error px-1 text-center text-xs leading-5 font-bold text-white tabular-nums">{sinLeer}</span>}
       </button>
       {abierto && (
         <div id={id} className="menu-de-la-cuenta__panel w-[min(22rem,calc(100vw-2rem))]">

@@ -31,23 +31,34 @@ test("la portada presenta el club con sus secciones, sin ensanchar la página", 
   await sinDesborde(page);
 });
 
-test("en el celular las secciones van en la barra de abajo, con su nombre; en pantallas anchas, arriba", async ({ page, isMobile }) => {
+test("en el celular la barra empieza arriba y baja al bajar la página; en pantallas anchas se queda arriba", async ({ page, isMobile }) => {
   await page.goto("/precios");
-  const secciones = page.getByRole("navigation", { name: "Principal" });
-
-  await expect(secciones.getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
-  const caja = await secciones.boundingBox();
+  const barra = page.getByRole("banner");
   const alto = page.viewportSize()!.height;
-  if (isMobile) expect(caja!.y + caja!.height).toBeGreaterThan(alto * 0.85);
-  else expect(caja!.y).toBeLessThan(alto * 0.15);
+  const arriba = async () => expect((await barra.boundingBox())!.y).toBeLessThan(alto * 0.15);
+
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
+  await arriba();
   await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+  await page.mouse.wheel(0, 600);
+
+  if (!isMobile) return arriba();
+  await expect(async () => {
+    const caja = (await barra.boundingBox())!;
+    expect(caja.y + caja.height).toBeGreaterThan(alto * 0.85);
+  }).toPass();
+  // Ingresar es la última pestaña de la barra; reservar, la del centro.
+  await expect(barra.getByRole("link", { name: "Ingresar" })).toBeVisible();
+  await expect(barra.getByRole("link", { name: "Reservar" })).toBeVisible();
 });
 
 for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
-  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page }) => {
+  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page, isMobile }) => {
     await page.goto("/reservar");
+    // En el celular la quinta pestaña es «Ingresar»: contacto queda en el pie.
+    const donde = isMobile && ruta === "/contacto" ? page.getByRole("contentinfo") : page.getByRole("navigation", { name: "Principal" });
 
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: enlace }).click();
+    await donde.getByRole("link", { name: enlace }).click();
 
     // Next cambia la dirección cuando llega la página nueva, que se arma con los datos del club.
     await expect(page).toHaveURL(ruta, { timeout: 15_000 });

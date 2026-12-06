@@ -34,6 +34,20 @@ const TRAZOS: Record<IconoDeSeccion, React.ReactNode> = {
     </>
   ),
   "mi-previa": <path d="M8.5 3 3.5 5.6l1.6 4.6 2.1-.8V21h9.6V9.4l2.1.8 1.6-4.6L15.5 3c-.6 1.4-1.9 2.3-3.5 2.3S9.1 4.4 8.5 3z" />,
+  ingresar: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5c1.3-3.8 4.2-5.6 7.5-5.6s6.2 1.8 7.5 5.6" />
+    </>
+  ),
+  panel: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
+    </>
+  ),
   "mis-reservas": (
     <>
       <rect x="4.5" y="4.5" width="15" height="16.5" rx="2.5" />
@@ -42,10 +56,10 @@ const TRAZOS: Record<IconoDeSeccion, React.ReactNode> = {
   ),
 };
 
-/** El dibujo de una sección de la barra; es decorativo, porque su nombre va siempre al lado. */
+/** El dibujo de una pestaña de la barra; es decorativo, porque su nombre va siempre al lado. */
 export function IconoDeSeccion({ icono }: { icono: IconoDeSeccion }) {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[1.35rem]">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="pestana-del-sitio__icono size-[1.35rem]">
       {TRAZOS[icono]}
     </svg>
   );
