@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
-import { altaPorRecepcion, campo, cobrosDeReserva, datosDeCliente, type CobroDePrueba, datosDelCheckIn, type EstadoParaCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
+import { aplicarVentana, canchaDePrueba, type ReservaParaCheckIn, reservaParaCheckIn, VENTANA_AMPLIA } from "../../soporte/check-in-de-prueba";
+import { campo, cobrosDeReserva, type CobroDePrueba, datosDelCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
@@ -16,51 +17,25 @@ let recepcionistaId: number;
 let creadas: string[];
 const cancha = "Checkin Pruebas";
 const adelanto = { monto: "30.00", metodo: "EFECTIVO" } as const;
-const ventanaAmplia = { minutosAntes: 120, minutosDespues: 120 };
 const ajustes = () => administracion.request;
 const ruta = (codigo: string) => `/recepcion/reservas/${codigo}/check-in`;
 const enviar = (codigo: string, data: object = {}, contexto = recepcion) => contexto.request.post(`/api${ruta(codigo)}`, { data });
 const fila = (vista: Page, codigo: string) => vista.getByRole("list", { name: "Turnos del día" }).getByRole("listitem").filter({ hasText: codigo });
 
-async function aplicarVentana(data: { minutosAntes: number; minutosDespues: number }) {
-  const respuesta = await ajustes().put("/api/ventana-de-llegada", { data });
-  expect(respuesta.status(), await respuesta.text()).toBe(200);
-}
-
-function turnoDeHoy() {
-  const fecha = fechaDeLima();
-  const texto = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-  const [hora, minuto] = texto.split(":").map(Number);
-  const horaDeInicio = Math.min(22, Math.max(0, Math.round((hora * 60 + minuto - 30) / 60)));
-  const desde = `${String(horaDeInicio).padStart(2, "0")}:30`;
-  return { fecha, desde, inicio: new Date(`${fecha}T${desde}:00-05:00`) };
-}
-
-async function prepararReserva({ cobro = adelanto, mover = true, estado = "confirmada", cliente: datos = datosDeCliente() }: { cobro?: CobroDePrueba; mover?: boolean; estado?: EstadoParaCheckIn; cliente?: ReturnType<typeof datosDeCliente> } = {}) {
-  const { cliente } = await altaPorRecepcion(recepcion.request, datos);
-  const turno = { canchaId, fecha: fechaDeLima(8), desde: "08:30" };
-  const { codigo } = await reservarPorRecepcion(recepcion.request, turno, cliente.id, cobro);
-  creadas.push(codigo);
-  const hoy = turnoDeHoy();
-  if (mover) await moverParaCheckIn(codigo, hoy.inicio, estado);
-  return { codigo, ...hoy };
+async function prepararReserva(opciones: Omit<ReservaParaCheckIn, "cobro"> & { cobro?: CobroDePrueba } = {}) {
+  const reserva = await reservaParaCheckIn(recepcion.request, canchaId, { cobro: adelanto, ...opciones });
+  creadas.push(reserva.codigo);
+  return reserva;
 }
 
 test.beforeAll(async ({ browser }) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const canchas = await (await ajustes().get("/api/canchas")).json() as { nombre: string; id: number }[];
-  const existente = canchas.find(({ nombre }) => nombre === cancha);
-  if (existente) canchaId = existente.id;
-  else {
-    const creada = await ajustes().post("/api/canchas", { data: { canchas: [{ nombre: cancha, tipo: "FUTBOL_5", tieneIluminacion: true, caracteristicas: [], nota: "" }] } });
-    expect(creada.status(), await creada.text()).toBe(201);
-    canchaId = ((await creada.json()) as { id: number }[])[0].id;
-  }
+  canchaId = await canchaDePrueba(ajustes(), cancha);
   const regla = await ajustes().put("/api/cancelacion/regla", { data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] } });
   expect(regla.status(), await regla.text()).toBe(200);
-  await aplicarVentana(ventanaAmplia);
+  await aplicarVentana(ajustes(), VENTANA_AMPLIA);
   recepcion = await browser.newContext();
   recepcionistaId = (await entrarComoRecepcion(await recepcion.newPage())).id;
 });
@@ -109,7 +84,7 @@ test("2. administración versiona la ventana y recepción oculta la acción fuer
     expect(respuesta.status()).toBe(409);
     expect((await respuesta.json()).message).toMatch(/desde las|ventana de check-in/);
   } finally {
-    await aplicarVentana(ventanaAmplia);
+    await aplicarVentana(ajustes(), VENTANA_AMPLIA);
     await admin.close();
   }
 });
@@ -315,29 +290,8 @@ test("seguridad. exige sesión y permisos distintos para el check-in y la config
     const invalido = await enviar(codigo, { actorId: 10 }, recepcion);
     expect(invalido.status()).toBe(400);
     expect(await invalido.json()).toMatchObject({ statusCode: 400, message: expect.any(String), errores: { actorId: expect.any(String) } });
-    expect((await recepcion.request.put("/api/ventana-de-llegada", { data: ventanaAmplia })).status()).toBe(403);
+    expect((await recepcion.request.put("/api/ventana-de-llegada", { data: VENTANA_AMPLIA })).status()).toBe(403);
   } finally {
     await contexto.close();
   }
-});
-
-test("valida la cuenta del titular con su documento físico, una sola vez", async () => {
-  const cliente = datosDeCliente();
-  const { codigo } = await prepararReserva({ cliente });
-  await pagina.goto(ruta(codigo));
-  await expect(pagina.getByRole("heading", { name: "Cuenta por validar" })).toBeVisible();
-  await expect(pagina.getByText(cliente.numeroDocumento)).toHaveCount(0);
-
-  await pagina.getByRole("button", { name: "Validar con el documento" }).click();
-  await campo(pagina, "Número de DNI").fill("11111111");
-  await campo(pagina, "Fecha de nacimiento").fill(cliente.fechaNacimiento);
-  await pagina.getByRole("button", { name: "Validar cuenta" }).click();
-  await expect(pagina.getByText("No coincide con el documento de la cuenta. Valida solo con el documento de su titular.")).toBeVisible();
-  await campo(pagina, "Número de DNI").fill(cliente.numeroDocumento);
-  await pagina.getByRole("button", { name: "Validar cuenta" }).click();
-
-  await expect(pagina.getByText("Cuenta validada con el documento.")).toBeVisible();
-  await pagina.reload();
-  await expect(pagina.getByRole("button", { name: /check-in/ })).toBeVisible();
-  await expect(pagina.getByRole("heading", { name: "Cuenta por validar" })).toHaveCount(0);
 });

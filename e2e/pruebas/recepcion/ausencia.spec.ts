@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { enLaBase } from "../../soporte/base-de-pruebas";
+import { aplicarVentana, canchaDePrueba, VENTANA_AMPLIA } from "../../soporte/check-in-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { altaPorRecepcion, cobrosDeReserva, type EstadoParaCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
@@ -17,7 +18,6 @@ const cancha = "Ausencia Pruebas";
 const MOTIVO = "El cliente llegó y esperaba en la puerta.";
 // Sin tolerancia después del inicio: un turno que ya empezó queda «Sin llegar» al momento.
 const ventanaSinTolerancia = { minutosAntes: 120, minutosDespues: 0 };
-const ventanaAmplia = { minutosAntes: 120, minutosDespues: 120 };
 const ajustes = () => administracion.request;
 const rutaDeRecepcion = (codigo: string) => `/recepcion/reservas/${codigo}/ausencia`;
 const rutaDeAdministracion = (codigo: string) => `/administracion/reservas/${codigo}/ausencia`;
@@ -25,11 +25,6 @@ const marcar = (codigo: string, contexto = recepcion) => contexto.request.post(`
 const corregir = (codigo: string, motivo = MOTIVO, contexto = administracion) => contexto.request.post(`/api/reservas/${codigo}/ausencia/correccion`, { data: { motivo } });
 const checkIn = (codigo: string, data: object = { monto: "30.00", metodo: "EFECTIVO" }) => recepcion.request.post(`/api/recepcion/reservas/${codigo}/check-in`, { data });
 const fila = (vista: Page, codigo: string) => vista.getByRole("list", { name: "Turnos del día" }).getByRole("listitem").filter({ hasText: codigo });
-
-async function aplicarVentana(data: { minutosAntes: number; minutosDespues: number }) {
-  const respuesta = await ajustes().put("/api/ventana-de-llegada", { data });
-  expect(respuesta.status(), await respuesta.text()).toBe(200);
-}
 
 /** Hoy, `minutos` antes de ahora (sin pasar a ayer). */
 function haceMinutos(minutos: number) {
@@ -59,24 +54,17 @@ test.beforeAll(async ({ browser }) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const canchas = await (await ajustes().get("/api/canchas")).json() as { nombre: string; id: number }[];
-  const existente = canchas.find(({ nombre }) => nombre === cancha);
-  if (existente) canchaId = existente.id;
-  else {
-    const creada = await ajustes().post("/api/canchas", { data: { canchas: [{ nombre: cancha, tipo: "FUTBOL_5", tieneIluminacion: true, caracteristicas: [], nota: "" }] } });
-    expect(creada.status(), await creada.text()).toBe(201);
-    canchaId = ((await creada.json()) as { id: number }[])[0].id;
-  }
+  canchaId = await canchaDePrueba(ajustes(), cancha);
   const regla = await ajustes().put("/api/cancelacion/regla", { data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] } });
   expect(regla.status(), await regla.text()).toBe(200);
-  await aplicarVentana(ventanaSinTolerancia);
+  await aplicarVentana(ajustes(), ventanaSinTolerancia);
   recepcion = await browser.newContext();
   recepcionistaId = (await entrarComoRecepcion(await recepcion.newPage())).id;
 });
 
 test.beforeEach(async () => { creadas = []; pagina = await recepcion.newPage(); });
 test.afterEach(async () => { await pagina?.close(); for (const codigo of creadas) await limpiarReservaDeRecepcion(codigo); });
-test.afterAll(async () => { await aplicarVentana(ventanaAmplia); await recepcion?.close(); await administracion?.close(); });
+test.afterAll(async () => { await aplicarVentana(ajustes(), VENTANA_AMPLIA); await recepcion?.close(); await administracion?.close(); });
 
 test("1. solo marca reservas confirmadas y el server rechaza cada otro estado con su motivo", async () => {
   const codigo = await prepararReserva();
