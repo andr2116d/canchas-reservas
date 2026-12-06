@@ -28,6 +28,7 @@ export function DocumentosDelRegistro() {
         <section className="space-y-2 pt-4">
           <h2 className="font-semibold text-balance">Política de privacidad</h2>
           <p>Usamos tus nombres, apellidos y documento para identificar al titular y tu fecha de nacimiento para comprobar que eres mayor de edad.</p>
+          <p>Con tu DNI buscamos tus nombres en APIs Perú y no guardamos lo que responde. En tu primer check-in, recepción mira tu documento para validar tu cuenta, sin copiarlo.</p>
           <p>Tu correo y contraseña te permiten acceder a la cuenta. Pedimos tu celular para contactarte sobre tus reservas. Puedes elegir un dorsal para tu ficha.</p>
           <p>Protegemos tus datos de identificación y contacto con cifrado y guardamos una huella protegida de tu contraseña.</p>
           <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición.</p>
