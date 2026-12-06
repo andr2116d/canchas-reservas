@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { sinMovimiento } from "@/compartido/ui/sin-movimiento";
+import { sinMovimiento } from "../utilidades/sin-movimiento";
 import type { MotorDelPlano, Zona } from "../componentes/plano/motor-del-plano";
 
 type ModoDelPlano = "cargando" | "3d" | "2d";
