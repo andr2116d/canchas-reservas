@@ -101,6 +101,35 @@ describe('Check-in de reserva', () => {
     );
   });
 
+  it('dice quién es el titular y si su cuenta falta validar, antes y después del check-in', async () => {
+    const codigo = await reservar();
+    ahora('18:30');
+
+    const antes = await consultar(codigo).expect(200);
+    await prisma.usuario.update({
+      where: { id: titularId },
+      data: {
+        identidadValidadaEn: momento,
+        identidadValidadaPorId: (
+          await prisma.usuario.findFirstOrThrow({
+            where: { rol: 'RECEPCIONISTA' },
+          })
+        ).id,
+      },
+    });
+    await cobrar(codigo, { monto: '40.00', metodo: 'EFECTIVO' }).expect(200);
+    const despues = await consultar(codigo).expect(200);
+
+    expect(antes.body.titular).toEqual({
+      id: titularId,
+      identidadValidada: false,
+    });
+    expect(despues.body).toMatchObject({
+      tipo: 'ya-realizado',
+      titular: { id: titularId, identidadValidada: true },
+    });
+  });
+
   it('versiona los valores enteros de 0 a 120 y conserva la regla de cada reserva', async () => {
     const inicial = await reservar();
     const datos = { minutosAntes: 0, minutosDespues: 120 };
