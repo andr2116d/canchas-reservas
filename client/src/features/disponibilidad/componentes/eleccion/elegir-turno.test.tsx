@@ -35,19 +35,14 @@ describe("ElegirTurno", () => {
     expect(hora17).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("separa las horas de día y de noche, con el precio de cada franja, y abre la de la hora elegida", async () => {
-    const usuario = userEvent.setup();
+  it("pone todas las horas del día en una cinta y dice el precio de cada franja una sola vez", async () => {
     mostrar();
 
-    const deDia = await screen.findByRole("button", { name: "De día · desde S/ 60.00" });
-    expect(deDia).toHaveAttribute("aria-pressed", "true");
-    expect(within(horas()).queryByRole("button", { name: /^18:00/ })).not.toBeInTheDocument();
-
-    await usuario.click(screen.getByRole("button", { name: "De noche · desde S/ 80.00" }));
-
+    await screen.findByRole("group", { name: "Hora de inicio" });
+    expect(within(horas()).getByRole("button", { name: /^17:00/ })).toBeEnabled();
     expect(within(horas()).getByRole("button", { name: /^18:00/ })).toBeEnabled();
     expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
-    expect(within(horas()).queryByRole("button", { name: /^17:00/ })).not.toBeInTheDocument();
+    expect(screen.getByText("De día S/ 60.00 · de noche S/ 80.00, desde las 18:00")).toBeInTheDocument();
   });
 
   it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {
@@ -55,8 +50,9 @@ describe("ElegirTurno", () => {
 
     const sugerida = await within(await screen.findByRole("group", { name: "Canchas a las 17:00" })).findByRole("button", { name: /Cancha 1/ });
     expect(sugerida).toHaveAttribute("aria-pressed", "true");
-    expect(sugerida).toHaveTextContent("Sugerida");
-    expect(tuTurno()).toHaveTextContent("Cancha 117:00–18:00");
+    expect(screen.getByText("Te sugerimos la Cancha 1, la primera libre. Toca otra si la prefieres.")).toBeInTheDocument();
+    expect(tuTurno()).toHaveTextContent("Cancha 1");
+    expect(tuTurno()).toHaveTextContent("17:00–18:00");
     expect(tuTurno()).toHaveTextContent("S/ 60.00");
   });
 
@@ -75,33 +71,28 @@ describe("ElegirTurno", () => {
     expect(reservar).toHaveAttribute("href", `/inicio/reservar/confirmar?${TURNO_EN_LA_DIRECCION}`);
   });
 
-  it("las canchas que no están libres se ven plegadas y no se pueden elegir", async () => {
+  it("las canchas que no están libres se ven en el local y no se pueden elegir", async () => {
     const usuario = userEvent.setup();
     mostrar();
-    await usuario.click(await screen.findByRole("button", { name: /^De noche/ }));
-    await usuario.click(within(horas()).getByRole("button", { name: /^18:00/ }));
+    await usuario.click(within(await screen.findByRole("group", { name: "Hora de inicio" })).getByRole("button", { name: /^18:00/ }));
 
-    expect(within(canchas()).queryByRole("button", { name: /Cancha 2/ })).not.toBeInTheDocument();
-    await usuario.click(within(canchas()).getByRole("button", { name: "Ver también la que no está libre" }));
-
-    expect(within(canchas()).getByRole("button", { name: /Cancha 2, sin luz/ })).toBeDisabled();
+    expect(within(canchas()).getByRole("button", { name: "Cancha 2, sin luz" })).toBeDisabled();
+    expect(within(canchas()).getByRole("button", { name: "Cancha 1, libre" })).toBeEnabled();
   });
 
-  it("el filtro de canchas techadas aparece solo si hay alguna y sugiere entre ellas", async () => {
-    const usuario = userEvent.setup();
+  it("agrupa las canchas en techadas y al aire libre, como en el local", async () => {
     mostrar(mapaDePrueba(), "publico", { caracteristicas: { 1: ["TECHADA"] } });
 
-    await usuario.click(await screen.findByRole("button", { name: "Solo techadas" }));
-
-    expect(screen.getByRole("button", { name: "Solo techadas" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(canchas()).getByRole("button", { name: /Cancha 1/ })).toHaveTextContent("Techada");
+    const techadas = await within(await screen.findByRole("group", { name: /^Canchas a las/ })).findByRole("group", { name: "Techadas" });
+    expect(within(techadas).getByRole("button", { name: /^Cancha 1,/ })).toBeInTheDocument();
+    expect(within(canchas()).getByRole("group", { name: "Al aire libre" })).toContainElement(within(canchas()).getByRole("button", { name: /^Cancha 2,/ }));
   });
 
-  it("sin canchas techadas no ofrece el filtro", async () => {
-    mostrar();
+  it("el pase dice cómo es la cancha elegida: su luz y sus detalles", async () => {
+    mostrar(mapaDePrueba(), "publico", { caracteristicas: { 1: ["TECHADA"] } });
 
-    await screen.findByRole("group", { name: "Hora de inicio" });
-    expect(screen.queryByRole("button", { name: "Solo techadas" })).not.toBeInTheDocument();
+    expect(await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByText("Techada")).toBeInTheDocument();
+    expect(within(tuTurno()).getByText("Con luz")).toBeInTheDocument();
   });
 
   it("cuenta los turnos que ya empezaron en vez de mostrarlos", async () => {
@@ -128,11 +119,18 @@ describe("ElegirTurno", () => {
     expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-26", expect.any(AbortSignal));
   });
 
+  it("cada tamaño dice cuántas canchas tiene el local", async () => {
+    mostrar();
+
+    expect(await screen.findByRole("button", { name: "Fútbol 5, 2 canchas" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Fútbol 7, 1 cancha" })).toBeInTheDocument();
+  });
+
   it("un tipo de cancha sin precio dice que aún no se puede reservar", async () => {
     const usuario = userEvent.setup();
     mostrar();
 
-    await usuario.click(await screen.findByRole("button", { name: "Fútbol 7: 0 turnos libres" }));
+    await usuario.click(await screen.findByRole("button", { name: /^Fútbol 7/ }));
 
     expect(screen.getByText("Fútbol 7 todavía no tiene precio: sus turnos aún no se pueden reservar.")).toBeInTheDocument();
   });

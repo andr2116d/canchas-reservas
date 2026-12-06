@@ -23,15 +23,12 @@ interface Eleccion {
 const libre = (tipo: TipoDelMapa | undefined, desde: string | undefined, canchaId: number | undefined) =>
   Boolean(tipo && desde && canchasALaHora(tipo, desde).some((c) => c.cancha.id === canchaId && c.estado === "DISPONIBLE"));
 
-/** Lo que pide quien elige de una cancha, como que sea techada. */
-export type CondicionDeLaCancha = (cancha: CanchaDelMapa) => boolean;
-
 /**
  * Lo que se ve con la elección hecha: el tipo, sus horas, la hora y la cancha que quedan. La cancha
  * pedida (la que trae la dirección sin hora, desde el catálogo) se busca en la primera hora en que
  * está libre y se mantiene mientras no se elija otra.
  */
-function derivar(mapa: MapaDelDia | undefined, eleccion: Eleccion, cumple?: CondicionDeLaCancha, pedida?: number) {
+function derivar(mapa: MapaDelDia | undefined, eleccion: Eleccion, pedida?: number) {
   const tipo = mapa?.tipos.find((t) => t.tipo === eleccion.tipo) ?? mapa?.tipos[0];
   const horas = tipo && mapa ? horasPorJugar(tipo, mapa.ahora) : [];
   const horaDeLaPedida = pedida === undefined ? undefined : horas.find((h) => libre(tipo, h.desde, pedida));
@@ -41,7 +38,7 @@ function derivar(mapa: MapaDelDia | undefined, eleccion: Eleccion, cumple?: Cond
   const canchas = tipo && hora ? canchasALaHora(tipo, hora.desde) : [];
   const elegida: CanchaDelMapa | undefined = elegidaAMano
     ? canchas.find((c) => c.cancha.id === buscada)?.cancha
-    : tipo && hora && sugerirCancha(tipo, hora.desde, cumple);
+    : tipo && hora && sugerirCancha(tipo, hora.desde);
   const empezados = tipo && mapa ? turnosEmpezados(tipo, mapa.ahora) : 0;
   const nombreDeLaPedida = tipo?.canchas.find((c) => c.id === pedida)?.nombre;
   const avisoDeLaPedida = nombreDeLaPedida && hora && !elegidaAMano ? avisoDeCanchaPedida(nombreDeLaPedida, horaDeLaPedida ? hora.desde : undefined, elegida) : undefined;
@@ -64,14 +61,14 @@ function avisoDeCanchaOcupada(nombre: string, hora: string, otra: CanchaDelMapa 
  * La elección de un turno, primero la hora y después la cancha, sobre el mapa del día en vivo.
  * Sin cancha elegida sugiere la primera libre; si la elegida se ocupa, sugiere otra y avisa.
  */
-export function useEleccionDelTurno(inicial: EleccionInicial = {}, cumple?: CondicionDeLaCancha) {
+export function useEleccionDelTurno(inicial: EleccionInicial = {}) {
   const { mapa, cargando, error, conexion, elegirFecha: pedirFecha } = useMapaDelDia(inicial.fecha);
   // Con hora, la cancha de la dirección ya está elegida; sin hora (desde el catálogo), se busca.
   const [eleccion, setEleccion] = useState<Eleccion>({ tipo: inicial.tipo, desde: inicial.desde, canchaId: inicial.desde ? inicial.canchaId : undefined });
   const [pedida, setPedida] = useState(inicial.desde ? undefined : inicial.canchaId);
   const [aviso, setAviso] = useState<string>();
   const [elegidaAntes, setElegidaAntes] = useState<CanchaDelMapa>();
-  const { avisoDeLaPedida, ...vista } = derivar(mapa, eleccion, cumple, pedida);
+  const { avisoDeLaPedida, ...vista } = derivar(mapa, eleccion, pedida);
 
   // Ajuste durante el render (patrón de React para derivar estado): la cancha elegida a mano dejó de estar libre.
   const nombreAntes = elegidaAntes?.nombre;

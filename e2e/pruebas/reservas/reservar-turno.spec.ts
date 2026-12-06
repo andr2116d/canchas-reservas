@@ -2,7 +2,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from "@pla
 import { datosDeReserva, guardarReserva, vencerReserva } from "../../soporte/base-de-pruebas";
 import { llenarRegistro, registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirLaHora, cancha, diaLargo, elegirCancha, tuTurno, verTodasLasCanchas } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha, diaLargo, elegirCancha, tuTurno } from "../../soporte/mapa-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { inicioDelTurno, momentoDelLocal, pedirSeparar, rutaDeConfirmacion, separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
@@ -224,7 +224,6 @@ test("al separar, retiene el turno 15 minutos y muestra el código, el estado, c
   expect((await datosDeReserva(codigo)).minutosDeRetencion).toBe(15);
   const publico = await (await browser.newContext()).newPage();
   await abrirLaHora(publico, fecha, "18:30");
-  await verTodasLasCanchas(publico, "18:30");
   await expect(cancha(publico, "Disp Uno", "18:30")).toHaveAccessibleName("Disp Uno, pendiente");
 });
 
@@ -285,9 +284,7 @@ test("reservar se actualiza al momento y a recepción le llega «Nueva reserva»
 
   const codigo = await separarPorApi(jugador.contexto.request, turno("Disp Dos", "16:30"));
 
-  // Al ocuparse se pliega con las que no están libres.
-  await page.getByRole("button", { name: /^Ver también/ }).click({ timeout: 10_000 });
-  await expect(cancha(page, "Disp Dos", "16:30")).toHaveAccessibleName("Disp Dos, pendiente");
+  await expect(cancha(page, "Disp Dos", "16:30")).toHaveAccessibleName("Disp Dos, pendiente", { timeout: 10_000 });
   await recepcion.getByRole("button", { name: /^Avisos, \d+ sin leer/ }).click({ timeout: 10_000 });
   await expect(recepcion.getByRole("link", { name: new RegExp(`^Nueva reserva ${codigo}`) })).toBeVisible();
 });

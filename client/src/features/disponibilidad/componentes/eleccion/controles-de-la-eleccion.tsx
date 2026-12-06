@@ -2,7 +2,6 @@ import { NOMBRE_DEL_TIPO, type TipoDeCancha } from "@/compartido/canchas/tipo-de
 import type { EstadoDeLaConexion } from "@/compartido/disponibilidad/avisos-de-cambios";
 import { EstadoEnVivo } from "@/compartido/disponibilidad/estado-en-vivo";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
-import { libresDelTipo } from "../../utilidades/turnos-por-hora";
 import { SelectorDeFecha } from "../selector-de-fecha";
 
 interface ControlesDeLaEleccionProps {
@@ -14,23 +13,25 @@ interface ControlesDeLaEleccionProps {
   alElegirFecha: (fecha: string) => void;
 }
 
-/** El tipo de cancha y el día, con el estado en vivo al costado. */
+const canchasEnPalabras = (cantidad: number) => (cantidad === 1 ? "1 cancha" : `${cantidad} canchas`);
+
+/** El tamaño de cancha, con cuántas tiene el local, y el día, con el estado en vivo al costado. */
 export function ControlesDeLaEleccion(props: ControlesDeLaEleccionProps) {
   const { mapa, tipo, conexion, cargando } = props;
   return (
-    <div className="vidrio-claro flex flex-wrap items-center gap-x-5 gap-y-3 rounded-3xl p-2.5">
+    <div className="controles-de-la-eleccion">
       {mapa.tipos.length > 1 && (
-        <div role="group" aria-label="Tipo de cancha" className="flex w-full gap-1 rounded-[1.4rem] bg-[#e3e9dd] p-1 sm:w-auto">
+        <div role="group" aria-label="Tamaño de cancha" className="controles-de-la-eleccion__tamanos">
           {mapa.tipos.map((t) => (
-            <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo} aria-label={`${NOMBRE_DEL_TIPO[t.tipo]}: ${libresDelTipo(t)} turnos libres`} onClick={() => props.alElegirTipo(t.tipo)} className="selector-de-tipo">
+            <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo} aria-label={`${NOMBRE_DEL_TIPO[t.tipo]}, ${canchasEnPalabras(t.canchas.length)}`} onClick={() => props.alElegirTipo(t.tipo)} className="controles-de-la-eleccion__tamano">
               {NOMBRE_DEL_TIPO[t.tipo]}
-              <span className="block text-xs font-semibold opacity-75">{libresDelTipo(t)} turnos libres</span>
+              <span>{canchasEnPalabras(t.canchas.length)}</span>
             </button>
           ))}
         </div>
       )}
       <SelectorDeFecha fecha={mapa.fecha} hoy={mapa.hoy} ultimaFecha={mapa.ultimaFecha} alElegir={props.alElegirFecha} />
-      <div className="sm:ml-auto">
+      <div className="controles-de-la-eleccion__vivo">
         <EstadoEnVivo conexion={conexion} cargando={cargando} />
       </div>
     </div>

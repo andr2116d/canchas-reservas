@@ -58,10 +58,6 @@ describe("sugerirCancha", () => {
     expect(sugerirCancha(futbol5(), "17:00")?.nombre).toBe("Cancha 1");
   });
 
-  it("respeta lo que se pide, como que sea techada", () => {
-    expect(sugerirCancha(futbol5(), "17:00", (c) => c.id === 2)).toBeUndefined();
-  });
-
   it("sin canchas libres no sugiere ninguna", () => {
     expect(sugerirCancha(futbol5(), "20:00")).toBeUndefined();
   });

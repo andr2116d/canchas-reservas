@@ -3,12 +3,12 @@ import { type Franja, franjaDe, precioMasBajo } from "../../utilidades/franjas-d
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
 
 /** De día y de noche, cada una con su precio más bajo; solo si el día tiene las dos. */
-export function SelectorDeFranja({ horas, vista, alElegir, className = "mx-1 mt-1 mb-2 bg-[#e3e9dd]" }: {
+export function SelectorDeFranja({ horas, vista, alElegir, className }: {
   horas: HoraDelTipo[];
   vista: Franja;
   alElegir: (franja: Franja) => void;
-  /** Dónde va y su fondo: sobre la tarjeta clara o sobre la foto. */
-  className?: string;
+  /** Dónde va y su fondo, sobre la foto de la portada. */
+  className: string;
 }) {
   const franjas = (["DIA", "NOCHE"] as const).filter((f) => horas.some((h) => franjaDe(h) === f));
   if (franjas.length < 2) return null;
