@@ -1,0 +1,169 @@
+/* Confirmar: la ficha y la regla a la izquierda; a la derecha, una sola tarjeta con el material, la
+ * llegada y el total, que acompaña al bajar. En el celular, todo en una columna. */
+.confirmar-reserva--pase {
+  max-width: none;
+}
+
+.confirmar-reserva__principal,
+.confirmar-reserva__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.confirmar-reserva__lateral {
+  border: 1px solid var(--color-linea);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  background: var(--color-papel);
+  box-shadow: 0 30px 60px -36px rgb(8 31 25 / 0.5);
+}
+
+.confirmar-reserva__lateral > * + * {
+  border-top: 1px solid var(--color-linea);
+  padding-top: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .confirmar-reserva--pase {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+
+  .confirmar-reserva--pase > .confirmar-reserva__lateral {
+    position: sticky;
+    top: 6rem;
+    grid-column: 2;
+  }
+}
+
+/* La ficha del partido en grande, como un pase con sombra de estadio. */
+.tarjeta-de-la-ficha {
+  overflow: hidden;
+  border-radius: 1.75rem;
+  box-shadow: 0 40px 80px -40px rgb(8 31 25 / 0.8);
+}
+
+.tarjeta-de-la-ficha .ficha-del-partido {
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.tarjeta-de-la-ficha .ficha-del-partido__hora {
+  font-size: clamp(3.25rem, 9vw, 5rem);
+}
+
+.tarjeta-de-la-ficha .ficha-del-partido__cancha {
+  font-size: 1.35rem;
+}
+
+.tarjeta-de-la-ficha .ficha-del-partido__dorsal {
+  font-size: clamp(9rem, 22vw, 13rem);
+}
+
+/* La regla como una línea de tiempo: cada plazo con un tramo de color según cuánto vuelve. En el
+ * celular va hacia abajo; en pantallas anchas, de izquierda a derecha como pasa el tiempo. */
+.plazos-de-cancelacion {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.plazos-de-cancelacion li {
+  --tramo: var(--color-botella);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  border-left: 5px solid var(--tramo);
+  padding-left: 0.85rem;
+}
+
+.plazos-de-cancelacion li[data-vuelve="parte"] {
+  --tramo: #c9b23a;
+}
+
+.plazos-de-cancelacion li[data-vuelve="nada"] {
+  --tramo: #b9c3bc;
+}
+
+.plazos-de-cancelacion__monto {
+  font-family: var(--font-titular);
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-cancha);
+}
+
+.plazos-de-cancelacion li[data-vuelve="nada"] .plazos-de-cancelacion__monto {
+  color: var(--color-grava);
+}
+
+@media (min-width: 640px) {
+  .plazos-de-cancelacion {
+    grid-template-columns: repeat(var(--plazos), minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .plazos-de-cancelacion li {
+    border-top: 6px solid var(--tramo);
+    border-left: 0;
+    padding: 0.75rem 0.5rem 0 0;
+  }
+}
+
+/* El material en fichas que se marcan: la casilla sigue ahí para el teclado y los lectores. */
+.material-del-local {
+  min-width: 0;
+}
+
+.material-del-local__opcion {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  border: 1px solid var(--color-linea);
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.material-del-local__opcion:has(input:checked) {
+  border-color: var(--color-botella);
+  background: #eef6e1;
+}
+
+.material-del-local__opcion:has(input:focus-visible) {
+  outline: 3px solid var(--color-botella);
+  outline-offset: 2px;
+}
+
+.material-del-local__opcion input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  accent-color: var(--color-botella);
+}
+
+/* Antes de llegar: el check-in y la dirección, en filas cortas. */
+.antes-de-llegar h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.antes-de-llegar dl {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.antes-de-llegar dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.antes-de-llegar dt {
+  font-weight: 800;
+  color: var(--color-cancha);
+}

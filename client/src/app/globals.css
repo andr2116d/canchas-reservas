@@ -14,11 +14,14 @@
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
 @import "../features/disponibilidad/componentes/eleccion/cinta-de-horas.css";
 @import "../features/disponibilidad/componentes/eleccion/zonas-del-local.css";
+@import "../compartido/reservas/pagina-de-la-reserva.css";
+@import "../compartido/reservas/ficha-del-partido.css";
 @import "../features/disponibilidad/componentes/eleccion/pase-del-turno.css";
 @import "../features/disponibilidad/componentes/partido/arma-tu-partido.css";
 @import "../features/disponibilidad/componentes/plano/plano.css";
 @import "../features/disponibilidad/componentes/plano/tablero-del-plano.css";
 @import "../features/reservas/componentes/reservas.css";
+@import "../features/reservas/componentes/confirmar-reserva.css";
 @import "../compartido/sitio/sitio.css";
 @import "../compartido/sitio/barra-del-sitio.css";
 @import "../compartido/sitio/pestanas-del-sitio.css";

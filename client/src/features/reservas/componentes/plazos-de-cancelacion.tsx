@@ -1,20 +1,30 @@
+import type { CSSProperties } from "react";
 import { TARJETA } from "@/compartido/ui/estilos";
+import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlazoDeCancelacion } from "../servicios/reservas";
+import { devolucionDelPlazo } from "../utilidades/parte-del-pago";
 import { textoDelPlazo } from "../utilidades/textos-de-la-reserva";
 
-/** La regla de cancelación del turno, con fecha y hora en cada plazo, antes de comprometerse. */
-export function PlazosDeCancelacion({ plazos, nota }: { plazos: PlazoDeCancelacion[]; nota: string }) {
+/** Si un plazo devuelve todo el adelanto, una parte o nada: cambia el color de su tramo. */
+const cuantoVuelve = (porcentaje: number) => (porcentaje === 100 ? "todo" : porcentaje > 0 ? "parte" : "nada");
+
+/**
+ * La regla de cancelación del turno como una línea de tiempo: en cada plazo, cuánto vuelve del
+ * adelanto en soles, hasta cuándo y qué se devuelve. Se ve antes de comprometerse.
+ */
+export function PlazosDeCancelacion({ plazos, adelanto, nota }: { plazos: PlazoDeCancelacion[]; adelanto: string; nota: string }) {
   return (
     <section aria-labelledby="titulo-plazos" className={TARJETA}>
       <h2 id="titulo-plazos" className="font-titular text-3xl font-black text-cancha">Si cancelas</h2>
       <p className="mt-1 text-sm text-grava">{nota}</p>
-      <ol className="plazos-de-cancelacion mt-4">
+      <ol className="plazos-de-cancelacion" style={{ "--plazos": plazos.length } as CSSProperties}>
         {plazos.map((plazo) => {
           const { cuando, que } = textoDelPlazo(plazo);
           return (
-            <li key={plazo.hasta} data-devuelve={plazo.porcentaje > 0 ? "" : undefined}>
+            <li key={plazo.hasta} data-vuelve={cuantoVuelve(plazo.porcentaje)}>
+              <strong className="plazos-de-cancelacion__monto">{enSoles(devolucionDelPlazo(adelanto, plazo.porcentaje))}</strong>
               <span className="font-bold">{cuando}</span>
-              <span className="text-grava">{que}</span>
+              <span className="text-sm text-grava">{que}</span>
             </li>
           );
         })}

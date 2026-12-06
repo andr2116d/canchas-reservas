@@ -1,0 +1,42 @@
+/* Cada paso de la reserva, de noche de estadio: el encabezado con los pasos sobre el verde oscuro.
+ * Elegir el turno es oscuro entero; confirmar y pagar bajan a la tiza y las tarjetas montan sobre el borde. */
+.pagina-de-la-reserva {
+  --alto-de-la-noche: 100%;
+  min-height: 80svh;
+  background:
+    radial-gradient(ellipse at 30% -10%, rgb(220 235 123 / 0.13), transparent 55%) top / 100% min(var(--alto-de-la-noche), 40rem) no-repeat,
+    linear-gradient(#0b2a21 var(--alto-de-la-noche), var(--color-tiza) var(--alto-de-la-noche));
+  color: var(--color-tiza);
+}
+
+.pagina-de-la-reserva--clara {
+  --alto-de-la-noche: 17rem;
+  color: var(--color-tinta);
+}
+
+@media (min-width: 768px) {
+  .pagina-de-la-reserva--clara {
+    --alto-de-la-noche: 21rem;
+  }
+}
+
+/* Dentro de la cuenta del jugador, el paso ocupa todo el ancho y pone su propio espacio arriba. */
+.marco-del-jugador > .contenido-interno:has(> .pagina-de-la-reserva) {
+  width: 100%;
+  padding: 0;
+}
+
+.encabezado-de-la-reserva__volver {
+  width: fit-content;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-capitan);
+}
+
+.encabezado-de-la-reserva__volver:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

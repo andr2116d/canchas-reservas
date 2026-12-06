@@ -9,7 +9,8 @@ import { EstadoDeLaSeparacion } from "./estado-de-la-separacion";
 import { ComprobantesDeLaReserva } from "./comprobantes-de-la-reserva";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
-import { TurnoPorConfirmar } from "./turno-por-confirmar";
+import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+
 
 /**
  * Si se paga en línea: cuando el server lo ofrece y, una vez abierto el pago en esta página, mientras
@@ -29,12 +30,14 @@ export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   return (
     <div className="confirmar-reserva">
-      <TurnoPorConfirmar cancha={reserva.cancha} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} />
+      <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
+        <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
+      </section>
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
       <PagosDeMiReserva reserva={reserva} />
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
-      {reserva.plazos.length > 0 && <PlazosDeCancelacion plazos={reserva.plazos} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
+      {reserva.plazos.length > 0 && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
       <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />
     </div>
   );
