@@ -4,7 +4,7 @@ import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { DatoPendiente } from "../componentes/dato-pendiente";
 import { CorreoDeAtencion, QuienPresta } from "../componentes/datos-del-proveedor";
 
-export const VIGENCIA_DE_LA_PRIVACIDAD = "4 de diciembre de 2026";
+export const VIGENCIA_DE_LA_PRIVACIDAD = "6 de diciembre de 2026";
 
 const responsableDeLosDatos = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
   id: "responsable",
@@ -33,7 +33,8 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
           <thead><tr><th scope="col">Dato</th><th scope="col">Para qué</th></tr></thead>
           <tbody>
             <tr><td>Nombres y apellidos</td><td>Saber quién es el titular de la reserva.</td></tr>
-            <tr><td>Tipo y número de documento</td><td>Identificar al titular y emitir el comprobante.</td></tr>
+            <tr><td>Tipo y número de documento</td><td>Identificar al titular, llenar tus nombres desde tu DNI al registrarte y emitir el comprobante.</td></tr>
+            <tr><td>Validación de tu cuenta</td><td>Saber cuándo y quién de recepción comparó tus datos con tu documento físico. Solo lo miramos: no copiamos ni fotografiamos tu documento.</td></tr>
             <tr><td>Fecha de nacimiento</td><td>Comprobar que el titular tiene 18 años cumplidos.</td></tr>
             <tr><td>Correo y contraseña</td><td>Entrar a tu cuenta. De la contraseña solo guardamos una huella protegida.</td></tr>
             <tr><td>Celular</td><td>Contactarte sobre tus reservas.</td></tr>
@@ -62,6 +63,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             <thead><tr><th scope="col">Quién</th><th scope="col">Para qué</th><th scope="col">Dónde guarda los datos</th></tr></thead>
             <tbody>
               <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td>En el Perú y en el extranjero, según la <a href="https://culqi.com/static/files/proteccion_de_datos_personales.pdf" target="_blank" rel="noopener noreferrer">política de privacidad de Culqi</a></td></tr>
+              <tr><td>APIs Perú, consulta de DNI</td><td>Buscar tus nombres y apellidos cuando te registras con DNI. Recibe solo el número de tu DNI; no guardamos lo que responde.</td><td><DatoPendiente texto="se confirma con APIs Perú" /></td></tr>
               <tr><td>Amazon Web Services</td><td>Alojar la web y la base de datos, cifrada.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas y tus reclamos.</td><td>Estados Unidos</td></tr>
               <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas, solo si lo aceptas en tu cuenta. Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>

@@ -77,6 +77,15 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
   });
 
+  it("la privacidad dice que el DNI se busca en APIs Perú y que recepción valida la cuenta sin copiar el documento", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="6 de diciembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
+    expect(encargados).toHaveTextContent("APIs Perú");
+    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI");
+    expect(screen.getByText(/no copiamos ni fotografiamos tu documento/i)).toBeInTheDocument();
+  });
+
   it("sin datos del local, los legales dicen que se configuran en administración", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLaPrivacidad(null)} />);
 
