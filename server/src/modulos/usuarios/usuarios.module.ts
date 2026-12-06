@@ -78,8 +78,9 @@ import { PrismaRecuperacionRepository } from './infraestructura/persistencia/pri
 import { CryptoGeneradorDeCodigoDeRecuperacionAdapter } from './infraestructura/seguridad/crypto-generador-de-codigo-de-recuperacion.adapter';
 
 import { DesafiosModule } from '../desafios/api-desafios';
-import { PROVIDERS_DE_LA_CONSULTA_DE_DNI } from './consulta-de-dni.providers';
+import { PROVIDERS_DE_IDENTIDAD } from './identidad.providers';
 import { ConsultasDeDniController } from './infraestructura/http/consultas-de-dni.controller';
+import { IdentidadDeClientesController } from './infraestructura/http/identidad-de-clientes.controller';
 
 /** Cuentas de usuario: registro de jugadores y consulta de la propia cuenta. */
 @Module({
@@ -95,11 +96,12 @@ import { ConsultasDeDniController } from './infraestructura/http/consultas-de-dn
     CuentaDeRecepcionistaController,
     ClientesDeRecepcionController,
     ConsultasDeDniController,
+    IdentidadDeClientesController,
   ],
   exports: [RegistrarPersonalUseCase, ClientesDeRecepcionUseCase],
   providers: [
     ...PROVIDERS_DE_RECEPCIONISTAS,
-    ...PROVIDERS_DE_LA_CONSULTA_DE_DNI,
+    ...PROVIDERS_DE_IDENTIDAD,
     LimiteDeInicios,
     LimiteDeRecuperaciones,
     { provide: URL_PUBLICA, useFactory: () => leerUrlPublica(process.env) },
