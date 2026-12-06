@@ -1,10 +1,23 @@
 import type { Cuenta } from "@/compartido/cuenta/cuenta.servidor";
 
 import { NOMBRE_DEL_DOCUMENTO } from "@/compartido/formulario/documento-fijo";
+import { diaEnLima } from "@/compartido/ui/fecha-en-lima";
 
 function fechaLegible(fecha: string): string {
   const [anio, mes, dia] = fecha.split("-");
   return `${dia}/${mes}/${anio}`;
+}
+
+/** Si recepción ya comparó la cuenta del jugador con su documento físico, y cuándo. */
+function EstadoDeLaValidacion({ validadaEn }: { validadaEn: string | null }) {
+  if (validadaEn) return <p className="text-sm font-semibold text-botella">Validada en recepción el {fechaLegible(diaEnLima(validadaEn))}</p>;
+  return (
+    <p className="text-sm text-grava">
+      <span className="font-semibold text-tinta">Por validar</span>
+      <br />
+      En tu primer check-in, recepción verá tu documento para validar tu cuenta.
+    </p>
+  );
 }
 
 /** Datos que identifican a la persona: se ven, pero no se cambian desde la cuenta. */
@@ -26,6 +39,7 @@ export function DatosDeIdentidad({ cuenta }: { cuenta: Cuenta }) {
           </div>
         ))}
       </dl>
+      {cuenta.rol === "JUGADOR" && <EstadoDeLaValidacion validadaEn={cuenta.identidadValidadaEn} />}
       <p className="text-sm text-grava">Estos datos te identifican. Si alguno está mal, {quienCorrige}.</p>
     </div>
   );
