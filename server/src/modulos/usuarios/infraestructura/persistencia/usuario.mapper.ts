@@ -109,6 +109,7 @@ export function aEntidad(
     dorsal: fila.dorsal === null ? undefined : Dorsal.restaurar(fila.dorsal),
     datosConfirmadosEn: fila.datosConfirmadosEn ?? undefined,
     documentoCambiadoEn: fila.documentoCambiadoEn ?? undefined,
+    identidadValidadaEn: fila.identidadValidadaEn ?? undefined,
     rol: fila.rol,
     estado: fila.estado,
     requiereCambiarContrasena: fila.requiereCambiarContrasena,
