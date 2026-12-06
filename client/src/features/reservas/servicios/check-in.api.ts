@@ -1,10 +1,16 @@
 import { enviarJson } from "@/compartido/api/enviar-json";
 import type { cobroParaEnviar } from "../esquemas/recepcion.schema";
 
-type CheckInPrevio = { tipo: "ya-realizado"; codigo: string; checkInEn: string };
-export type CheckInRealizado = CheckInPrevio | { tipo: "realizado"; codigo: string; checkInEn: string };
+/** Quién reservó y si recepción ya validó su cuenta con el documento físico. */
+export interface TitularDelCheckIn {
+  id: number;
+  identidadValidada: boolean;
+}
+
+type CheckInPrevio = { tipo: "ya-realizado"; codigo: string; checkInEn: string; titular: TitularDelCheckIn };
+export type CheckInRealizado = Omit<CheckInPrevio, "titular"> | { tipo: "realizado"; codigo: string; checkInEn: string };
 export type DetalleDelCheckIn =
-  | { tipo: "listo"; codigo: string; precio: string; pagado: string; saldo: string }
+  | { tipo: "listo"; codigo: string; titular: TitularDelCheckIn; precio: string; pagado: string; saldo: string }
   | CheckInPrevio;
 
 const ruta = (codigo: string) => `/api/recepcion/reservas/${encodeURIComponent(codigo)}/check-in`;
