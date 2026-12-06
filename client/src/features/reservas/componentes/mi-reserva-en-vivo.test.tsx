@@ -15,7 +15,7 @@ describe("MiReservaEnVivo", () => {
   it("empieza con la reserva que trajo la página y muestra la que llega después", async () => {
     vi.mocked(consultarMiReservaEnVivo).mockResolvedValue({ tipo: "consultado", valor: miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, acciones: ["CANCELAR"] }) });
 
-    render(<MiReservaEnVivo inicial={miReservaDePrueba()} />, { wrapper: ProveedorDeAvisos });
+    render(<MiReservaEnVivo inicial={miReservaDePrueba()} direccion={null} />, { wrapper: ProveedorDeAvisos });
 
     expect(screen.getByRole("heading", { name: "Turno separado" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Reserva confirmada" })).toBeInTheDocument();

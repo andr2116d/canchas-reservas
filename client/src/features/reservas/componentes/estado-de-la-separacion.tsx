@@ -83,7 +83,8 @@ export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea }: { rese
       <h2 id="titulo-estado" className="font-titular text-3xl font-black text-cancha">
         {vencida ? TITULO_DEL_ESTADO.EXPIRADA : TITULO_DEL_ESTADO[reserva.estado]}
       </h2>
-      <Codigo codigo={reserva.codigo} />
+      {/* Confirmada, el código va en el talón del pase. */}
+      {reserva.estado !== "CONFIRMADA" && <Codigo codigo={reserva.codigo} />}
       {vencida && <Vencida pagado={reserva.pagado} />}
       {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
       {reserva.cancelacion && <CancelacionDeLaReserva cancelacion={reserva.cancelacion} />}

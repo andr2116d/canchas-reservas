@@ -24,6 +24,7 @@
 @import "../features/reservas/componentes/confirmar-reserva.css";
 @import "../features/reservas/componentes/pago/pago.css";
 @import "../features/reservas/componentes/pago/tarjeta-animada.css";
+@import "../features/reservas/componentes/confirmada/confirmada.css";
 @import "../compartido/sitio/sitio.css";
 @import "../compartido/sitio/barra-del-sitio.css";
 @import "../compartido/sitio/pestanas-del-sitio.css";

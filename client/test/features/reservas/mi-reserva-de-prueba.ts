@@ -10,6 +10,7 @@ export function miReservaDePrueba(cambios: Partial<MiReserva> = {}): MiReserva {
     desde: "19:00",
     hasta: "20:00",
     inicio: "2026-11-29T00:00:00.000Z",
+    llegada: { desde: "2026-11-28T23:30:00.000Z", hasta: "2026-11-29T00:15:00.000Z" },
     precio: "80.00",
     adelanto: "40.00",
     porcentajeDeAdelanto: 50,
