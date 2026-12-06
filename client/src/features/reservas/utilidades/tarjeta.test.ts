@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresDeLaTarjeta, formatearNumero, formatearVencimiento, marcaDeLaTarjeta } from "./tarjeta";
+import { erroresDeLaTarjeta, formatearNumero, formatearVencimiento, marcaDeLaTarjeta, numeroEnLaTarjeta } from "./tarjeta";
 
 const HOY = new Date("2026-12-10T15:00:00-05:00");
 const valida = { numero: "4111 1111 1111 1111", vencimiento: "09/30", cvv: "123" };
@@ -55,5 +55,11 @@ describe("erroresDeLaTarjeta", () => {
     const amex = { numero: "3782 822463 10005", vencimiento: "09/30", cvv: "123" };
     expect(erroresDeLaTarjeta(amex, HOY).cvv).toBe("Ingresa los 4 dígitos del frente.");
     expect(erroresDeLaTarjeta({ ...amex, cvv: "1234" }, HOY)).toEqual({});
+  });
+
+  it("en la tarjeta, el número escrito se completa con puntos hasta su largo", () => {
+    expect(numeroEnLaTarjeta("4111 11")).toBe("4111 11•• •••• ••••");
+    expect(numeroEnLaTarjeta("")).toBe("•••• •••• •••• ••••");
+    expect(numeroEnLaTarjeta("3782 82")).toBe("3782 82•••• •••••");
   });
 });

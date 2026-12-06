@@ -50,11 +50,11 @@ function BotonDePagar({ pago }: { pago: Pago }) {
 
 /** Los datos de cada medio elegido que van directo a la pasarela; en demostración no se piden. */
 function DatosDeLosMedios({ pago }: { pago: Pago }) {
-  const { vista, plan, datos, errores } = pago;
+  const { vista, plan, datos, errores, partes } = pago;
   return (
     <>
       {vista?.credenciales && plan.medios.includes("YAPE") && <CamposDeYape valor={datos.yape} errores={errores} alCambiar={(yape) => pago.cambiarDatos({ yape })} />}
-      {vista?.credenciales && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
+      {vista?.credenciales && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} monto={partes.find(({ medio }) => medio === "TARJETA")?.monto} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
       {plan.medios.includes("BILLETERA") && <AvisoDelQr />}
     </>
   );

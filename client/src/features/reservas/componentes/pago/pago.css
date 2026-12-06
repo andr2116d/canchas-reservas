@@ -1,0 +1,304 @@
+/* Paso 3, pagar: el pago a lo ancho y el turno al costado, que acompaña al bajar. En el celular,
+ * la ficha va primero, después el pago y al final el resto del detalle. */
+.reserva-en-pago {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.reserva-en-pago__lateral {
+  display: contents;
+}
+
+.reserva-en-pago .tarjeta-de-la-ficha {
+  order: -1;
+}
+
+.reserva-en-pago__lateral > :not(.tarjeta-de-la-ficha) {
+  order: 1;
+}
+
+@media (min-width: 1024px) {
+  .reserva-en-pago {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+
+  .reserva-en-pago__lateral {
+    position: sticky;
+    top: 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+}
+
+/* El plan: preguntas cortas, el monto en grande y los medios como fichas que se encienden. */
+.plan-del-pago,
+.plan-del-pago__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.plan-del-pago {
+  gap: 1.5rem;
+}
+
+.plan-del-pago__pregunta {
+  margin-bottom: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--color-tinta);
+}
+
+.plan-del-pago__objetivos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.plan-del-pago__objetivo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border: 2px solid var(--color-linea);
+  border-radius: 1.1rem;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.plan-del-pago__objetivo strong {
+  font-family: var(--font-titular);
+  font-size: clamp(1.9rem, 5vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-cancha);
+}
+
+.plan-del-pago__nombre {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.plan-del-pago__detalle {
+  font-size: 0.78rem;
+  color: var(--color-grava);
+}
+
+.plan-del-pago__objetivo:has(input:checked) {
+  border-color: var(--color-botella);
+  background: #eef6e1;
+}
+
+.plan-del-pago__objetivo:active,
+.plan-del-pago__medio:active {
+  transform: scale(0.98);
+}
+
+.plan-del-pago__medios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.plan-del-pago__medio {
+  --color-del-medio: var(--color-botella);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  border: 2px solid var(--color-linea);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-grava);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.plan-del-pago__medio:has(input:checked) {
+  border-color: var(--color-del-medio);
+  background: color-mix(in srgb, var(--color-del-medio) 10%, white);
+  color: var(--color-tinta);
+}
+
+.plan-del-pago__objetivo:has(input:focus-visible),
+.plan-del-pago__medio:has(input:focus-visible) {
+  outline: 3px solid var(--color-botella);
+  outline-offset: 2px;
+}
+
+/* En el celular los tres medios van en una fila: la tarjeta dibujada ya muestra su marca. */
+@media (max-width: 639px) {
+  .plan-del-pago__medios {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .plan-del-pago__medio {
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+
+  .plan-del-pago__medio[data-medio="TARJETA"] > span {
+    display: none;
+  }
+}
+
+/* El color de cada medio: el morado de Yape, el verde del local para la tarjeta y la cal para el QR. */
+[data-medio="YAPE"] {
+  --color-del-medio: #742284;
+}
+
+[data-medio="TARJETA"] {
+  --color-del-medio: var(--color-botella);
+}
+
+[data-medio="BILLETERA"] {
+  --color-del-medio: #9aa82e;
+}
+
+/* La vaca: un tramo por medio, del ancho de lo que pone; cambia de tamaño al escribir. */
+.barra-de-la-vaca {
+  display: flex;
+  gap: 3px;
+  height: 2.25rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+}
+
+.barra-de-la-vaca span {
+  display: flex;
+  flex: var(--parte) 1 0;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: 0.7rem;
+  background: var(--color-del-medio);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: white;
+  transition: flex-grow 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.barra-de-la-vaca span[data-medio="BILLETERA"] {
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+}
+
+.plan-del-pago__partes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.plan-del-pago__parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  border-left: 4px solid var(--color-del-medio);
+  border-radius: 0.6rem;
+  padding: 0.4rem 0 0.4rem 0.75rem;
+  background: var(--color-papel);
+}
+
+.plan-del-pago__parte label {
+  font-weight: 700;
+}
+
+.plan-del-pago__soles {
+  position: relative;
+}
+
+.plan-del-pago__soles span {
+  position: absolute;
+  inset-block: 0;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--color-grava);
+}
+
+.plan-del-pago__soles input {
+  width: 100%;
+  border: 1px solid var(--color-linea);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem 0.55rem 2.1rem;
+  background: white;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.plan-del-pago__soles input:focus-visible {
+  border-color: var(--color-botella);
+  box-shadow: 0 0 0 3px rgb(23 87 63 / 0.25);
+}
+
+.plan-del-pago__soles input:read-only {
+  border-style: dashed;
+  background: transparent;
+}
+
+.plan-del-pago__soles input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.plan-del-pago__ayuda,
+.plan-del-pago__error {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: var(--color-grava);
+}
+
+.plan-del-pago__error {
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+/* Los datos de cada medio: la tarjeta con su dibujo al lado en pantallas anchas. */
+.campos-de-tarjeta,
+.campos-de-yape {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.campos-de-tarjeta__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.campos-de-yape > div {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .campos-de-tarjeta {
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .campos-de-yape > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-de-la-vaca span,
+  .plan-del-pago__objetivo,
+  .plan-del-pago__medio {
+    transition: none;
+  }
+}

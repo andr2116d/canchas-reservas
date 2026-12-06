@@ -30,6 +30,15 @@ export function formatearNumero(valor: string): string {
   return digitos.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
+/** Cómo se ve el número en el dibujo de la tarjeta: lo escrito y puntos hasta su largo (15 en American Express). */
+export function numeroEnLaTarjeta(numero: string): string {
+  const digitos = soloDigitos(numero);
+  const largo = marcaDeLaTarjeta(digitos) === "AMEX" ? 15 : 16;
+  const completo = (digitos + "•".repeat(Math.max(0, largo - digitos.length))).slice(0, Math.max(largo, digitos.length));
+  if (largo === 15) return [completo.slice(0, 4), completo.slice(4, 10), completo.slice(10)].join(" ");
+  return completo.replace(/(.{4})(?=.)/g, "$1 ");
+}
+
 export function formatearVencimiento(valor: string): string {
   const digitos = soloDigitos(valor).slice(0, 4);
   return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
