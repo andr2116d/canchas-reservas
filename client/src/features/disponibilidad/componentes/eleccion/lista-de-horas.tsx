@@ -5,7 +5,8 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import { duraUnaHora } from "../../utilidades/duracion-del-turno";
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { textoDeLaFranja } from "../../utilidades/textos-del-mapa";
-import { type Franja, franjaDe, SelectorDeFranja } from "./selector-de-franja";
+import { type Franja, franjaDe } from "../../utilidades/franjas-del-dia";
+import { SelectorDeFranja } from "../partido/selector-de-franja";
 
 interface ListaDeHorasProps {
   horas: HoraDelTipo[];

@@ -8,7 +8,8 @@ import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import { fechasEntre, nombreCorto, numeroDelDia } from "../../utilidades/fechas-de-la-tira";
 import { duraUnaHora, notaDelCobro, rangoDelTurno } from "../../utilidades/duracion-del-turno";
 import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
-import { type Franja, franjaDe, SelectorDeFranja } from "../eleccion/selector-de-franja";
+import { type Franja, franjaDe } from "../../utilidades/franjas-del-dia";
+import { SelectorDeFranja } from "./selector-de-franja";
 import { useAltoQueSeDespliega } from "../../hooks/use-alto-que-se-despliega";
 import { usePartido } from "./contexto-del-partido";
 
