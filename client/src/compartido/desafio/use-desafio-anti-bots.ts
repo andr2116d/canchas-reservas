@@ -2,8 +2,6 @@
 
 import { useCallback, useState } from "react";
 
-export const ESPERA_AL_DESAFIO = "Espera a que termine la verificación y vuelve a enviar la hoja.";
-
 /** Campo oculto donde el widget de ALTCHA deja la solución dentro del formulario. */
 const CAMPO_DE_LA_SOLUCION = "altcha";
 const CADA = 200;
@@ -16,14 +14,14 @@ function solucionEn(formulario: HTMLFormElement): string | null {
 }
 
 /**
- * El desafío anti-bots, solo sin sesión de jugador. Cada solución sirve una vez: tras un envío
- * que no se registró, `renovar` monta otro widget, que pide un desafío nuevo.
+ * El desafío anti-bots de un formulario público, si está `activo`. Cada solución sirve una vez:
+ * tras usarla, `renovar` monta otro widget, que pide un desafío nuevo.
  */
-export function useDesafioDeLaHoja(activo: boolean, esperaMaxima = 20_000) {
+export function useDesafioAntiBots(activo: boolean, esperaMaxima = 20_000) {
   const [clave, setClave] = useState(0);
   const renovar = useCallback(() => setClave((n) => n + 1), []);
   /**
-   * Lo que se suma a la hoja. Si se envía mientras la verificación sigue, espera a que termine;
+   * Lo que se suma al pedido. Si se envía mientras la verificación sigue, espera a que termine;
    * `null` si no terminó a tiempo.
    */
   const esperar = useCallback(

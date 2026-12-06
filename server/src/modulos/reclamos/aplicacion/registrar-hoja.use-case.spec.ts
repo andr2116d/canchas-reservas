@@ -12,7 +12,7 @@ import { ProveedorDePrueba } from '../../../../test/reclamos/dobles/proveedor-de
 import {
   RESUELTO,
   VerificadorDePrueba,
-} from '../../../../test/reclamos/dobles/verificador-de-prueba';
+} from '../../../../test/desafios/dobles/verificador-de-prueba';
 import { RegistrarHojaUseCase } from './registrar-hoja.use-case';
 
 const JUGADOR = 12;

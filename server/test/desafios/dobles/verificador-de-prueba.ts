@@ -1,4 +1,4 @@
-import type { VerificadorDePersonas } from '../../../src/modulos/reclamos/aplicacion/verificador-de-personas.port';
+import type { VerificadorDePersonas } from '../../../src/modulos/desafios/api-desafios';
 
 /** Solución que el doble acepta mientras `acepta` sea verdadero. */
 export const RESUELTO = 'desafio-resuelto';

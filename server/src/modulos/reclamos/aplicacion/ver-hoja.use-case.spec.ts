@@ -1,7 +1,7 @@
 import {
   RESUELTO,
   VerificadorDePrueba,
-} from '../../../../test/reclamos/dobles/verificador-de-prueba';
+} from '../../../../test/desafios/dobles/verificador-de-prueba';
 import { AvisosDePrueba } from '../../../../test/avisos/dobles/avisos-de-prueba';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { CorreosDePrueba } from '../../../../test/correo/dobles/correos-de-prueba';

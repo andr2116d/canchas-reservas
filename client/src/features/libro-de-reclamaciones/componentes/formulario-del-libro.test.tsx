@@ -12,7 +12,7 @@ const registrarSimulado = vi.mocked(registrarHoja);
 // El widget anti-bots corre en el navegador real; aquí deja la solución en su campo oculto,
 // al aparecer o, si la prueba lo pide, un rato después.
 const desafio = vi.hoisted(() => ({ tardaMs: 0 }));
-vi.mock("./desafio-anti-bots", () => ({
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => ({
   DesafioAntiBots: function DesafioDePrueba() {
     const [solucion, setSolucion] = useState(desafio.tardaMs ? "" : "desafio-resuelto");
     useEffect(() => {

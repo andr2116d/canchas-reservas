@@ -11,7 +11,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
-import { conDesafio } from '../../reclamos/fabricas/desafio-resuelto';
+import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../../reclamos/fabricas/datos-de-hoja';
 
 const PRIMERA = `000001-${fechaEnLima(new Date()).slice(0, 4)}`;

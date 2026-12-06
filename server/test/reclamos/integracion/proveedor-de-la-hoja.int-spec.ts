@@ -5,7 +5,7 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
 import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
-import { conDesafio } from '../fabricas/desafio-resuelto';
+import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 describe('Proveedor de cada hoja', () => {

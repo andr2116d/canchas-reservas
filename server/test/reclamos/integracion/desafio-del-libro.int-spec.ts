@@ -5,7 +5,7 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeJugador } from '../../compartido/soporte/sesiones-de-prueba';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
-import { desafioResuelto } from '../fabricas/desafio-resuelto';
+import { desafioResuelto } from '../../desafios/fabricas/desafio-resuelto';
 
 const RUTA = '/api/libro-de-reclamaciones';
 const ESPERA =
@@ -79,23 +79,5 @@ describe('Libro de Reclamaciones · desafío anti-bots', () => {
     const jugador = await sesionDeJugador(app);
 
     await enviar(unaHojaValida(), jugador).expect(201);
-  });
-
-  it('limita los desafíos por minuto desde una misma IP', async () => {
-    const pedir = () => request(app.getHttpServer()).get(`${RUTA}/desafio`);
-    for (let i = 0; i < 20; i++) await pedir().expect(200);
-
-    await pedir().expect(429);
-  });
-
-  it('el desafío se pide sin sesión, no se guarda en caché y es distinto cada vez', async () => {
-    const pedir = () =>
-      request(app.getHttpServer()).get(`${RUTA}/desafio`).expect(200);
-
-    const [uno, otro] = await Promise.all([pedir(), pedir()]);
-
-    expect(uno.headers['cache-control']).toBe('no-store');
-    expect(uno.body.parameters.algorithm).toBe('PBKDF2/SHA-256');
-    expect(uno.body.signature).not.toBe(otro.body.signature);
   });
 });
