@@ -31,25 +31,19 @@ test("la portada presenta el club con sus secciones, sin ensanchar la página", 
   await sinDesborde(page);
 });
 
-test("en el celular la barra empieza arriba y baja al bajar la página; en pantallas anchas se queda arriba", async ({ page, isMobile }) => {
+test("en el celular las pestañas van abajo desde que carga y la marca arriba; en pantallas anchas todo va arriba", async ({ page, isMobile }) => {
   await page.goto("/precios");
-  const barra = page.getByRole("banner");
+  const secciones = page.getByRole("navigation", { name: "Principal" });
   const alto = page.viewportSize()!.height;
-  const arriba = async () => expect((await barra.boundingBox())!.y).toBeLessThan(alto * 0.15);
 
-  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
-  await arriba();
+  await expect(secciones.getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
+  const caja = (await secciones.boundingBox())!;
+  if (isMobile) expect(caja.y + caja.height).toBeGreaterThan(alto * 0.85);
+  else expect(caja.y).toBeLessThan(alto * 0.15);
+  expect((await page.getByRole("banner").getByRole("link", { name: "La Previa, inicio" }).boundingBox())!.y).toBeLessThan(alto * 0.15);
   await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
-  await page.mouse.wheel(0, 600);
-
-  if (!isMobile) return arriba();
-  await expect(async () => {
-    const caja = (await barra.boundingBox())!;
-    expect(caja.y + caja.height).toBeGreaterThan(alto * 0.85);
-  }).toPass();
-  // Ingresar es la última pestaña de la barra; reservar, la del centro.
-  await expect(barra.getByRole("link", { name: "Ingresar" })).toBeVisible();
-  await expect(barra.getByRole("link", { name: "Reservar" })).toBeVisible();
+  // Ingresar va en la barra en los dos tamaños; en el celular es la última pestaña.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Ingresar" })).toBeVisible();
 });
 
 for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {

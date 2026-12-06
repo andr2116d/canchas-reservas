@@ -1,5 +1,6 @@
 /* Barra de vidrio del sitio. Desde 768 px flota arriba con la marca, las secciones y el acceso. En el
- * celular es una barra de pestañas (pestanas-del-sitio.css). */
+ * celular la marca queda suelta arriba y lo demás es una barra de pestañas abajo
+ * (pestanas-del-sitio.css). */
 .barra-del-sitio {
   position: fixed;
   top: calc(0.75rem + env(safe-area-inset-top, 0px));
@@ -22,8 +23,10 @@
   color: var(--color-tiza);
 }
 
-/* El vidrio va en una capa propia, detrás del contenido de la barra. */
-.barra-del-sitio__vidrio::before {
+/* El vidrio va en una capa propia, detrás del contenido: en pantallas anchas, de toda la barra; en el
+ * celular, solo de las pestañas de abajo. */
+.barra-del-sitio__vidrio::before,
+.barra-del-sitio__pestanas::before {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -34,6 +37,17 @@
   backdrop-filter: blur(20px) saturate(170%);
   content: "";
   pointer-events: none;
+}
+
+/* En pantallas anchas las secciones y el acceso son parte de la misma fila que la marca. */
+@media (min-width: 768px) {
+  .barra-del-sitio__pestanas {
+    display: contents;
+  }
+
+  .barra-del-sitio__pestanas::before {
+    content: none;
+  }
 }
 
 .barra-del-sitio__marca {

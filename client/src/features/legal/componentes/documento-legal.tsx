@@ -23,7 +23,7 @@ export function DocumentoLegal({ titulo, resumen, vigenteDesde, apartados }: Doc
   return (
     <article aria-labelledby="documento-titulo" className="documento-legal">
       <header className="cabecera-de-cancha">
-        <div className="envoltura-del-sitio flex flex-col gap-4 pt-32 pb-12">
+        <div className="envoltura-del-sitio flex flex-col gap-4 pt-(--espacio-de-la-marca) pb-12 md:pt-32">
           <p className="text-sm font-extrabold tracking-[0.12em] text-capitan uppercase">Legal</p>
           <h1 id="documento-titulo" className="font-titular text-[clamp(3rem,8vw,5.5rem)] leading-[0.9] font-black text-balance text-papel">{titulo}</h1>
           <p className="max-w-2xl text-lg text-tiza/85">{resumen}</p>
