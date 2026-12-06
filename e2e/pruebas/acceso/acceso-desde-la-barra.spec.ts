@@ -1,27 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 
-/** «Ingresar» desde la barra; en el celular va dentro del menú. */
-async function ingresarDesdeLaBarra(pagina: Page, isMobile: boolean) {
-  if (isMobile) {
-    await pagina.getByRole("button", { name: "Menú" }).click();
-    await pagina.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Ingresar" }).click();
-    return;
-  }
-  await pagina.getByRole("banner").getByRole("link", { name: "Ingresar" }).click();
-}
+/** «Ingresar» va a la vista en la barra de arriba, también en el celular. */
+const ingresarDesdeLaBarra = (pagina: Page) => pagina.getByRole("banner").getByRole("link", { name: "Ingresar" }).click();
 
-test("«Ingresar» de la barra abre la página completa de siempre, sin ventana", async ({ page, isMobile }) => {
+test("«Ingresar» de la barra abre la página completa de siempre, sin ventana", async ({ page }) => {
   await page.goto("/reservar");
 
-  await ingresarDesdeLaBarra(page, isMobile);
+  await ingresarDesdeLaBarra(page);
 
   await expect(page).toHaveURL("/iniciar-sesion");
   await expect(page.getByRole("heading", { level: 1, name: "Inicia sesión" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("la barra ofrece «Reservar» como botón y crear la cuenta queda en la página de ingresar", async ({ page, isMobile }) => {
+test("la barra ofrece «Reservar» como botón y crear la cuenta queda en la página de ingresar", async ({ page }) => {
   await page.goto("/");
   const barra = page.getByRole("banner");
   await expect(barra.getByRole("link", { name: "Crear cuenta" })).toHaveCount(0);
@@ -30,7 +23,7 @@ test("la barra ofrece «Reservar» como botón y crear la cuenta queda en la pá
 
   await expect(page).toHaveURL("/reservar");
   await expect(barra.getByRole("link", { name: "Reservar" })).toHaveAttribute("aria-current", "page");
-  await ingresarDesdeLaBarra(page, isMobile);
+  await ingresarDesdeLaBarra(page);
   await page.getByRole("link", { name: "Crea tu cuenta de jugador" }).click();
   await expect(page).toHaveURL("/registro");
   await expect(page.getByRole("dialog")).toHaveCount(0);

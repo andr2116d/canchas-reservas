@@ -27,7 +27,7 @@ function AvisoQueLlega({ titulo, enlace, alCerrar }: { titulo: string; enlace: s
     return () => clearTimeout(temporizador);
   }, [alCerrar, titulo]);
   return (
-    <div role="status" className="fixed right-4 bottom-4 z-60 flex max-w-sm items-start gap-3 rounded-2xl border border-white/20 bg-cancha px-4 py-3 text-tiza shadow-xl">
+    <div role="status" className="fixed right-4 bottom-[calc(1rem+var(--alto-de-la-navegacion-de-abajo,0px))] z-60 flex max-w-sm items-start gap-3 rounded-2xl border border-white/20 bg-cancha px-4 py-3 text-tiza shadow-xl">
       <div className="text-sm">
         <strong className="block text-papel">{titulo}</strong>
         <Link href={enlace} onClick={alCerrar} className="font-bold text-capitan underline underline-offset-2">Ver</Link>
