@@ -79,11 +79,11 @@ function ReservaRegistrada({ reserva, fecha }: { reserva: ReservaDeRecepcion; fe
   );
 }
 
-export function ReservarEnRecepcion({ turno }: { turno: TurnoElegido }) {
+export function ReservarEnRecepcion({ turno, dominioCorporativo }: { turno: TurnoElegido; dominioCorporativo: string }) {
   const [seleccion, setSeleccion] = useState<{ cliente: ClienteDeRecepcion; repetido?: boolean }>();
   const [reserva, setReserva] = useState<ReservaDeRecepcion>();
   if (reserva) return <ReservaRegistrada reserva={reserva} fecha={turno.fecha} />;
-  if (!seleccion) return <ElegirCliente alElegir={(cliente, repetido) => setSeleccion({ cliente, repetido })} />;
+  if (!seleccion) return <ElegirCliente alElegir={(cliente, repetido) => setSeleccion({ cliente, repetido })} dominioCorporativo={dominioCorporativo} />;
   return (
     <div className="grid gap-4">
       <div className={`${TARJETA} flex flex-wrap items-center justify-between gap-3`}>

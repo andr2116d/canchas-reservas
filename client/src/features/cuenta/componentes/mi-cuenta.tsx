@@ -14,6 +14,7 @@ import { CambioDeTipoDeDocumento } from "./cambio-de-tipo-de-documento";
 import { DatosDeIdentidad } from "./datos-de-identidad";
 import { FormularioDeMiContrasena } from "./formulario-de-mi-contrasena";
 import { FormularioDeMisDatos } from "./formulario-de-mis-datos";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 import { MiCuentaEnPestanas } from "./mi-cuenta-en-pestanas";
 import { MisSesiones } from "./mis-sesiones";
 
@@ -35,7 +36,7 @@ function PanelDeDatos({ cuenta, whatsapp }: { cuenta: Cuenta; whatsapp: PermisoD
     <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <Bloque id="titulo-mis-datos" titulo="Mis datos">
         {!personal && <DatosDeIdentidad cuenta={cuenta} />}
-        <FormularioDeMisDatos cuenta={cuenta} />
+        <FormularioDeMisDatos cuenta={cuenta} dominioCorporativo={dominioCorporativo()} />
       </Bloque>
       <div className="flex flex-col gap-6">
         {personal && (

@@ -8,7 +8,7 @@ import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-serve
 import { useAjustarDocumentoAlCambiarTipo } from "@/compartido/formulario/use-ajustar-documento";
 import { PANELES } from "@/compartido/sesion/destino-de-sesion";
 import { destinoConTurno, turnoDeLaDireccion } from "@/compartido/sesion/turno-elegido";
-import { type DatosRegistro, esquemaRegistro } from "../esquemas/registro.schema";
+import { type DatosRegistro, esquemaDeRegistro } from "../esquemas/registro.schema";
 import { registrarJugador } from "../servicios/registro.api";
 
 const DATOS_INICIALES: DatosRegistro = {
@@ -28,11 +28,11 @@ const DATOS_INICIALES: DatosRegistro = {
  * Estado y envío del formulario de registro: valida cada campo mientras se
  * escribe y, al registrarse, lleva al inicio del jugador o al turno que eligió.
  */
-export function useRegistrarJugador() {
+export function useRegistrarJugador(dominioCorporativo: string) {
   const router = useRouter();
   const [errorGeneral, setErrorGeneral] = useState<string>();
   const formulario = useForm<DatosRegistro>({
-    resolver: zodResolver(esquemaRegistro),
+    resolver: zodResolver(esquemaDeRegistro(dominioCorporativo)),
     mode: "onChange",
     defaultValues: DATOS_INICIALES,
   });

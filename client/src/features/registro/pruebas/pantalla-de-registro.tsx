@@ -8,7 +8,7 @@ export type Persona = ReturnType<typeof userEvent.setup>;
 /** Abre la pantalla de registro y devuelve a la persona que la usa. */
 export function mostrarRegistro(): Persona {
   const persona = userEvent.setup();
-  render(<RegistroDeJugador />);
+  render(<RegistroDeJugador dominioCorporativo="laprevia.pe" />);
   return persona;
 }
 

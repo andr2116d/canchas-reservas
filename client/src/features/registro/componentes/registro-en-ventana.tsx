@@ -16,8 +16,8 @@ const ENLACE = "inline-flex min-h-11 items-center rounded-sm font-bold text-bote
  * Crear la cuenta dentro de una ventana sobre la página: al costado, `lateral` (el turno elegido)
  * y la ficha que se llena mientras se escribe, con el dorsal grande.
  */
-export function RegistroEnVentana({ lateral }: { lateral: ReactNode }) {
-  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador();
+export function RegistroEnVentana({ lateral, dominioCorporativo }: { lateral: ReactNode; dominioCorporativo: string }) {
+  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador(dominioCorporativo);
   return (
     <FormProvider {...formulario}>
       <div className="ventana-en-dos">

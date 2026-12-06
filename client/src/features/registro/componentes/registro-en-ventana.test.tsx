@@ -15,7 +15,7 @@ describe("RegistroEnVentana", () => {
 
   it("la ficha del costado se llena con el nombre y el dorsal mientras se escribe", async () => {
     const usuario = userEvent.setup();
-    render(<RegistroEnVentana lateral={<p>Te fichamos.</p>} />);
+    render(<RegistroEnVentana dominioCorporativo="laprevia.pe" lateral={<p>Te fichamos.</p>} />);
 
     await escribirElDni(usuario);
     await usuario.type(screen.getByLabelText(/^Nombres/), "Lucía");
@@ -27,7 +27,7 @@ describe("RegistroEnVentana", () => {
   });
 
   it("volver a iniciar sesión conserva el turno elegido", () => {
-    render(<RegistroEnVentana lateral={null} />);
+    render(<RegistroEnVentana dominioCorporativo="laprevia.pe" lateral={null} />);
 
     expect(screen.getByRole("link", { name: "Inicia sesión" })).toHaveAttribute("href", "/iniciar-sesion?cancha=4&fecha=2026-12-03&desde=20%3A00");
   });

@@ -37,9 +37,9 @@ function AvisoDePrivacidad() {
   );
 }
 
-function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusqueda; alElegir: Seleccionar; alVolver: () => void }) {
+function AltaDeCliente({ busqueda, alElegir, alVolver, dominioCorporativo }: { busqueda: DatosDeBusqueda; alElegir: Seleccionar; alVolver: () => void; dominioCorporativo: string }) {
   const formulario = useForm<DatosDeAlta>({
-    resolver: zodResolver(esquemaDeAlta),
+    resolver: zodResolver(esquemaDeAlta(dominioCorporativo)),
     defaultValues: {
       nombres: "", apellidos: "", fechaNacimiento: "", correo: "", versionDelAviso: "",
       tipoDocumento: busqueda.tipoDocumento,
@@ -82,7 +82,7 @@ function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusq
   );
 }
 
-export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
+export function ElegirCliente({ alElegir, dominioCorporativo }: { alElegir: Seleccionar; dominioCorporativo: string }) {
   const formulario = useForm<DatosDeBusqueda>({ resolver: zodResolver(esquemaDeBusqueda), defaultValues: { por: "documento", tipoDocumento: "DNI", numeroDocumento: "", celular: "" } });
   const [encontrados, setEncontrados] = useState<ClienteDeRecepcion[]>();
   const [ultimaBusqueda, setUltimaBusqueda] = useState<DatosDeBusqueda>();
@@ -101,7 +101,7 @@ export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
     } else setError(mensajeDeRecepcion(respuesta));
   });
 
-  if (registrar && ultimaBusqueda) return <AltaDeCliente busqueda={ultimaBusqueda} alElegir={alElegir} alVolver={() => setRegistrar(false)} />;
+  if (registrar && ultimaBusqueda) return <AltaDeCliente busqueda={ultimaBusqueda} alElegir={alElegir} alVolver={() => setRegistrar(false)} dominioCorporativo={dominioCorporativo} />;
 
   return (
     <section className={TARJETA} aria-labelledby="buscar-cliente">
