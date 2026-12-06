@@ -21,6 +21,7 @@ import { vencerPendientes } from './vencer-pendientes';
 
 const DETALLE = {
   cancha: { select: { nombre: true, tipo: true, tieneIluminacion: true } },
+  ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   reglaDeCancelacion: { include: { rangos: true } },
   adicionalesPedidos: {
     include: { adicional: { select: { nombre: true, precio: true } } },
@@ -208,6 +209,7 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
     pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
     reubicacion: fila.reubicaciones[0] ?? null,
+    ventanaDeLlegada: fila.ventanaDeLlegada,
     cancelacion: fila.cancelacion && {
       canceladaEn: fila.cancelacion.canceladaEn,
       devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),

@@ -210,6 +210,25 @@ describe('Consultar la reserva propia', () => {
     ).toBeNull();
   });
 
+  it('dice desde y hasta cuándo se hace el check-in con la ventana que guardó la reserva', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.ventanaDeLlegada = { minutosAntes: 20, minutosDespues: 10 };
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).llegada).toEqual({
+      desde: enLima('2026-11-28', '18:40'),
+      hasta: enLima('2026-11-28', '19:10'),
+    });
+  });
+
+  it('una reserva sin ventana guardada usa la inicial: 30 minutos antes y 15 después', async () => {
+    const { consultar } = await conUnaReservaSeparada();
+
+    expect((await consultar.ejecutar(JUGADOR, '7K3Q9X')).llegada).toEqual({
+      desde: enLima('2026-11-28', '18:30'),
+      hasta: enLima('2026-11-28', '19:15'),
+    });
+  });
+
   it('da las acciones que permite su estado', async () => {
     const { consultar } = await conUnaReservaSeparada();
 
