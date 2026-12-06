@@ -104,6 +104,21 @@ export const reglaDeCorreo: Regla = (valor) => {
   if (!FORMATO_CORREO.test(limpio)) return "El correo no tiene un formato válido.";
 };
 
+/**
+ * El correo de una cuenta de jugador: el del dominio corporativo es solo del personal. El server
+ * lo rechaza con el mismo mensaje; aquí se avisa mientras se escribe.
+ */
+export function reglaDeCorreoDeJugador(dominioCorporativo: string): Regla {
+  const delPersonal = `@${dominioCorporativo.toLowerCase()}`;
+  return (valor) => {
+    const formato = reglaDeCorreo(valor);
+    if (formato) return formato;
+    if (valor.trim().toLowerCase().endsWith(delPersonal)) {
+      return `Usa un correo personal: ${delPersonal} es solo para el personal del local.`;
+    }
+  };
+}
+
 /** Regla de la contraseña, igual para todas las cuentas. */
 export const reglaDeContrasena: Regla = (valor) => {
   if (valor === "") return "Ingresa una contraseña.";

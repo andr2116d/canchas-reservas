@@ -9,8 +9,8 @@ import { FormularioRegistro } from "./formulario-registro";
 import { PanelDeLaFicha } from "./panel-de-la-ficha";
 
 /** Pantalla de registro: la ficha en vivo a un lado y el formulario al otro. */
-export function RegistroDeJugador() {
-  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador();
+export function RegistroDeJugador({ dominioCorporativo }: { dominioCorporativo: string }) {
+  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador(dominioCorporativo);
 
   return (
     <FormProvider {...formulario}>

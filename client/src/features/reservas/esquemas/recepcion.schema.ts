@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
-import { campoCon, camposDeDatosPersonales, reglaDeCorreo, reglasDeDatosPersonales, TIPOS_DOCUMENTO, validarDocumento } from "@/compartido/formulario/reglas-de-datos-personales";
+import { campoCon, camposDeDatosPersonales, reglaDeCorreoDeJugador, reglasDeDatosPersonales, TIPOS_DOCUMENTO, validarDocumento } from "@/compartido/formulario/reglas-de-datos-personales";
 import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 
-export const esquemaDeAlta = z.object({
+/** El alta de un cliente: el correo es opcional y, si se escribe, no puede ser del personal. */
+export const esquemaDeAlta = (dominioCorporativo: string) => z.object({
   ...camposDeDatosPersonales("ajena"),
-  correo: campoCon((correo) => correo.trim() ? reglaDeCorreo(correo) : undefined),
+  correo: campoCon((correo) => correo.trim() ? reglaDeCorreoDeJugador(dominioCorporativo)(correo) : undefined),
   versionDelAviso: campoCon((version) => version === VERSION_DE_LOS_DOCUMENTOS ? undefined : "Confirma que informaste el aviso de privacidad."),
 }).superRefine(validarDocumento("ajena"));
 
@@ -21,7 +22,7 @@ export const esquemaDeBusqueda = z.object({
   if (mensaje) contexto.addIssue({ code: "custom", path: ["celular"], message: mensaje });
 });
 
-export type DatosDeAlta = z.infer<typeof esquemaDeAlta>;
+export type DatosDeAlta = z.infer<ReturnType<typeof esquemaDeAlta>>;
 export type DatosDeBusqueda = z.infer<typeof esquemaDeBusqueda>;
 
 export const METODOS_DE_COBRO = { EFECTIVO: "Efectivo", YAPE: "Yape", PLIN: "Plin" } as const;

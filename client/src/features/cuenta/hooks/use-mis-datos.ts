@@ -10,7 +10,7 @@ import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-serve
 import { reglaDeUsuarioDeCorreo } from "@/compartido/formulario/regla-de-usuario-de-correo";
 import {
   campoCon,
-  reglaDeCorreo,
+  reglaDeCorreoDeJugador,
   reglaDeDorsal,
   reglasDeDatosPersonales,
   type Regla,
@@ -18,15 +18,17 @@ import {
 import { actualizarMiCuenta } from "../servicios/cuenta.api";
 
 const PROPIAS = reglasDeDatosPersonales("propia");
-const REGLAS: Record<DatoEditable | "usuarioDeCorreo", Regla> = {
+
+/** Las reglas de cada dato; el correo libre es del jugador y no puede ser del dominio del personal. */
+const reglasDeMisDatos = (dominioCorporativo: string): Record<DatoEditable | "usuarioDeCorreo", Regla> => ({
   nombres: PROPIAS.nombres,
   apellidos: PROPIAS.apellidos,
   fechaNacimiento: PROPIAS.fechaNacimiento,
-  correo: reglaDeCorreo,
+  correo: reglaDeCorreoDeJugador(dominioCorporativo),
   usuarioDeCorreo: reglaDeUsuarioDeCorreo("Escribe tu correo de La Previa."),
   celular: PROPIAS.celular,
   dorsal: reglaDeDorsal,
-};
+});
 
 type Campo = DatoEditable | "usuarioDeCorreo";
 
@@ -46,7 +48,7 @@ function valoresActuales(cuenta: Cuenta): Record<Campo, string> {
  * Edita lo que el rol permite cambiar de su propia cuenta. El administrador escribe solo lo
  * que va antes de la @ de su correo institucional; se envía completo.
  */
-export function useMisDatos(cuenta: Cuenta) {
+export function useMisDatos(cuenta: Cuenta, dominioCorporativo: string) {
   const router = useRouter();
   const [guardado, setGuardado] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState<string>();
@@ -54,8 +56,9 @@ export function useMisDatos(cuenta: Cuenta) {
   const dominio = cuenta.correo.split("@")[1];
   const campos: Campo[] = cuenta.editables.map((dato) => (dato === "correo" && institucional ? "usuarioDeCorreo" : dato));
   const actuales = valoresActuales(cuenta);
+  const reglas = reglasDeMisDatos(dominioCorporativo);
   const formulario = useForm<Partial<Record<Campo, string>>>({
-    resolver: zodResolver(z.object(Object.fromEntries(campos.map((campo) => [campo, campoCon(REGLAS[campo])])))),
+    resolver: zodResolver(z.object(Object.fromEntries(campos.map((campo) => [campo, campoCon(reglas[campo])])))),
     mode: "onTouched",
     defaultValues: Object.fromEntries(campos.map((campo) => [campo, actuales[campo]])),
   });

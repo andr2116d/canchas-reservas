@@ -41,8 +41,8 @@ function CampoDelCorreo({ cuenta, dominio }: { cuenta: Cuenta; dominio: string }
 }
 
 /** Lo que cada rol cambia de su cuenta: nombres y fecha para corregir errores, correo y celular. */
-export function FormularioDeMisDatos({ cuenta }: { cuenta: Cuenta }) {
-  const { formulario, enviar, guardado, errorGeneral, dominio } = useMisDatos(cuenta);
+export function FormularioDeMisDatos({ cuenta, dominioCorporativo }: { cuenta: Cuenta; dominioCorporativo: string }) {
+  const { formulario, enviar, guardado, errorGeneral, dominio } = useMisDatos(cuenta, dominioCorporativo);
   const { isSubmitting } = formulario.formState;
   const editable = (dato: Cuenta["editables"][number]) => cuenta.editables.includes(dato);
 

@@ -129,6 +129,16 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
       );
     });
 
+    it("avisa mientras se escribe que el correo del personal no sirve para jugar", async () => {
+      const persona = mostrarRegistro();
+
+      await persona.type(campo("Correo"), "valeria@laprevia.pe");
+
+      expect(campo("Correo")).toHaveAccessibleDescription(
+        "Usa un correo personal: @laprevia.pe es solo para el personal del local.",
+      );
+    });
+
     it("quita el error cuando el dato queda bien", async () => {
       const persona = mostrarRegistro();
 
