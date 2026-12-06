@@ -15,6 +15,7 @@ import { useCheckIn } from "../hooks/use-check-in";
 import { registrarCheckIn, type CheckInRealizado, type DetalleDelCheckIn } from "../servicios/check-in.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
 import { CamposDelCobro } from "./campos-del-cobro";
+import { ValidacionDeLaCuenta } from "./validacion-de-la-cuenta";
 
 type CobroPendiente = Extract<DetalleDelCheckIn, { tipo: "listo" }>;
 
@@ -64,12 +65,19 @@ function ConfirmarCheckIn({ detalle, alRegistrar }: { detalle: CobroPendiente; a
   );
 }
 
+/** El check-in de una reserva y, si la cuenta de su titular falta validar, su validación. */
 export function CheckInDeReserva({ codigo }: { codigo: string }) {
   const consulta = useCheckIn(codigo);
   const [confirmado, setConfirmado] = useState<CheckInRealizado>();
-  if (confirmado) return <CheckInConfirmado resultado={confirmado} />;
   if (!consulta) return <CargaDeContenido texto="Consultando la reserva…" />;
   if (consulta.tipo !== "aceptado") return <ErrorGeneral mensaje={mensajeDeRecepcion(consulta)} />;
   const detalle = consulta.cuerpo;
-  return detalle.tipo === "ya-realizado" ? <CheckInConfirmado resultado={detalle} /> : <ConfirmarCheckIn detalle={detalle} alRegistrar={setConfirmado} />;
+  return (
+    <>
+      {confirmado && <CheckInConfirmado resultado={confirmado} />}
+      {!confirmado && detalle.tipo === "ya-realizado" && <CheckInConfirmado resultado={detalle} />}
+      {!confirmado && detalle.tipo === "listo" && <ConfirmarCheckIn detalle={detalle} alRegistrar={setConfirmado} />}
+      {!detalle.titular.identidadValidada && <ValidacionDeLaCuenta titularId={detalle.titular.id} />}
+    </>
+  );
 }
