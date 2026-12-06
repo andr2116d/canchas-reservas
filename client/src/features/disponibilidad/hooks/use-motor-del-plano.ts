@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { sinMovimiento } from "@/compartido/ui/sin-movimiento";
 import type { MotorDelPlano, Zona } from "../componentes/plano/motor-del-plano";
 
 type ModoDelPlano = "cargando" | "3d" | "2d";
@@ -20,7 +21,6 @@ function alAcercarse(elemento: Element, cargar: () => void): () => void {
   return () => observador.disconnect();
 }
 
-const sinMovimiento = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Crea el motor cuando el plano se acerca; si el equipo no puede con el 3D, el modo pasa a 2D. */
 function useCargaDelMotor(contenedor: RefObject<HTMLDivElement | null>, lienzo: RefObject<HTMLCanvasElement | null>) {
