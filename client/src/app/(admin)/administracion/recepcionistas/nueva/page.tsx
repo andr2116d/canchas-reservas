@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { FormularioDeAlta } from "@/features/recepcionistas/componentes/formulario-de-alta";
 import { BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
-import { dominioCorporativo } from "@/features/recepcionistas/servicios/dominio-corporativo";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 
 export const metadata: Metadata = { title: "Agregar recepcionista · La Previa" };
 
