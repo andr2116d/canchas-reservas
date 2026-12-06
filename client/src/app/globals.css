@@ -17,6 +17,7 @@
 @import "../features/disponibilidad/componentes/plano/tablero-del-plano.css";
 @import "../features/reservas/componentes/reservas.css";
 @import "../compartido/sitio/sitio.css";
+@import "../compartido/sitio/barra-del-sitio.css";
 @import "../compartido/sitio/paginas-del-sitio.css";
 @import "../features/portada/componentes/portada.css";
 @import "../features/portada/componentes/marcador-de-precios.css";
