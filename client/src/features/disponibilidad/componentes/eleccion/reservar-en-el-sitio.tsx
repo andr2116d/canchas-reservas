@@ -25,7 +25,7 @@ export function ReservarEnElSitio({ parametros }: { parametros: Parametros }) {
   return (
     <>
       <header className="cabecera-de-cancha">
-        <div className="envoltura-del-sitio flex flex-col gap-3 pt-28 pb-24">
+        <div className="envoltura-del-sitio flex flex-col gap-3 pt-(--espacio-de-la-marca) pb-24 md:pt-28">
           <h1 className="font-titular text-[clamp(3rem,8vw,5rem)] leading-[0.9] font-black text-balance text-papel">¿Cuándo juegan?</h1>
           <p className="max-w-xl text-lg text-tiza/85">Elige el día y la hora. Te sugerimos una cancha libre y, si prefieres otra, la cambias.</p>
         </div>

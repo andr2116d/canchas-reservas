@@ -1,30 +1,20 @@
-/* La barra del sitio en el celular (hasta 767 px): una barra de pestañas, cada una con su dibujo y su
- * nombre y reservar al centro. Empieza arriba con la marca y, al bajar la página, viaja hasta abajo
- * (`data-abajo`, use-barra-que-baja). */
+/* La barra del sitio en el celular (hasta 767 px). La marca queda suelta arriba, sobre la foto de la
+ * página, y se va al bajar; las secciones y el acceso son una barra de pestañas de vidrio fija abajo,
+ * cada una con su dibujo y su nombre y reservar al centro. */
 @media (max-width: 767px) {
   .barra-del-sitio {
-    top: calc(0.6rem + env(safe-area-inset-top, 0px));
+    position: absolute;
   }
 
-  .barra-del-sitio[data-abajo] {
-    top: auto;
-    bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Lo que recibe el foco o se trae a la vista queda por encima de donde llega la barra, aunque
-   * todavía esté arriba: así la barra que baja no termina debajo del dedo. */
+  /* Lo que va fijo abajo (avisos, «Tu turno», el pie) se apoya sobre la barra y lo que recibe el foco
+   * o se trae a la vista no queda escondido detrás: el alto de la barra más su margen. */
   :root:has(.barra-del-sitio) {
-    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Con la barra abajo, lo que va fijo abajo (avisos, «Tu turno», el pie) se apoya sobre ella. */
-  :root:has(.barra-del-sitio[data-abajo]) {
-    --alto-de-la-navegacion-de-abajo: calc(5rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Mientras viaja no recibe toques: el que llega en ese momento era para la página. */
-  .barra-del-sitio[data-viajando] {
-    pointer-events: none;
+    /* Hasta dónde llega la marca de arriba (0.75 rem de margen y 1.75 rem de logo) y 1.5 rem de aire:
+     * ahí empieza el título de cada página. */
+    --espacio-de-la-marca: calc(4rem + env(safe-area-inset-top, 0px));
+    --margen-de-la-barra: max(1rem, env(safe-area-inset-bottom, 0px));
+    --alto-de-la-navegacion-de-abajo: calc(4.4rem + var(--margen-de-la-barra) + 0.5rem);
+    scroll-padding-bottom: var(--alto-de-la-navegacion-de-abajo);
   }
 
   /* Fuera de las capas de Tailwind estas reglas le ganan a sus utilidades. */
@@ -42,42 +32,46 @@
     display: block;
   }
 
+  /* Arriba no hay barra: solo la marca, alineada con el contenido y más chica que el título, para
+   * no competir con él. */
   .barra-del-sitio__vidrio {
-    gap: 0;
-    width: min(30rem, calc(100% - 1.2rem));
+    width: auto;
+    padding: 0 max(1.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  .barra-del-sitio__marca {
+    gap: 0.5rem;
+  }
+
+  .barra-del-sitio__marca svg {
+    height: 1.75rem;
+  }
+
+  .barra-del-sitio__marca span {
+    font-size: 1.25rem;
+  }
+
+  .barra-del-sitio__vidrio::before {
+    content: none;
+  }
+
+  .barra-del-sitio__pestanas {
+    position: fixed;
+    right: 0;
+    bottom: var(--margen-de-la-barra);
+    left: 0;
+    isolation: isolate;
+    display: flex;
+    width: min(30rem, calc(100% - 1.5rem));
+    margin-inline: auto;
     border-radius: 1.6rem;
     padding: 0.3rem;
   }
 
   /* Pasa sobre contenido claro: el vidrio es más denso para que los nombres se lean. */
-  .barra-del-sitio__vidrio::before {
+  .barra-del-sitio__pestanas::before {
     background: linear-gradient(180deg, rgb(28 84 66 / 0.86), rgb(14 59 46 / 0.92));
     backdrop-filter: blur(24px) saturate(180%);
-  }
-
-  /* La marca va arriba, al comienzo de la barra; al bajar se recoge y deja el ancho a las pestañas. */
-  .barra-del-sitio__marca {
-    flex: 0 0 auto;
-    justify-content: center;
-    width: 2.5rem;
-    overflow: hidden;
-    transition:
-      width 300ms ease,
-      opacity 200ms ease 100ms;
-  }
-
-  .barra-del-sitio__marca svg {
-    height: 1.9rem;
-  }
-
-  .barra-del-sitio[data-abajo] .barra-del-sitio__marca {
-    width: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      width 300ms ease,
-      opacity 150ms ease,
-      visibility 0s linear 300ms;
   }
 
   /* Cada grupo ocupa tantas partes como pestañas tiene: así todas miden lo mismo. */
@@ -103,12 +97,12 @@
     gap: 0;
   }
 
-  /* Los menús de la cuenta y de avisos se abren respecto de toda la barra, no de su pestaña. */
+  /* Los menús de la cuenta y de avisos se abren hacia arriba, respecto de toda la barra. */
   .barra-del-sitio .menu-de-la-cuenta {
     position: static;
   }
 
-  .barra-del-sitio[data-abajo] .menu-de-la-cuenta__panel {
+  .barra-del-sitio .menu-de-la-cuenta__panel {
     top: auto;
     bottom: calc(100% + 0.6rem);
   }
@@ -173,9 +167,7 @@
     transition:
       background-color 200ms ease,
       color 200ms ease,
-      transform 150ms ease,
-      padding 300ms ease,
-      margin 300ms ease;
+      transform 150ms ease;
   }
 
   /* La pestaña en la que se está (o cuyo menú está abierto): el dibujo en una cápsula encendida. */
@@ -192,16 +184,12 @@
     transform: scale(0.92);
   }
 
-  /* Reservar: la cápsula capitán; abajo se vuelve un botón redondo que asoma sobre el vidrio. */
+  /* Reservar: el botón capitán, redondo y al centro, asoma sobre el vidrio. */
   .barra-del-sitio li[data-reservar] .pestana-del-sitio__icono {
-    background: var(--color-capitan);
-    color: var(--color-tinta);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
-  }
-
-  .barra-del-sitio[data-abajo] li[data-reservar] .pestana-del-sitio__icono {
     margin-top: -1.45rem;
     padding: 0.95rem;
+    background: var(--color-capitan);
+    color: var(--color-tinta);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.55),
       0 10px 22px -8px rgb(8 31 25 / 0.75);
@@ -222,16 +210,24 @@
   .barra-del-sitio .pestana-del-sitio__icono {
     padding-inline: 0.6rem;
   }
+}
 
-  /* En 320 px no caben la marca y cinco nombres: la marca queda en el pie. */
-  .barra-del-sitio__marca {
-    display: none;
+/* Los menús de la cuenta y de avisos suben desde su pestaña, porque se abren hacia arriba. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  .barra-del-sitio .menu-de-la-cuenta__panel {
+    animation-name: abrir-menu-hacia-arriba;
+    transform-origin: bottom right;
+  }
+}
+
+@keyframes abrir-menu-hacia-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barra-del-sitio__marca,
-  .barra-del-sitio[data-abajo] .barra-del-sitio__marca,
   .barra-del-sitio .pestana-del-sitio__icono {
     transition: none;
   }
@@ -244,13 +240,15 @@
 /* Al final de los estilos de la barra, para ganarle al vidrio de cada tamaño: sin desenfoque o con
  * menos transparencia, el vidrio es macizo. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .barra-del-sitio__vidrio::before {
+  .barra-del-sitio__vidrio::before,
+  .barra-del-sitio__pestanas::before {
     background: rgb(14 59 46 / 0.97);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .barra-del-sitio__vidrio::before {
+  .barra-del-sitio__vidrio::before,
+  .barra-del-sitio__pestanas::before {
     background: rgb(14 59 46);
   }
 }
