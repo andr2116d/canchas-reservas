@@ -37,27 +37,28 @@
   }
 }
 
-/* La ficha del partido en grande, como un pase con sombra de estadio. */
+/* La ficha del partido en grande, como un pase con sombra de estadio; también en el pase confirmado. */
 .tarjeta-de-la-ficha {
-  container-type: inline-size;
   overflow: hidden;
   border-radius: 1.75rem;
   box-shadow: 0 40px 80px -40px rgb(8 31 25 / 0.8);
 }
 
-.tarjeta-de-la-ficha .ficha-del-partido {
+:is(.tarjeta-de-la-ficha, .pase-confirmado__cuerpo) .ficha-del-partido {
+  /* La hora se mide con el ancho de la ficha: entra en una línea en la columna angosta. */
+  container-type: inline-size;
   padding: clamp(1.5rem, 4vw, 2.25rem);
 }
 
-.tarjeta-de-la-ficha .ficha-del-partido__hora {
+:is(.tarjeta-de-la-ficha, .pase-confirmado__cuerpo) .ficha-del-partido__hora {
   font-size: clamp(2.75rem, 15cqi, 5rem);
 }
 
-.tarjeta-de-la-ficha .ficha-del-partido__cancha {
+:is(.tarjeta-de-la-ficha, .pase-confirmado__cuerpo) .ficha-del-partido__cancha {
   font-size: 1.35rem;
 }
 
-.tarjeta-de-la-ficha .ficha-del-partido__dorsal {
+:is(.tarjeta-de-la-ficha, .pase-confirmado__cuerpo) .ficha-del-partido__dorsal {
   font-size: clamp(8rem, 40cqi, 13rem);
 }
 

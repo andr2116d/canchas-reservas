@@ -11,6 +11,7 @@ import { ComprobantesDeLaReserva } from "./comprobantes-de-la-reserva";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+import { ReservaConfirmada } from "./confirmada/reserva-confirmada";
 
 
 /**
@@ -31,16 +32,21 @@ const VOLVER = { href: "/inicio/mis-reservas", texto: "Mis reservas" };
  * El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la
  * regla y su estado. Mientras espera el pago es el paso 3: el pago a lo ancho y el turno al costado.
  */
-export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
+export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiReserva; direccion?: string | null }) {
   const pagaEnLinea = usePagaEnLinea(reserva);
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   // Mientras se paga, incluso con un cobro por validar, el diseño no cambia: no se pierde lo escrito.
   const pagando = pagaEnLinea && !!restantes;
+  const confirmada = reserva.estado === "CONFIRMADA" && !pagando;
   const detalle = (
     <>
-      <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
-        <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
-      </section>
+      {confirmada ? (
+        <ReservaConfirmada reserva={reserva} direccion={direccion} />
+      ) : (
+        <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
+          <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
+        </section>
+      )}
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
       <PagosDeMiReserva reserva={reserva} />
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
@@ -52,7 +58,7 @@ export function ReservaSeparada({ reserva }: { reserva: MiReserva }) {
   const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />;
   return (
     <>
-      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : "Tu reserva"} volver={VOLVER} />
+      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : confirmada ? "Nos vemos en la cancha" : "Tu reserva"} volver={VOLVER} />
       <div className="envoltura-del-sitio pb-16">
         {pagando ? (
           <div className="reserva-en-pago">

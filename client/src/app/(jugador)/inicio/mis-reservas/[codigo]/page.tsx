@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
+import { direccionLegible } from "@/compartido/club/utilidades/direccion-legible";
 import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { MiReservaEnVivo } from "@/features/reservas/componentes/mi-reserva-en-vivo";
@@ -11,7 +13,8 @@ type Parametros = Promise<{ codigo: string }>;
 
 async function ReservaCargada({ parametros }: { parametros: Parametros }) {
   const { codigo } = await parametros;
-  return <MiReservaEnVivo inicial={await consultarMiReserva(codigo)} />;
+  const [reserva, club] = await Promise.all([consultarMiReserva(codigo), consultarElClub()]);
+  return <MiReservaEnVivo inicial={reserva} direccion={club.local && direccionLegible(club.local.direccion)} />;
 }
 
 /** Mientras llega la reserva, el mismo encabezado de los pasos y la pelota que rebota. */

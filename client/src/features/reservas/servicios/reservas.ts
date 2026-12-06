@@ -53,6 +53,8 @@ export interface MiReserva {
   adelanto: string;
   porcentajeDeAdelanto: number;
   venceEn: string | null;
+  /** Desde y hasta cuándo se hace el check-in, con la ventana que guardó la reserva. */
+  llegada: { desde: string; hasta: string };
   ahora: string;
   proximoCambio: string | null;
   plazos: PlazoDeCancelacion[];
