@@ -28,8 +28,8 @@ interface TuTurnoProps {
   alCerrar?: () => void;
 }
 
-/** Qué se puede hacer con el turno elegido según quién mira el mapa. */
-function QueHacer({ contexto, fecha, elegido }: { contexto: ContextoDelMapa; fecha: string; elegido: TurnoParaMostrar }) {
+/** Qué se puede hacer con el turno elegido según quién mira: ingresar, crear la cuenta o reservarlo. */
+export function AccionesDelTurno({ contexto, fecha, elegido }: { contexto: ContextoDelMapa; fecha: string; elegido: TurnoParaMostrar }) {
   const { turno, cancha } = elegido;
   const elegidoEnLaDireccion = { canchaId: cancha.id, fecha, desde: turno.desde };
   if (contexto === "publico") {
@@ -100,7 +100,7 @@ export function TuTurno({ contexto, fecha, porcentaje, elegido, aviso, sinTurno,
           </>
         )}
       </div>
-      {elegido && <QueHacer contexto={contexto} fecha={fecha} elegido={elegido} />}
+      {elegido && <AccionesDelTurno contexto={contexto} fecha={fecha} elegido={elegido} />}
       {elegido && alCerrar && <button type="button" onClick={alCerrar} className={`${BOTON_SECUNDARIO} lg:hidden`}>Cerrar</button>}
     </aside>
   );

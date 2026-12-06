@@ -107,3 +107,27 @@
   background: var(--color-cancha);
   color: var(--color-papel);
 }
+
+/* Los botones de tamaño y franja del panel; en un celular angosto el texto se parte en dos líneas. */
+.selector-de-tipo {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: 1.1rem;
+  padding: 0.3rem 0.75rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-botella);
+  text-wrap: balance;
+  transition: background-color 150ms ease;
+}
+
+.selector-de-tipo[aria-pressed="true"] {
+  background: var(--color-cancha);
+  color: var(--color-papel);
+}
+
+.selector-de-tipo:focus-visible {
+  outline: 3px solid var(--color-botella);
+  outline-offset: 2px;
+}
