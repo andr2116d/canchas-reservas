@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 
-test("la cuenta del jugador va dentro de la web: la misma barra, el mismo pie y sin etiqueta de panel", async ({ page, isMobile }) => {
+test("la cuenta del jugador va dentro de la web: la misma barra, el mismo pie y sin etiqueta de panel", async ({ page }) => {
   await registrarPorApi(page.request);
 
   await page.goto("/inicio");
 
   await expect(page.getByText("Jugador", { exact: true })).toHaveCount(0);
-  if (isMobile) await page.getByRole("button", { name: "Menú" }).click();
   const menu = page.getByRole("navigation", { name: "Principal" });
   await expect(menu.getByRole("link", { name: "Mi previa" })).toHaveAttribute("aria-current", "page");
-  await expect(menu.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", "/reservar");
+  // Reservar es el botón de la barra en pantallas anchas y el centro de las secciones en el celular.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Reservar" })).toHaveAttribute("href", "/reservar");
   const pie = page.getByRole("contentinfo");
   await expect(pie.getByRole("link", { name: "Mis reservas" })).toBeVisible();
   await expect(pie.getByRole("link", { name: "Crear cuenta" })).toHaveCount(0);

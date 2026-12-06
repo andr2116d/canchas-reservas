@@ -1,5 +1,6 @@
-/* Barra de vidrio del sitio: flota fija arriba con la marca, las secciones y el acceso. La sección
- * en la que se está se marca, y en el celular las secciones van tras «Menú». */
+/* Barra de vidrio del sitio. Desde 768 px flota arriba con la marca, las secciones y el acceso; en
+ * el celular las secciones bajan a otra barra de vidrio, cada una con su dibujo y su nombre, y
+ * reservar al centro. La sección en la que se está se marca en las dos. */
 .barra-del-sitio {
   position: fixed;
   top: calc(0.75rem + env(safe-area-inset-top, 0px));
@@ -10,25 +11,38 @@
 
 .barra-del-sitio__vidrio {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   width: min(73rem, calc(100% - 1.5rem));
   margin-inline: auto;
-  border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 1.25rem;
   padding: 0.45rem 0.45rem 0.45rem 0.8rem;
-  background: linear-gradient(180deg, rgb(28 84 66 / 0.72), rgb(14 59 46 / 0.62));
   color: var(--color-tiza);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 18px 40px -18px rgb(8 31 25 / 0.6);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .barra-del-sitio__vidrio {
-    background: rgb(14 59 46 / 0.97);
+/* El vidrio va en una capa propia: con el desenfoque en la barra, la barra de abajo, que va dentro,
+ * se ubicaría respecto de la barra y no de la pantalla. */
+.barra-del-sitio__vidrio::before,
+.menu-del-sitio::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(28 84 66 / 0.72), rgb(14 59 46 / 0.62));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 18px 40px -18px rgb(8 31 25 / 0.6);
+  backdrop-filter: blur(20px) saturate(170%);
+  content: "";
+  pointer-events: none;
+}
+
+/* El vidrio de las secciones es solo para la barra de abajo del celular. */
+@media (min-width: 768px) {
+  .menu-del-sitio::before {
+    content: none;
   }
 }
 
@@ -49,9 +63,11 @@
   transition: background-color 150ms ease;
 }
 
-.menu-del-sitio a:hover {
-  background: rgb(255 255 255 / 0.12);
-  color: var(--color-papel);
+@media (hover: hover) {
+  .menu-del-sitio a:hover {
+    background: rgb(255 255 255 / 0.12);
+    color: var(--color-papel);
+  }
 }
 
 /* La sección en la que se está: el fondo encendido y una raya de cal bajo el nombre. */
@@ -74,64 +90,160 @@
 }
 
 .menu-del-sitio a:focus-visible,
-.menu-del-sitio__boton:focus-visible,
 .boton-del-sitio:focus-visible {
   outline: 2px solid var(--color-capitan);
   outline-offset: 2px;
 }
 
-.menu-del-sitio__boton {
+/* En pantallas anchas las secciones van solo con su nombre y reservar es el botón de la derecha. */
+.menu-del-sitio__icono,
+.menu-del-sitio li[data-reservar] {
   display: none;
 }
 
-@media (max-width: 1023px) {
-  .menu-del-sitio {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    left: 0;
-    display: none;
-    border-radius: 1.1rem;
-    padding: 0.5rem;
-    background: rgb(14 59 46 / 0.97);
-    box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.6);
+/* Ya en reservar, el botón se hunde: delineado en vez de lleno, como un botón presionado. */
+.boton-del-sitio--capitan[aria-current="page"],
+.menu-del-sitio li[data-reservar] a[aria-current="page"] .menu-del-sitio__icono {
+  border: 1.5px solid var(--color-capitan);
+  background: rgb(220 235 123 / 0.14);
+  color: var(--color-capitan);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+@media (max-width: 767px) {
+  /* Lo que va fijo abajo (avisos, «Tu turno», el pie) se apoya sobre la barra; lo que recibe el
+   * foco o se trae a la vista no queda escondido detrás. */
+  :root:has(.barra-del-sitio) {
+    --alto-de-la-navegacion-de-abajo: calc(5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--alto-de-la-navegacion-de-abajo);
   }
 
-  .menu-del-sitio[data-abierto] {
-    display: block;
+  /* Fuera de las capas de Tailwind esta clase le gana a sus utilidades: aquí se oculta. */
+  .boton-del-sitio--solo-pantalla-ancha {
+    display: none;
+  }
+
+  .menu-del-sitio {
+    position: fixed;
+    right: 0;
+    bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    isolation: isolate;
+    width: min(30rem, calc(100% - 1.2rem));
+    margin-inline: auto;
+    border-radius: 1.6rem;
+  }
+
+  /* Abajo pasa sobre contenido claro: el vidrio es más denso para que los nombres se lean. */
+  .menu-del-sitio::before {
+    background: linear-gradient(180deg, rgb(28 84 66 / 0.86), rgb(14 59 46 / 0.92));
+    backdrop-filter: blur(24px) saturate(180%);
   }
 
   .menu-del-sitio ul {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0;
+    padding: 0.3rem;
+  }
+
+  .menu-del-sitio li[data-reservar] {
+    display: block;
+  }
+
+  .menu-del-sitio a,
+  .menu-del-sitio a[aria-current="page"] {
     flex-direction: column;
-  }
-
-  .menu-del-sitio a {
+    justify-content: center;
+    gap: 0.2rem;
     width: 100%;
-    min-height: 3rem;
-    font-size: 1rem;
+    min-height: 3.65rem;
+    border-radius: 1.3rem;
+    padding: 0.3rem 0.1rem;
+    background: none;
+    font-size: 0.7rem;
+    white-space: nowrap;
   }
 
-  /* En la lista del celular la raya va a la izquierda, a lo alto del renglón. */
   .menu-del-sitio a[aria-current="page"]::after {
-    top: 0.85rem;
-    bottom: 0.85rem;
-    left: 0.35rem;
-    width: 3px;
-    height: auto;
-    translate: none;
+    content: none;
   }
 
-  .menu-del-sitio__boton {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.6rem;
-    margin-left: auto;
-    border: 1px solid rgb(255 255 255 / 0.3);
+  .menu-del-sitio a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .menu-del-sitio__icono {
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    height: 1.9rem;
     border-radius: 999px;
-    padding: 0 0.95rem;
-    font-size: 0.9rem;
-    font-weight: 800;
-    color: var(--color-papel);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 150ms ease;
+  }
+
+  /* La sección en la que se está: el dibujo en una cápsula encendida, del color de la cal. */
+  .menu-del-sitio a[aria-current="page"] .menu-del-sitio__icono {
+    background: rgb(255 255 255 / 0.16);
+    color: var(--color-capitan);
+  }
+
+  .menu-del-sitio a:active .menu-del-sitio__icono {
+    transform: scale(0.92);
+  }
+
+  /* Reservar: el botón capitán, redondo y al centro, asoma sobre el vidrio. */
+  .menu-del-sitio li[data-reservar] .menu-del-sitio__icono {
+    width: 3.3rem;
+    height: 3.3rem;
+    margin-top: -1.45rem;
+    border: 1.5px solid transparent;
+    background: var(--color-capitan);
+    color: var(--color-tinta);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      0 10px 22px -8px rgb(8 31 25 / 0.75);
+  }
+
+  /* Hundido, como arriba; sobre un fondo macizo porque asoma fuera del vidrio. */
+  .menu-del-sitio li[data-reservar] a[aria-current="page"] .menu-del-sitio__icono {
+    background: linear-gradient(rgb(220 235 123 / 0.14), rgb(220 235 123 / 0.14)), var(--color-cancha);
   }
 }
 
+@media (max-width: 359px) {
+  .menu-del-sitio a,
+  .menu-del-sitio a[aria-current="page"] {
+    font-size: 0.64rem;
+  }
+
+  .menu-del-sitio__icono {
+    width: 2.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-del-sitio a:active .menu-del-sitio__icono {
+    transform: none;
+  }
+}
+
+/* Al final, para ganarle al vidrio de cada tamaño: sin desenfoque o con menos transparencia, el
+ * vidrio es macizo. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .barra-del-sitio__vidrio::before,
+  .menu-del-sitio::before {
+    background: rgb(14 59 46 / 0.97);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .barra-del-sitio__vidrio::before,
+  .menu-del-sitio::before {
+    background: rgb(14 59 46);
+  }
+}

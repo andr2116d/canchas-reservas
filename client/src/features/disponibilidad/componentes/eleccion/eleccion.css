@@ -25,15 +25,16 @@
   }
 }
 
-/* En el celular «Tu turno» es una barra al pie con lo justo para reservar; el resto está arriba. */
+/* En el celular «Tu turno» es una barra al pie con lo justo para reservar, apoyada sobre la barra
+ * de las secciones; el resto está arriba. */
 @media (max-width: 1023px) {
   .eleccion-del-turno {
-    padding-bottom: 12rem;
+    padding-bottom: calc(13rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
   /* Lo que recibe el foco o se trae a la vista no queda escondido bajo la barra del pie. */
   html:has(.eleccion-del-turno .tu-turno[data-elegido]) {
-    scroll-padding-bottom: 13rem;
+    scroll-padding-bottom: calc(14rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
   .eleccion-del-turno .tu-turno {
@@ -57,6 +58,21 @@
 
   .eleccion-del-turno .tu-turno__precio {
     font-size: 1.9rem;
+  }
+}
+
+/* Con la barra de las secciones abajo, «Tu turno» flota encima, del mismo ancho y sin tapar el
+ * botón de reservar que asoma sobre ella. */
+@media (max-width: 767px) {
+  .eleccion-del-turno .tu-turno[data-elegido] {
+    right: 0;
+    bottom: calc(var(--alto-de-la-navegacion-de-abajo) + 1.25rem);
+    left: 0;
+    width: min(30rem, calc(100% - 1.2rem));
+    margin-inline: auto;
+    border-radius: 1.5rem;
+    padding-bottom: 1rem;
+    box-shadow: 0 20px 40px -16px rgb(8 31 25 / 0.5);
   }
 }
 

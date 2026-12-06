@@ -31,19 +31,21 @@ test("la portada presenta el club con sus secciones, sin ensanchar la página", 
   await sinDesborde(page);
 });
 
-/** En el celular las secciones van tras «Menú»: se vuelve a tocar hasta que la página responde. */
-async function abrirElMenu(pagina: Page) {
-  const menu = pagina.getByRole("navigation", { name: "Principal" });
-  await expect(async () => {
-    if (!(await menu.isVisible())) await pagina.getByRole("button", { name: "Menú" }).click();
-    await expect(menu).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-}
+test("en el celular las secciones van en la barra de abajo, con su nombre; en pantallas anchas, arriba", async ({ page, isMobile }) => {
+  await page.goto("/precios");
+  const secciones = page.getByRole("navigation", { name: "Principal" });
+
+  await expect(secciones.getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
+  const caja = await secciones.boundingBox();
+  const alto = page.viewportSize()!.height;
+  if (isMobile) expect(caja!.y + caja!.height).toBeGreaterThan(alto * 0.85);
+  else expect(caja!.y).toBeLessThan(alto * 0.15);
+  await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+});
 
 for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
-  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page, isMobile }) => {
+  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page }) => {
     await page.goto("/reservar");
-    if (isMobile) await abrirElMenu(page);
 
     await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: enlace }).click();
 
