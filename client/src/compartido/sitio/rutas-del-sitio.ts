@@ -2,15 +2,18 @@
 export const RUTA_DE_RESERVAR = "/reservar";
 
 /** El dibujo que acompaña a cada sección en la barra de abajo del celular. */
-export type IconoDeSeccion = "canchas" | "precios" | "reservar" | "preguntas" | "contacto" | "mi-previa" | "mis-reservas";
+export type IconoDeSeccion = "canchas" | "precios" | "reservar" | "preguntas" | "contacto" | "mi-previa" | "mis-reservas" | "ingresar" | "panel";
 
 export interface SeccionDelSitio {
   ruta: string;
   texto: string;
   icono: IconoDeSeccion;
+  /** Solo en la barra de arriba (pantallas anchas) o solo en la de pestañas del celular. */
+  en?: "arriba" | "abajo";
 }
 
-const RESERVAR: SeccionDelSitio = { ruta: RUTA_DE_RESERVAR, texto: "Reservar", icono: "reservar" };
+// En pantallas anchas reservar es el botón destacado de la barra: entre las secciones va solo en el celular.
+const RESERVAR: SeccionDelSitio = { ruta: RUTA_DE_RESERVAR, texto: "Reservar", icono: "reservar", en: "abajo" };
 
 /** Lo que se consulta desde la barra, cada sección en su página. */
 export const SECCIONES_DEL_SITIO: readonly SeccionDelSitio[] = [
@@ -21,16 +24,21 @@ export const SECCIONES_DEL_SITIO: readonly SeccionDelSitio[] = [
 ];
 
 /**
- * Sin cuenta, reservar va al centro de las secciones. En pantallas anchas se esconde de ellas,
- * porque la barra lo ofrece aparte como botón.
+ * Sin cuenta, en el celular reservar va al centro y la quinta pestaña es «Ingresar»; contacto queda
+ * en la barra de arriba de las pantallas anchas, en el pie y en las preguntas.
  */
-export const SECCIONES_SIN_CUENTA: readonly SeccionDelSitio[] = [...SECCIONES_DEL_SITIO.slice(0, 2), RESERVAR, ...SECCIONES_DEL_SITIO.slice(2)];
+export const SECCIONES_SIN_CUENTA: readonly SeccionDelSitio[] = [
+  ...SECCIONES_DEL_SITIO.slice(0, 2),
+  RESERVAR,
+  SECCIONES_DEL_SITIO[2],
+  { ...SECCIONES_DEL_SITIO[3], en: "arriba" },
+];
 
-/** Con la cuenta de jugador, la barra lleva a su previa, a reservar (al centro) y a sus reservas. */
+/** Con la cuenta de jugador: su previa, sus reservas y reservar, al centro antes de avisos y cuenta. */
 export const SECCIONES_DEL_JUGADOR: readonly SeccionDelSitio[] = [
   { ruta: "/inicio", texto: "Mi previa", icono: "mi-previa" },
-  RESERVAR,
   { ruta: "/inicio/mis-reservas", texto: "Mis reservas", icono: "mis-reservas" },
+  RESERVAR,
 ];
 
 /** Páginas legales que exige el marco legal, enlazadas desde el pie. */

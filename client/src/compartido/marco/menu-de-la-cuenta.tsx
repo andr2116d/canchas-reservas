@@ -14,7 +14,7 @@ interface MenuDeLaCuentaProps {
 
 function IconoDeLaCuenta() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5" focusable="false">
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="pestana-del-sitio__icono size-5" focusable="false">
       <circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
       <path d="M3.5 17c1.2-3.2 3.6-4.6 6.5-4.6s5.3 1.4 6.5 4.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
@@ -33,10 +33,11 @@ export function MenuDeLaCuenta({ rol, cerrar, cerrando }: MenuDeLaCuentaProps) {
 
   return (
     <div ref={contenedor} className="menu-de-la-cuenta">
-      <button ref={boton} type="button" aria-expanded={abierto} aria-controls={id} onClick={alternar} data-actual={enUnaOpcion || undefined} className="barra-de-vidrio__cuenta">
+      <button ref={boton} type="button" aria-expanded={abierto} aria-controls={id} onClick={alternar} data-actual={enUnaOpcion || undefined} className="barra-de-vidrio__cuenta pestana-del-sitio">
         <IconoDeLaCuenta />
-        {/* En el celular y en la barra de administración (muchas secciones), solo el ícono; el nombre no cambia. */}
-        <span className="max-sm:sr-only min-[70rem]:group-data-muchas-secciones:sr-only">Mi cuenta</span>
+        {/* En el celular y en la barra de administración (muchas secciones), solo el ícono; el nombre no cambia.
+            En la barra de pestañas de la web el nombre va debajo, como las demás. */}
+        <span className="menu-de-la-cuenta__nombre max-sm:sr-only min-[70rem]:group-data-muchas-secciones:sr-only">Mi cuenta</span>
         <svg aria-hidden="true" viewBox="0 0 12 12" className="menu-de-la-cuenta__flecha size-3" focusable="false">
           <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

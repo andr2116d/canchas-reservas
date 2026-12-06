@@ -61,12 +61,12 @@
   }
 }
 
-/* Con la barra de las secciones abajo, «Tu turno» flota encima, del mismo ancho y sin tapar el
- * botón de reservar que asoma sobre ella. */
+/* En el celular «Tu turno» flota del ancho de la barra de pestañas y, con ella abajo, encima, sin
+ * tapar el botón de reservar que asoma. */
 @media (max-width: 767px) {
   .eleccion-del-turno .tu-turno[data-elegido] {
     right: 0;
-    bottom: calc(var(--alto-de-la-navegacion-de-abajo) + 1.25rem);
+    bottom: calc(var(--alto-de-la-navegacion-de-abajo, env(safe-area-inset-bottom, 0px)) + 1.25rem);
     left: 0;
     width: min(30rem, calc(100% - 1.2rem));
     margin-inline: auto;

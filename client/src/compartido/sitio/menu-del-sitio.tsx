@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { CSSProperties } from "react";
 import { esSeccionActual } from "@/compartido/marco/secciones-del-panel";
 import { IconoDeSeccion } from "./icono-de-seccion";
 import { RUTA_DE_RESERVAR, SECCIONES_DEL_SITIO, type SeccionDelSitio } from "./rutas-del-sitio";
@@ -15,20 +16,20 @@ interface MenuDelSitioProps {
 const INICIO_DEL_JUGADOR = "/inicio";
 
 /**
- * Las secciones de la web, con la actual marcada. En pantallas anchas van en la barra de arriba;
- * en el celular, en una barra de vidrio abajo, con su dibujo y reservar destacado al centro.
+ * Las secciones de la web, con la actual marcada. En pantallas anchas van en la barra de arriba, solo
+ * con su nombre; en el celular son pestañas con su dibujo, con reservar al centro.
  */
 export function MenuDelSitio({ secciones = SECCIONES_DEL_SITIO }: MenuDelSitioProps) {
   const rutaActual = usePathname();
+  // Cuántas pestañas ocupan las secciones en el celular, para que todas midan lo mismo.
+  const pestanas = secciones.filter((seccion) => seccion.en !== "arriba").length;
   return (
-    <nav aria-label="Principal" className="menu-del-sitio">
+    <nav aria-label="Principal" className="menu-del-sitio" style={{ "--pestanas": pestanas } as CSSProperties}>
       <ul>
         {secciones.map((seccion) => (
-          <li key={seccion.ruta} data-reservar={seccion.ruta === RUTA_DE_RESERVAR ? "" : undefined}>
-            <Link href={seccion.ruta} aria-current={esSeccionActual(seccion, INICIO_DEL_JUGADOR, rutaActual) ? "page" : undefined}>
-              <span className="menu-del-sitio__icono">
-                <IconoDeSeccion icono={seccion.icono} />
-              </span>
+          <li key={seccion.ruta} data-en={seccion.en} data-reservar={seccion.ruta === RUTA_DE_RESERVAR ? "" : undefined}>
+            <Link href={seccion.ruta} aria-current={esSeccionActual(seccion, INICIO_DEL_JUGADOR, rutaActual) ? "page" : undefined} className="pestana-del-sitio">
+              <IconoDeSeccion icono={seccion.icono} />
               {seccion.texto}
             </Link>
           </li>
