@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { type JugadorDePrueba, llenarRegistro, registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
+import { escribirElDni, type JugadorDePrueba, llenarRegistro, registrarPorApi, unDniQueSeEncuentra, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 
 // La etiqueta visible termina en asterisco; se busca por su comienzo.
 const campo = (pagina: Page, nombre: string) => pagina.getByLabel(new RegExp(`^${nombre}`));
@@ -23,6 +23,39 @@ async function registrar(pagina: Page, jugador: JugadorDePrueba) {
 }
 
 test.describe("Registro de jugador", () => {
+  test("con un DNI que se encuentra llena los nombres bloqueados, deja corregirlos y la cuenta queda por validar", async ({ page }) => {
+    const jugador = { ...unJugadorNuevo(), numeroDocumento: unDniQueSeEncuentra() };
+    await abrirRegistro(page);
+
+    await campo(page, "Número de documento").fill(jugador.numeroDocumento);
+
+    await expect(campo(page, "Nombres")).toHaveValue("Valeria");
+    await expect(campo(page, "Apellidos")).toHaveValue("Leon Paredes");
+    await expect(campo(page, "Apellidos")).not.toBeEditable();
+    await page.getByRole("checkbox", { name: /mis nombres no son estos/i }).check();
+    await campo(page, "Apellidos").fill("León Paredes");
+    await campo(page, "Fecha de nacimiento").fill(jugador.fechaNacimiento);
+    await campo(page, "Celular").fill(jugador.celular);
+    await campo(page, "Correo").fill(jugador.correo);
+    await campo(page, "Contraseña").fill(jugador.contrasena);
+    await aceptacionLegal(page).check();
+    await crearCuenta(page).click();
+
+    await expect(page).toHaveURL("/inicio");
+    await page.goto("/inicio/cuenta");
+    await expect(page.getByText("Valeria León Paredes")).toBeVisible();
+    await expect(page.getByText("Por validar")).toBeVisible();
+  });
+
+  test("si no encuentra el DNI, los nombres se escriben a mano", async ({ page }) => {
+    await abrirRegistro(page);
+
+    await escribirElDni(page, unJugadorNuevo().numeroDocumento);
+
+    await expect(page.getByText(/no encontramos tu dni/i)).toBeVisible();
+    await expect(campo(page, "Nombres")).toHaveValue("");
+  });
+
   test("crea la cuenta, deja la sesión iniciada y lleva al inicio", async ({ page }) => {
     await registrar(page, unJugadorNuevo());
 
@@ -109,18 +142,19 @@ test.describe("Registro de jugador", () => {
     await expect(page).toHaveURL("/registro");
   });
 
-  test("informa junto al campo que el documento ya tiene cuenta", async ({ page, browser }) => {
+  test("informa junto al campo que el documento ya tiene cuenta apenas se escribe", async ({ page, browser }) => {
     const titular = unJugadorNuevo();
     await registrar(page, titular);
     await expect(page).toHaveURL("/inicio");
     const otraPersona = await (await browser.newContext()).newPage();
+    await abrirRegistro(otraPersona);
 
-    await registrar(otraPersona, { ...unJugadorNuevo(), numeroDocumento: titular.numeroDocumento });
+    await campo(otraPersona, "Número de documento").fill(titular.numeroDocumento);
 
     await expect(campo(otraPersona, "Número de documento")).toHaveAccessibleDescription(
       "Ya existe una cuenta con este documento.",
     );
-    await expect(otraPersona).toHaveURL("/registro");
+    await expect(campo(otraPersona, "Nombres")).not.toBeEditable();
   });
 
   test("informa junto al campo que el correo ya tiene cuenta", async ({ page, browser }) => {
