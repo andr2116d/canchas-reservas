@@ -29,6 +29,9 @@ function conEstado(desde: string, canchaId: number, estado: "DISPONIBLE" | "OCUP
   return mapa;
 }
 
+// La consulta en vivo pide como máximo una vez por segundo: se espera algo más que ese segundo.
+const ESPERA_DE_LA_CONSULTA = { timeout: 3000 };
+
 describe("useEleccionDelTurno", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -75,7 +78,7 @@ describe("useEleccionDelTurno", () => {
     vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
     act(() => avisar());
 
-    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 2 se ocupó. Te dejamos la Cancha 1."));
+    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 2 se ocupó. Te dejamos la Cancha 1."), ESPERA_DE_LA_CONSULTA);
     expect(result.current.elegida?.nombre).toBe("Cancha 1");
   });
 
@@ -86,7 +89,7 @@ describe("useEleccionDelTurno", () => {
     vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: conEstado("17:00", 1, "OCUPADO") });
     act(() => avisar());
 
-    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 1 se ocupó. A las 17:00 ya no quedan canchas libres."));
+    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 1 se ocupó. A las 17:00 ya no quedan canchas libres."), ESPERA_DE_LA_CONSULTA);
     expect(result.current.elegida).toBeUndefined();
   });
 
