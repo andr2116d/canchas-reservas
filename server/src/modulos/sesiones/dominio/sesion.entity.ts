@@ -1,6 +1,17 @@
+import type { RolUsuario } from '../../../compartido/dominio/rol-usuario';
+
 const MINUTO = 60 * 1000;
-const MINUTOS_DE_INACTIVIDAD = 15;
 const HORAS_DE_DURACION_MAXIMA = 8;
+
+/**
+ * Minutos sin actividad que aguanta una sesión. El jugador tiene margen para pagar su turno; el
+ * personal atiende el mostrador y no debe volver a entrar a cada rato.
+ */
+const MINUTOS_DE_INACTIVIDAD: Record<RolUsuario, number> = {
+  JUGADOR: 30,
+  RECEPCIONISTA: 120,
+  ADMINISTRADOR: 120,
+};
 
 /** Datos de una sesión nueva antes de asociarla a un usuario. */
 export interface SesionNueva {
@@ -16,8 +27,8 @@ interface DatosSesion extends SesionNueva {
 }
 
 /**
- * Sesión iniciada de un usuario. Vence tras 15 minutos sin actividad o a las
- * 8 horas de abrirse, lo que ocurra primero.
+ * Sesión iniciada de un usuario. Vence tras un rato sin actividad (30 minutos
+ * el jugador, 2 horas el personal) o a las 8 horas de abrirse, lo que ocurra primero.
  */
 export class Sesion {
   private constructor(private readonly datos: DatosSesion) {}
@@ -68,13 +79,13 @@ export class Sesion {
     return this.datos.dispositivo;
   }
 
-  estaVigente(ahora: Date): boolean {
-    return ahora < this.venceEn();
+  estaVigente(ahora: Date, rol: RolUsuario): boolean {
+    return ahora < this.venceEn(rol);
   }
 
-  venceEn(): Date {
+  venceEn(rol: RolUsuario): Date {
     const limiteDeInactividad =
-      this.ultimaActividadEn.getTime() + MINUTOS_DE_INACTIVIDAD * MINUTO;
+      this.ultimaActividadEn.getTime() + MINUTOS_DE_INACTIVIDAD[rol] * MINUTO;
     return new Date(Math.min(limiteDeInactividad, this.expiraEn.getTime()));
   }
 

@@ -17,24 +17,41 @@ describe('Sesion', () => {
     expect(sesion.expiraEn).toEqual(minutosDespues(8 * 60));
   });
 
-  it('está vigente un milisegundo antes de cumplir los 15 minutos', () => {
+  it('la de un jugador está vigente un milisegundo antes de cumplir 30 minutos sin actividad', () => {
     const sesion = unaSesionAbierta();
 
-    expect(sesion.estaVigente(new Date(minutosDespues(15).getTime() - 1))).toBe(
-      true,
-    );
+    expect(
+      sesion.estaVigente(new Date(minutosDespues(30).getTime() - 1), 'JUGADOR'),
+    ).toBe(true);
   });
 
-  it('vence al cumplir 15 minutos sin actividad', () => {
+  it('la de un jugador vence al cumplir 30 minutos sin actividad', () => {
     const sesion = unaSesionAbierta();
 
-    expect(sesion.estaVigente(minutosDespues(15))).toBe(false);
+    expect(sesion.estaVigente(minutosDespues(30), 'JUGADOR')).toBe(false);
+  });
+
+  it.each(['RECEPCIONISTA', 'ADMINISTRADOR'] as const)(
+    'la de %s aguanta 2 horas sin actividad',
+    (rol) => {
+      const sesion = unaSesionAbierta();
+
+      expect(sesion.estaVigente(minutosDespues(119), rol)).toBe(true);
+      expect(sesion.estaVigente(minutosDespues(120), rol)).toBe(false);
+    },
+  );
+
+  it('dice cuándo vence según el rol', () => {
+    const sesion = unaSesionAbierta();
+
+    expect(sesion.venceEn('JUGADOR')).toEqual(minutosDespues(30));
+    expect(sesion.venceEn('RECEPCIONISTA')).toEqual(minutosDespues(120));
   });
 
   it('la actividad renueva el plazo de inactividad', () => {
-    const sesion = unaSesionAbierta().registrarActividad(minutosDespues(10));
+    const sesion = unaSesionAbierta().registrarActividad(minutosDespues(20));
 
-    expect(sesion.estaVigente(minutosDespues(20))).toBe(true);
+    expect(sesion.estaVigente(minutosDespues(45), 'JUGADOR')).toBe(true);
   });
 
   it('vence a las 8 horas aunque haya actividad', () => {
@@ -43,6 +60,8 @@ describe('Sesion', () => {
       sesion = sesion.registrarActividad(minutosDespues(minuto));
     }
 
-    expect(sesion.estaVigente(minutosDespues(8 * 60))).toBe(false);
+    expect(sesion.estaVigente(minutosDespues(8 * 60), 'ADMINISTRADOR')).toBe(
+      false,
+    );
   });
 });

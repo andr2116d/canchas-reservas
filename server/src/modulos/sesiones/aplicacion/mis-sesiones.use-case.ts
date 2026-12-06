@@ -1,4 +1,5 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
+import type { RolUsuario } from '../../../compartido/dominio/rol-usuario';
 import type { SesionRepository } from '../dominio/sesion.repository';
 
 /** Una sesión abierta como la ve su dueño; nunca lleva el token. */
@@ -16,6 +17,11 @@ interface SesionDeQuienConsulta {
   tokenHash: string;
 }
 
+/** Quien consulta sus sesiones: todas son de su cuenta, así que vencen según su rol. */
+interface ConsultaDeSesiones extends SesionDeQuienConsulta {
+  rol: RolUsuario;
+}
+
 /** Las sesiones vigentes de la persona y cerrar todas menos la actual. */
 export class MisSesionesUseCase {
   constructor(
@@ -29,10 +35,11 @@ export class MisSesionesUseCase {
   async consultar({
     usuarioId,
     tokenHash,
-  }: SesionDeQuienConsulta): Promise<VistaDeSesion[]> {
+    rol,
+  }: ConsultaDeSesiones): Promise<VistaDeSesion[]> {
     const ahora = this.reloj.ahora();
     return (await this.sesiones.deUsuario(usuarioId))
-      .filter(({ sesion }) => sesion.estaVigente(ahora))
+      .filter(({ sesion }) => sesion.estaVigente(ahora, rol))
       .map((guardada) => ({
         id: guardada.id,
         dispositivo: guardada.dispositivo ?? null,

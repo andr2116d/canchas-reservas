@@ -32,7 +32,8 @@ export class ValidarSesionUseCase {
       this.generador.hashear(token),
     );
     const ahora = this.reloj.ahora();
-    if (!acceso?.activa || !acceso.sesion.estaVigente(ahora)) return undefined;
+    if (!acceso?.activa || !acceso.sesion.estaVigente(ahora, acceso.rol))
+      return undefined;
 
     const {
       rol,
@@ -54,7 +55,7 @@ export class ValidarSesionUseCase {
       cambioOmitido,
       requiereCompletarDatos,
       contrasenaTemporalVenceEn: acceso.contrasenaTemporalVenceEn,
-      venceEn: sesion.venceEn(),
+      venceEn: sesion.venceEn(rol),
     };
   }
 }
