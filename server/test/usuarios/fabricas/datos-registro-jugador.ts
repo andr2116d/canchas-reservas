@@ -13,7 +13,7 @@ export function unJugadorValido(
     correo: 'valeria.leon@gmail.com',
     celular: '987654321',
     contrasena: 'pichanga10',
-    versionLegalAceptada: '2026-12-04',
+    versionLegalAceptada: '2026-12-06',
     ...cambios,
   };
 }
