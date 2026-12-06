@@ -16,7 +16,7 @@ import { formatearCodigo } from '../dominio/codigo-de-seguimiento';
 import { redactarCopiaDeLaHoja } from './copia-de-la-hoja';
 import type { DatosDelProveedor, Proveedor } from './datos-del-proveedor.port';
 import type { GeneradorDeCodigo } from './generador-de-codigo.port';
-import type { VerificadorDePersonas } from './verificador-de-personas.port';
+import type { VerificadorDePersonas } from '../../desafios/api-desafios';
 import { verHoja, type VistaDeLaHoja } from './vista-de-la-hoja';
 
 /** Lo que el caso de uso necesita de otros módulos y de la infraestructura. */
@@ -82,11 +82,6 @@ export class RegistrarHojaUseCase {
     await this.enviarCopias(constancia, hoja.correos);
     await this.avisar(constancia.numero, recientes);
     return constancia;
-  }
-
-  /** Un desafío anti-bots nuevo para registrar una hoja sin sesión. */
-  desafio(): Promise<Record<string, unknown>> {
-    return this.d.verificador.desafio();
   }
 
   private async exigirElDesafio(solucion: string | undefined): Promise<void> {

@@ -8,7 +8,7 @@ export async function desafioResuelto(
   app: NestExpressApplication,
 ): Promise<string> {
   const { body } = await request(app.getHttpServer())
-    .get('/api/libro-de-reclamaciones/desafio')
+    .get('/api/desafios')
     .expect(200);
   const challenge = body as Challenge;
   const solution = await solveChallenge({ challenge, deriveKey });

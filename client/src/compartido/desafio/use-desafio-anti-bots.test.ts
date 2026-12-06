@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useDesafioDeLaHoja } from "./use-desafio-de-la-hoja";
+import { useDesafioAntiBots } from "./use-desafio-anti-bots";
 
 function unFormulario(solucion?: string): HTMLFormElement {
   const formulario = document.createElement("form");
@@ -11,21 +11,21 @@ function unFormulario(solucion?: string): HTMLFormElement {
   return formulario;
 }
 
-describe("useDesafioDeLaHoja", () => {
+describe("useDesafioAntiBots", () => {
   it("toma la solución que el widget deja en su campo oculto", async () => {
-    const { result } = renderHook(() => useDesafioDeLaHoja(true));
+    const { result } = renderHook(() => useDesafioAntiBots(true));
 
     expect(await result.current.esperar(unFormulario("solucion"))).toEqual({ desafio: "solucion" });
   });
 
   it("si la verificación no termina a tiempo no da solución", async () => {
-    const { result } = renderHook(() => useDesafioDeLaHoja(true, 400));
+    const { result } = renderHook(() => useDesafioAntiBots(true, 400));
 
     expect(await result.current.esperar(unFormulario(""))).toBeNull();
   });
 
   it("con sesión de jugador no pide solución", async () => {
-    const { result } = renderHook(() => useDesafioDeLaHoja(false));
+    const { result } = renderHook(() => useDesafioAntiBots(false));
 
     expect(await result.current.esperar(unFormulario())).toEqual({});
   });

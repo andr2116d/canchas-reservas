@@ -10,7 +10,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
-import { conDesafio } from '../fabricas/desafio-resuelto';
+import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 

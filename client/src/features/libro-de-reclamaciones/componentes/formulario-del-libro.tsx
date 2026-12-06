@@ -4,6 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { resultadoDeAccion } from "@/compartido/api/resultado-de-accion";
+import { DesafioAntiBots } from "@/compartido/desafio/desafio-anti-bots";
+import { useDesafioAntiBots } from "@/compartido/desafio/use-desafio-anti-bots";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
@@ -11,9 +13,7 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { aDatosDeLaHoja, esquemaDeLaHoja, type FormularioDeLaHoja, hojaEnBlanco, PASOS_DE_LA_HOJA, pasoDelCampo } from "../esquemas/hoja.schema";
 import type { Constancia } from "../servicios/libro";
 import { registrarHoja } from "../servicios/libro.api";
-import { ESPERA_AL_DESAFIO, useDesafioDeLaHoja } from "../hooks/use-desafio-de-la-hoja";
 import { ConstanciaDeLaHoja } from "./constancia-de-la-hoja";
-import { DesafioAntiBots } from "./desafio-anti-bots";
 import { IndicadorDePasos } from "./indicador-de-pasos";
 import { PasoLoContratado } from "./paso-lo-contratado";
 import { PasoTuReclamo } from "./paso-tu-reclamo";
@@ -21,6 +21,7 @@ import { PasoTusDatos } from "./paso-tus-datos";
 
 export type DatosDeLaCuenta = Parameters<typeof hojaEnBlanco>[0];
 
+const ESPERA_AL_DESAFIO = "Espera a que termine la verificación y vuelve a enviar la hoja.";
 const PASOS = [PasoTusDatos, PasoLoContratado, PasoTuReclamo];
 const TITULOS = PASOS_DE_LA_HOJA.map((paso) => paso.titulo);
 
@@ -34,7 +35,7 @@ function useHojaPorPasos(cuenta?: DatosDeLaCuenta) {
   const rechazados = useRef<Record<string, string>>(undefined);
   const [rechazos, setRechazos] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const desafio = useDesafioDeLaHoja(!cuenta);
+  const desafio = useDesafioAntiBots(!cuenta);
   const formularioEnPantalla = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

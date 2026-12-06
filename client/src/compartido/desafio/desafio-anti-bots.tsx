@@ -32,7 +32,7 @@ export function DesafioAntiBots() {
 
   if (!listo) return <p className="text-sm text-grava">Preparando la verificación…</p>;
   return createElement("altcha-widget", {
-    challenge: "/api/libro-de-reclamaciones/desafio",
+    challenge: "/api/desafios",
     auto: "onload",
     language: "es-419",
     hidelogo: true,

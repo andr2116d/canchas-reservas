@@ -1,8 +1,8 @@
 export const VERIFICADOR_DE_PERSONAS = Symbol('VERIFICADOR_DE_PERSONAS');
 
 /**
- * Desafío de prueba de trabajo que el navegador resuelve antes de enviar una hoja sin sesión:
- * frena los envíos automatizados sin pedir cuenta (DS 011-2011-PCM, art. 6) ni datos a terceros.
+ * Desafío de prueba de trabajo que el navegador resuelve antes de un pedido público que se
+ * podría automatizar: frena a los bots sin pedir cuenta, imágenes ni datos a terceros.
  */
 export interface VerificadorDePersonas {
   /** Un desafío nuevo para el navegador, firmado y con vencimiento. */
