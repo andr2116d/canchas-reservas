@@ -19,7 +19,7 @@ describe('MisSesionesUseCase', () => {
     const sesiones = new EnMemoriaSesionRepository();
     await sesiones.guardar(abrir('esta', 1));
     await sesiones.guardar(abrir('otra', 5));
-    await sesiones.guardar(abrir('vencida', 30));
+    await sesiones.guardar(abrir('vencida', 31));
     await sesiones.guardar(abrir('ajena', 1, 9));
     return { sesiones, mis: new MisSesionesUseCase(sesiones, reloj) };
   }
@@ -27,13 +27,29 @@ describe('MisSesionesUseCase', () => {
   it('lista solo las sesiones vigentes de la persona y marca la actual, sin tokens', async () => {
     const { mis } = await preparar();
 
-    const lista = await mis.consultar({ usuarioId: 7, tokenHash: 'esta' });
+    const lista = await mis.consultar({
+      usuarioId: 7,
+      tokenHash: 'esta',
+      rol: 'JUGADOR',
+    });
 
     expect(lista.map((s) => [s.dispositivo, s.actual])).toEqual([
       ['Chrome en Windows', true],
       ['Chrome en Windows', false],
     ]);
     expect(JSON.stringify(lista)).not.toContain('esta');
+  });
+
+  it('al personal le muestra también la que lleva media hora sin uso: le duran 2 horas', async () => {
+    const { mis } = await preparar();
+
+    const lista = await mis.consultar({
+      usuarioId: 7,
+      tokenHash: 'esta',
+      rol: 'RECEPCIONISTA',
+    });
+
+    expect(lista).toHaveLength(3);
   });
 
   it('cierra todas menos la actual', async () => {
