@@ -1,6 +1,6 @@
 import type { ApartadoLegal } from "../componentes/documento-legal";
 
-export const VIGENCIA_DE_LAS_COOKIES = "24 de noviembre de 2026";
+export const VIGENCIA_DE_LAS_COOKIES = "6 de diciembre de 2026";
 
 /** Política de cookies: hoy solo hay cookies necesarias (marco legal §3.3). */
 export const APARTADOS_DE_LAS_COOKIES: ApartadoLegal[] = [
@@ -17,7 +17,7 @@ export const APARTADOS_DE_LAS_COOKIES: ApartadoLegal[] = [
         <table>
           <thead><tr><th scope="col">Cookie</th><th scope="col">Tipo</th><th scope="col">Para qué</th><th scope="col">Cuánto dura</th></tr></thead>
           <tbody>
-            <tr><td><code>sesion</code></td><td>Necesaria</td><td>Mantener tu sesión iniciada de forma segura. No se puede leer desde la página.</td><td>Hasta 8 horas; se cierra tras 15 minutos sin actividad o al salir.</td></tr>
+            <tr><td><code>sesion</code></td><td>Necesaria</td><td>Mantener tu sesión iniciada de forma segura. No se puede leer desde la página.</td><td>Hasta 8 horas; se cierra al salir o tras un rato sin actividad: 30 minutos en una cuenta de jugador y 2 horas en una del personal.</td></tr>
             <tr><td><code>preferencia_de_cookies</code></td><td>Necesaria</td><td>Recordar lo que elegiste en el aviso de cookies.</td><td>180 días.</td></tr>
           </tbody>
         </table>

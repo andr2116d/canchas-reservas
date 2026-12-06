@@ -207,7 +207,8 @@ test("regresa al acceso cuando vence la sesión abierta", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Mi cuenta" })).toBeVisible();
 
   await page.context().clearCookies({ name: "sesion" });
-  await page.clock.fastForward(15 * 60 * 1000 + 1000);
+  // La sesión de un jugador vence tras 30 minutos sin actividad.
+  await page.clock.fastForward(30 * 60 * 1000 + 1000);
 
   await expect(page).toHaveURL(RUTA_DE_ACCESO + "?motivo=inactividad");
   await expect(page.getByRole("status")).toHaveText("Tu sesión se cerró por inactividad.");
