@@ -3,6 +3,7 @@ import type { Monto } from '../../../compartido/dominio/monto.value-object';
 import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
 import type { RangoDeCancelacion } from '../../cancelacion/api-cancelacion';
 import type { Cobro, MetodoDeUnPago } from '../../../compartido/dominio/cobro';
+import type { VentanaDeLlegada } from '../../adelanto/api-adelanto';
 
 export const RESERVA_REPOSITORY = Symbol('RESERVA_REPOSITORY');
 
@@ -92,6 +93,8 @@ export interface ReservaGuardada {
   cancelacion: CancelacionGuardada | null;
   /** Solo la última: el detalle de cada cambio queda en el historial. */
   reubicacion: ReubicacionGuardada | null;
+  /** La ventana de check-in que regía al crearla; sin ella rige la inicial. */
+  ventanaDeLlegada?: VentanaDeLlegada | null;
 }
 
 /** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */
