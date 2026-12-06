@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { desafioResuelto } from '../../desafios/fabricas/desafio-resuelto';
 import {
   ApisPeruDePrueba,
@@ -25,7 +26,9 @@ describe('Consulta de DNI · seguridad', () => {
   beforeEach(async () => {
     apisPeru.caido = false;
     apisPeru.pedidos.length = 0;
-    ({ app } = await crearAppDePrueba());
+    const creada = await crearAppDePrueba();
+    app = creada.app;
+    await limpiarTablas(creada.prisma);
   });
   afterEach(() => {
     delete process.env.LIMITE_CONSULTAS_DE_DNI_POR_DIA;
