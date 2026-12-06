@@ -10,3 +10,5 @@ process.env.PASARELA_DE_PAGOS = 'demostracion';
 // WhatsApp nunca sale de las pruebas: se registra sin enviar y va al celular de cada titular.
 process.env.WHATSAPP_MODO = 'registro';
 process.env.WHATSAPP_DESTINO_DE_PRUEBA = '';
+// Las pruebas no consultan DNI afuera aunque el .env de desarrollo tenga un token de APIs Perú.
+process.env.CONSULTA_DE_DNI = 'ninguna';

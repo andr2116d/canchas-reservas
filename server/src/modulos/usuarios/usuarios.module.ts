@@ -77,9 +77,13 @@ import { RecuperacionController } from './infraestructura/http/recuperacion.cont
 import { PrismaRecuperacionRepository } from './infraestructura/persistencia/prisma-recuperacion.repository';
 import { CryptoGeneradorDeCodigoDeRecuperacionAdapter } from './infraestructura/seguridad/crypto-generador-de-codigo-de-recuperacion.adapter';
 
+import { DesafiosModule } from '../desafios/api-desafios';
+import { PROVIDERS_DE_LA_CONSULTA_DE_DNI } from './consulta-de-dni.providers';
+import { ConsultasDeDniController } from './infraestructura/http/consultas-de-dni.controller';
+
 /** Cuentas de usuario: registro de jugadores y consulta de la propia cuenta. */
 @Module({
-  imports: [SesionesModule, CorreoModule, AvisosModule],
+  imports: [SesionesModule, CorreoModule, AvisosModule, DesafiosModule],
   controllers: [
     RecuperacionController,
     JugadoresController,
@@ -90,14 +94,19 @@ import { CryptoGeneradorDeCodigoDeRecuperacionAdapter } from './infraestructura/
     RecepcionistasController,
     CuentaDeRecepcionistaController,
     ClientesDeRecepcionController,
+    ConsultasDeDniController,
   ],
   exports: [RegistrarPersonalUseCase, ClientesDeRecepcionUseCase],
   providers: [
     ...PROVIDERS_DE_RECEPCIONISTAS,
+    ...PROVIDERS_DE_LA_CONSULTA_DE_DNI,
     LimiteDeInicios,
     LimiteDeRecuperaciones,
     { provide: URL_PUBLICA, useFactory: () => leerUrlPublica(process.env) },
-    { provide: RECUPERACION_REPOSITORY, useClass: PrismaRecuperacionRepository },
+    {
+      provide: RECUPERACION_REPOSITORY,
+      useClass: PrismaRecuperacionRepository,
+    },
     {
       provide: GENERADOR_DE_CODIGO_DE_RECUPERACION,
       useClass: CryptoGeneradorDeCodigoDeRecuperacionAdapter,
