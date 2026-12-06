@@ -65,6 +65,11 @@ model Usuario {
   datosConfirmadosEn              DateTime?                   @map("datos_confirmados_en") @db.Timestamptz(3)
   /// Cuándo pasó de DNI a carné de extranjería o al revés: solo se permite una vez.
   documentoCambiadoEn             DateTime?                   @map("documento_cambiado_en") @db.Timestamptz(3)
+  /// Cuándo recepción comparó sus datos con el documento físico; vacío mientras no se valide.
+  identidadValidadaEn             DateTime?                   @map("identidad_validada_en") @db.Timestamptz(3)
+  identidadValidadaPorId          Int?                        @map("identidad_validada_por_id")
+  identidadValidadaPor            Usuario?                    @relation("IdentidadesValidadas", fields: [identidadValidadaPorId], references: [id], onDelete: Restrict)
+  identidadesValidadas            Usuario[]                   @relation("IdentidadesValidadas")
   accesos                         RegistroAcceso[]
   accionesRecibidas               RegistroAuditoria[]         @relation("AccionesRecibidas")
   accionesEjecutadas              RegistroAuditoria[]         @relation("AccionesEjecutadas")
