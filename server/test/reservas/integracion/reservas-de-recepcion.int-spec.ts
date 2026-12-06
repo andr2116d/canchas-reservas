@@ -130,6 +130,15 @@ describe('Reservar en recepción', () => {
     });
   });
 
+  it('no da de alta a un cliente con un correo del personal del local', async () => {
+    const { body } = await alta({ correo: 'cliente@laprevia.pe' }).expect(400);
+
+    expect(body.errores.correo).toBe(
+      'Usa un correo personal: @laprevia.pe es solo para el personal del local.',
+    );
+    expect(await prisma.usuario.count({ where: { rol: 'JUGADOR' } })).toBe(0);
+  });
+
   it('registra un solo pago al disputar el turno y nunca deja una reserva tras una operación duplicada', async () => {
     const { body } = await alta().expect(201);
     const titular = Number(body.cliente.id);

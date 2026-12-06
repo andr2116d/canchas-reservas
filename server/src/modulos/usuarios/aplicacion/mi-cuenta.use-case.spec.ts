@@ -92,6 +92,19 @@ describe('Mi cuenta', () => {
     });
   });
 
+  it('el jugador no puede cambiar su correo por uno del personal del local', async () => {
+    const { actualizar, jugador } = await preparar();
+
+    const error = await actualizar
+      .ejecutar(sesionDe(jugador), { correo: 'valeria@laprevia.pe' })
+      .catch((e: unknown) => e);
+
+    expect((error as ReglaInvalidaError).errores).toEqual({
+      correo:
+        'Usa un correo personal: @laprevia.pe es solo para el personal del local.',
+    });
+  });
+
   it('el jugador cambia su correo, su celular y su dorsal', async () => {
     const { actualizar, consultar, jugador } = await preparar();
 
