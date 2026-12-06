@@ -1,5 +1,5 @@
-/* El pase del turno: la cancha como en el césped, con su número grande como un dorsal. Al costado
- * en pantallas anchas; en el celular, una barra fija abajo con lo justo para seguir. */
+/* El pase del turno: la ficha del partido, el precio y qué hacer. Al costado en pantallas anchas;
+ * en el celular, una barra fija abajo con lo justo para seguir. */
 .pase-del-turno {
   display: flex;
   flex-direction: column;
@@ -16,68 +16,6 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: #7a4e00;
-}
-
-.pase-del-turno__ficha {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 1.25rem 1.35rem 1.1rem;
-  background:
-    radial-gradient(circle at 100% 50%, transparent 4.5rem, rgb(255 255 255 / 0.12) 4.6rem, transparent 4.75rem),
-    linear-gradient(90deg, transparent calc(100% - 1px), rgb(255 255 255 / 0.12) calc(100% - 1px)),
-    repeating-linear-gradient(90deg, #17573f 0 2.5rem, #13473a 2.5rem 5rem);
-  color: var(--color-tiza);
-}
-
-.pase-del-turno__dorsal {
-  position: absolute;
-  right: 0.75rem;
-  bottom: -1.25rem;
-  z-index: -1;
-  font-family: var(--font-titular);
-  font-size: 8rem;
-  font-weight: 900;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 2px rgb(220 235 123 / 0.35);
-}
-
-.pase-del-turno__dia {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: rgb(244 246 239 / 0.8);
-}
-
-.pase-del-turno__hora {
-  font-family: var(--font-titular);
-  font-size: 3.1rem;
-  font-weight: 900;
-  line-height: 0.95;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-capitan);
-}
-
-.pase-del-turno__cancha {
-  margin-top: 0.2rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--color-papel);
-}
-
-.pase-del-turno__detalles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
-}
-
-.pase-del-turno__detalles li {
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  background: rgb(255 255 255 / 0.12);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .pase-del-turno__cuenta {
@@ -135,7 +73,7 @@
     display: none;
   }
 
-  .pase-del-turno__ficha {
+  .pase-del-turno .ficha-del-partido {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -143,18 +81,18 @@
     padding: 0.7rem 1rem;
   }
 
-  .pase-del-turno__dorsal,
-  .pase-del-turno__dia,
-  .pase-del-turno__detalles,
+  .pase-del-turno .ficha-del-partido__dorsal,
+  .pase-del-turno .ficha-del-partido__dia,
+  .pase-del-turno .ficha-del-partido__detalles,
   .pase-del-turno .tu-turno__detalle {
     display: none;
   }
 
-  .pase-del-turno__hora {
+  .pase-del-turno .ficha-del-partido__hora {
     font-size: 1.6rem;
   }
 
-  .pase-del-turno__cancha {
+  .pase-del-turno .ficha-del-partido__cancha {
     margin: 0;
     font-size: 0.95rem;
   }

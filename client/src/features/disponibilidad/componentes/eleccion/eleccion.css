@@ -1,12 +1,5 @@
-/* Reservar, paso 1: de noche de estadio. La cinta de horas arriba, las canchas como en el local
- * y el pase del turno al costado (fijo abajo en el celular). */
-.pagina-de-reservar {
-  min-height: 80svh;
-  background: #0b2a21;
-  background-image: radial-gradient(ellipse at 30% -10%, rgb(220 235 123 / 0.13), transparent 55%);
-  color: var(--color-tiza);
-}
-
+/* Reservar, paso 1: la cinta de horas arriba, las canchas como en el local y el pase del turno al
+ * costado (fijo abajo en el celular). El fondo de noche es el de pagina-de-la-reserva.css. */
 .eleccion-del-turno {
   display: flex;
   flex-direction: column;

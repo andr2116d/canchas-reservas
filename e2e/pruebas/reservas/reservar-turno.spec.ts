@@ -119,7 +119,8 @@ test("el resumen muestra la cancha, la fecha, la hora, el precio, el adelanto y 
   const resumen = page.getByRole("region", { name: "Tu turno" });
   await expect(resumen).toContainText("Disp Dos");
   await expect(resumen).toContainText("11:30–12:30");
-  await expect(resumen.getByRole("list", { name: "Cómo es la cancha" }).getByRole("listitem")).toHaveText(["Fútbol 5", "Solo con luz natural"]);
+  await expect(resumen).toContainText("Fútbol 5 · ");
+  await expect(resumen.getByRole("list", { name: "Cómo es la cancha" }).getByRole("listitem")).toHaveText(["Solo luz natural"]);
   await expect(page.getByText("Precio final, con IGV")).toBeVisible();
   await expect(page.getByText("S/ 60.00", { exact: true })).toBeVisible();
   await expect(page.getByText(/Adelanto para confirmarla \(50 %\)/)).toBeVisible();
