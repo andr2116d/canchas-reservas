@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
-import { altaPorRecepcion, campo, cobrosDeReserva, type CobroDePrueba, datosDelCheckIn, type EstadoParaCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
+import { altaPorRecepcion, campo, cobrosDeReserva, datosDeCliente, type CobroDePrueba, datosDelCheckIn, type EstadoParaCheckIn, limpiarReservaDeRecepcion, moverParaCheckIn, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
@@ -36,8 +36,8 @@ function turnoDeHoy() {
   return { fecha, desde, inicio: new Date(`${fecha}T${desde}:00-05:00`) };
 }
 
-async function prepararReserva({ cobro = adelanto, mover = true, estado = "confirmada" }: { cobro?: CobroDePrueba; mover?: boolean; estado?: EstadoParaCheckIn } = {}) {
-  const { cliente } = await altaPorRecepcion(recepcion.request);
+async function prepararReserva({ cobro = adelanto, mover = true, estado = "confirmada", cliente: datos = datosDeCliente() }: { cobro?: CobroDePrueba; mover?: boolean; estado?: EstadoParaCheckIn; cliente?: ReturnType<typeof datosDeCliente> } = {}) {
+  const { cliente } = await altaPorRecepcion(recepcion.request, datos);
   const turno = { canchaId, fecha: fechaDeLima(8), desde: "08:30" };
   const { codigo } = await reservarPorRecepcion(recepcion.request, turno, cliente.id, cobro);
   creadas.push(codigo);
@@ -319,4 +319,25 @@ test("seguridad. exige sesión y permisos distintos para el check-in y la config
   } finally {
     await contexto.close();
   }
+});
+
+test("valida la cuenta del titular con su documento físico, una sola vez", async () => {
+  const cliente = datosDeCliente();
+  const { codigo } = await prepararReserva({ cliente });
+  await pagina.goto(ruta(codigo));
+  await expect(pagina.getByRole("heading", { name: "Cuenta por validar" })).toBeVisible();
+  await expect(pagina.getByText(cliente.numeroDocumento)).toHaveCount(0);
+
+  await pagina.getByRole("button", { name: "Validar con el documento" }).click();
+  await campo(pagina, "Número de DNI").fill("11111111");
+  await campo(pagina, "Fecha de nacimiento").fill(cliente.fechaNacimiento);
+  await pagina.getByRole("button", { name: "Validar cuenta" }).click();
+  await expect(pagina.getByText("No coincide con el documento de la cuenta. Valida solo con el documento de su titular.")).toBeVisible();
+  await campo(pagina, "Número de DNI").fill(cliente.numeroDocumento);
+  await pagina.getByRole("button", { name: "Validar cuenta" }).click();
+
+  await expect(pagina.getByText("Cuenta validada con el documento.")).toBeVisible();
+  await pagina.reload();
+  await expect(pagina.getByRole("button", { name: /check-in/ })).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Cuenta por validar" })).toHaveCount(0);
 });

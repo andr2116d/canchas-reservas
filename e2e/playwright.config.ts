@@ -7,6 +7,8 @@ import { DOMINIO_DE_PRUEBA } from "./soporte/personal-de-prueba";
 cargarEntorno({ path: "../server/.env", quiet: true });
 const PUERTO_API = 3101;
 const PUERTO_WEB = 3100;
+const PUERTO_APISPERU = 3102;
+const TOKEN_DE_APISPERU = "token-e2e";
 const baseDePruebas = new URL(process.env.DATABASE_URL ?? "");
 baseDePruebas.pathname = `${baseDePruebas.pathname.replace(/_pruebas$/, "")}_pruebas`;
 
@@ -128,6 +130,12 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "node soporte/apisperu-de-prueba.mjs",
+      url: `http://localhost:${PUERTO_APISPERU}/salud`,
+      env: { PUERTO_APISPERU: String(PUERTO_APISPERU), APISPERU_TOKEN: TOKEN_DE_APISPERU },
+      reuseExistingServer: false,
+    },
+    {
       command: "npm run db:preparar-pruebas -w server && npm run start -w server",
       cwd: "..",
       url: `http://localhost:${PUERTO_API}/api/cuenta`,
@@ -145,9 +153,12 @@ export default defineConfig({
         LIMITE_DESAFIOS_POR_MINUTO: "1000",
         // El desafío anti-bots se resuelve al instante en las pruebas.
         COSTO_DEL_DESAFIO: "1",
-        LIMITE_DESAFIOS_POR_MINUTO: "1000",
-        // El desafío anti-bots se resuelve al instante en las pruebas.
-        COSTO_DEL_DESAFIO: "1",
+        // Los nombres de un DNI salen del servidor que hace de APIs Perú.
+        CONSULTA_DE_DNI: "apisperu",
+        APISPERU_URL: `http://localhost:${PUERTO_APISPERU}/api/v1`,
+        APISPERU_TOKEN: TOKEN_DE_APISPERU,
+        LIMITE_CONSULTAS_DE_DNI_POR_HORA: "1000",
+        LIMITE_CONSULTAS_DE_DNI_POR_DIA: "100000",
         LIMITE_RECUPERACIONES_POR_HORA: "1000",
         LIMITE_COBROS_POR_IP: "1000",
         // Las demás pruebas usan la pasarela de demostración.
