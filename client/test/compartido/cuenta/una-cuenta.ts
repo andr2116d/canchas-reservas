@@ -14,6 +14,7 @@ export function unaCuenta(cambios: Partial<Cuenta> = {}): Cuenta {
     dorsal: 10,
     editables: ["correo", "celular", "dorsal"],
     puedeCambiarTipoDeDocumento: false,
+    identidadValidadaEn: null,
     ...cambios,
   };
 }
