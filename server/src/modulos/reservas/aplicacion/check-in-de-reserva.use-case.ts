@@ -26,8 +26,15 @@ import type { EstadoDeReserva } from '../dominio/reserva.repository';
 
 export const REGISTRO_DE_CHECK_IN = Symbol('REGISTRO_DE_CHECK_IN');
 
+/** Quién reservó y si recepción ya comparó su cuenta con su documento físico. */
+export interface TitularDelCheckIn {
+  id: number;
+  identidadValidada: boolean;
+}
+
 export interface ReservaParaCheckIn {
   codigo: string;
+  titular: TitularDelCheckIn;
   estado: EstadoDeReserva;
   inicio: Date;
   fin: Date;
@@ -44,11 +51,17 @@ export type DetalleDelCheckIn =
   | {
       tipo: 'listo';
       codigo: string;
+      titular: TitularDelCheckIn;
       precio: string;
       pagado: string;
       saldo: string;
     }
-  | { tipo: 'ya-realizado'; codigo: string; checkInEn: Date };
+  | {
+      tipo: 'ya-realizado';
+      codigo: string;
+      titular: TitularDelCheckIn;
+      checkInEn: Date;
+    };
 
 export type ResultadoDelCheckIn =
   | { tipo: 'realizado'; codigo: string; checkInEn: Date }
@@ -82,6 +95,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
     return {
       tipo: 'ya-realizado',
       codigo: reserva.codigo,
+      titular: reserva.titular,
       checkInEn: reserva.checkInEn,
     };
   }
@@ -113,6 +127,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
   return {
     tipo: 'listo',
     codigo: reserva.codigo,
+    titular: reserva.titular,
     precio: reserva.precio.enSoles(),
     pagado: reserva.pagado.enSoles(),
     saldo: Monto.desdeCentimos(
