@@ -74,6 +74,14 @@ describe('Mi cuenta', () => {
     });
   });
 
+  it('dice que una cuenta nueva aún no tiene la identidad validada', async () => {
+    const { consultar, jugador } = await preparar();
+
+    await expect(consultar.ejecutar(jugador)).resolves.toMatchObject({
+      identidadValidadaEn: null,
+    });
+  });
+
   it('la recepcionista corrige sus nombres y su fecha, pero no su correo ni su documento', async () => {
     const { consultar, recepcionista } = await preparar();
 

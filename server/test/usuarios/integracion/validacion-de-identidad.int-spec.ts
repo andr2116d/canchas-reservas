@@ -22,6 +22,7 @@ describe('Validación de identidad en recepción', () => {
   let prisma: PrismaService;
   let administrador: string;
   let recepcion: string;
+  let jugador: string;
   let jugadorId: number;
 
   beforeEach(async () => {
@@ -29,7 +30,7 @@ describe('Validación de identidad en recepción', () => {
     await limpiarTablas(prisma);
     administrador = await sesionDeAdministrador(app);
     recepcion = await sesionDeRecepcionista(app, administrador);
-    await sesionDeJugador(app);
+    jugador = await sesionDeJugador(app);
     ({ id: jugadorId } = await prisma.usuario.findFirstOrThrow({
       where: { rol: 'JUGADOR' },
     }));
@@ -73,6 +74,17 @@ describe('Validación de identidad en recepción', () => {
     expect(cuenta.identidadValidadaEn).not.toBeNull();
     expect(cuenta.identidadValidadaPorId).toBe(recepcionista.id);
     expect(cuenta.apellidosCifrado).not.toContain('León');
+  });
+
+  it('el jugador ve en su cuenta desde cuándo está validada', async () => {
+    await validar().expect(201);
+
+    const { body } = await request(app.getHttpServer())
+      .get('/api/cuenta')
+      .set('Cookie', jugador)
+      .expect(200);
+
+    expect(body.identidadValidadaEn).toEqual(expect.any(String));
   });
 
   it('el historial muestra quién validó la cuenta', async () => {
