@@ -108,8 +108,9 @@ test("5. el mapa de recepción inicia el proceso solo para turnos reservables", 
 
 test("6. muestra precio con IGV, adelanto mínimo y regla, con precio proporcional al cruzar la noche", async () => {
   await elegirCliente("17:30");
-  await expect(pagina.getByText("S/ 70.00", { exact: true })).toBeVisible();
-  await expect(pagina.getByText("S/ 35.00", { exact: true })).toBeVisible();
+  // El precio y el adelanto se leen en el resumen; la regla repite el adelanto en lo que se devuelve.
+  await expect(pagina.getByRole("definition").filter({ hasText: /^S\/ 70\.00$/ })).toBeVisible();
+  await expect(pagina.getByRole("definition").filter({ hasText: /^S\/ 35\.00$/ })).toBeVisible();
   await expect(pagina.getByRole("region", { name: "Si cancelas" })).toContainText("Se devuelve el 100 % del adelanto");
 });
 
