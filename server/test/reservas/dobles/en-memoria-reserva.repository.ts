@@ -13,6 +13,7 @@ import type {
   ReservaRepository,
 } from '../../../src/modulos/reservas/dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../../../src/modulos/reservas/dominio/turno-no-disponible.error';
+import type { VentanaDeLlegada } from '../../../src/modulos/adelanto/api-adelanto';
 
 type ReservaEnMemoria = ReservaNueva & {
   estado: EstadoDeReserva;
@@ -21,6 +22,7 @@ type ReservaEnMemoria = ReservaNueva & {
   cargoPorMaterial?: CargoPorMaterialGuardado;
   cancelacion?: CancelacionGuardada;
   reubicacion?: ReubicacionGuardada;
+  ventanaDeLlegada?: VentanaDeLlegada | null;
 };
 
 const vencida = (reserva: ReservaEnMemoria, ahora: Date) =>
