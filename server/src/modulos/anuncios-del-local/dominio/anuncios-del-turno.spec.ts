@@ -14,6 +14,7 @@ function unTurno(cambios: Partial<TurnoParaAnunciar> = {}): TurnoParaAnunciar {
     fin: FIN,
     checkInEn: null,
     finalizadaEn: null,
+    confirmadaEn: null,
     ...cambios,
   };
 }
@@ -39,6 +40,23 @@ describe('anunciosQueTocan', () => {
       unTurno({ estado: 'CANCELADA', creadoEn: minutos(ahora, -1) }),
     ])
       expect(anunciosQueTocan(turno, ahora)).toEqual([]);
+  });
+
+  it('anuncia que la reserva quedó confirmada en los minutos siguientes a su pago', () => {
+    const ahora = minutos(INICIO, -60);
+
+    expect(
+      anunciosQueTocan(unTurno({ confirmadaEn: minutos(ahora, -1) }), ahora),
+    ).toEqual(['RESERVA_CONFIRMADA']);
+    expect(
+      anunciosQueTocan(unTurno({ confirmadaEn: minutos(ahora, -11) }), ahora),
+    ).toEqual([]);
+    expect(
+      anunciosQueTocan(
+        unTurno({ estado: 'CANCELADA', confirmadaEn: minutos(ahora, -1) }),
+        ahora,
+      ),
+    ).toEqual([]);
   });
 
   it('anuncia la llegada en los minutos siguientes al check-in', () => {

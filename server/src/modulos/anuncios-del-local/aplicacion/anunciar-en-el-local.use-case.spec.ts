@@ -17,6 +17,7 @@ function unTurno(cambios: Partial<TurnoConSusDatos> = {}): TurnoConSusDatos {
     fin: new Date('2026-12-07T02:00:00.000Z'),
     checkInEn: new Date('2026-12-07T00:59:00.000Z'),
     finalizadaEn: null,
+    confirmadaEn: null,
     nombre: 'Valeria',
     cancha: 'Cancha 3',
     ...cambios,

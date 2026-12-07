@@ -121,6 +121,34 @@ describe('Anuncios del local', () => {
     );
   });
 
+  it('anuncia la reserva confirmada cuando su pago en línea la confirma', async () => {
+    const reserva = await guardarReserva(prisma, {
+      canchaId: cancha.id,
+      inicio: new Date(Date.now() + 26 * 3_600_000).toISOString(),
+    });
+    await prisma.reserva.update({
+      where: { id: reserva.id },
+      data: { creadoEn: hace(30) },
+    });
+    await prisma.aviso.createMany({
+      data: [reserva.titularId, reserva.titularId].map((destinatarioId) => ({
+        destinatarioId,
+        tipo: 'RESERVA_PAGADA' as const,
+        referencia: reserva.codigo,
+        creadoEn: hace(1),
+      })),
+    });
+
+    await anunciar();
+    await anunciar();
+
+    expect(altavoz.dichos).toEqual([
+      expect.stringMatching(
+        /^La reserva de Valeria quedó pagada y confirmada: .+, mañana a las .+\.$/,
+      ),
+    ]);
+  });
+
   it('si el altavoz falla, el anuncio queda para reintentarlo', async () => {
     const reserva = await turnoQueEmpiezaAhora();
     altavoz.falla = true;

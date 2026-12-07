@@ -23,9 +23,11 @@ export class PrismaAnunciosDelLocalAdapter implements AnunciosDelLocal {
 
   async turnosRecientes(ahora: Date): Promise<TurnoConSusDatos[]> {
     const desde = new Date(ahora.getTime() - VIGENCIA_DEL_ANUNCIO);
+    const confirmadas = await this.confirmadasDesde(desde);
     const filas = await this.prisma.reserva.findMany({
       where: {
         OR: [
+          { codigo: { in: [...confirmadas.keys()] } },
           { creadoEn: { gte: desde } },
           { checkInEn: { gte: desde } },
           { inicio: { gte: desde, lte: ahora } },
@@ -50,6 +52,7 @@ export class PrismaAnunciosDelLocalAdapter implements AnunciosDelLocal {
     });
     return filas.map(({ cancha, titular, ...turno }) => ({
       ...turno,
+      confirmadaEn: confirmadas.get(turno.codigo) ?? null,
       cancha: cancha.nombre,
       // Solo el primer nombre: es lo que se dice en voz alta en el local.
       nombre: this.cifrador
@@ -57,6 +60,23 @@ export class PrismaAnunciosDelLocalAdapter implements AnunciosDelLocal {
         .trim()
         .split(/\s+/)[0],
     }));
+  }
+
+  /**
+   * Cuándo el pago en línea confirmó cada reserva desde `desde`: el aviso «reserva pagada» que se
+   * deja en la campana al confirmarse. Sale a varias personas: vale el primero.
+   */
+  private async confirmadasDesde(desde: Date): Promise<Map<string, Date>> {
+    const avisos = await this.prisma.aviso.groupBy({
+      by: ['referencia'],
+      where: { tipo: 'RESERVA_PAGADA', creadoEn: { gte: desde } },
+      _min: { creadoEn: true },
+    });
+    return new Map(
+      avisos.flatMap(({ referencia, _min }) =>
+        _min.creadoEn ? [[referencia, _min.creadoEn] as const] : [],
+      ),
+    );
   }
 
   async reclamar(clave: string, ahora: Date): Promise<boolean> {
