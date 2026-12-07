@@ -10,6 +10,7 @@ import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { useMisDatos } from "../hooks/use-mis-datos";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 /** El correo según el rol: libre para el jugador, institucional para el personal. */
 function CampoDelCorreo({ cuenta, dominio }: { cuenta: Cuenta; dominio: string }) {
@@ -56,7 +57,7 @@ export function FormularioDeMisDatos({ cuenta, dominioCorporativo }: { cuenta: C
           </div>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
-          {editable("fechaNacimiento") && <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />}
+          {editable("fechaNacimiento") && <CampoDeFechaDeNacimiento />}
           {editable("celular") && (
             <CampoDeTexto nombre="celular" etiqueta="Celular" type="tel" inputMode="numeric" autoComplete="tel-national" filtrarEntrada={filtrarCelular} />
           )}

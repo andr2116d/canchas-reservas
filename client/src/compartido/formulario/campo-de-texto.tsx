@@ -84,7 +84,7 @@ function eventosDeEntradaFiltrada(
 }
 
 /** Ayuda permanente y error del campo; el error se anuncia al aparecer. */
-function MensajesDelCampo({ idAyuda, ayuda, idError, error }: { idAyuda: string; ayuda?: string; idError: string; error?: string }) {
+export function MensajesDelCampo({ idAyuda, ayuda, idError, error }: { idAyuda: string; ayuda?: string; idError: string; error?: string }) {
   return (
     <>
       {ayuda && (

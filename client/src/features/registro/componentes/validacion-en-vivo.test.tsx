@@ -104,7 +104,7 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
     it("avisa de inmediato si la persona es menor de 18 años", async () => {
       const persona = mostrarRegistro();
 
-      await persona.type(campo("Fecha de nacimiento"), "2015-06-01");
+      await persona.type(campo("Fecha de nacimiento"), "01/06/2015");
 
       expect(campo("Fecha de nacimiento")).toHaveAccessibleDescription(
         expect.stringContaining("Debes tener al menos 18 años para crear tu cuenta."),

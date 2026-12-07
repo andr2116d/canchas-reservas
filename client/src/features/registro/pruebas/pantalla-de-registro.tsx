@@ -31,7 +31,7 @@ export async function llenarPasoDelJugador(persona: Persona) {
   await escribirElDni(persona);
   await persona.type(campo("Nombres"), "Valeria");
   await persona.type(campo("Apellidos"), "León Paredes");
-  await persona.type(campo("Fecha de nacimiento"), "1998-05-14");
+  await persona.type(campo("Fecha de nacimiento"), "14/05/1998");
 }
 
 /** Pasa al paso 2 con «Continuar». */

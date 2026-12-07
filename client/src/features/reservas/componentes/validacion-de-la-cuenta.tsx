@@ -13,6 +13,7 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { type DatosDeValidacion, esquemaDeValidacion } from "../esquemas/validacion-de-identidad.schema";
 import { consultarIdentidad, type IdentidadDelCliente, validarIdentidad } from "../servicios/identidad-del-cliente.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 const NOMBRE_DEL_DOCUMENTO = { DNI: "DNI", CARNE_EXTRANJERIA: "carné de extranjería" } as const;
 
@@ -38,7 +39,7 @@ function FormularioDeValidacion({ clienteId, identidad, alValidar }: { clienteId
       <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <CampoDeTexto nombre="numeroDocumento" etiqueta={esDni ? "Número de DNI" : "Número de carné"} inputMode={esDni ? "numeric" : "text"} filtrarEntrada={esDni ? filtrarDni : filtrarCarneExtranjeria} autoComplete="off" spellCheck={false} />
-          <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />
+          <CampoDeFechaDeNacimiento />
           <CampoDeTexto nombre="nombres" etiqueta="Nombres" ayuda="Corrígelos si no son los del documento." />
           <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" />
         </div>
