@@ -3,7 +3,7 @@ import type { ApartadoLegal } from "../componentes/documento-legal";
 import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { QuienPresta } from "../componentes/datos-del-proveedor";
 
-export const VIGENCIA_DE_LOS_TERMINOS = "4 de diciembre de 2026";
+export const VIGENCIA_DE_LOS_TERMINOS = "6 de diciembre de 2026";
 
 const quienPrestaElServicio = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
   id: "quien",
@@ -24,6 +24,7 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
       <>
         <p>La cuenta de jugador es de la persona que reserva y paga, que debe tener 18 años cumplidos. Tu equipo puede ser de cualquier edad.</p>
         <p>Usa tus propios datos y cuida tu contraseña: lo que se haga con tu cuenta se entiende hecho por ti. Si crees que alguien más la usa, avísanos.</p>
+        <p>En tu primer check-in, recepción mira tu documento para validar tu cuenta. Solo lo mira: no lo copia ni lo fotografía.</p>
       </>
     ),
   },
@@ -33,7 +34,9 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
     contenido: (
       <ul>
         <li>Eliges la fecha, la hora y la cancha. Ves el precio final del turno, con IGV, antes de pagar; no se agregan cargos al final.</li>
-        <li>Pagas el adelanto que se indica o el total. El resto se paga en el local.</li>
+        <li>Al reservar, el turno queda separado durante el plazo para pagar que se muestra, o hasta su inicio si llega antes. Si no pagas el adelanto en ese plazo, la reserva vence y el turno se libera; lo que pagaste con tarjeta o Yape vuelve solo a su medio.</li>
+        <li>Puedes tener hasta 2 reservas por pagar a la vez.</li>
+        <li>Pagas el adelanto que se indica o el total, en hasta 3 partes con tarjeta, Yape o QR, y puedes usar tu crédito. El resto se paga en el local.</li>
         <li>La reserva se confirma cuando el pago se confirma, no antes.</li>
         <li>Un turno que empieza de día y termina de noche se cobra en proporción a cada franja.</li>
       </ul>
@@ -60,6 +63,7 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
     contenido: (
       <ul>
         <li>Llega a tu hora: el turno empieza y termina a la hora reservada.</li>
+        <li>Haz el check-in en recepción con el código de tu reserva, dentro de la ventana de llegada que ves al reservar.</li>
         <li>Respeta las indicaciones del personal y cuida las instalaciones.</li>
         <li>El material que el local presta (pelota, chalecos) se devuelve al terminar. Si se pierde o se rompe, se cobra el precio por unidad que se muestra antes de reservar, con evidencia y después de que lo aceptes. Nunca se cobra solo a tu tarjeta.</li>
       </ul>
