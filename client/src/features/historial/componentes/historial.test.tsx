@@ -125,13 +125,13 @@ describe("Historial de cambios", () => {
 
       expect(navegar.push).toHaveBeenLastCalledWith("?desde=2026-11-18&hasta=2026-11-24", { scroll: false });
       expect(within(periodo).getByRole("button", { name: "7 días" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByLabelText("Desde")).toHaveValue("2026-11-18");
+      expect(screen.getByLabelText("Desde")).toHaveValue("18/11/2026");
     });
 
     it("si la fecha final es anterior a la inicial no filtra y dice por qué", async () => {
       const usuario = mostrarFiltros({ ...FILTROS_INICIALES, desde: "2026-11-24" });
 
-      await usuario.type(screen.getByLabelText("Hasta"), "2026-11-20");
+      await usuario.type(screen.getByLabelText("Hasta"), "20/11/2026");
 
       expect(screen.getByRole("alert")).toHaveTextContent("La fecha final es anterior a la inicial");
       expect(navegar.push).not.toHaveBeenCalled();

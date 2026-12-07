@@ -6,6 +6,7 @@ import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { confirmarCierre, revisarCierre, type RevisionDelCierre, type TurnoFinalizado } from "../servicios/finalizacion.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { MomentoDelTermino } from "./momento-del-termino";
 
 function useRevisionDelCierre(codigo: string) {
   const [revision, fijarRevision] = useState<RevisionDelCierre>();
@@ -62,10 +63,7 @@ function Confirmacion({ revision, ocupado, alConfirmar }: {
           </label>
         )}
         {revision.puedeEditarHora && usarHoraManual && (
-          <label className="grid gap-1">
-            Fecha y hora real de término (Lima)
-            <input name="finReal" type="datetime-local" required className="w-fit rounded-lg border border-linea p-2" />
-          </label>
+          <MomentoDelTermino revision={revision} />
         )}
         <button type="submit" className={`${BOTON_PRINCIPAL} justify-self-start`}>Confirmar finalización</button>
       </fieldset>

@@ -46,7 +46,7 @@ test("abre en los turnos de hoy y permite elegir otra fecha", async ({ page }) =
   await expect(page.getByRole("heading", { name: new RegExp(diaLargo(fechaDeLima()), "i") })).toBeVisible();
   await expect(page.getByText("Hoy", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Elegir fecha").fill(fecha);
+  await page.getByLabel("Elegir fecha", { exact: true }).fill(fecha);
 
   await expect(page).toHaveURL(`/recepcion?fecha=${fecha}`);
   await expect(page.getByRole("heading", { name: new RegExp(diaLargo(fecha), "i") })).toBeVisible();
@@ -141,7 +141,7 @@ test("administración ve la misma agenda en su panel", async ({ page, browser })
 
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Agenda" }).click();
   await expect(page).toHaveURL("/administracion/agenda");
-  await page.getByLabel("Elegir fecha").fill(fecha);
+  await page.getByLabel("Elegir fecha", { exact: true }).fill(fecha);
 
   await expect(turno(page, reserva.codigo)).toContainText("Por pagar");
 });

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { diaLargo } from "@/compartido/ui/textos-del-local";
+import { esFechaReal } from "@/compartido/calendario/fechas-del-calendario";
+import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
 
 interface NavegacionDeFechaProps {
@@ -24,13 +26,15 @@ export function NavegacionDeFecha({ fecha, hoy, ultimaFecha, alElegir, children 
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div role="group" aria-label="Día" className="vidrio-claro flex items-center gap-0.5 rounded-2xl p-1">
         <button type="button" aria-label="Día anterior" onClick={() => alElegir(sumarDias(fecha, -1))} className={FLECHA}>‹</button>
-        <input
-          type="date"
-          aria-label="Elegir fecha"
-          value={fecha}
-          max={ultimaFecha}
-          onChange={(evento) => evento.target.value && alElegir(evento.target.value)}
-          className="rounded-xl px-2 py-1.5 text-sm font-semibold text-tinta focus-visible:outline-2 focus-visible:outline-botella"
+        <label htmlFor="fecha-de-la-agenda" className="sr-only">Elegir fecha</label>
+        <SelectorDeFecha
+          id="fecha-de-la-agenda"
+          etiqueta="Día de la agenda"
+          valor={fecha}
+          hoy={hoy}
+          maximo={ultimaFecha}
+          alCambiar={(elegida) => esFechaReal(elegida) && elegida !== fecha && alElegir(elegida)}
+          className="w-40"
         />
         <button type="button" aria-label="Día siguiente" disabled={fecha >= ultimaFecha} onClick={() => alElegir(sumarDias(fecha, 1))} className={FLECHA}>›</button>
       </div>

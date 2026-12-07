@@ -1,13 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { MarcadorDeHora } from "@/compartido/marcador/marcador-de-hora";
 import type { BorradorDeBloqueo, Momento } from "../esquemas/bloqueo.schema";
 import type { Frecuencia } from "../servicios/bloqueos";
 import { Segmento } from "./controles-de-cancha";
 
 const ERROR = "text-sm font-medium text-error empty:hidden";
-const FECHA = "campo-de-cancha w-fit";
+const FECHA = "w-44";
+// Un bloqueo no empieza ni se repite hacia el pasado: el calendario no ofrece días anteriores.
+const desdeHoy = (hoy: string) => ({ minimo: hoy });
 
 interface SelectorDeCanchasProps {
   canchas: { id: number; nombre: string }[];
@@ -55,7 +58,7 @@ function MomentoDelRango({ id, etiqueta, valor, alCambiar, error, hastaMedianoch
       </div>
       <div className="flex items-center gap-2">
         <label htmlFor={`${id}-fecha`} className="sr-only">{`Fecha de ${etiqueta.toLowerCase()}`}</label>
-        <input id={`${id}-fecha`} type="date" value={valor.fecha} aria-invalid={Boolean(error)} onChange={(e) => alCambiar({ ...valor, fecha: e.target.value })} className={FECHA} />
+        <SelectorDeFecha id={`${id}-fecha`} etiqueta={`Fecha de ${etiqueta.toLowerCase()}`} valor={valor.fecha} alCambiar={(fecha) => alCambiar({ ...valor, fecha })} permitidoSegunHoy={desdeHoy} invalido={Boolean(error)} className={FECHA} />
         <MarcadorDeHora id={`${id}-hora`} etiqueta={etiqueta} valor={valor.hora} alCambiar={(hora) => alCambiar({ ...valor, hora })} hastaMedianoche={hastaMedianoche} chico etiquetaOculta error={error} />
       </div>
     </fieldset>
@@ -118,7 +121,7 @@ export function RepeticionDelBloqueo({ borrador, cambiar, error }: { borrador: B
           <Segmento etiqueta="Cada cuánto" opciones={FRECUENCIAS} valor={borrador.frecuencia} alElegir={(frecuencia) => cambiar({ frecuencia })} />
           <div className="flex flex-col gap-1.5">
             <label htmlFor="repetir-hasta" className="text-sm font-semibold text-tinta">Hasta el</label>
-            <input id="repetir-hasta" type="date" value={borrador.repiteHasta} aria-invalid={Boolean(error)} onChange={(e) => cambiar({ repiteHasta: e.target.value })} className={FECHA} />
+            <SelectorDeFecha id="repetir-hasta" etiqueta="Hasta el" valor={borrador.repiteHasta} alCambiar={(repiteHasta) => cambiar({ repiteHasta })} permitidoSegunHoy={desdeHoy} invalido={Boolean(error)} className={FECHA} />
           </div>
         </div>
         <p className="text-xs text-grava">Cada repetición es un bloqueo propio que se quita por separado.</p>

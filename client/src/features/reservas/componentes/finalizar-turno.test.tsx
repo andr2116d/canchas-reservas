@@ -49,7 +49,9 @@ describe("FinalizarTurno", () => {
     vi.mocked(confirmarCierre).mockResolvedValue({ tipo: "aceptado", cuerpo: { finReal: "2026-12-06T01:05:00.000Z", finalizadaEn: "2026-12-06T01:20:00.000Z" } });
 
     await usuario.click(await screen.findByRole("checkbox", { name: "Indicar otra hora real de término" }));
-    await usuario.type(screen.getByLabelText("Fecha y hora real de término (Lima)"), "2026-12-05T20:05");
+    expect(screen.getByLabelText("Fecha real de término")).toHaveValue("05/12/2026");
+    await usuario.click(screen.getByRole("spinbutton", { name: "Horas de Hora real de término" }));
+    await usuario.keyboard("2005");
     await usuario.click(screen.getByRole("button", { name: "Confirmar finalización" }));
 
     expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", "2026-12-05T20:05:00-05:00");
