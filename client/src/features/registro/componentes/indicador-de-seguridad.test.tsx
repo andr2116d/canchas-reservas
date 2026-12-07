@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { campo, escribirElDni, mostrarRegistro } from "../pruebas/pantalla-de-registro";
+import { campo, mostrarElPasoDelContacto, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 import { analizarContrasena } from "@/compartido/formulario/seguridad-de-contrasena";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -25,7 +25,7 @@ describe("Indicador de seguridad de la contraseña", () => {
       nivel: "debil",
       aviso: "Es de las contraseñas más usadas.",
     });
-    const persona = mostrarRegistro();
+    const persona = await mostrarElPasoDelContacto();
 
     await persona.type(campo("Contraseña"), "123456789a");
 
@@ -36,7 +36,7 @@ describe("Indicador de seguridad de la contraseña", () => {
 
   it("muestra cuando la contraseña es muy buena", async () => {
     analizarSimulado.mockResolvedValue({ nivel: "muy-buena" });
-    const persona = mostrarRegistro();
+    const persona = await mostrarElPasoDelContacto();
 
     await persona.type(campo("Contraseña"), "Tq7#vR2!mZp9$Lw4");
 
@@ -47,9 +47,7 @@ describe("Indicador de seguridad de la contraseña", () => {
 
   it("considera los datos de la persona al analizar", async () => {
     analizarSimulado.mockResolvedValue({ nivel: "debil" });
-    const persona = mostrarRegistro();
-    await escribirElDni(persona);
-    await persona.type(campo("Nombres"), "Valeria");
+    const persona = await mostrarElPasoDelContacto();
 
     await persona.type(campo("Contraseña"), "v");
 

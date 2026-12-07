@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { botonCrearCuenta, campo, escribirElDni, llenarDatosValidos, mostrarRegistro } from "../pruebas/pantalla-de-registro";
+import { botonCrearCuenta, campo, escribirElDni, llegarAlPasoDelContacto, llenarDatosValidos, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 import { registrarJugador } from "../servicios/registro.api";
 
 const reemplazarRuta = vi.fn();
@@ -41,6 +41,13 @@ describe("RegistroDeJugador", () => {
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
+  it("la marca lleva a la página principal, sin otro botón para salir", () => {
+    mostrarRegistro();
+
+    expect(screen.getByRole("link", { name: "La Previa, ir a la página principal" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Volver a la página principal" })).toBeNull();
+  });
+
   it("el enlace a iniciar sesión conserva el turno elegido", () => {
     window.history.replaceState({}, "", "/registro?cancha=3&fecha=2026-11-28&desde=19:00");
     mostrarRegistro();
@@ -49,14 +56,6 @@ describe("RegistroDeJugador", () => {
       "href",
       "/iniciar-sesion?cancha=3&fecha=2026-11-28&desde=19%3A00",
     );
-  });
-
-  it("permite volver a la portada desde el panel sin agregar barra superior", () => {
-    mostrarRegistro();
-
-    expect(screen.getByRole("link", { name: "La Previa, ir a la página principal" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Volver a la página principal" })).toHaveAttribute("href", "/");
-    expect(screen.queryByRole("banner")).toBeNull();
   });
 
   describe("campos obligatorios", () => {
@@ -76,20 +75,31 @@ describe("RegistroDeJugador", () => {
       }
     });
 
-    it("al enviar vacío señala cada campo y no envía nada", async () => {
+    it("al continuar vacío señala cada campo del paso 1 y no avanza", async () => {
       const persona = mostrarRegistro();
+
+      await persona.click(screen.getByRole("button", { name: "Continuar" }));
+
+      expect(campo("Número de documento")).toHaveAccessibleDescription("Ingresa tu número de documento.");
+      expect(campo("Fecha de nacimiento")).toHaveAccessibleDescription(expect.stringContaining("Ingresa tu fecha de nacimiento."));
+      expect(campo("Número de documento")).toHaveFocus();
+      expect(campo("Celular")).not.toBeVisible();
+    });
+
+    it("al enviar vacío el paso 2 señala sus campos y no envía nada", async () => {
+      const persona = mostrarRegistro();
+      await llegarAlPasoDelContacto(persona);
 
       await persona.click(botonCrearCuenta());
 
-      expect(campo("Nombres")).toHaveAccessibleDescription("Ingresa tus nombres.");
       expect(campo("Celular")).toHaveAccessibleDescription("Ingresa tu número de celular.");
-      expect(campo("Número de documento")).toHaveFocus();
       expect(registrarJugadorSimulado).not.toHaveBeenCalled();
     });
   });
 
   it("resume los términos y la privacidad en puntos cortos antes de aceptarlos", async () => {
     const persona = mostrarRegistro();
+    await llegarAlPasoDelContacto(persona);
 
     await persona.click(screen.getByText("Leer términos y privacidad", { exact: true }));
 
@@ -112,6 +122,7 @@ describe("RegistroDeJugador", () => {
   describe("envío", () => {
     it("abre los documentos junto a la casilla y pide aceptar antes de enviar", async () => {
       const persona = mostrarRegistro();
+      await llegarAlPasoDelContacto(persona);
       const leerDocumentos = screen.getByText("Leer términos y privacidad", { exact: true });
       const terminos = screen.getByText(/titular de la reserva debe tener 18 años/i);
       expect(terminos).not.toBeVisible();
@@ -132,7 +143,9 @@ describe("RegistroDeJugador", () => {
       await persona.click(leerDocumentos);
       expect(terminos).not.toBeVisible();
       expect(casillaLegal()).not.toBeChecked();
-      await llenarDatosValidos(persona);
+      await persona.type(campo("Celular"), "987654321");
+      await persona.type(campo("Correo"), "valeria@gmail.com");
+      await persona.type(campo("Contraseña"), "pichanga10");
 
       await persona.click(botonCrearCuenta());
 
@@ -231,6 +244,7 @@ describe("RegistroDeJugador", () => {
   describe("ayudas", () => {
     it("permite mostrar y ocultar la contraseña", async () => {
       const persona = mostrarRegistro();
+      await llegarAlPasoDelContacto(persona);
 
       await persona.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
       expect(campo("Contraseña")).toHaveAttribute("type", "text");

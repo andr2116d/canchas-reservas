@@ -1,11 +1,30 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DOMINIO_DE_PRUEBA } from "../../soporte/personal-de-prueba";
-import { escribirElDni, type JugadorDePrueba, llenarRegistro, registrarPorApi, unDniQueSeEncuentra, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
+import {
+  escribirElDni,
+  type JugadorDePrueba,
+  llenarRegistro,
+  pasarAlContacto,
+  registrarPorApi,
+  unDniQueSeEncuentra,
+  unJugadorNuevo,
+} from "../../soporte/jugador-de-prueba";
 
 // La etiqueta visible termina en asterisco; se busca por su comienzo.
 const campo = (pagina: Page, nombre: string) => pagina.getByLabel(new RegExp(`^${nombre}`));
 const aceptacionLegal = (pagina: Page) => pagina.getByRole("checkbox", { name: /acepto los términos/i });
 const crearCuenta = (pagina: Page) => pagina.getByRole("button", { name: "Crear mi cuenta" });
+
+/** Abre el registro con el paso 1 lleno y pasa al paso 2. */
+async function abrirElPasoDelContacto(pagina: Page) {
+  const jugador = unJugadorNuevo();
+  await abrirRegistro(pagina);
+  await escribirElDni(pagina, jugador.numeroDocumento);
+  await campo(pagina, "Nombres").fill(jugador.nombres);
+  await campo(pagina, "Apellidos").fill(jugador.apellidos);
+  await campo(pagina, "Fecha de nacimiento").fill(jugador.fechaNacimiento);
+  await pasarAlContacto(pagina);
+}
 
 /**
  * Abre el registro y espera a que el formulario esté activo, como haría una
@@ -36,6 +55,7 @@ test.describe("Registro de jugador", () => {
     await page.getByRole("checkbox", { name: /mis nombres no son estos/i }).check();
     await campo(page, "Apellidos").fill("León Paredes");
     await campo(page, "Fecha de nacimiento").fill(jugador.fechaNacimiento);
+    await pasarAlContacto(page);
     await campo(page, "Celular").fill(jugador.celular);
     await campo(page, "Correo").fill(jugador.correo);
     await campo(page, "Contraseña").fill(jugador.contrasena);
@@ -101,18 +121,40 @@ test.describe("Registro de jugador", () => {
     await abrirRegistro(page);
 
     await campo(page, "Número de documento").pressSequentially("4567");
-    await campo(page, "Celular").pressSequentially("044123456");
 
     await expect(campo(page, "Número de documento")).toHaveAccessibleDescription(
       "El DNI debe tener 8 dígitos.",
     );
+  });
+
+  test("en el paso 2 avisa mientras se escribe que el celular empieza con 9", async ({ page }) => {
+    await abrirElPasoDelContacto(page);
+
+    await campo(page, "Celular").pressSequentially("044123456");
+
     await expect(campo(page, "Celular")).toHaveAccessibleDescription(
       "El celular debe empezar con 9.",
     );
   });
 
-  test("avisa al escribir que el correo del personal del local no sirve para un jugador", async ({ page }) => {
+  test("no pasa al paso 2 con el paso 1 incompleto y vuelve atrás sin perder nada", async ({ page }) => {
     await abrirRegistro(page);
+    await escribirElDni(page, unJugadorNuevo().numeroDocumento);
+
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(campo(page, "Nombres")).toHaveAccessibleDescription("Ingresa tus nombres.");
+    await expect(campo(page, "Celular")).toBeHidden();
+    await campo(page, "Nombres").fill("Valeria");
+    await campo(page, "Apellidos").fill("León Paredes");
+    await campo(page, "Fecha de nacimiento").fill("1998-05-14");
+    await pasarAlContacto(page);
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await expect(campo(page, "Nombres")).toHaveValue("Valeria");
+  });
+
+  test("avisa al escribir que el correo del personal del local no sirve para un jugador", async ({ page }) => {
+    await abrirElPasoDelContacto(page);
 
     await campo(page, "Correo").pressSequentially(`valeria@${DOMINIO_DE_PRUEBA}`);
     await campo(page, "Celular").click();
@@ -122,16 +164,22 @@ test.describe("Registro de jugador", () => {
     );
   });
 
-  test("con DNI, en el celular y en el dorsal solo entran números, hasta 8, 9 y 2", async ({ page }) => {
+  test("con DNI y en el dorsal solo entran números, hasta 8 y 2", async ({ page }) => {
     await abrirRegistro(page);
 
     await campo(page, "Número de documento").pressSequentially("45A67B891234");
-    await campo(page, "Celular").pressSequentially("98a76 54-3210");
     await campo(page, "Dorsal").pressSequentially("1O a 234");
 
     await expect(campo(page, "Número de documento")).toHaveValue("45678912");
-    await expect(campo(page, "Celular")).toHaveValue("987654321");
     await expect(campo(page, "Dorsal")).toHaveValue("12");
+  });
+
+  test("en el celular solo entran números, hasta 9", async ({ page }) => {
+    await abrirElPasoDelContacto(page);
+
+    await campo(page, "Celular").pressSequentially("98a76 54-3210");
+
+    await expect(campo(page, "Celular")).toHaveValue("987654321");
   });
 
   test("con carné entran hasta 12 letras o números, y al volver a DNI se vacía", async ({ page }) => {
@@ -146,8 +194,15 @@ test.describe("Registro de jugador", () => {
   });
 
   test("no deja crear la cuenta a un menor de 18 años", async ({ page }) => {
-    await registrar(page, { ...unJugadorNuevo(), fechaNacimiento: "2012-03-10" });
+    await abrirRegistro(page);
+    await escribirElDni(page, unJugadorNuevo().numeroDocumento);
+    await campo(page, "Nombres").fill("Valeria");
+    await campo(page, "Apellidos").fill("León Paredes");
+    await campo(page, "Fecha de nacimiento").fill("2012-03-10");
 
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(campo(page, "Celular")).toBeHidden();
     await expect(campo(page, "Fecha de nacimiento")).toHaveAccessibleDescription(
       /Debes tener al menos 18 años para crear tu cuenta\./,
     );
@@ -183,7 +238,7 @@ test.describe("Registro de jugador", () => {
   });
 
   test("indica qué tan segura es la contraseña mientras se escribe", async ({ page }) => {
-    await abrirRegistro(page);
+    await abrirElPasoDelContacto(page);
 
     await campo(page, "Contraseña").fill("123456789a");
     await expect(page.getByRole("status")).toContainText("Seguridad de la contraseña: Débil");

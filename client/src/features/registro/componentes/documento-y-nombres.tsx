@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useRef } from "react";
 import { DesafioAntiBots } from "@/compartido/desafio/desafio-anti-bots";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CamposDelDocumento } from "@/compartido/formulario/campos-del-documento";
 import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
-import { type EstadoDeLaConsulta, useConsultaDelDni } from "../hooks/use-consulta-del-dni";
+import type { EstadoDeLaConsulta, useConsultaDelDni } from "../hooks/use-consulta-del-dni";
 import { TrazoDelRegistro } from "./trazos-del-registro";
 
 const MENSAJES: Partial<Record<EstadoDeLaConsulta, string>> = {
@@ -61,14 +60,14 @@ function NombresDelDocumento({ bloqueados }: { bloqueados: boolean }) {
   );
 }
 
-/** Aviso de lo que pasa en el primer check-in: a la vista, sin competir con el formulario. */
-function AvisoDelCheckIn() {
+/** Qué pasa después con la cuenta: a la vista, sin competir con el formulario. */
+function AvisoDeLaValidacion() {
   return (
     <p className="flex gap-3 rounded-xl bg-capitan/25 px-4 py-3 text-sm text-tinta">
       <TrazoDelRegistro nombre="documento" className="mt-0.5 size-5 shrink-0 text-botella" />
       <span>
-        <strong className="font-semibold">Lleva tu DNI a tu primer partido.</strong>{" "}
-        En el check-in, recepción lo mira para validar tu cuenta; no lo copia.
+        <strong className="font-semibold">Tu cuenta se valida en el local.</strong>{" "}
+        La primera vez que vengas a jugar, muestra tu DNI en recepción para confirmar que eres tú. Solo lo miran: no lo copian.
       </span>
     </p>
   );
@@ -78,18 +77,16 @@ function AvisoDelCheckIn() {
  * El documento va primero: con un DNI se buscan los nombres y quedan bloqueados, salvo que se
  * pida corregirlos. Recepción valida la cuenta con el documento físico en el primer check-in.
  */
-export function DocumentoYNombres() {
-  const ancla = useRef<HTMLDivElement>(null);
-  const formulario = useCallback(() => ancla.current?.closest("form"), []);
-  const { estado, nombresBloqueados, corrigiendo, setCorrigiendo, desafio } = useConsultaDelDni(formulario);
+export function DocumentoYNombres({ consulta }: { consulta: ReturnType<typeof useConsultaDelDni> }) {
+  const { estado, nombresBloqueados, corrigiendo, setCorrigiendo, desafio } = consulta;
 
   return (
-    <div ref={ancla} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <CamposDelDocumento enFila />
       <EstadoDeLaBusqueda estado={estado} />
       <NombresDelDocumento bloqueados={nombresBloqueados} />
       {estado === "encontrado" && <CasillaParaCorregir marcada={corrigiendo} alCambiar={setCorrigiendo} />}
-      <AvisoDelCheckIn />
+      <AvisoDeLaValidacion />
       {desafio.activo && (
         <div className="sr-only">
           <DesafioAntiBots key={desafio.clave} />

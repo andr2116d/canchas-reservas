@@ -24,6 +24,6 @@ describe("TarjetaDeAcceso", () => {
     );
 
     expect(screen.getByRole("link", { name: "La Previa, ir a la página principal" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Volver a la página principal" })).toHaveAttribute("href", "/");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 });
