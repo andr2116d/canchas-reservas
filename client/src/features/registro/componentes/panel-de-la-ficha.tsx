@@ -15,15 +15,15 @@ export function PanelDeLaFicha() {
         <RetornoAPortada />
       </TransicionDeAcceso>
       <div className="flex flex-1 flex-col gap-8 lg:justify-center">
-        <div className="max-w-sm">
+        <div className="max-w-sm lg:mx-auto lg:-mt-10 lg:text-center">
           <p className="font-titular text-5xl leading-[0.9] font-black text-capitan lg:text-6xl">Te fichamos.</p>
           <p className="mt-3 hidden text-base leading-snug text-papel/80 sm:block">
             Reserva fútbol 5 y 7 en un minuto, paga en partes con tu equipo y sigue tus partidos.
           </p>
         </div>
         <TransicionDeAcceso parte="ficha">
-          <div className="hidden justify-center sm:flex lg:justify-start">
-            <FichaJugador />
+          <div className="hidden justify-center sm:flex">
+            <FichaJugador tamano="grande" />
           </div>
         </TransicionDeAcceso>
       </div>
