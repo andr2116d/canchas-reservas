@@ -26,6 +26,7 @@
     "local:configurar": "ts-node --transpile-only src/comandos/configurar-el-local.ts",
     "whatsapp:plantillas": "ts-node --transpile-only src/comandos/crear-plantillas-de-whatsapp.ts",
     "altavoz:probar": "ts-node --transpile-only src/comandos/probar-el-altavoz.ts",
+    "whatsapp:vincular": "ts-node --transpile-only src/comandos/vincular-whatsapp.ts",
     "personal:admin-de-prueba": "ts-node --transpile-only src/modulos/usuarios/infraestructura/comandos/crear-administrador-de-prueba.ts",
     "db:preparar-pruebas": "ts-node --transpile-only -e \"require('./test/compartido/soporte/preparar-base-de-pruebas').default()\"",
     "test:integracion": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-integracion.json --maxWorkers=1 --workerIdleMemoryLimit=1024MB --passWithNoTests"
