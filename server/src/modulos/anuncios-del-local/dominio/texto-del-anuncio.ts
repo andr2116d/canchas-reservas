@@ -62,9 +62,12 @@ export function textoDelAnuncio(
   { nombre, cancha, inicio, porPagar, ahora }: DatosDelAnuncio,
 ): string {
   const enLaCancha = `en ${laCancha(cancha)}`;
+  const cuando = `${cancha}, ${diaHablado(inicio, ahora)} ${horaHablada(inicio)}`;
   switch (tipo) {
     case 'NUEVA_RESERVA':
-      return `Nueva reserva de ${nombre}: ${cancha}, ${diaHablado(inicio, ahora)} ${horaHablada(inicio)}.${porPagar ? ' Falta el pago.' : ''}`;
+      return `Nueva reserva de ${nombre}: ${cuando}.${porPagar ? ' Falta el pago.' : ''}`;
+    case 'RESERVA_CONFIRMADA':
+      return `La reserva de ${nombre} quedó pagada y confirmada: ${cuando}.`;
     case 'LLEGADA':
       return `${nombre} llegó para su turno ${enLaCancha}.`;
     case 'INICIO_DEL_TURNO':

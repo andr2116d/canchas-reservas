@@ -5,6 +5,7 @@ const AVISO_DEL_FINAL = 5 * MINUTO;
 
 export const TIPOS_DE_ANUNCIO = [
   'NUEVA_RESERVA',
+  'RESERVA_CONFIRMADA',
   'LLEGADA',
   'INICIO_DEL_TURNO',
   'FIN_CERCANO',
@@ -21,6 +22,8 @@ export interface TurnoParaAnunciar {
   fin: Date;
   checkInEn: Date | null;
   finalizadaEn: Date | null;
+  /** Cuándo su pago la confirmó; vacío si se creó ya confirmada o aún no se paga. */
+  confirmadaEn: Date | null;
 }
 
 const OCUPA_EL_TURNO = ['CONFIRMADA', 'EN_JUEGO'];
@@ -51,8 +54,8 @@ function finCercano(turno: TurnoParaAnunciar, ahora: Date): boolean {
 }
 
 /**
- * Qué se anuncia en el local de esta reserva ahora: la reserva nueva, la llegada, el inicio del
- * turno, cinco minutos antes del final y el final de un turno que se jugó.
+ * Qué se anuncia en el local de esta reserva ahora: la reserva nueva, su pago confirmado, la
+ * llegada, el inicio del turno, cinco minutos antes del final y el final de un turno que se jugó.
  */
 export function anunciosQueTocan(
   turno: TurnoParaAnunciar,
@@ -61,6 +64,9 @@ export function anunciosQueTocan(
   const tocan: Record<TipoDeAnuncio, boolean> = {
     NUEVA_RESERVA:
       !SIN_TURNO.includes(turno.estado) && reciente(turno.creadoEn, ahora),
+    RESERVA_CONFIRMADA:
+      OCUPA_EL_TURNO.includes(turno.estado) &&
+      reciente(turno.confirmadaEn, ahora),
     LLEGADA: reciente(turno.checkInEn, ahora),
     INICIO_DEL_TURNO:
       OCUPA_EL_TURNO.includes(turno.estado) && reciente(turno.inicio, ahora),

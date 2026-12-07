@@ -48,6 +48,12 @@ describe('textoDelAnuncio', () => {
     );
   });
 
+  it('dice que la reserva quedó pagada y confirmada, con su cancha, día y hora', () => {
+    expect(textoDelAnuncio('RESERVA_CONFIRMADA', datos)).toBe(
+      'La reserva de Valeria quedó pagada y confirmada: Cancha 3, hoy a las 8 de la noche.',
+    );
+  });
+
   it('dice la llegada, el inicio, el aviso del final y el fin con las luces', () => {
     expect(textoDelAnuncio('LLEGADA', datos)).toBe(
       'Valeria llegó para su turno en la Cancha 3.',
