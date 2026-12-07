@@ -45,7 +45,7 @@ describe("ValidacionDeLaCuenta", () => {
     const persona = await abrirValidacion();
 
     await persona.type(campo("Número de DNI"), "45678912");
-    await persona.type(campo("Fecha de nacimiento"), "1998-05-14");
+    await persona.type(campo("Fecha de nacimiento"), "14/05/1998");
     await persona.clear(campo("Apellidos"));
     await persona.type(campo("Apellidos"), "León Paredes");
     await persona.click(screen.getByRole("button", { name: "Validar cuenta" }));
@@ -65,7 +65,7 @@ describe("ValidacionDeLaCuenta", () => {
     const persona = await abrirValidacion();
 
     await persona.type(campo("Número de DNI"), "87654321");
-    await persona.type(campo("Fecha de nacimiento"), "1998-05-14");
+    await persona.type(campo("Fecha de nacimiento"), "14/05/1998");
     await persona.click(screen.getByRole("button", { name: "Validar cuenta" }));
 
     expect(await screen.findByText(mensaje)).toBeVisible();

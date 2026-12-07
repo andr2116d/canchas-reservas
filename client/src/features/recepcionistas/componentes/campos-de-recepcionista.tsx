@@ -6,6 +6,7 @@ import { DocumentoFijo } from "@/compartido/formulario/documento-fijo";
 import { filtrarCelular } from "@/compartido/formulario/filtros-de-entrada";
 import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import { CampoDeCorreoInstitucional } from "./campo-de-correo-institucional";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 interface CamposDeRecepcionistaProps {
   dominio: string;
@@ -22,7 +23,7 @@ export function CamposDeRecepcionista({ dominio, documentoFijo }: CamposDeRecepc
         <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" autoComplete="off" maxLength={LARGOS.nombre} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />
+        <CampoDeFechaDeNacimiento />
         <CampoDeTexto
           nombre="celular"
           etiqueta="Celular"

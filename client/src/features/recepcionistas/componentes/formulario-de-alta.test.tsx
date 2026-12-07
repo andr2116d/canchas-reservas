@@ -15,7 +15,7 @@ vi.mock("../servicios/recepcionistas.api", () => ({
 async function llenar(usuario: ReturnType<typeof userEvent.setup>) {
   await usuario.type(screen.getByLabelText(/^Nombres/), "Rosa");
   await usuario.type(screen.getByLabelText(/^Apellidos/), "Quispe Lozano");
-  await usuario.type(screen.getByLabelText(/^Fecha de nacimiento/), "1995-02-01");
+  await usuario.type(screen.getByLabelText(/^Fecha de nacimiento/), "01/02/1995");
   await usuario.type(screen.getByLabelText(/^Número de documento/), "41234567");
   await usuario.type(screen.getByLabelText(/^Celular/), "912345678");
   await usuario.type(screen.getByLabelText(/^Correo institucional/), "rosa.quispe");

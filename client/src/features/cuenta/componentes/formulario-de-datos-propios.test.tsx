@@ -31,7 +31,7 @@ describe("FormularioDeDatosPropios", () => {
 
     await usuario.clear(screen.getByLabelText(/^Nombres/));
     await usuario.type(screen.getByLabelText(/^Nombres/), "Valeria");
-    await usuario.type(screen.getByLabelText(/^Fecha de nacimiento/), "1990-03-02");
+    await usuario.type(screen.getByLabelText(/^Fecha de nacimiento/), "02/03/1990");
     await usuario.type(screen.getByLabelText(/^Celular/), "987654321");
     await usuario.type(screen.getByLabelText(/^Número de documento/), "45678912");
     await usuario.click(screen.getByRole("button", { name: "Guardar mis datos" }));

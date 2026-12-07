@@ -14,6 +14,7 @@ import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-doc
 import { esquemaDeAlta, esquemaDeBusqueda, type DatosDeAlta, type DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import { buscarClientes, mensajeDeRecepcion, registrarCliente, type ClienteDeRecepcion } from "../servicios/recepcion.api";
 import { CamposDeBusquedaDeCliente } from "./campos-de-busqueda-de-cliente";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 export function identidad(cliente: ClienteDeRecepcion) {
   const tipo = cliente.tipoDocumento === "DNI" ? "DNI" : "Carné de extranjería";
@@ -65,7 +66,7 @@ function AltaDeCliente({ busqueda, alElegir, alVolver, dominioCorporativo }: { b
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoDeTexto nombre="nombres" etiqueta="Nombres" maxLength={80} />
             <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" maxLength={80} />
-            <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />
+            <CampoDeFechaDeNacimiento />
             <CampoDeTexto nombre="celular" etiqueta="Celular" inputMode="tel" filtrarEntrada={filtrarCelular} />
           </div>
           <CamposDelDocumento />

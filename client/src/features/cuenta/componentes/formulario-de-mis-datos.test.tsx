@@ -28,7 +28,7 @@ describe("FormularioDeMisDatos", () => {
     render(<FormularioDeMisDatos cuenta={RECEPCIONISTA} dominioCorporativo="laprevia.pe" />);
 
     expect(screen.getByLabelText(/^Nombres/)).toHaveValue("Valeria");
-    expect(screen.getByLabelText(/^Fecha de nacimiento/)).toHaveValue("1998-05-14");
+    expect(screen.getByLabelText(/^Fecha de nacimiento/)).toHaveValue("14/05/1998");
     expect(screen.queryByLabelText(/^Correo/)).not.toBeInTheDocument();
     expect(screen.getByText("rosa.quispe@laprevia.pe")).toBeInTheDocument();
     expect(screen.getByText(/lo asigna administración/)).toBeInTheDocument();
