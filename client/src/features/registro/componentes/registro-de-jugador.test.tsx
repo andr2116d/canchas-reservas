@@ -88,6 +88,27 @@ describe("RegistroDeJugador", () => {
     });
   });
 
+  it("resume los términos y la privacidad en puntos cortos antes de aceptarlos", async () => {
+    const persona = mostrarRegistro();
+
+    await persona.click(screen.getByText("Leer términos y privacidad", { exact: true }));
+
+    for (const punto of [
+      "Tu cuenta es tuya",
+      "Tu DNI se valida en la cancha",
+      "Precio final, sin sorpresas",
+      "Cancelar tiene reglas claras",
+      "El material se cuida",
+      "Si el local falla, eliges",
+      "Tus datos, cifrados",
+      "Tu DNI, solo para buscar",
+      "Tú decides",
+    ]) {
+      expect(screen.getByRole("heading", { name: punto })).toBeVisible();
+    }
+    expect(screen.getByRole("link", { name: /política de cancelaciones/i })).toHaveAttribute("href", "/legal/cancelaciones");
+  });
+
   describe("envío", () => {
     it("abre los documentos junto a la casilla y pide aceptar antes de enviar", async () => {
       const persona = mostrarRegistro();

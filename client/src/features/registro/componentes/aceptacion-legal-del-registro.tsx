@@ -15,9 +15,9 @@ export function AceptacionLegalDelRegistro() {
 
   return (
     <div className="text-sm">
-      <div className="rounded-lg border border-linea bg-papel">
+      <div className="overflow-hidden rounded-2xl border border-linea bg-papel">
         <DocumentosDelRegistro />
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-linea px-3.5 py-2 text-tinta">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-linea px-4 py-3 text-tinta">
           <input
             type="checkbox"
             name={name}
