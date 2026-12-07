@@ -9,8 +9,8 @@ export interface WhatsappPorEnviar {
   ruta: string;
 }
 
-/** Envía por WhatsApp. Devuelve el código que dio Meta; lanza un error con el motivo si no se envió. */
+/** Envía por WhatsApp. Devuelve el código del mensaje; lanza un error con el motivo si no se envió. */
 export interface EnviadorDeWhatsapp {
-  readonly modo: 'REGISTRO' | 'META';
+  readonly modo: 'REGISTRO' | 'META' | 'BAILEYS';
   enviar(mensaje: WhatsappPorEnviar): Promise<{ codigo: string }>;
 }

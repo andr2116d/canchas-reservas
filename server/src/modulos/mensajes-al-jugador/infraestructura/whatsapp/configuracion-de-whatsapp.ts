@@ -16,13 +16,13 @@ export function leerConfiguracionDeWhatsapp(
   if (!modo) {
     if (entorno.NODE_ENV === 'production')
       throw new Error(
-        'En producción WHATSAPP_MODO es obligatorio: «registro» o «meta».',
+        'En producción WHATSAPP_MODO es obligatorio: «registro», «meta» o «baileys».',
       );
     return null;
   }
-  if (modo === 'registro') return null;
+  if (modo === 'registro' || modo === 'baileys') return null;
   if (modo !== 'meta')
-    throw new Error('WHATSAPP_MODO debe ser «registro» o «meta».');
+    throw new Error('WHATSAPP_MODO debe ser «registro», «meta» o «baileys».');
   const idDelNumero = entorno.WHATSAPP_ID_DEL_NUMERO?.trim();
   const token = entorno.WHATSAPP_TOKEN?.trim();
   if (!idDelNumero || !/^\d+$/.test(idDelNumero))
@@ -33,6 +33,11 @@ export function leerConfiguracionDeWhatsapp(
     token,
     version: entorno.WHATSAPP_VERSION?.trim() || VERSION_POR_DEFECTO,
   };
+}
+
+/** Con WHATSAPP_MODO=baileys se envía desde un número vinculado por WhatsApp Web (solo la demo). */
+export function usaBaileys(entorno: Entorno): boolean {
+  return entorno.WHATSAPP_MODO?.trim() === 'baileys';
 }
 
 /**
