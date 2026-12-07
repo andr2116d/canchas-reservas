@@ -1340,3 +1340,24 @@ model WhatsappSaliente {
   @@index([estado, proximoIntentoEn])
   @@map("whatsapp_saliente")
 }
+
+enum EstadoDeAnuncio {
+  ENVIANDO @map("enviando")
+  ENVIADO  @map("enviado")
+  FALLIDO  @map("fallido")
+
+  @@map("estado_de_anuncio")
+}
+
+/// Cada anuncio que dijo el altavoz del local, para no repetirlo; sin el texto ni datos personales.
+model AnuncioDelLocal {
+  id            Int             @id @default(autoincrement())
+  /// Qué se anunció y de qué reserva: «LLEGADA:7K3Q9X».
+  clave         String          @unique
+  estado        EstadoDeAnuncio
+  intentos      Int             @default(1) @db.SmallInt
+  creadoEn      DateTime        @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn DateTime        @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+
+  @@map("anuncio_del_local")
+}
