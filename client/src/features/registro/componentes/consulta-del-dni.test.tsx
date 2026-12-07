@@ -109,8 +109,8 @@ describe("Registro · consulta del DNI", () => {
   it("dice que recepción valida la cuenta con el documento en el primer check-in", () => {
     mostrarRegistro();
 
-    expect(screen.getByText("Lleva tu DNI a tu primer partido.")).toBeVisible();
-    expect(screen.getByText(/en el check-in, recepción lo mira para validar tu cuenta/i)).toBeVisible();
+    expect(screen.getByText("Tu cuenta se valida en el local.")).toBeVisible();
+    expect(screen.getByText(/la primera vez que vengas a jugar, muestra tu dni en recepción/i)).toBeVisible();
   });
 
   it("los nombres bloqueados dicen que se llenan con el DNI", () => {

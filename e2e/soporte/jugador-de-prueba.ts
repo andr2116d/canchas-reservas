@@ -38,13 +38,20 @@ export async function escribirElDni(contenedor: Page | Locator, dni: string) {
   await expect(contenedor.getByLabel(/^Nombres/)).toBeEditable();
 }
 
-/** Llena el formulario de registro; las etiquetas terminan en asterisco y se buscan por su comienzo. */
+/** Pasa del paso 1 del registro (quién juega) al paso 2 (contacto, acceso y firma). */
+export async function pasarAlContacto(pagina: Page) {
+  await pagina.getByRole("button", { name: "Continuar" }).click();
+  await pagina.getByLabel(/^Celular/).waitFor();
+}
+
+/** Llena los dos pasos del registro; las etiquetas terminan en asterisco y se buscan por su comienzo. */
 export async function llenarRegistro(pagina: Page, jugador: JugadorDePrueba) {
   const campo = (nombre: string) => pagina.getByLabel(new RegExp(`^${nombre}`));
   await escribirElDni(pagina, jugador.numeroDocumento);
   await campo("Nombres").fill(jugador.nombres);
   await campo("Apellidos").fill(jugador.apellidos);
   await campo("Fecha de nacimiento").fill(jugador.fechaNacimiento);
+  await pasarAlContacto(pagina);
   await campo("Celular").fill(jugador.celular);
   await campo("Correo").fill(jugador.correo);
   await campo("Contraseña").fill(jugador.contrasena);

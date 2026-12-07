@@ -10,15 +10,15 @@ import { PanelDeLaFicha } from "./panel-de-la-ficha";
 
 /** Pantalla de registro: la ficha en vivo a un lado y el formulario al otro. */
 export function RegistroDeJugador({ dominioCorporativo }: { dominioCorporativo: string }) {
-  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador(dominioCorporativo);
+  const { formulario, enviarRegistro, errorGeneral, paso, continuar, atras } = useRegistrarJugador(dominioCorporativo);
 
   return (
     <FormProvider {...formulario}>
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <PanelDeLaFicha />
         <TransicionDeAcceso parte="formulario">
-          <main className="px-4 py-8 sm:px-10 lg:py-12">
-            <div className="mx-auto max-w-xl">
+          <main className="px-5 py-8 sm:px-10 lg:flex lg:min-h-dvh lg:flex-col lg:justify-center lg:py-10">
+            <div className="mx-auto w-full max-w-xl">
               <p className="mb-1 flex flex-wrap items-center gap-x-2 text-sm text-grava">
                 ¿Ya tienes cuenta?
                 <EnlaceConElTurno
@@ -29,10 +29,16 @@ export function RegistroDeJugador({ dominioCorporativo }: { dominioCorporativo: 
                   Inicia sesión
                 </EnlaceConElTurno>
               </p>
-              <h1 className="mb-6 font-titular text-4xl font-black text-balance text-tinta sm:mb-8 sm:text-5xl">
+              <h1 className="mb-6 font-titular text-4xl font-black text-balance text-tinta sm:text-5xl">
                 Crea tu cuenta de jugador
               </h1>
-              <FormularioRegistro alEnviarRegistro={enviarRegistro} errorGeneral={errorGeneral} />
+              <FormularioRegistro
+                paso={paso}
+                alContinuar={(bloqueado) => void continuar(bloqueado)}
+                alVolver={atras}
+                alEnviarRegistro={enviarRegistro}
+                errorGeneral={errorGeneral}
+              />
             </div>
           </main>
         </TransicionDeAcceso>
