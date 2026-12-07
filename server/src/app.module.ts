@@ -10,6 +10,7 @@ import { PlazoDePagoModule } from './modulos/plazo-de-pago/plazo-de-pago.module'
 import { DatosDelLocalModule } from './modulos/datos-del-local/api-datos-del-local';
 import { CancelacionModule } from './modulos/cancelacion/cancelacion.module';
 import { AdicionalesModule } from './modulos/adicionales/adicionales.module';
+import { AnunciosDelLocalModule } from './modulos/anuncios-del-local/anuncios-del-local.module';
 import { AvisosModule } from './modulos/avisos/avisos.module';
 import { CanchasModule } from './modulos/canchas/canchas.module';
 import { CajaModule } from './modulos/caja/caja.module';
@@ -71,6 +72,7 @@ const LIMITE_DIARIO = {
     PagosModule,
     ComprobantesModule,
     MensajesAlJugadorModule,
+    AnunciosDelLocalModule,
     SaludModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

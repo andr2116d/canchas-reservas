@@ -12,3 +12,5 @@ process.env.WHATSAPP_MODO = 'registro';
 process.env.WHATSAPP_DESTINO_DE_PRUEBA = '';
 // Las pruebas no consultan DNI afuera aunque el .env de desarrollo tenga un token de APIs Perú.
 process.env.CONSULTA_DE_DNI = 'ninguna';
+// El altavoz del local nunca habla desde las pruebas, aunque el .env de desarrollo tenga Voice Monkey.
+process.env.ALTAVOZ_DEL_LOCAL = 'ninguno';
