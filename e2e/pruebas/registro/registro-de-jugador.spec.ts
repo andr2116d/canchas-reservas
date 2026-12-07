@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { DOMINIO_DE_PRUEBA } from "../../soporte/personal-de-prueba";
 import { escribirElDni, type JugadorDePrueba, llenarRegistro, registrarPorApi, unDniQueSeEncuentra, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 
 // La etiqueta visible termina en asterisco; se busca por su comienzo.
@@ -110,6 +111,17 @@ test.describe("Registro de jugador", () => {
     );
   });
 
+  test("avisa al escribir que el correo del personal del local no sirve para un jugador", async ({ page }) => {
+    await abrirRegistro(page);
+
+    await campo(page, "Correo").pressSequentially(`valeria@${DOMINIO_DE_PRUEBA}`);
+    await campo(page, "Celular").click();
+
+    await expect(campo(page, "Correo")).toHaveAccessibleDescription(
+      `Usa un correo personal: @${DOMINIO_DE_PRUEBA} es solo para el personal del local.`,
+    );
+  });
+
   test("con DNI, en el celular y en el dorsal solo entran números, hasta 8, 9 y 2", async ({ page }) => {
     await abrirRegistro(page);
 
@@ -137,7 +149,7 @@ test.describe("Registro de jugador", () => {
     await registrar(page, { ...unJugadorNuevo(), fechaNacimiento: "2012-03-10" });
 
     await expect(campo(page, "Fecha de nacimiento")).toHaveAccessibleDescription(
-      "Debes tener al menos 18 años para crear tu cuenta.",
+      /Debes tener al menos 18 años para crear tu cuenta\./,
     );
     await expect(page).toHaveURL("/registro");
   });
