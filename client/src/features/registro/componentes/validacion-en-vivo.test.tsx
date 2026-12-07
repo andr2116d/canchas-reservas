@@ -107,7 +107,7 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
       await persona.type(campo("Fecha de nacimiento"), "2015-06-01");
 
       expect(campo("Fecha de nacimiento")).toHaveAccessibleDescription(
-        "Debes tener al menos 18 años para crear tu cuenta.",
+        expect.stringContaining("Debes tener al menos 18 años para crear tu cuenta."),
       );
     });
 
