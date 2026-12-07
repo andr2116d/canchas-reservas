@@ -36,7 +36,7 @@ describe("FormularioDeBloqueo", () => {
   it("propone empezar en la próxima hora en punto, por dos horas", () => {
     mostrar();
 
-    expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("2026-11-24");
+    expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("24/11/2026");
     expect(screen.getByRole("spinbutton", { name: "Horas de Inicio" })).toHaveValue("11");
     expect(screen.getByRole("spinbutton", { name: "Horas de Fin" })).toHaveValue("13");
   });
@@ -120,7 +120,7 @@ describe("FormularioDeBloqueo", () => {
     await usuario.click(screen.getByText(/^¿Se repite\?/));
     await usuario.click(screen.getByRole("button", { name: "Cada semana" }));
     await usuario.clear(screen.getByLabelText("Hasta el"));
-    await usuario.type(screen.getByLabelText("Hasta el"), "2026-12-15");
+    await usuario.type(screen.getByLabelText("Hasta el"), "15/12/2026");
     await usuario.click(screen.getByRole("button", { name: "Bloquear 1 cancha" }));
 
     expect(bloquearCanchas).toHaveBeenCalledWith(expect.objectContaining({ repeticion: { frecuencia: "SEMANAL", hasta: "2026-12-15" } }));

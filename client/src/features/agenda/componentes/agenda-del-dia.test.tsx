@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { agendaDePrueba, turnoDePrueba } from "../../../../test/features/agenda/agenda-de-prueba";
@@ -166,10 +166,13 @@ describe("AgendaDelDia", () => {
 
   it("elige una fecha del calendario y no deja pasar de la última que se puede reservar", async () => {
     mostrar();
-    const calendario = await screen.findByLabelText("Elegir fecha");
+    await userEvent.click(await screen.findByRole("button", { name: "Elegir día de la agenda en el calendario" }));
+    const calendario = screen.getByRole("dialog", { name: "Calendario: Día de la agenda" });
+    await userEvent.click(within(calendario).getByRole("button", { name: "Mes siguiente" }));
 
-    expect(calendario).toHaveAttribute("max", "2026-12-28");
-    fireEvent.change(calendario, { target: { value: "2026-12-05" } });
+    expect(within(calendario).getByRole("button", { name: "Mes siguiente" })).toBeDisabled();
+    expect(within(calendario).getByRole("gridcell", { name: "29 de diciembre de 2026" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(within(calendario).getByRole("gridcell", { name: "5 de diciembre de 2026" }));
 
     expect(navegar.replace).toHaveBeenCalledWith("/recepcion?fecha=2026-12-05", { scroll: false });
   });

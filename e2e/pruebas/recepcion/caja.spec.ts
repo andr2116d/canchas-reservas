@@ -291,13 +291,13 @@ test("11. administración filtra los cierres por persona y fechas de Lima", asyn
     await admin.goto("/administracion/caja");
     const filtros = admin.getByRole("form", { name: "Filtros de cierres" });
     await filtros.getByLabel("Persona").selectOption(String(titular.id));
-    await filtros.getByLabel("Desde").fill(fechaDeLima());
-    await filtros.getByLabel("Hasta").fill(fechaDeLima());
+    await filtros.getByLabel("Desde", { exact: true }).fill(fechaDeLima());
+    await filtros.getByLabel("Hasta", { exact: true }).fill(fechaDeLima());
     await filtros.getByRole("button", { name: "Filtrar" }).click();
     await expect(admin.getByRole("article")).toHaveCount(1);
     await expect(admin.getByRole("heading", { name: new RegExp(`Cierre #${id} ·`) })).toBeVisible();
-    await filtros.getByLabel("Desde").fill(fechaDeLima(1));
-    await filtros.getByLabel("Hasta").fill(fechaDeLima(1));
+    await filtros.getByLabel("Desde", { exact: true }).fill(fechaDeLima(1));
+    await filtros.getByLabel("Hasta", { exact: true }).fill(fechaDeLima(1));
     await filtros.getByRole("button", { name: "Filtrar" }).click();
     await expect(admin.getByText("No hay cierres para estos filtros.")).toBeVisible();
   } finally { await admin.close(); }

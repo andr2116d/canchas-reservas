@@ -3,6 +3,7 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
@@ -50,6 +51,21 @@ function ConteoGuardado({ contado, esperado, observacion }: { contado: string; e
   );
 }
 
+/** Desde y hasta con el calendario de La Previa; el formulario los lee por su nombre. */
+function RangoDeFechas() {
+  const [rango, setRango] = useState({ desde: "", hasta: "" });
+  return (
+    <>
+      {(["desde", "hasta"] as const).map((extremo) => (
+        <div key={extremo} className="grid gap-2">
+          <label htmlFor={`cierres-${extremo}`}>{extremo === "desde" ? "Desde" : "Hasta"}</label>
+          <SelectorDeFecha id={`cierres-${extremo}`} nombre={extremo} etiqueta={extremo === "desde" ? "Desde" : "Hasta"} valor={rango[extremo]} alCambiar={(fecha) => setRango({ ...rango, [extremo]: fecha })} opcional rango={rango} className="w-44" />
+        </div>
+      ))}
+    </>
+  );
+}
+
 function FiltrosDeCierres({ titulares, filtrar }: {
   titulares: Cierres["titulares"]; filtrar: (evento: FormEvent<HTMLFormElement>) => void;
 }) {
@@ -61,12 +77,7 @@ function FiltrosDeCierres({ titulares, filtrar }: {
           {titulares.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
         </select>
       </label>
-      <label className="grid gap-2">Desde
-        <input name="desde" type="date" className="min-h-11 rounded-lg border border-linea bg-papel px-3" />
-      </label>
-      <label className="grid gap-2">Hasta
-        <input name="hasta" type="date" className="min-h-11 rounded-lg border border-linea bg-papel px-3" />
-      </label>
+      <RangoDeFechas />
       <button className={BOTON_SECUNDARIO}>Filtrar</button>
     </form>
   );

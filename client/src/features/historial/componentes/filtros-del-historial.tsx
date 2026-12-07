@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { esFechaReal } from "@/compartido/calendario/fechas-del-calendario";
+import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { ACCIONES, ACCIONES_POR_CATEGORIA, type Autor, CATEGORIAS, type Categoria } from "../servicios/historial";
 import { FILTROS_INICIALES, type Filtros, hayFiltros } from "../utilidades/filtros";
 import { rangoInvertido, useConsultaDelHistorial } from "./consulta-del-historial";
@@ -46,6 +48,12 @@ function Categorias() {
 /** Persona, acción (solo las de la categoría elegida) y las fechas exactas. */
 function Campos({ autores, invertido }: { autores: Autor[]; invertido: boolean }) {
   const { filtros, aplicar } = useConsultaDelHistorial();
+  const rango = { desde: filtros.desde, hasta: filtros.hasta };
+  // Una fecha a medio escribir no filtra: se aplica completa o vacía.
+  const aplicarFecha = (cambio: Pick<Partial<Filtros>, "desde" | "hasta">) => {
+    const fecha = cambio.desde ?? cambio.hasta ?? "";
+    if (fecha === "" || esFechaReal(fecha)) aplicar(cambio);
+  };
   const acciones = filtros.categoria ? ACCIONES.filter((a) => ACCIONES_POR_CATEGORIA[filtros.categoria as Categoria].includes(a.valor)) : ACCIONES;
   return (
     <div className="campos-del-historial">
@@ -62,10 +70,10 @@ function Campos({ autores, invertido }: { autores: Autor[]; invertido: boolean }
         </select>
       </Campo>
       <Campo id="filtro-desde" etiqueta="Desde">
-        <input id="filtro-desde" type="date" value={filtros.desde} onChange={(e) => aplicar({ desde: e.target.value })} className="campo-del-historial" />
+        <SelectorDeFecha id="filtro-desde" etiqueta="Desde" valor={filtros.desde} alCambiar={(desde) => aplicarFecha({ desde })} opcional rango={rango} />
       </Campo>
       <Campo id="filtro-hasta" etiqueta="Hasta">
-        <input id="filtro-hasta" type="date" value={filtros.hasta} aria-invalid={invertido || undefined} onChange={(e) => aplicar({ hasta: e.target.value })} className="campo-del-historial" />
+        <SelectorDeFecha id="filtro-hasta" etiqueta="Hasta" valor={filtros.hasta} alCambiar={(hasta) => aplicarFecha({ hasta })} opcional rango={rango} invalido={invertido} />
       </Campo>
     </div>
   );

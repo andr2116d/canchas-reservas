@@ -4,13 +4,16 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { resultadoDeAccion } from "@/compartido/api/resultado-de-accion";
 import { CampoDeAreaDeTexto } from "@/compartido/formulario/campo-de-area-de-texto";
-import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-server";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import type { HojaParaAtender } from "../servicios/reclamos";
 import { responderHoja } from "../servicios/reclamos.api";
+import { CampoDeFecha } from "@/compartido/formulario/campo-de-fecha";
+
+// La carta ya se envió: no se anota un día futuro.
+const hastaHoy = (hoy: string) => ({ maximo: hoy });
 
 interface DatosDeLaRespuesta {
   respuesta: string;
@@ -62,7 +65,7 @@ export function RespuestaDeLaHoja({ hoja, alResponder }: { hoja: HojaParaAtender
       <form noValidate onSubmit={(evento) => formulario.handleSubmit(revisar)(evento)} className="flex flex-col gap-4" aria-label="Responder la hoja">
         <CampoDeAreaDeTexto nombre="respuesta" etiqueta="Acciones adoptadas por La Previa" maximo={4000} filas={6} ayuda="Qué revisaron, qué decidieron y qué harán, con fechas y montos si aplica." />
         {porCarta ? (
-          <CampoDeTexto nombre="cartaEnviadaEl" etiqueta="Fecha de envío de la carta" type="date" ayuda="La persona eligió carta: imprímela, envíala a su domicilio y anota el día." className="max-w-48" />
+          <CampoDeFecha nombre="cartaEnviadaEl" etiqueta="Fecha de envío de la carta" ayuda="La persona eligió carta: imprímela, envíala a su domicilio y anota el día." permitidoSegunHoy={hastaHoy} className="max-w-48" />
         ) : (
           <p className="text-sm text-grava">Se enviará a su correo y la verá en su seguimiento.</p>
         )}
