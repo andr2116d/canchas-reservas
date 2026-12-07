@@ -1,7 +1,7 @@
 import type { IconoDeSeccion } from "./rutas-del-sitio";
 
 /** Trazos de cada sección, dibujados a 24 × 24 con líneas redondeadas. */
-const TRAZOS: Record<IconoDeSeccion, React.ReactNode> = {
+export const TRAZOS_DE_SECCION: Record<IconoDeSeccion, React.ReactNode> = {
   canchas: (
     <>
       <rect x="2.5" y="5" width="19" height="14" rx="2" />
@@ -60,7 +60,7 @@ const TRAZOS: Record<IconoDeSeccion, React.ReactNode> = {
 export function IconoDeSeccion({ icono }: { icono: IconoDeSeccion }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="pestana-del-sitio__icono size-[1.35rem]">
-      {TRAZOS[icono]}
+      {TRAZOS_DE_SECCION[icono]}
     </svg>
   );
 }

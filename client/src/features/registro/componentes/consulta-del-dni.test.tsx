@@ -37,7 +37,7 @@ describe("Registro · consulta del DNI", () => {
     expect(campo("Apellidos")).toHaveValue("Leon Paredes");
     expect(campo("Nombres")).toHaveAttribute("readonly");
     expect(consultarSimulado).toHaveBeenCalledWith("45678912", "desafio-resuelto");
-    expect(screen.getByText(/encontramos tus nombres/i)).toBeVisible();
+    expect(screen.getByText(/los trajimos de tu dni/i)).toBeVisible();
   });
 
   it("la casilla para corregirlos desbloquea los nombres", async () => {
@@ -109,6 +109,13 @@ describe("Registro · consulta del DNI", () => {
   it("dice que recepción valida la cuenta con el documento en el primer check-in", () => {
     mostrarRegistro();
 
-    expect(screen.getByText(/en tu primer check-in, recepción verá tu documento/i)).toBeVisible();
+    expect(screen.getByText("Lleva tu DNI a tu primer partido.")).toBeVisible();
+    expect(screen.getByText(/en el check-in, recepción lo mira para validar tu cuenta/i)).toBeVisible();
+  });
+
+  it("los nombres bloqueados dicen que se llenan con el DNI", () => {
+    mostrarRegistro();
+
+    expect(campo("Nombres")).toHaveAttribute("placeholder", "Se llenan con tu DNI");
   });
 });

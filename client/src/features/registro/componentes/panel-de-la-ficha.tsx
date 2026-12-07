@@ -12,8 +12,8 @@ export function PanelDeLaFicha() {
         <RetornoAPortada className="mb-6" />
         <div className="max-w-md">
           <p className="font-titular text-5xl leading-[0.9] font-black sm:text-7xl">Te fichamos.</p>
-          <p className="mt-3 hidden max-w-xs text-base text-papel/80 sm:block">
-            Con tu cuenta reservas canchas de fútbol 5 y 7 y sigues tus partidos.
+          <p className="mt-3 hidden max-w-xs text-lg leading-snug text-papel/80 sm:block">
+            Reserva fútbol 5 y 7 en un minuto, paga en partes con tu equipo y sigue tus partidos.
           </p>
         </div>
       </TransicionDeAcceso>
