@@ -5,6 +5,10 @@ import {
 import type { AltavozDelLocal } from '../../aplicacion/altavoz-del-local.port';
 import { VoiceMonkeyAltavozAdapter } from './voice-monkey-altavoz.adapter';
 
+// Sin voz elegida, Alexa lee el español con el acento de su idioma: Mia habla español de México.
+const VOZ_POR_DEFECTO = 'Mia';
+const IDIOMA_POR_DEFECTO = 'es-MX';
+
 const APAGADO: AltavozDelLocal = {
   encendido: false,
   anunciar: () => Promise.resolve(),
@@ -22,7 +26,7 @@ export function crearAltavozDelLocal(entorno: Entorno): AltavozDelLocal {
   return new VoiceMonkeyAltavozAdapter({
     token: exigir(entorno, 'VOICE_MONKEY_TOKEN'),
     altavoz: exigir(entorno, 'VOICE_MONKEY_ALTAVOZ'),
-    voz: entorno.VOICE_MONKEY_VOZ?.trim() || undefined,
-    idioma: entorno.VOICE_MONKEY_IDIOMA?.trim() || undefined,
+    voz: entorno.VOICE_MONKEY_VOZ?.trim() || VOZ_POR_DEFECTO,
+    idioma: entorno.VOICE_MONKEY_IDIOMA?.trim() || IDIOMA_POR_DEFECTO,
   });
 }
