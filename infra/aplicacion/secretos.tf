@@ -50,6 +50,15 @@ resource "aws_secretsmanager_secret_version" "api" {
   })
 }
 
+# Llaves de servicios de terceros (Culqi y otros). Terraform crea el secreto vacío y sus valores se
+# cargan a mano, para que nunca pasen por el estado de Terraform ni por el repositorio.
+resource "aws_secretsmanager_secret" "terceros" {
+  name                    = "${local.nombre}/terceros"
+  description             = "Llaves de servicios de terceros de la API, cargadas a mano"
+  recovery_window_in_days = 7
+}
+
 locals {
-  secreto = aws_secretsmanager_secret.api.arn
+  secreto          = aws_secretsmanager_secret.api.arn
+  secreto_terceros = aws_secretsmanager_secret.terceros.arn
 }

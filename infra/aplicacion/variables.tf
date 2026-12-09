@@ -35,6 +35,22 @@ variable "dominio_corporativo" {
   default     = "laprevia.pe"
 }
 
+variable "pasarela_de_pagos" {
+  description = "«demostracion» no mueve dinero; «culqi» cobra con las llaves live del secreto de terceros."
+  type        = string
+  default     = "demostracion"
+  validation {
+    condition     = contains(["demostracion", "culqi"], var.pasarela_de_pagos)
+    error_message = "La pasarela es «demostracion» o «culqi»."
+  }
+}
+
+variable "claves_de_terceros" {
+  description = "Claves del secreto de terceros que la API recibe como variables. Cada una debe existir en el secreto antes de desplegar."
+  type        = list(string)
+  default     = []
+}
+
 variable "sujeto_github" {
   description = "Inicio del «sub» de los tokens de GitHub: el repo usa el formato inmutable, con los ids de la cuenta y del repositorio."
   type        = string

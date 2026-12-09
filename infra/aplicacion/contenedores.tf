@@ -14,6 +14,8 @@ locals {
   de_secreto = { for clave in ["DATABASE_URL", "CLAVE_CIFRADO", "CLAVE_HASH", "SMTP_USUARIO", "SMTP_CONTRASENA", "SUNAT_CERTIFICADO", "SUNAT_LLAVE_PRIVADA"] :
   clave => "${local.secreto}:${clave}::" }
 
+  de_terceros = { for clave in var.claves_de_terceros : clave => "${local.secreto_terceros}:${clave}::" }
+
   entorno_api = {
     NODE_ENV            = "production"
     PORT                = "3001"
@@ -23,8 +25,8 @@ locals {
     SMTP_SERVIDOR       = "email-smtp.${var.region}.amazonaws.com"
     SMTP_PUERTO         = "587"
     CORREO_REMITENTE    = "La Previa <${var.correo_remitente}>"
-    # Sin llaves de la pasarela, se cobra en demostración: la web lo dice y no mueve dinero.
-    PASARELA_DE_PAGOS = "demostracion"
+    # En demostración la web lo dice y no mueve dinero; con Culqi, sus llaves van en el secreto de terceros.
+    PASARELA_DE_PAGOS = var.pasarela_de_pagos
     # Los comprobantes van al servicio de pruebas de SUNAT mientras el RUC no pueda emitirlos.
     SUNAT_ENTORNO = "pruebas"
     # Sin enviar hasta que Meta apruebe las plantillas y el token esté en Secrets Manager.
@@ -37,7 +39,7 @@ locals {
     essential        = true
     portMappings     = [{ name = "api", containerPort = 3001, protocol = "tcp" }]
     environment      = [for clave, valor in local.entorno_api : { name = clave, value = valor }]
-    secrets          = [for clave, origen in local.de_secreto : { name = clave, valueFrom = origen }]
+    secrets          = [for clave, origen in merge(local.de_secreto, local.de_terceros) : { name = clave, valueFrom = origen }]
     logConfiguration = local.registros["api"]
   }
 
