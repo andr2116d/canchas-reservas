@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reglasDeDatosPersonales } from "./reglas-de-datos-personales";
+import { reglaDeCorreoDeJugador, reglasDeDatosPersonales } from "./reglas-de-datos-personales";
 
 describe("reglasDeDatosPersonales", () => {
   it("habla en segunda persona a quien llena sus propios datos", () => {
@@ -23,5 +23,27 @@ describe("reglasDeDatosPersonales", () => {
       expect(reglasDeDatosPersonales(voz).documento("DNI", "1234")).toBe("El DNI debe tener 8 dígitos.");
       expect(reglasDeDatosPersonales(voz).celular("812345678")).toBe("El celular debe empezar con 9.");
     }
+  });
+});
+
+describe("reglaDeCorreoDeJugador", () => {
+  const regla = reglaDeCorreoDeJugador("laprevia.pe");
+
+  it("rechaza el correo del personal, sin importar mayúsculas ni espacios", () => {
+    const mensaje = "Usa un correo personal: @laprevia.pe es solo para el personal del local.";
+
+    expect(regla("rosa@laprevia.pe")).toBe(mensaje);
+    expect(regla(" Rosa@LaPrevia.PE ")).toBe(mensaje);
+  });
+
+  it("acepta un correo personal, aunque contenga el nombre del local", () => {
+    expect(regla("valeria@gmail.com")).toBeUndefined();
+    expect(regla("hincha@laprevia.pe.com")).toBeUndefined();
+    expect(regla("laprevia.pe@gmail.com")).toBeUndefined();
+  });
+
+  it("sigue avisando primero si falta o no tiene formato", () => {
+    expect(regla("")).toBe("Ingresa tu correo.");
+    expect(regla("rosa@")).toBe("El correo no tiene un formato válido.");
   });
 });

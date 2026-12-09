@@ -46,9 +46,9 @@ test.describe("en escritorio", () => {
   test("sin registros que cumplan lo dice, y con la fecha final antes de la inicial no filtra", async ({ page }) => {
     await abrirHistorial(page);
 
-    await page.getByLabel("Desde").fill("2099-01-01");
+    await page.getByLabel("Desde", { exact: true }).fill("2099-01-01");
     await expect(page.getByRole("heading", { name: "No hay registros con estos filtros" })).toBeVisible();
-    await page.getByLabel("Hasta").fill("2098-01-01");
+    await page.getByLabel("Hasta", { exact: true }).fill("2098-01-01");
 
     await expect(page.getByRole("alert").filter({ hasText: "La fecha final es anterior a la inicial" })).toBeVisible();
     await expect(page).toHaveURL(/desde=2099-01-01$/);

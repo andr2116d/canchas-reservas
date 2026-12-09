@@ -31,12 +31,6 @@ export async function abrirLaHora(pagina: Page, fecha: string, desde: string, ti
 export const canchasALaHora = (pagina: Page, desde: string) => pagina.getByRole("group", { name: `Canchas a las ${desde}` });
 export const horaDeInicio = (pagina: Page, desde: string) => pagina.getByRole("group", { name: "Hora de inicio" }).getByRole("button", { name: new RegExp(`^${desde} a`) });
 
-/** Muestra también las canchas que no están libres a esa hora, si están plegadas. */
-export async function verTodasLasCanchas(pagina: Page, desde: string) {
-  const verTodas = canchasALaHora(pagina, desde).getByRole("button", { name: /^Ver también/ });
-  if (await verTodas.isVisible()) await verTodas.click();
-}
-
 /** La ficha de una cancha a esa hora; su nombre accesible dice su estado: «Disp Uno, pendiente». */
 export const cancha = (pagina: Page, nombre: string, desde: string) => canchasALaHora(pagina, desde).getByRole("button", { name: new RegExp(`^${nombre}, `) });
 

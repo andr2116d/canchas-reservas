@@ -24,8 +24,16 @@ import { PrismaMensajesAlJugadorAdapter } from './infraestructura/persistencia/p
 import { MensajesAlJugadorTarea } from './infraestructura/tareas/mensajes-al-jugador.tarea';
 import { CloudApiDeMetaAdapter } from './infraestructura/whatsapp/cloud-api-de-meta';
 import {
+  ALMACEN_DE_LA_SESION_DE_WHATSAPP,
+  type AlmacenDeLaSesion,
+} from './infraestructura/whatsapp/baileys/almacen-de-la-sesion';
+import { BaileysDeWhatsappAdapter } from './infraestructura/whatsapp/baileys/baileys-de-whatsapp.adapter';
+import { ConexionDeBaileys } from './infraestructura/whatsapp/baileys/conexion-de-baileys';
+import { PrismaAlmacenDeLaSesion } from './infraestructura/whatsapp/baileys/prisma-almacen-de-la-sesion';
+import {
   leerConfiguracionDeWhatsapp,
   leerDestinoDePrueba,
+  usaBaileys,
 } from './infraestructura/whatsapp/configuracion-de-whatsapp';
 import { RegistroDeWhatsappAdapter } from './infraestructura/whatsapp/registro-de-whatsapp';
 
@@ -43,13 +51,29 @@ import { RegistroDeWhatsappAdapter } from './infraestructura/whatsapp/registro-d
     },
     { provide: MENSAJES_AL_JUGADOR, useClass: PrismaMensajesAlJugadorAdapter },
     {
+      provide: ALMACEN_DE_LA_SESION_DE_WHATSAPP,
+      useClass: PrismaAlmacenDeLaSesion,
+    },
+    {
+      provide: ConexionDeBaileys,
+      useFactory: (almacen: AlmacenDeLaSesion) =>
+        new ConexionDeBaileys(almacen),
+      inject: [ALMACEN_DE_LA_SESION_DE_WHATSAPP],
+    },
+    {
       provide: ENVIADOR_DE_WHATSAPP,
-      useFactory: (): EnviadorDeWhatsapp => {
+      useFactory: (conexion: ConexionDeBaileys): EnviadorDeWhatsapp => {
+        if (usaBaileys(process.env))
+          return new BaileysDeWhatsappAdapter(
+            conexion,
+            leerUrlPublica(process.env),
+          );
         const configuracion = leerConfiguracionDeWhatsapp(process.env);
         return configuracion
           ? new CloudApiDeMetaAdapter(configuracion)
           : new RegistroDeWhatsappAdapter();
       },
+      inject: [ConexionDeBaileys],
     },
     {
       provide: ContarHechosUseCase,
@@ -76,5 +100,6 @@ import { RegistroDeWhatsappAdapter } from './infraestructura/whatsapp/registro-d
     },
     MensajesAlJugadorTarea,
   ],
+  exports: [ConexionDeBaileys],
 })
 export class MensajesAlJugadorModule {}

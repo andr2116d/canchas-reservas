@@ -1,0 +1,50 @@
+/* Cómo se cobra: cada regla con su cifra en grande, en la letra del marcador, sobre una línea de tiza. */
+.cifras-del-cobro {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.cifra-del-cobro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border-top: 3px solid var(--color-capitan);
+  padding-top: 0.9rem;
+}
+
+.cifra-del-cobro dt {
+  font-family: var(--font-titular);
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-cancha);
+  white-space: nowrap;
+}
+
+.cifra-del-cobro dd {
+  font-size: 0.9375rem;
+  color: var(--color-grava);
+  text-wrap: pretty;
+}
+
+/* El ejemplo se lee como una cuenta escrita en la pizarra del local. */
+.ejemplo-del-cobro {
+  border-left: 3px solid var(--color-capitan);
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: #f1f5e4;
+  color: var(--color-tinta);
+}
+
+@media (max-width: 899px) {
+  .cifras-del-cobro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479px) {
+  .cifras-del-cobro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

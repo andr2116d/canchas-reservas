@@ -25,10 +25,10 @@ describe("FormularioDeMisDatos", () => {
   afterEach(cleanup);
 
   it("la recepcionista corrige sus nombres y su fecha; su correo lo asigna administración", () => {
-    render(<FormularioDeMisDatos cuenta={RECEPCIONISTA} />);
+    render(<FormularioDeMisDatos cuenta={RECEPCIONISTA} dominioCorporativo="laprevia.pe" />);
 
     expect(screen.getByLabelText(/^Nombres/)).toHaveValue("Valeria");
-    expect(screen.getByLabelText(/^Fecha de nacimiento/)).toHaveValue("1998-05-14");
+    expect(screen.getByLabelText(/^Fecha de nacimiento/)).toHaveValue("14/05/1998");
     expect(screen.queryByLabelText(/^Correo/)).not.toBeInTheDocument();
     expect(screen.getByText("rosa.quispe@laprevia.pe")).toBeInTheDocument();
     expect(screen.getByText(/lo asigna administración/)).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe("FormularioDeMisDatos", () => {
   it("el administrador escribe solo lo que va antes de @laprevia.pe y se envía completo", async () => {
     vi.mocked(actualizarMiCuenta).mockResolvedValue({ tipo: "hecho" });
     const usuario = userEvent.setup();
-    render(<FormularioDeMisDatos cuenta={ADMINISTRADOR} />);
+    render(<FormularioDeMisDatos cuenta={ADMINISTRADOR} dominioCorporativo="laprevia.pe" />);
     const correo = screen.getByLabelText(/^Correo de La Previa/);
 
     expect(correo).toHaveValue("valeria");
@@ -54,7 +54,7 @@ describe("FormularioDeMisDatos", () => {
   it("el error del correo del administrador se marca en su campo", async () => {
     vi.mocked(actualizarMiCuenta).mockResolvedValue({ tipo: "datos-rechazados", errores: { correo: "Este correo ya fue registrado." } });
     const usuario = userEvent.setup();
-    render(<FormularioDeMisDatos cuenta={ADMINISTRADOR} />);
+    render(<FormularioDeMisDatos cuenta={ADMINISTRADOR} dominioCorporativo="laprevia.pe" />);
 
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
@@ -64,7 +64,7 @@ describe("FormularioDeMisDatos", () => {
   it("el jugador cambia su correo, su celular y su dorsal", async () => {
     vi.mocked(actualizarMiCuenta).mockResolvedValue({ tipo: "hecho" });
     const usuario = userEvent.setup();
-    render(<FormularioDeMisDatos cuenta={unaCuenta()} />);
+    render(<FormularioDeMisDatos cuenta={unaCuenta()} dominioCorporativo="laprevia.pe" />);
 
     await usuario.clear(screen.getByLabelText(/^Celular/));
     await usuario.type(screen.getByLabelText(/^Celular/), "912000111");
@@ -74,10 +74,22 @@ describe("FormularioDeMisDatos", () => {
     await waitFor(() => expect(navegar.refresh).toHaveBeenCalled());
   });
 
+  it("al jugador no le deja poner un correo del personal del local", async () => {
+    const usuario = userEvent.setup();
+    render(<FormularioDeMisDatos cuenta={unaCuenta()} dominioCorporativo="laprevia.pe" />);
+
+    await usuario.clear(screen.getByLabelText(/^Correo/));
+    await usuario.type(screen.getByLabelText(/^Correo/), "valeria@laprevia.pe");
+    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(screen.getByLabelText(/^Correo/)).toHaveAccessibleDescription("Usa un correo personal: @laprevia.pe es solo para el personal del local.");
+    expect(actualizarMiCuenta).not.toHaveBeenCalled();
+  });
+
   it("muestra el motivo si se superó el límite de cambios", async () => {
     vi.mocked(actualizarMiCuenta).mockResolvedValue({ tipo: "error", mensaje: "Los datos ya se cambiaron 10 veces en la última hora." });
     const usuario = userEvent.setup();
-    render(<FormularioDeMisDatos cuenta={unaCuenta()} />);
+    render(<FormularioDeMisDatos cuenta={unaCuenta()} dominioCorporativo="laprevia.pe" />);
 
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 

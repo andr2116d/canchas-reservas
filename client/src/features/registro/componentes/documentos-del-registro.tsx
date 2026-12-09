@@ -1,40 +1,83 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { type NombreDelTrazo, TrazoDelRegistro } from "./trazos-del-registro";
+
+interface Punto {
+  trazo: NombreDelTrazo;
+  titulo: string;
+  texto: string;
+}
+
+const TERMINOS: Punto[] = [
+  { trazo: "titular", titulo: "Tu cuenta es tuya", texto: "El titular de la reserva debe tener 18 años cumplidos. Usa tus datos reales y cuida tu contraseña." },
+  { trazo: "documento", titulo: "Tu DNI se valida en la cancha", texto: "En tu primer check-in, recepción mira tu documento para validar tu cuenta. No lo copia." },
+  { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar. Separas con el adelanto o pagas todo en el plazo que se muestra; si no, la reserva vence." },
+  { trazo: "reloj", titulo: "Cancelar tiene reglas claras", texto: "Lo que vuelve depende de con cuánta anticipación cancelas, y lo ves en soles antes de pagar." },
+  { trazo: "balon", titulo: "El material se cuida", texto: "Si algo prestado se pierde o se rompe, se cobra el precio por unidad que ves antes, solo si lo aceptas." },
+  { trazo: "escudo", titulo: "Si el local falla, eliges", texto: "Devolución del 100 %, reprogramar sin costo o crédito para otra reserva." },
+];
+
+const PRIVACIDAD: Punto[] = [
+  { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir tu comprobante, y tu fecha de nacimiento para comprobar tu edad." },
+  { trazo: "documento", titulo: "Tu DNI, solo para buscar", texto: "Con tu DNI buscamos tus nombres en APIs Perú. No guardamos lo que responde." },
+  { trazo: "decides", titulo: "Tú decides", texto: "WhatsApp solo si lo activas y nada de publicidad sin tu permiso. Puedes pedir ver, corregir o borrar tus datos." },
+];
+
+const ENLACE = "font-semibold text-botella underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-botella";
 
 /** Abre el documento completo en otra pestaña para no perder lo escrito en el formulario. */
 function EnlaceAlDocumento({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-botella underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-botella">
+    <Link href={href} target="_blank" rel="noopener noreferrer" className={ENLACE}>
       {children}
       <span className="sr-only"> (se abre en otra pestaña)</span>
     </Link>
   );
 }
 
-/** Tarjeta de términos y privacidad que se abre junto a la casilla de aceptación. */
+/** Un grupo de puntos con su dibujo, su título corto y una línea que lo explica. */
+function PuntosDelResumen({ titulo, puntos }: { titulo: string; puntos: Punto[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-titular text-lg font-extrabold text-cancha">{titulo}</h3>
+      <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        {puntos.map(({ trazo, titulo: tituloDelPunto, texto }) => (
+          <li key={tituloDelPunto} className="flex gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-papel text-botella ring-1 ring-linea">
+              <TrazoDelRegistro nombre={trazo} />
+            </span>
+            <div>
+              <h4 className="font-semibold text-tinta">{tituloDelPunto}</h4>
+              <p className="text-sm text-grava">{texto}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Términos y privacidad en puntos cortos, plegados junto a la casilla de aceptación. */
 export function DocumentosDelRegistro() {
   return (
-    <details className="px-3.5">
-      <summary className="cursor-pointer py-3 font-semibold text-botella focus-visible:outline-2 focus-visible:outline-botella">
-        Leer términos y privacidad
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-botella [&::-webkit-details-marker]:hidden">
+        <TrazoDelRegistro nombre="reglamento" className="size-6 shrink-0 text-botella" />
+        <span className="flex-1">
+          <span className="block font-semibold text-botella">Leer términos y privacidad</span>
+          <span className="block text-grava">Lo importante en 9 puntos. Se lee en un minuto.</span>
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5 shrink-0 text-grava transition-transform group-open:rotate-180 motion-reduce:transition-none">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </summary>
-      <div className="mb-3 divide-y divide-linea rounded-lg border border-linea bg-tiza p-4 leading-relaxed text-pretty text-tinta">
-        <section className="space-y-2 pb-4">
-          <h2 className="font-semibold text-balance">Términos y condiciones</h2>
-          <p>Tu cuenta de La Previa identifica a la persona responsable de una reserva de cancha de fútbol 5 o 7.</p>
-          <p>El titular de la reserva debe tener 18 años cumplidos. Usa tus propios datos y protege tu contraseña.</p>
-          <p>Si haces una reserva, podrás revisar el turno, el precio y las condiciones aplicables antes de pagar.</p>
-        </section>
-        <section className="space-y-2 pt-4">
-          <h2 className="font-semibold text-balance">Política de privacidad</h2>
-          <p>Usamos tus nombres, apellidos y documento para identificar al titular y tu fecha de nacimiento para comprobar que eres mayor de edad.</p>
-          <p>Tu correo y contraseña te permiten acceder a la cuenta. Pedimos tu celular para contactarte sobre tus reservas. Puedes elegir un dorsal para tu ficha.</p>
-          <p>Protegemos tus datos de identificación y contacto con cifrado y guardamos una huella protegida de tu contraseña.</p>
-          <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición.</p>
-        </section>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 pt-4">
+      <div className="flex flex-col gap-6 border-t border-linea bg-tiza px-4 py-5 leading-relaxed text-pretty">
+        <PuntosDelResumen titulo="Términos y condiciones" puntos={TERMINOS} />
+        <PuntosDelResumen titulo="Política de privacidad" puntos={PRIVACIDAD} />
+        <p className="flex flex-wrap gap-x-4 gap-y-2 border-t border-linea pt-4">
           <EnlaceAlDocumento href="/legal/terminos">Leer los términos completos</EnlaceAlDocumento>
           <EnlaceAlDocumento href="/legal/privacidad">Leer la política de privacidad completa</EnlaceAlDocumento>
+          <EnlaceAlDocumento href="/legal/cancelaciones">Ver la política de cancelaciones</EnlaceAlDocumento>
         </p>
       </div>
     </details>

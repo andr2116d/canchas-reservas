@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
+import { escribirElDni, registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirLaHora, elegirCancha, tuTurno } from "../../soporte/mapa-de-prueba";
 import { DOMINIO_DE_PRUEBA } from "../../soporte/personal-de-prueba";
@@ -77,6 +77,7 @@ test("«Crear cuenta» de «Tu turno» abre la ventana con la ficha, sin violar 
   await abrirDesdeTuTurno(page, "Crear cuenta");
 
   const ventana = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
+  await escribirElDni(ventana, jugador.numeroDocumento);
   await ventana.getByLabel(/^Nombres/).fill(jugador.nombres);
   await ventana.getByLabel(/^Dorsal/).fill("10");
 

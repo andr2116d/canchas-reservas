@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const SECCIONES = ["Arma tu partido", "El local, desde arriba.", "El precio que ves es el que pagas.", "Cómo reservar y lo que se pregunta.", "Te esperamos."];
+// El título de los precios sale de las tarifas guardadas: desde cuánto pone cada uno.
+const SECCIONES = ["Arma tu partido", "El local, desde arriba.", /^(Desde S\/ \d+\.\d{2} por persona\.|Pronto, nuestros precios\.)$/, "De la reserva al pitazo.", "Te esperamos."];
 const PAGINAS_LEGALES = [
   { enlace: "Términos y condiciones", ruta: "/legal/terminos" },
   { enlace: "Política de privacidad", ruta: "/legal/privacidad" },
@@ -10,18 +11,68 @@ const PAGINAS_LEGALES = [
 
 const pie = (pagina: Page) => pagina.getByRole("contentinfo");
 
-test("la portada presenta el club con sus secciones y el menú lleva a cada una", async ({ page, isMobile }) => {
+const SECCIONES_DE_LA_BARRA = [
+  { enlace: "Precios", ruta: "/precios", titulo: "Precios" },
+  { enlace: "Preguntas", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
+  { enlace: "Contacto", ruta: "/contacto", titulo: "Contacto" },
+  { enlace: "Canchas", ruta: "/canchas", titulo: "Nuestras canchas" },
+];
+
+const sinDesborde = async (pagina: Page) => {
+  const [ancho, visible] = await pagina.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho).toBeLessThanOrEqual(visible);
+};
+
+test("la portada presenta el club con sus secciones, sin ensanchar la página", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Nos vemos en la cancha." })).toBeVisible();
   for (const seccion of SECCIONES) await expect(page.getByRole("heading", { level: 2, name: seccion })).toBeAttached();
-  if (isMobile) await page.getByRole("button", { name: "Menú" }).click();
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Preguntas" }).click();
+  await sinDesborde(page);
+});
 
-  await expect(page).toHaveURL("/#preguntas");
-  await expect(page.getByRole("heading", { level: 2, name: "Cómo reservar y lo que se pregunta." })).toBeInViewport();
-  const [ancho, visible] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-  expect(ancho).toBeLessThanOrEqual(visible);
+test("en el celular las pestañas van abajo desde que carga y la marca arriba; en pantallas anchas todo va arriba", async ({ page, isMobile }) => {
+  await page.goto("/precios");
+  const secciones = page.getByRole("navigation", { name: "Principal" });
+  const alto = page.viewportSize()!.height;
+
+  await expect(secciones.getByRole("link", { name: "Precios" })).toHaveAttribute("aria-current", "page");
+  const caja = (await secciones.boundingBox())!;
+  if (isMobile) expect(caja.y + caja.height).toBeGreaterThan(alto * 0.85);
+  else expect(caja.y).toBeLessThan(alto * 0.15);
+  expect((await page.getByRole("banner").getByRole("link", { name: "La Previa, inicio" }).boundingBox())!.y).toBeLessThan(alto * 0.15);
+  await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+  // Ingresar va en la barra en los dos tamaños; en el celular es la última pestaña.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Ingresar" })).toBeVisible();
+});
+
+for (const { enlace, ruta, titulo } of SECCIONES_DE_LA_BARRA) {
+  test(`desde reservar, «${enlace}» de la barra abre su propia página`, async ({ page, isMobile }) => {
+    await page.goto("/reservar");
+    // En el celular la quinta pestaña es «Ingresar»: contacto queda en el pie.
+    const donde = isMobile && ruta === "/contacto" ? page.getByRole("contentinfo") : page.getByRole("navigation", { name: "Principal" });
+
+    await donde.getByRole("link", { name: enlace }).click();
+
+    // Next cambia la dirección cuando llega la página nueva, que se arma con los datos del club.
+    await expect(page).toHaveURL(ruta, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeInViewport();
+    await sinDesborde(page);
+  });
+}
+
+test("cada resumen de la portada lleva a su página completa", async ({ page }) => {
+  for (const { enlace, ruta, titulo } of [
+    { enlace: "Ver precios, cancelación y material que prestamos", ruta: "/precios", titulo: "Precios" },
+    { enlace: "Ver todas las preguntas", ruta: "/preguntas", titulo: "Preguntas frecuentes" },
+    { enlace: "Ver todos los datos de contacto", ruta: "/contacto", titulo: "Contacto" },
+  ]) {
+    await page.goto("/");
+    await page.getByRole("main").getByRole("link", { name: enlace }).click();
+
+    await expect(page).toHaveURL(ruta, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+  }
 });
 
 test("la web lleva el logo del club y se comparte con su nombre, su descripción y una imagen", async ({ page, request }) => {

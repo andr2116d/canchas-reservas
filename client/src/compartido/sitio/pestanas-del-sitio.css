@@ -1,0 +1,254 @@
+/* La barra del sitio en el celular (hasta 767 px). La marca queda suelta arriba, sobre la foto de la
+ * página, y se va al bajar; las secciones y el acceso son una barra de pestañas de vidrio fija abajo,
+ * cada una con su dibujo y su nombre y reservar al centro. */
+@media (max-width: 767px) {
+  .barra-del-sitio {
+    position: absolute;
+  }
+
+  /* Lo que va fijo abajo (avisos, «Tu turno», el pie) se apoya sobre la barra y lo que recibe el foco
+   * o se trae a la vista no queda escondido detrás: el alto de la barra más su margen. */
+  :root:has(.barra-del-sitio) {
+    /* Hasta dónde llega la marca de arriba (0.75 rem de margen y 1.75 rem de logo) y 1.5 rem de aire:
+     * ahí empieza el título de cada página. */
+    --espacio-de-la-marca: calc(4rem + env(safe-area-inset-top, 0px));
+    --margen-de-la-barra: max(1rem, env(safe-area-inset-bottom, 0px));
+    --alto-de-la-navegacion-de-abajo: calc(4.4rem + var(--margen-de-la-barra) + 0.5rem);
+    scroll-padding-bottom: var(--alto-de-la-navegacion-de-abajo);
+  }
+
+  /* Fuera de las capas de Tailwind estas reglas le ganan a sus utilidades. */
+  .boton-del-sitio--solo-pantalla-ancha,
+  .barra-del-sitio .solo-en-pantalla-ancha,
+  .menu-del-sitio li[data-en="arriba"] {
+    display: none;
+  }
+
+  .barra-del-sitio .solo-en-la-pestana {
+    display: inline;
+  }
+
+  .menu-del-sitio li[data-en="abajo"] {
+    display: block;
+  }
+
+  /* Arriba no hay barra: solo la marca, alineada con el contenido y más chica que el título, para
+   * no competir con él. */
+  .barra-del-sitio__vidrio {
+    width: auto;
+    padding: 0 max(1.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  .barra-del-sitio__marca {
+    gap: 0.5rem;
+  }
+
+  .barra-del-sitio__marca svg {
+    height: 1.75rem;
+  }
+
+  .barra-del-sitio__marca span {
+    font-size: 1.25rem;
+  }
+
+  .barra-del-sitio__vidrio::before {
+    content: none;
+  }
+
+  .barra-del-sitio__pestanas {
+    position: fixed;
+    right: 0;
+    bottom: var(--margen-de-la-barra);
+    left: 0;
+    isolation: isolate;
+    display: flex;
+    width: min(30rem, calc(100% - 1.5rem));
+    margin-inline: auto;
+    border-radius: 1.6rem;
+    padding: 0.3rem;
+  }
+
+  /* Pasa sobre contenido claro: el vidrio es más denso para que los nombres se lean. */
+  .barra-del-sitio__pestanas::before {
+    background: linear-gradient(180deg, rgb(28 84 66 / 0.86), rgb(14 59 46 / 0.92));
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+
+  /* Cada grupo ocupa tantas partes como pestañas tiene: así todas miden lo mismo. */
+  .menu-del-sitio,
+  .barra-del-sitio__acceso {
+    flex: var(--pestanas) 1 0;
+    min-width: 0;
+    gap: 0;
+  }
+
+  .menu-del-sitio ul {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0;
+  }
+
+  .barra-del-sitio .acciones-del-jugador,
+  .barra-del-sitio .menu-de-la-cuenta {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 0;
+  }
+
+  /* Los menús de la cuenta y de avisos se abren hacia arriba, respecto de toda la barra. */
+  .barra-del-sitio .menu-de-la-cuenta {
+    position: static;
+  }
+
+  .barra-del-sitio .menu-de-la-cuenta__panel {
+    top: auto;
+    bottom: calc(100% + 0.6rem);
+  }
+
+  .barra-del-sitio .pestana-del-sitio {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 3.65rem;
+    border: 0;
+    border-radius: 1.3rem;
+    padding: 0.3rem 0.1rem;
+    background: none;
+    box-shadow: none;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: rgb(244 246 239 / 0.78);
+  }
+
+  .barra-del-sitio .pestana-del-sitio::after,
+  .barra-del-sitio .menu-de-la-cuenta__flecha {
+    display: none;
+  }
+
+  .barra-del-sitio .pestana-del-sitio:focus-visible {
+    outline: 2px solid var(--color-capitan);
+    outline-offset: -2px;
+  }
+
+  /* «Avisos» y «Mi cuenta» dicen su nombre debajo, como las demás pestañas (la barra de los paneles
+   * los deja solo para lectores de pantalla en el celular). */
+  .barra-del-sitio .menu-de-la-cuenta__nombre,
+  .barra-del-sitio .pestana-del-sitio .solo-en-la-pestana {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+  }
+
+  .barra-del-sitio .campana-de-avisos__contador {
+    top: 0.1rem;
+    right: calc(50% - 1.8rem);
+  }
+
+  .barra-del-sitio .pestana-del-sitio__icono {
+    display: block;
+    flex-shrink: 0;
+    box-sizing: content-box;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.85rem;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 150ms ease;
+  }
+
+  /* La pestaña en la que se está (o cuyo menú está abierto): el dibujo en una cápsula encendida. */
+  .barra-del-sitio .pestana-del-sitio:is([aria-current="page"], [data-actual], [aria-expanded="true"]) {
+    color: var(--color-papel);
+  }
+
+  .barra-del-sitio .pestana-del-sitio:is([aria-current="page"], [data-actual], [aria-expanded="true"]) .pestana-del-sitio__icono {
+    background: rgb(255 255 255 / 0.16);
+    color: var(--color-capitan);
+  }
+
+  .barra-del-sitio .pestana-del-sitio:active .pestana-del-sitio__icono {
+    transform: scale(0.92);
+  }
+
+  /* Reservar: el botón capitán, redondo y al centro, asoma sobre el vidrio. */
+  .barra-del-sitio li[data-reservar] .pestana-del-sitio__icono {
+    margin-top: -1.45rem;
+    padding: 0.95rem;
+    background: var(--color-capitan);
+    color: var(--color-tinta);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      0 10px 22px -8px rgb(8 31 25 / 0.75);
+  }
+
+  /* Hundido, como arriba; sobre un fondo macizo porque asoma fuera del vidrio. */
+  .barra-del-sitio li[data-reservar] [aria-current="page"] .pestana-del-sitio__icono {
+    background: linear-gradient(rgb(220 235 123 / 0.14), rgb(220 235 123 / 0.14)), var(--color-cancha);
+    color: var(--color-capitan);
+  }
+}
+
+@media (max-width: 359px) {
+  .barra-del-sitio .pestana-del-sitio {
+    font-size: 0.64rem;
+  }
+
+  .barra-del-sitio .pestana-del-sitio__icono {
+    padding-inline: 0.6rem;
+  }
+}
+
+/* Los menús de la cuenta y de avisos suben desde su pestaña, porque se abren hacia arriba. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  .barra-del-sitio .menu-de-la-cuenta__panel {
+    animation-name: abrir-menu-hacia-arriba;
+    transform-origin: bottom right;
+  }
+}
+
+@keyframes abrir-menu-hacia-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-del-sitio .pestana-del-sitio__icono {
+    transition: none;
+  }
+
+  .barra-del-sitio .pestana-del-sitio:active .pestana-del-sitio__icono {
+    transform: none;
+  }
+}
+
+/* Al final de los estilos de la barra, para ganarle al vidrio de cada tamaño: sin desenfoque o con
+ * menos transparencia, el vidrio es macizo. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .barra-del-sitio__vidrio::before,
+  .barra-del-sitio__pestanas::before {
+    background: rgb(14 59 46 / 0.97);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .barra-del-sitio__vidrio::before,
+  .barra-del-sitio__pestanas::before {
+    background: rgb(14 59 46);
+  }
+}

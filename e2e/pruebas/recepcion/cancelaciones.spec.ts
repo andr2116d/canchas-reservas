@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { canchaDePrueba } from "../../soporte/check-in-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
@@ -37,13 +38,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const canchas = (await (await administracion.request.get("/api/canchas")).json()) as { nombre: string; id: number }[];
-  canchaId = canchas.find(({ nombre }) => nombre === cancha)?.id ?? 0;
-  if (!canchaId) {
-    const creada = await administracion.request.post("/api/canchas", { data: { canchas: [{ nombre: cancha, tipo: "FUTBOL_5", tieneIluminacion: true, caracteristicas: [], nota: "" }] } });
-    expect(creada.status(), await creada.text()).toBe(201);
-    canchaId = ((await creada.json()) as { id: number }[])[0].id;
-  }
+  canchaId = await canchaDePrueba(administracion.request, cancha);
   const regla = await administracion.request.put("/api/cancelacion/regla", { data: REGLA });
   expect(regla.status(), await regla.text()).toBe(200);
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 13 : 12);

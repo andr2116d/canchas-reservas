@@ -1,4 +1,3 @@
-import { TARJETA } from "@/compartido/ui/estilos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { AdicionalOfrecido } from "../servicios/reservas";
 
@@ -12,11 +11,11 @@ interface MaterialDelLocalProps {
 export function MaterialDelLocal({ adicionales, pedidos, alternar }: MaterialDelLocalProps) {
   if (adicionales.length === 0) return null;
   return (
-    <fieldset className={TARJETA}>
+    <fieldset className="material-del-local">
       <legend className="sr-only">Material del local</legend>
-      <h2 aria-hidden="true" className="font-titular text-3xl font-black text-cancha">Material del local</h2>
-      <p className="mt-1 text-sm text-grava">Marca lo que quieres que te tengan listo. No se cobra: solo se paga si se pierde o se rompe.</p>
-      <ul className="mt-4 grid gap-2">
+      <h2 aria-hidden="true" className="text-lg font-bold">¿Te dejamos algo listo en la cancha?</h2>
+      <p className="mt-1 text-sm text-grava">No se cobra: solo se paga si se pierde o se rompe.</p>
+      <ul className="mt-3 grid gap-2">
         {adicionales.map((adicional) => (
           <li key={adicional.id}>
             <label className="material-del-local__opcion">

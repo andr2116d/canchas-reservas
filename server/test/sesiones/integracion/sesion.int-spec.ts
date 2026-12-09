@@ -8,6 +8,7 @@ import { unJugadorValido } from '../../usuarios/fabricas/datos-registro-jugador'
 import { cookieDeSesion } from '../../compartido/soporte/cookie-de-sesion';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
+import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
 
 function tokenDe(cookie: string): string {
   return cookie.split(';')[0].replace('sesion=', '');
@@ -115,15 +116,40 @@ describe('Sesión del jugador', () => {
       expect(respuesta.status).toBe(401);
     });
 
-    it('responde 401 si la sesión lleva 15 minutos sin actividad', async () => {
-      const cookie = cookieDeSesion((await registrar()).headers);
-      await prisma.sesion.updateMany({
-        data: { ultimaActividadEn: new Date(Date.now() - 15 * 60 * 1000) },
+    const sinActividadDesde = (minutos: number) =>
+      prisma.sesion.updateMany({
+        data: { ultimaActividadEn: new Date(Date.now() - minutos * 60_000) },
       });
+
+    it('la sesión de un jugador sigue viva a los 29 minutos sin actividad', async () => {
+      const cookie = cookieDeSesion((await registrar()).headers);
+      await sinActividadDesde(29);
+
+      const respuesta = await consultarCuenta(cookie.split(';')[0]);
+
+      expect(respuesta.status).toBe(200);
+    });
+
+    it('responde 401 si la sesión de un jugador lleva 30 minutos sin actividad', async () => {
+      const cookie = cookieDeSesion((await registrar()).headers);
+      await sinActividadDesde(30);
 
       const respuesta = await consultarCuenta(cookie.split(';')[0]);
 
       expect(respuesta.status).toBe(401);
+    });
+
+    it('la sesión del personal aguanta hasta 2 horas sin actividad', async () => {
+      const cookie = await sesionDeAdministrador(app);
+      const actual = () =>
+        request(app.getHttpServer())
+          .get('/api/sesiones/actual')
+          .set('Cookie', cookie);
+
+      await sinActividadDesde(119);
+      await actual().expect(200);
+      await sinActividadDesde(120);
+      await actual().expect(401);
     });
 
     it('responde 401 si la sesión superó su duración máxima', async () => {

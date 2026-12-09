@@ -14,7 +14,7 @@ export function IconoDelLibro({ className = "" }: { className?: string }) {
 export function CabeceraDelLibro({ titulo, resumen, children }: { titulo: string; resumen: string; children?: ReactNode }) {
   return (
     <header className="bg-cancha bg-[repeating-linear-gradient(90deg,var(--color-cancha)_0_7rem,var(--color-cancha-clara)_7rem_14rem)] print:hidden">
-      <div className="envoltura-del-sitio flex flex-col gap-4 pt-32 pb-10">
+      <div className="envoltura-del-sitio flex flex-col gap-4 pt-(--espacio-de-la-marca) pb-10 md:pt-32">
         <p className="flex items-center gap-2 text-sm font-extrabold tracking-[0.12em] text-capitan uppercase">
           <IconoDelLibro className="h-5 w-auto" />
           Libro de Reclamaciones

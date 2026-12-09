@@ -2,7 +2,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { guardarReserva } from "../../soporte/base-de-pruebas";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { abrirLaHora, cancha, canchasALaHora, diaLargo, elegirCancha, horaDeInicio, tuTurno, verTodasLasCanchas } from "../../soporte/mapa-de-prueba";
+import { abrirLaHora, cancha, canchasALaHora, diaLargo, elegirCancha, horaDeInicio, tuTurno } from "../../soporte/mapa-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 
 // Esta prueba es dueña del horario, las tarifas y las canchas «Disp»: corre al final y en orden.
@@ -35,20 +35,16 @@ test.beforeAll(async ({ browser }) => {
 });
 
 
-/** Abre «Reservar» mañana a esa hora y muestra también las canchas que no están libres. */
-async function abrirManana(pagina: Page, desde: string) {
-  await abrirLaHora(pagina, MANANA, desde);
-  await verTodasLasCanchas(pagina, desde);
-}
+/** Abre «Reservar» mañana a esa hora. */
+const abrirManana = (pagina: Page, desde: string) => abrirLaHora(pagina, MANANA, desde);
 
 test("cualquiera, sin iniciar sesión, elige una fecha y ve las canchas activas con los turnos del día", async ({ page }) => {
   await abrirManana(page, "19:30");
 
   await expect(cancha(page, "Disp Uno", "19:30")).toHaveAccessibleName("Disp Uno, libre");
-  await expect(cancha(page, "Disp Uno", "19:30")).toContainText("Libre · con luz");
   await expect(cancha(page, "Disp Dos", "19:30")).toHaveAccessibleName("Disp Dos, sin luz");
+  // Todas las horas del día van en la misma cinta, de día y de noche.
   await expect(horaDeInicio(page, "22:30")).toBeVisible();
-  await page.getByRole("button", { name: /^De día/ }).click();
   await expect(horaDeInicio(page, "00:30")).toBeVisible();
 });
 
@@ -63,10 +59,10 @@ test("cada turno se ve libre, pendiente, ocupado o en mantenimiento, sin decir d
 test("cada turno libre muestra su precio y el adelanto mínimo", async ({ page }) => {
   await abrirManana(page, "19:30");
 
-  await expect(horaDeInicio(page, "19:30")).toContainText("S/ 80.00");
-  await expect(horaDeInicio(page, "19:30")).toContainText("Adelanto S/ 40.00");
+  await expect(horaDeInicio(page, "19:30")).toHaveAccessibleName(/· S\/ 80\.00 ·/);
   await elegirCancha(page, "Disp Uno", "19:30");
-  await expect(tuTurno(page)).toContainText("Lo separas con S/ 40.00 de adelanto (50 %)");
+  await expect(tuTurno(page)).toContainText("S/ 80.00 precio final, con IGV");
+  await expect(tuTurno(page)).toContainText("Separas con S/ 40.00");
 });
 
 test("no muestra canchas desactivadas ni turnos fuera del horario", async ({ page }) => {
@@ -74,14 +70,13 @@ test("no muestra canchas desactivadas ni turnos fuera del horario", async ({ pag
 
   await expect(canchasALaHora(page, "08:30").getByRole("button", { name: /^Disp Apagada/ })).toHaveCount(0);
   await expect(horaDeInicio(page, "00:00")).toHaveCount(0);
-  await page.getByRole("button", { name: /^De noche/ }).click();
   await expect(horaDeInicio(page, "23:30")).toHaveCount(0);
 });
 
 test("un tipo de cancha sin tarifa no deja elegir sus turnos y dice por qué", async ({ page }) => {
   await abrirManana(page, "08:30");
 
-  await page.getByRole("button", { name: /^Fútbol 7:/ }).click();
+  await page.getByRole("button", { name: /^Fútbol 7,/ }).click();
 
   await expect(page.getByText("Fútbol 7 todavía no tiene precio: sus turnos aún no se pueden reservar.")).toBeVisible();
 });
@@ -92,9 +87,6 @@ test("no deja elegir turnos que ya empezaron ni fechas anteriores a hoy", async 
   await page.goto("/reservar");
 
   await expect(page.getByText(/^Ya (empezó 1 turno|empezaron \d+ turnos) de hoy\.$/)).toBeVisible({ timeout: 15_000 });
-  // Pasadas las 18:00 solo quedan turnos de noche y no hay pestaña de día: en ningún caso se ofrece el de las 00:30.
-  const deDia = page.getByRole("button", { name: /^De día/ });
-  if (await deDia.count()) await deDia.click();
   await expect(horaDeInicio(page, "00:30")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Días anteriores" })).toBeDisabled();
   expect((await page.request.get(`/api/disponibilidad?fecha=${fechaDeLima(-1)}`)).status()).toBe(400);
@@ -119,8 +111,7 @@ test("reservar se actualiza sin recargar en menos de 10 segundos", async ({ page
 
   await comoAdministrador(browser, (admin) => bloquear(admin, canchas["Disp Dos"], "14:30", "15:30"));
 
-  await page.getByRole("button", { name: /^Ver también/ }).click({ timeout: 10_000 });
-  await expect(cancha(page, "Disp Dos", "14:30")).toHaveAccessibleName("Disp Dos, mantenimiento");
+  await expect(cancha(page, "Disp Dos", "14:30")).toHaveAccessibleName("Disp Dos, mantenimiento", { timeout: 10_000 });
 });
 
 test("en el celular se ve y se usa sin salirse de la pantalla", async ({ page, isMobile }) => {
@@ -147,7 +138,7 @@ test("el jugador ve los turnos dentro de la misma web, con su cuenta en la barra
   await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toHaveCount(0);
 });
 
-test("el panel de la foto y el plano del local se mueven juntos y una cancha libre lleva a reservarla", async ({ page }) => {
+test("el panel de la foto y el plano del local se mueven juntos y una cancha libre se reserva desde su tarjeta", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("form", { name: "Arma tu partido" });
   await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
@@ -155,21 +146,39 @@ test("el panel de la foto y el plano del local se mueven juntos y una cancha lib
   await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
 
   await expect(panel).toContainText("a las 20:30");
-  const plano = page.getByRole("list", { name: "Canchas del local, vistas desde arriba" });
-  await plano.getByRole("link", { name: "Disp Uno: libre a las 20:30. Reservarla" }).click();
+  const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
+  await plano.getByRole("button", { name: "Disp Uno: libre a las 20:30" }).click();
+  await page.getByRole("article", { name: "Disp Uno" }).getByRole("link", { name: "Reservar Disp Uno" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/reservar\\?fecha=${MANANA}&tipo=FUTBOL_5&desde=20%3A30&cancha=\\d+`));
   await expect(tuTurno(page)).toContainText("Disp Uno");
 });
 
-test("una cancha sin luz no se ofrece de noche en el plano y lo dice", async ({ page }) => {
+test("las flechas del plano cambian la hora también en el panel", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("form", { name: "Arma tu partido" });
   await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
   await panel.getByRole("button", { name: /^De noche/ }).click();
   await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
 
-  const plano = page.getByRole("list", { name: "Canchas del local, vistas desde arriba" });
-  await expect(plano.getByRole("img", { name: "Disp Dos, solo de día: sin luz a las 20:30" })).toBeVisible();
-  await expect(plano.getByRole("link", { name: /^Disp Dos/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Hora siguiente" }).click();
+
+  await expect(page.getByRole("status", { name: "Hora que se ve en el plano" })).toContainText("21:30");
+  await expect(panel).toContainText("a las 21:30");
+  await expect(page.getByRole("list", { name: "Canchas de fútbol 5 a las 21:30" })).toBeVisible();
+});
+
+test("una cancha sin luz no se reserva de noche en el plano y su tarjeta dice por qué", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
+  await panel.getByRole("button", { name: /^De noche/ }).click();
+  await panel.getByRole("button", { name: /^20:30, \d+ libres?$/ }).click();
+
+  const plano = page.getByRole("list", { name: "Canchas de fútbol 5 a las 20:30" });
+  await plano.getByRole("button", { name: "Disp Dos, solo de día: sin luz a las 20:30" }).click();
+
+  const tarjeta = page.getByRole("article", { name: "Disp Dos" });
+  await expect(tarjeta).toContainText("No tiene luz para jugar de noche: se reserva solo de día.");
+  await expect(tarjeta.getByRole("link")).toHaveCount(0);
 });

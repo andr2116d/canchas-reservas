@@ -12,10 +12,20 @@
   padding-block: 7.5rem 3rem;
 }
 
+/* En el celular arriba solo va la marca: el texto empieza justo debajo (pestanas-del-sitio.css). */
+@media (max-width: 767px) {
+  .presentacion-del-club__contenido {
+    padding-top: var(--espacio-de-la-marca);
+  }
+}
+
+/* En escritorio la foto ocupa toda la primera pantalla: lo que sigue aparece al bajar, nunca cortado
+ * al pie. El texto y el panel se centran en ella; el panel crece hacia ambos lados. */
 @media (min-width: 1024px) {
   .presentacion-del-club__contenido {
     grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-    min-height: min(46rem, 100svh);
+    align-content: center;
+    min-height: 100svh;
     padding-bottom: 3.5rem;
   }
 }
@@ -44,10 +54,6 @@
   color: var(--color-botella);
 }
 
-.antetitulo-de-la-portada--sobre-foto {
-  color: var(--color-capitan);
-}
-
 .titulo-de-la-portada {
   font-family: var(--font-titular);
   font-size: clamp(2.8rem, 6vw, 4.4rem);
@@ -62,133 +68,100 @@
   scroll-margin-top: 4.5rem;
 }
 
-.seccion-de-la-portada--oscura {
-  overflow-x: clip;
+/* La maqueta del local ocupa su sección de borde a borde, con su propio cielo. */
+.seccion-del-local {
+  scroll-margin-top: 4.5rem;
+  background-color: var(--color-cancha);
+  color: var(--color-tiza);
+}
+
+.seccion-del-local .titulo-de-la-portada,
+.seccion-de-la-portada--cancha .titulo-de-la-portada {
+  color: var(--color-papel);
+}
+
+.seccion-del-local .antetitulo-de-la-portada,
+.seccion-de-la-portada--cancha .antetitulo-de-la-portada {
+  color: var(--color-capitan);
+}
+
+/* Una sección sobre la cancha oscura, con el césped cortado en franjas, para alternar con las de tiza. */
+.seccion-de-la-portada--cancha {
   background-color: var(--color-cancha);
   background-image: repeating-linear-gradient(90deg, var(--color-cancha) 0 7rem, var(--color-cancha-clara) 7rem 14rem);
   color: var(--color-tiza);
 }
 
-.seccion-de-la-portada--oscura .titulo-de-la-portada {
-  color: var(--color-papel);
-}
-
-.seccion-de-la-portada--oscura .antetitulo-de-la-portada {
-  color: var(--color-capitan);
-}
-
-.seccion-de-la-portada--franjas {
-  background-color: #eef3eb;
-  background-image: repeating-linear-gradient(90deg, #eef3eb 0 7rem, #e8efe5 7rem 14rem);
-}
-
-.promesas {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding-block: 2.2rem;
-}
-
-.promesas li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  border-left: 1px solid rgb(244 246 239 / 0.15);
-  padding-inline: 1.5rem;
-}
-
-.promesas li:first-child {
-  border-left: 0;
-  padding-left: 0;
-}
-
-@media (max-width: 860px) {
-  .promesas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 1.6rem;
-  }
-
-  .promesas li:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
-  }
-}
-
-@media (max-width: 480px) {
-  .promesas {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .promesas li {
-    border-left: 0;
-    padding-left: 0;
-  }
-}
-
-/* Los pasos sobre una línea de banda: un punto de capitán en cada uno. */
-.pasos-para-reservar {
-  display: grid;
-  align-content: start;
-  gap: 1.6rem;
-  border-left: 3px solid var(--color-botella);
-  padding-left: 1.75rem;
-}
-
-.pasos-para-reservar li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.pasos-para-reservar li::before {
-  position: absolute;
-  top: 0.3rem;
-  left: calc(-1.75rem - 0.6rem);
-  width: 1rem;
-  height: 1rem;
-  border: 3px solid var(--color-botella);
-  border-radius: 999px;
-  background: var(--color-capitan);
-  content: "";
-}
-
-.pregunta-frecuente {
-  border: 1px solid var(--color-linea);
-  border-radius: 1.1rem;
+/* El local en cifras: una franja clara entre la foto y el plano, con las cifras como en un marcador. */
+.marcador-del-local {
+  border-block: 1px solid var(--color-linea);
   background: var(--color-papel);
 }
 
-.pregunta-frecuente summary {
+.marcador-del-local__datos {
+  display: grid;
+  grid-template-columns: repeat(var(--cantidad, 4), minmax(0, 1fr));
+}
+
+.marcador-del-local__datos > li + li {
+  border-left: 1px solid var(--color-linea);
+}
+
+.marcador-del-local__dato {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem 1.25rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  cursor: pointer;
-  list-style: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  height: 100%;
+  padding: 1.9rem 1.5rem;
+  transition: background-color 150ms ease;
 }
 
-.pregunta-frecuente summary::-webkit-details-marker {
-  display: none;
+.marcador-del-local__datos > li:first-child .marcador-del-local__dato {
+  padding-left: 0;
 }
 
-.pregunta-frecuente summary::after {
-  font-family: var(--font-titular);
-  font-size: 1.6rem;
-  line-height: 1;
-  color: var(--color-botella);
-  content: "+";
+@media (hover: hover) {
+  .marcador-del-local__dato:hover {
+    background: var(--color-tiza);
+  }
 }
 
-.pregunta-frecuente[open] summary::after {
-  content: "−";
-}
-
-.pregunta-frecuente summary:focus-visible {
+.marcador-del-local__dato:focus-visible {
   outline: 3px solid var(--color-botella);
   outline-offset: -3px;
-  border-radius: 1.1rem;
+}
+
+.marcador-del-local__cifra {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-titular);
+  font-size: clamp(2.6rem, 4.5vw, 3.6rem);
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--color-cancha);
+  font-variant-numeric: tabular-nums;
+}
+
+/* En tableta y celular, dos por fila; el borde separa las columnas y las filas. */
+@media (max-width: 860px) {
+  .marcador-del-local__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .marcador-del-local__datos > li:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .marcador-del-local__datos > li:nth-child(n + 3) {
+    border-top: 1px solid var(--color-linea);
+  }
+
+  .marcador-del-local__datos > li:nth-child(odd) .marcador-del-local__dato {
+    padding-left: 0;
+  }
+
+  .marcador-del-local__dato {
+    padding: 1.4rem 1rem;
+  }
 }
 
 .tabla-de-la-regla {
@@ -235,4 +208,80 @@
   z-index: -1;
   background: linear-gradient(0deg, rgb(9 33 26 / 0.95) 20%, rgb(9 33 26 / 0.2));
   content: "";
+}
+
+/* «Ver más» de cada sección: una barra a todo el ancho al pie, que dice qué hay en la página. */
+.ver-mas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  border: 1.5px solid rgb(14 59 46 / 0.18);
+  border-radius: 1.25rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.5rem;
+  background: var(--color-papel);
+  color: var(--color-cancha);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 100ms ease;
+}
+
+.ver-mas__flecha {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--color-cancha);
+  color: var(--color-capitan);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ver-mas:active {
+  transform: scale(0.99);
+}
+
+.ver-mas:focus-visible {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .ver-mas:hover {
+    border-color: var(--color-cancha);
+    background: var(--color-cancha);
+    color: var(--color-papel);
+  }
+
+  .ver-mas:hover .ver-mas__flecha {
+    background: var(--color-capitan);
+    color: var(--color-cancha);
+    transform: translateX(0.2rem);
+  }
+}
+
+/* A quién acudir: cada caso con su canal, en columnas que se acomodan al ancho. */
+.casos-de-contacto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.caso-de-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-top: 3px solid var(--color-capitan);
+  padding-top: 0.8rem;
+}
+
+.caso-de-contacto dt {
+  font-weight: 800;
+  color: var(--color-tinta);
+}
+
+.caso-de-contacto dd {
+  color: var(--color-grava);
 }

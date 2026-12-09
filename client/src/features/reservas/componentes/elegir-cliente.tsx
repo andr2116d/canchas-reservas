@@ -14,6 +14,7 @@ import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-doc
 import { esquemaDeAlta, esquemaDeBusqueda, type DatosDeAlta, type DatosDeBusqueda } from "../esquemas/recepcion.schema";
 import { buscarClientes, mensajeDeRecepcion, registrarCliente, type ClienteDeRecepcion } from "../servicios/recepcion.api";
 import { CamposDeBusquedaDeCliente } from "./campos-de-busqueda-de-cliente";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 export function identidad(cliente: ClienteDeRecepcion) {
   const tipo = cliente.tipoDocumento === "DNI" ? "DNI" : "Carné de extranjería";
@@ -37,9 +38,9 @@ function AvisoDePrivacidad() {
   );
 }
 
-function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusqueda; alElegir: Seleccionar; alVolver: () => void }) {
+function AltaDeCliente({ busqueda, alElegir, alVolver, dominioCorporativo }: { busqueda: DatosDeBusqueda; alElegir: Seleccionar; alVolver: () => void; dominioCorporativo: string }) {
   const formulario = useForm<DatosDeAlta>({
-    resolver: zodResolver(esquemaDeAlta),
+    resolver: zodResolver(esquemaDeAlta(dominioCorporativo)),
     defaultValues: {
       nombres: "", apellidos: "", fechaNacimiento: "", correo: "", versionDelAviso: "",
       tipoDocumento: busqueda.tipoDocumento,
@@ -65,7 +66,7 @@ function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusq
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoDeTexto nombre="nombres" etiqueta="Nombres" maxLength={80} />
             <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" maxLength={80} />
-            <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />
+            <CampoDeFechaDeNacimiento />
             <CampoDeTexto nombre="celular" etiqueta="Celular" inputMode="tel" filtrarEntrada={filtrarCelular} />
           </div>
           <CamposDelDocumento />
@@ -82,7 +83,7 @@ function AltaDeCliente({ busqueda, alElegir, alVolver }: { busqueda: DatosDeBusq
   );
 }
 
-export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
+export function ElegirCliente({ alElegir, dominioCorporativo }: { alElegir: Seleccionar; dominioCorporativo: string }) {
   const formulario = useForm<DatosDeBusqueda>({ resolver: zodResolver(esquemaDeBusqueda), defaultValues: { por: "documento", tipoDocumento: "DNI", numeroDocumento: "", celular: "" } });
   const [encontrados, setEncontrados] = useState<ClienteDeRecepcion[]>();
   const [ultimaBusqueda, setUltimaBusqueda] = useState<DatosDeBusqueda>();
@@ -101,7 +102,7 @@ export function ElegirCliente({ alElegir }: { alElegir: Seleccionar }) {
     } else setError(mensajeDeRecepcion(respuesta));
   });
 
-  if (registrar && ultimaBusqueda) return <AltaDeCliente busqueda={ultimaBusqueda} alElegir={alElegir} alVolver={() => setRegistrar(false)} />;
+  if (registrar && ultimaBusqueda) return <AltaDeCliente busqueda={ultimaBusqueda} alElegir={alElegir} alVolver={() => setRegistrar(false)} dominioCorporativo={dominioCorporativo} />;
 
   return (
     <section className={TARJETA} aria-labelledby="buscar-cliente">

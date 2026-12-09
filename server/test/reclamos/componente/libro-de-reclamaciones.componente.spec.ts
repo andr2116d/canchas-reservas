@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { crearComponenteDePrueba } from '../../compartido/soporte/crear-componente-de-prueba';
-import { RESUELTO } from '../dobles/verificador-de-prueba';
+import { RESUELTO } from '../../desafios/dobles/verificador-de-prueba';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 describe('Libro de Reclamaciones · componente', () => {

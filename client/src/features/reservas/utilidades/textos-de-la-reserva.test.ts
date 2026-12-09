@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { momentoDelLocal, saldoEnElLocal, textoDelPlazo, tiempoRestante } from "./textos-de-la-reserva";
+import { momentoDelLocal, saldoEnElLocal, textoDelPlazo, tiempoRestante, ventanaDeCheckIn } from "./textos-de-la-reserva";
 
 describe("textos de la reserva", () => {
   it("escribe un momento con el día y la hora de Lima", () => {
@@ -27,5 +27,14 @@ describe("textos de la reserva", () => {
     expect(tiempoRestante(15 * 60)).toBe("15:00");
     expect(tiempoRestante(65)).toBe("1:05");
     expect(tiempoRestante(0)).toBe("0:00");
+  });
+
+  it("la ventana de check-in va de N minutos antes del inicio a M minutos después", () => {
+    expect(ventanaDeCheckIn("19:00", { minutosAntes: 30, minutosDespues: 15 })).toEqual({ desde: "18:30", hasta: "19:15" });
+  });
+
+  it("la ventana de check-in no pasa a otro día", () => {
+    expect(ventanaDeCheckIn("00:10", { minutosAntes: 30, minutosDespues: 15 })).toEqual({ desde: "00:00", hasta: "00:25" });
+    expect(ventanaDeCheckIn("23:30", { minutosAntes: 0, minutosDespues: 45 })).toEqual({ desde: "23:30", hasta: "23:59" });
   });
 });

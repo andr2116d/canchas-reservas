@@ -9,6 +9,7 @@ import {
   fechaEnLima,
   horaEnLima,
 } from '../../../compartido/dominio/momento-en-lima';
+import { limitesDeLlegada } from '../../adelanto/api-adelanto';
 import {
   type PlazoDeCancelacion,
   ReglaDeCancelacion,
@@ -56,6 +57,8 @@ export interface VistaDeMiReserva {
   /** Cuándo cambia sola lo que se ve: un vencimiento, un plazo, el inicio o el fin del turno. */
   proximoCambio: Date | null;
   plazos: PlazoDeCancelacion[];
+  /** Desde y hasta cuándo se hace el check-in, con la ventana que guardó la reserva. */
+  llegada: { desde: Date; hasta: Date };
   adicionales: { nombre: string; precio: string }[];
   pagos: {
     concepto: PagoDeLaReserva['concepto'];
@@ -126,6 +129,10 @@ export class ConsultarMiReservaUseCase {
       ahora,
       proximoCambio: primerCambio(reserva, estado, plazos, ahora),
       plazos,
+      llegada: limitesDeLlegada(
+        reserva.inicio,
+        reserva.ventanaDeLlegada ?? undefined,
+      ),
       ...lasCuentas(reserva, estado),
       reubicacion: reserva.reubicacion,
       cancelacion: laCancelacion(reserva.cancelacion),

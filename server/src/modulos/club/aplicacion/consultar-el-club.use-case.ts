@@ -1,8 +1,11 @@
-import {
-  TIPOS_DE_CANCHA,
-  type TipoDeCancha,
-} from '../../../compartido/dominio/tipo-de-cancha';
-import type { AdelantoRepository } from '../../adelanto/api-adelanto';
+import { TIPOS_DE_CANCHA } from '../../../compartido/dominio/tipo-de-cancha';
+import type {
+  AdelantoRepository,
+  PorcentajeDeAdelanto,
+  VentanaDeLlegada,
+  VentanaDeLlegadaUseCase,
+} from '../../adelanto/api-adelanto';
+import type { PlazoVigenteUseCase } from '../../plazo-de-pago/api-plazo-de-pago';
 import type { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
 import type {
   RangoDeCancelacion,
@@ -20,13 +23,9 @@ import type {
   CanchaDelClub,
   CatalogoDelClub,
 } from './catalogo-del-club.port';
+import { type TarifaDelClub, tarifaDelClub } from './tarifa-del-club';
 
-export interface TarifaDelClub {
-  tipo: TipoDeCancha;
-  precioDia: string;
-  precioNoche: string;
-  duracionDelTurnoHoras: number;
-}
+export type { TarifaDelClub } from './tarifa-del-club';
 
 export interface DiaDelClub {
   dia: DiaDeLaSemana;
@@ -47,6 +46,10 @@ export interface ClubPublico {
   adicionales: AdicionalDelClub[];
   /** Identidad del local (razón social, RUC, dirección, teléfonos y correo); nula si no se guardó. */
   local: DatosDelLocalPublicos | null;
+  /** Cuánto se retiene un turno separado para pagarlo: el vigente o el de por defecto. */
+  minutosParaPagar: number;
+  /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
+  llegada: VentanaDeLlegada;
 }
 
 /** Los datos del local tal como se muestran al público. */
@@ -68,6 +71,8 @@ export interface DependenciasDelClub {
   reglas: Pick<ReglaDeCancelacionRepository, 'vigente'>;
   catalogo: CatalogoDelClub;
   local: Pick<DatosPublicosDelLocalUseCase, 'vigentes'>;
+  plazo: Pick<PlazoVigenteUseCase, 'ejecutar'>;
+  llegada: Pick<VentanaDeLlegadaUseCase, 'consultar'>;
 }
 
 function diasQueAbre(horario: HorarioSemanal): DiaDelClub[] {
@@ -90,24 +95,41 @@ export class ConsultarElClubUseCase {
   constructor(private readonly de: DependenciasDelClub) {}
 
   async ejecutar(): Promise<ClubPublico> {
-    const [canchas, adicionales, horario, adelanto, regla, tarifas, local] =
+    const [canchas, adicionales, horario, adelanto, regla, local] =
       await Promise.all([
         this.de.catalogo.canchasOperativas(),
         this.de.catalogo.adicionalesActivos(),
         this.de.horarios.vigente(),
         this.de.adelantos.vigente(),
         this.de.reglas.vigente(),
-        this.tarifasVigentes(),
         this.localVigente(),
       ]);
+    const condiciones = await this.condicionesDeReserva();
     return {
       canchas,
-      tarifas,
+      tarifas: await this.tarifasVigentes(
+        horario?.horario,
+        adelanto?.porcentaje,
+      ),
       horario: horario ? { dias: diasQueAbre(horario.horario) } : null,
       adelanto: adelanto?.porcentaje.valor ?? null,
       cancelacion: regla ? [...regla.regla.rangos] : null,
       adicionales,
       local,
+      ...condiciones,
+    };
+  }
+
+  /** El plazo para pagar y la ventana de llegada que rigen para una reserva nueva. */
+  private async condicionesDeReserva() {
+    const [plazo, llegada] = await Promise.all([
+      this.de.plazo.ejecutar(),
+      this.de.llegada.consultar(),
+    ]);
+    const { minutosAntes, minutosDespues } = llegada.vigente ?? llegada.inicial;
+    return {
+      minutosParaPagar: plazo.valor,
+      llegada: { minutosAntes, minutosDespues },
     };
   }
 
@@ -118,21 +140,15 @@ export class ConsultarElClubUseCase {
     return publicos;
   }
 
-  private async tarifasVigentes(): Promise<TarifaDelClub[]> {
+  private async tarifasVigentes(
+    horario?: HorarioSemanal,
+    porcentaje?: PorcentajeDeAdelanto,
+  ): Promise<TarifaDelClub[]> {
     const versiones = await Promise.all(
       TIPOS_DE_CANCHA.map((tipo) => this.de.tarifas.vigente(tipo)),
     );
     return versiones.flatMap((version) =>
-      version
-        ? [
-            {
-              tipo: version.tarifa.tipo,
-              precioDia: version.tarifa.precioDia.enSoles(),
-              precioNoche: version.tarifa.precioNoche.enSoles(),
-              duracionDelTurnoHoras: version.tarifa.duracion.horas,
-            },
-          ]
-        : [],
+      version ? [tarifaDelClub(version.tarifa, horario, porcentaje)] : [],
     );
   }
 }

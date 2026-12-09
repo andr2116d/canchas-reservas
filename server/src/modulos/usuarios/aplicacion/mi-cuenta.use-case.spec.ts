@@ -74,6 +74,14 @@ describe('Mi cuenta', () => {
     });
   });
 
+  it('dice que una cuenta nueva aún no tiene la identidad validada', async () => {
+    const { consultar, jugador } = await preparar();
+
+    await expect(consultar.ejecutar(jugador)).resolves.toMatchObject({
+      identidadValidadaEn: null,
+    });
+  });
+
   it('la recepcionista corrige sus nombres y su fecha, pero no su correo ni su documento', async () => {
     const { consultar, recepcionista } = await preparar();
 
@@ -81,6 +89,19 @@ describe('Mi cuenta', () => {
       rol: 'RECEPCIONISTA',
       correo: 'valeria.leon@laprevia.pe',
       editables: ['nombres', 'apellidos', 'fechaNacimiento', 'celular'],
+    });
+  });
+
+  it('el jugador no puede cambiar su correo por uno del personal del local', async () => {
+    const { actualizar, jugador } = await preparar();
+
+    const error = await actualizar
+      .ejecutar(sesionDe(jugador), { correo: 'valeria@laprevia.pe' })
+      .catch((e: unknown) => e);
+
+    expect((error as ReglaInvalidaError).errores).toEqual({
+      correo:
+        'Usa un correo personal: @laprevia.pe es solo para el personal del local.',
     });
   });
 

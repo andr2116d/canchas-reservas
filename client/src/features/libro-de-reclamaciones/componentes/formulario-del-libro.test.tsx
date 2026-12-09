@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
-import { useEffect, useState } from "react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { desafioDePrueba } from "../../../../test/compartido/desafio/desafio-anti-bots-de-prueba";
 import { unaConstancia } from "../../../../test/features/libro-de-reclamaciones/constancia-de-prueba";
 import { registrarHoja } from "../servicios/libro.api";
 import { FormularioDelLibro } from "./formulario-del-libro";
@@ -9,25 +9,7 @@ import { FormularioDelLibro } from "./formulario-del-libro";
 vi.mock("../servicios/libro.api", () => ({ registrarHoja: vi.fn() }));
 const registrarSimulado = vi.mocked(registrarHoja);
 
-// El widget anti-bots corre en el navegador real; aquí deja la solución en su campo oculto,
-// al aparecer o, si la prueba lo pide, un rato después.
-const desafio = vi.hoisted(() => ({ tardaMs: 0 }));
-vi.mock("./desafio-anti-bots", () => ({
-  DesafioAntiBots: function DesafioDePrueba() {
-    const [solucion, setSolucion] = useState(desafio.tardaMs ? "" : "desafio-resuelto");
-    useEffect(() => {
-      if (!desafio.tardaMs) return;
-      const espera = setTimeout(() => setSolucion("desafio-resuelto"), desafio.tardaMs);
-      return () => clearTimeout(espera);
-    }, []);
-    return (
-      <>
-        <p>Verificación anti-bots</p>
-        <input type="hidden" name="altcha" value={solucion} />
-      </>
-    );
-  },
-}));
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => import("../../../../test/compartido/desafio/desafio-anti-bots-de-prueba"));
 
 const campo = (etiqueta: string) => screen.getByLabelText(new RegExp(`^${etiqueta}`));
 const continuar = (persona: UserEvent) => persona.click(screen.getByRole("button", { name: "Continuar" }));
@@ -56,7 +38,7 @@ async function llegarAlUltimoPaso(persona: UserEvent) {
 describe("FormularioDelLibro", () => {
   beforeEach(() => {
     registrarSimulado.mockReset();
-    desafio.tardaMs = 0;
+    desafioDePrueba.tardaMs = 0;
   });
 
   it("no avanza al siguiente paso si faltan datos y dice cuáles", async () => {
@@ -154,7 +136,7 @@ describe("FormularioDelLibro", () => {
 
     it("si se envía mientras la verificación sigue, espera a que termine y la envía", async () => {
       const persona = userEvent.setup();
-      desafio.tardaMs = 600;
+      desafioDePrueba.tardaMs = 600;
       registrarSimulado.mockResolvedValue({ tipo: "aceptado", cuerpo: unaConstancia() });
       render(<FormularioDelLibro />);
       await llegarAlUltimoPaso(persona);

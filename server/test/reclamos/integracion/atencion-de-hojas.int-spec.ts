@@ -7,7 +7,7 @@ import { esperarCorreos } from '../../compartido/soporte/bandeja-de-mailpit';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
-import { conDesafio } from '../fabricas/desafio-resuelto';
+import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 
 const HOY = fechaEnLima(new Date());

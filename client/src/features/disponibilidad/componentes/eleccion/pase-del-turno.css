@@ -1,0 +1,128 @@
+/* El pase del turno: la ficha del partido, el precio y qué hacer. Al costado en pantallas anchas;
+ * en el celular, una barra fija abajo con lo justo para seguir. */
+.pase-del-turno {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+
+.pase-del-turno__aviso {
+  padding: 0.75rem 1.1rem;
+  background: #fbf1dc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7a4e00;
+}
+
+.pase-del-turno__cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.35rem 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-grava);
+}
+
+.pase-del-turno__cuenta strong {
+  font-family: var(--font-titular);
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: var(--color-cancha);
+}
+
+.pase-del-turno__cuenta p + p strong {
+  font-size: 1rem;
+}
+
+.pase-del-turno__acciones {
+  padding: 0.75rem 1.35rem 1.35rem;
+}
+
+.pase-del-turno__vacio {
+  padding: 1.25rem 1.35rem;
+  font-size: 0.9rem;
+  color: var(--color-grava);
+}
+
+/* En el celular: fija abajo, sobre la barra de pestañas, con la hora, la cancha, el precio y el botón. */
+@media (max-width: 1023px) {
+  .eleccion-del-turno {
+    padding-bottom: calc(11rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+  }
+
+  html:has(.pase-del-turno[data-elegido]) {
+    scroll-padding-bottom: calc(12rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+  }
+
+  .pase-del-turno[data-elegido] {
+    position: fixed;
+    right: 0;
+    bottom: calc(var(--alto-de-la-navegacion-de-abajo, env(safe-area-inset-bottom, 0px)) + 1.1rem);
+    left: 0;
+    z-index: 30;
+    width: min(30rem, calc(100% - 1.5rem));
+    margin-inline: auto;
+    border-radius: 1.3rem;
+  }
+
+  .pase-del-turno:not([data-elegido]) {
+    display: none;
+  }
+
+  .pase-del-turno .ficha-del-partido {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .pase-del-turno .ficha-del-partido__dorsal,
+  .pase-del-turno .ficha-del-partido__dia,
+  .pase-del-turno .ficha-del-partido__detalles,
+  .pase-del-turno .tu-turno__detalle {
+    display: none;
+  }
+
+  .pase-del-turno .ficha-del-partido__hora {
+    font-size: 1.6rem;
+  }
+
+  .pase-del-turno .ficha-del-partido__cancha {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .pase-del-turno__cuenta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    padding: 0.5rem 1rem 0;
+    font-size: 0.78rem;
+  }
+
+  .pase-del-turno__cuenta strong {
+    font-size: 1rem;
+  }
+
+  .pase-del-turno__acciones {
+    padding: 0.5rem 1rem 0.85rem;
+  }
+
+  /* El botón principal a todo el ancho; sin cuenta, «Crear cuenta» queda como enlace debajo. */
+  .pase-del-turno__acciones a {
+    width: 100%;
+  }
+
+  .pase-del-turno__acciones a + a {
+    min-height: 2.5rem;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

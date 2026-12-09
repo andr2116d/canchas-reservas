@@ -14,6 +14,7 @@ import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { RUTA_DEL_AVISO_DEL_PERSONAL } from "@/features/legal/ruta-del-aviso-del-personal";
 import { useDatosPropios } from "../hooks/use-datos-propios";
 import { DocumentoFijo } from "@/compartido/formulario/documento-fijo";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 interface FormularioDeDatosPropiosProps {
   cuenta: Cuenta;
@@ -35,7 +36,7 @@ export function FormularioDeDatosPropios({ cuenta, siguiente }: FormularioDeDato
             <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" autoComplete="family-name" maxLength={LARGOS.nombre} />
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
-            <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />
+            <CampoDeFechaDeNacimiento />
             <CampoDeTexto nombre="celular" etiqueta="Celular" type="tel" inputMode="numeric" autoComplete="tel-national" filtrarEntrada={filtrarCelular} />
           </div>
           {documentoFijo ? <DocumentoFijo cuenta={cuenta} /> : <CamposDelDocumento />}

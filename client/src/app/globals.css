@@ -12,13 +12,28 @@
 @import "../features/historial/componentes/historial.css";
 @import "../features/disponibilidad/componentes/disponibilidad.css";
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
+@import "../features/disponibilidad/componentes/eleccion/cinta-de-horas.css";
+@import "../features/disponibilidad/componentes/eleccion/zonas-del-local.css";
+@import "../compartido/reservas/pagina-de-la-reserva.css";
+@import "../compartido/reservas/ficha-del-partido.css";
+@import "../features/disponibilidad/componentes/eleccion/pase-del-turno.css";
 @import "../features/disponibilidad/componentes/partido/arma-tu-partido.css";
-@import "../features/disponibilidad/componentes/partido/plano-del-local.css";
+@import "../features/disponibilidad/componentes/plano/plano.css";
+@import "../features/disponibilidad/componentes/plano/tablero-del-plano.css";
 @import "../features/reservas/componentes/reservas.css";
+@import "../features/reservas/componentes/confirmar-reserva.css";
+@import "../features/reservas/componentes/pago/pago.css";
+@import "../features/reservas/componentes/pago/tarjeta-animada.css";
+@import "../features/reservas/componentes/confirmada/confirmada.css";
 @import "../compartido/sitio/sitio.css";
+@import "../compartido/sitio/barra-del-sitio.css";
+@import "../compartido/sitio/pestanas-del-sitio.css";
 @import "../compartido/sitio/paginas-del-sitio.css";
 @import "../features/portada/componentes/portada.css";
 @import "../features/portada/componentes/marcador-de-precios.css";
+@import "../features/portada/componentes/linea-del-partido.css";
+@import "../features/portada/componentes/como-se-cobra.css";
+@import "../features/portada/componentes/preguntas/preguntas.css";
 @import "../features/legal/componentes/legal.css";
 @import "../features/inicio/componentes/inicio.css";
 
@@ -40,6 +55,14 @@
   --color-alerta: #a86b00;
   --color-error: #b3261e;
   --color-error-fondo: #fbeceb;
+}
+
+/* Lo que cambia por un toque entra desde abajo: una cifra, una tarjeta. */
+@keyframes entrar-desde-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
 }
 
 /* La página no rebota al llegar a sus bordes y, si el sistema la estira igual, se ve el mismo fondo. */

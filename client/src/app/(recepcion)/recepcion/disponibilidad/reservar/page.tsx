@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 import Link from "next/link";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { leerTurnoElegido } from "@/compartido/sesion/turno-elegido";
@@ -15,7 +16,7 @@ export default async function PaginaDeReservaEnRecepcion({ searchParams }: { sea
   return (
     <>
       <EncabezadoDeSeccion titulo="Reservar turno" accion={<Link className={BOTON_SECUNDARIO} href="/recepcion/disponibilidad">Volver al mapa</Link>} />
-      {turno ? <ReservarEnRecepcion turno={turno} /> : <p role="alert" className="text-error">Elige un turno en el mapa para reservarlo.</p>}
+      {turno ? <ReservarEnRecepcion turno={turno} dominioCorporativo={dominioCorporativo()} /> : <p role="alert" className="text-error">Elige un turno en el mapa para reservarlo.</p>}
     </>
   );
 }

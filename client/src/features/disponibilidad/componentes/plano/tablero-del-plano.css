@@ -1,0 +1,485 @@
+/* El tablero bajo la maqueta, en papel claro: a la izquierda el tiempo (día, hora, luz y la línea del
+ * día) y a la derecha la cancha que se ofrece. Los movimientos responden a lo que se toca: el botón de
+ * la línea se desliza, la hora y la tarjeta entran desde abajo y los botones se hunden al presionarlos. */
+.tablero-del-plano {
+  --deslizar: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --entrar: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  grid-area: tablero;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2.5rem;
+  min-height: 15rem;
+  margin-top: -1.5rem;
+  border-radius: 2rem;
+  padding: 1.75rem 2rem;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 40px 80px -40px rgb(0 0 0 / 0.75);
+}
+
+/* Botones redondos de flecha: se hunden al presionar y se apagan en los extremos. */
+.tiempo-del-plano__flecha {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border: 1px solid var(--color-linea);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--color-botella);
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+
+.tiempo-del-plano__flecha:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.tiempo-del-plano__flecha:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+.tiempo-del-plano__flecha:focus-visible,
+.tarjeta-de-la-cancha__reservar:focus-visible {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .tiempo-del-plano__flecha:hover:not(:disabled) {
+    border-color: var(--color-botella);
+    background: var(--color-tiza);
+  }
+
+  .tarjeta-de-la-cancha__reservar:hover {
+    background: #e6f29a;
+    box-shadow: 0 10px 24px -12px rgb(23 87 63 / 0.6);
+  }
+}
+
+.tiempo-del-plano {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.tiempo-del-plano__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+.tiempo-del-plano__paso-a-paso {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tiempo-del-plano__fecha {
+  display: flex;
+  min-width: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.tiempo-del-plano__nombre-del-dia {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-grava);
+  text-transform: capitalize;
+}
+
+.tiempo-del-plano__numero {
+  font-family: var(--font-titular);
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--color-cancha);
+}
+
+.tiempo-del-plano__paso-a-paso + .tiempo-del-plano__paso-a-paso {
+  border-left: 1px solid var(--color-linea);
+  padding-left: 1.75rem;
+}
+
+/* La hora es lo que más se lee del tablero: grande, en la letra del marcador. */
+.tiempo-del-plano__lectura {
+  min-width: 8.5rem;
+  text-align: center;
+  font-family: var(--font-titular);
+  font-size: 2.75rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-cancha);
+  animation: entrar-desde-abajo var(--entrar);
+}
+
+.tiempo-del-plano__lectura small {
+  font-family: var(--font-texto);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-grava);
+}
+
+.tiempo-del-plano__sin-turnos {
+  color: var(--color-grava);
+}
+
+.tiempo-del-plano__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+.tiempo-del-plano__luz {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--color-botella);
+  animation: entrar-desde-abajo var(--entrar);
+}
+
+.tiempo-del-plano__icono {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.leyenda-del-plano {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  color: var(--color-grava);
+}
+
+.leyenda-del-plano li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.leyenda-del-plano__muestra {
+  width: 1.1rem;
+  height: 0.75rem;
+  flex: none;
+  border-radius: 0.2rem;
+}
+
+/* La línea del día. Todo lo que va sobre ella se ubica igual que el deslizador: descontando medio
+ * botón a cada lado, para que cada barra y cada hora queden justo sobre su posición. */
+.linea-de-la-hora {
+  --boton: 1.75rem;
+  position: relative;
+  display: grid;
+  grid-template-rows: 3rem 1.75rem 1.6rem;
+  margin-top: 0.25rem;
+}
+
+.linea-de-la-hora__libres,
+.linea-de-la-hora__pista,
+.linea-de-la-hora__marcas {
+  position: relative;
+}
+
+/* Una barra por hora: su alto es la parte de las canchas que quedan libres. */
+.linea-de-la-hora__libres > li {
+  position: absolute;
+  bottom: 0.3rem;
+  left: calc(var(--boton) / 2 + (100% - var(--boton)) * var(--lugar));
+  width: max(0.3rem, min(1.1rem, calc(55% / var(--horas))));
+  height: calc(0.25rem + 2.2rem * var(--alto));
+  border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
+  background: #9fd3b4;
+  transform: translateX(-50%);
+  transition: height var(--deslizar), background-color 200ms ease;
+}
+
+.linea-de-la-hora__libres > li[data-vacia] {
+  background: var(--color-linea);
+}
+
+.linea-de-la-hora__libres > li[data-elegida] {
+  background: var(--color-botella);
+}
+
+.linea-de-la-hora__pista::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7fcf9a 0%, #b9df8a calc(var(--noche) * 100% - 12%), #f2a774 calc(var(--noche) * 100% - 4%), #24406a calc(var(--noche) * 100%), #0b1d3a 100%);
+  transform: translateY(-50%);
+}
+
+.linea-de-la-hora__luna {
+  position: absolute;
+  top: -0.35rem;
+  left: calc(var(--boton) / 2 + (100% - var(--boton)) * var(--lugar));
+  width: 1rem;
+  height: 1rem;
+  color: #24406a;
+  transform: translateX(-50%);
+}
+
+/* El botón que se ve: se desliza a la hora elegida, la toquen con el dedo, el teclado o las flechas. */
+.linea-de-la-hora__boton {
+  --lugar: var(--avance);
+  position: absolute;
+  top: 50%;
+  left: calc(var(--boton) / 2 + (100% - var(--boton)) * var(--lugar));
+  width: var(--boton);
+  height: var(--boton);
+  border-radius: 999px;
+  background: var(--color-capitan);
+  box-shadow: 0 0 0 3px var(--color-cancha), 0 6px 14px -4px rgb(14 59 46 / 0.55);
+  transform: translate(-50%, -50%);
+  transition: left var(--deslizar), transform 120ms ease;
+}
+
+/* El deslizador de verdad va encima de toda la línea, invisible: tocar una barra elige esa hora. */
+.linea-de-la-hora input {
+  position: absolute;
+  inset: 0 0 1.6rem;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.linea-de-la-hora input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+.linea-de-la-hora input::-webkit-slider-thumb {
+  width: var(--boton);
+  height: 100%;
+  appearance: none;
+}
+
+.linea-de-la-hora input::-moz-range-thumb {
+  width: var(--boton);
+  height: 100%;
+  border: 0;
+}
+
+.linea-de-la-hora input:disabled {
+  cursor: default;
+}
+
+.linea-de-la-hora:has(input:active) .linea-de-la-hora__boton {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.linea-de-la-hora:has(input:focus-visible) .linea-de-la-hora__boton {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 4px;
+}
+
+.linea-de-la-hora__marcas > li {
+  position: absolute;
+  top: 0.35rem;
+  left: calc(var(--boton) / 2 + (100% - var(--boton)) * var(--lugar));
+  font-size: 0.8125rem;
+  color: var(--color-grava);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+
+.linea-de-la-hora__marcas > li[data-elegida] {
+  font-weight: 700;
+  color: var(--color-cancha);
+}
+
+.tarjeta-de-la-cancha {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7rem;
+  border-left: 1px solid var(--color-linea);
+  padding-left: 2.5rem;
+  animation: entrar-desde-abajo var(--entrar);
+}
+
+.tarjeta-de-la-cancha--vacia {
+  color: var(--color-grava);
+}
+
+.tarjeta-de-la-cancha__cabeza,
+.tarjeta-de-la-cancha__precio {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tarjeta-de-la-cancha h3,
+.tarjeta-de-la-cancha__precio strong {
+  font-family: var(--font-titular);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-cancha);
+}
+
+.tarjeta-de-la-cancha h3 {
+  font-size: 2rem;
+}
+
+.tarjeta-de-la-cancha__precio {
+  border-top: 1px dashed var(--color-linea);
+  padding-top: 0.7rem;
+}
+
+.tarjeta-de-la-cancha__precio strong {
+  font-size: 2.25rem;
+}
+
+.tarjeta-de-la-cancha__estado {
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  background: #e7f0c2;
+  color: var(--color-botella);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Una cancha que no está libre se dice con el color de su estado, como en la maqueta. */
+.tarjeta-de-la-cancha:not([data-estado="DISPONIBLE"]) .tarjeta-de-la-cancha__estado {
+  background: #e6ebe5;
+  color: var(--color-tinta);
+}
+
+.tarjeta-de-la-cancha[data-estado="PENDIENTE"] .tarjeta-de-la-cancha__estado {
+  background: #f1ecc8;
+  color: #5c5414;
+}
+
+.tarjeta-de-la-cancha__sugerida {
+  margin-bottom: -0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-botella);
+}
+
+.tarjeta-de-la-cancha__por-que {
+  border-top: 1px dashed var(--color-linea);
+  padding-top: 0.7rem;
+  font-size: 0.9375rem;
+  color: var(--color-tinta);
+}
+
+/* Ir a la hora en que se libera: un botón de borde, para no competir con «Reservar». */
+.tarjeta-de-la-cancha__ir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  border: 2px solid var(--color-botella);
+  border-radius: 999px;
+  color: var(--color-botella);
+  font-weight: 800;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+
+.tarjeta-de-la-cancha__ir:active {
+  transform: scale(0.98);
+}
+
+.tarjeta-de-la-cancha__ir:focus-visible {
+  outline: 3px solid var(--color-cancha);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .tarjeta-de-la-cancha__ir:hover {
+    background: #e7f0c2;
+  }
+}
+
+.tarjeta-de-la-cancha__turno,
+.tarjeta-de-la-cancha__precio span,
+.tarjeta-de-la-cancha__nota {
+  font-size: 0.875rem;
+  color: var(--color-grava);
+}
+
+.tarjeta-de-la-cancha__reservar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+  font-weight: 800;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
+}
+
+.tarjeta-de-la-cancha__reservar:active {
+  transform: scale(0.98);
+}
+
+/* En el celular, el tiempo arriba y la cancha debajo, como una hoja que sube desde el pie. */
+@media (max-width: 767px) {
+  .tablero-del-plano {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    min-height: 24rem;
+    margin-top: -1rem;
+    border-radius: 1.5rem;
+    padding: 1.25rem 1.1rem 1.4rem;
+  }
+
+  /* El día y la hora en dos filas, con las flechas en los bordes y lo elegido al centro. */
+  .tiempo-del-plano__cabeza {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .tiempo-del-plano__paso-a-paso {
+    justify-content: space-between;
+  }
+
+  .tiempo-del-plano__paso-a-paso + .tiempo-del-plano__paso-a-paso {
+    border-top: 1px solid var(--color-linea);
+    border-left: 0;
+    padding-top: 0.6rem;
+    padding-left: 0;
+  }
+
+  .tiempo-del-plano__fecha {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .tiempo-del-plano__lectura {
+    min-width: 0;
+    font-size: 2.25rem;
+  }
+
+  .tiempo-del-plano__lectura small {
+    display: block;
+    margin-top: 0.15rem;
+  }
+
+  .tarjeta-de-la-cancha {
+    border-top: 1px solid var(--color-linea);
+    border-left: 0;
+    padding-top: 1.25rem;
+    padding-left: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esFechaReal } from "@/compartido/calendario/fechas-del-calendario";
 
 export const TIPOS_DOCUMENTO = ["DNI", "CARNE_EXTRANJERIA"] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
@@ -72,12 +73,6 @@ function hoyEnLima(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date());
 }
 
-function esFechaReal(fecha: string): boolean {
-  const [anio, mes, dia] = fecha.split("-").map(Number);
-  const calendario = new Date(Date.UTC(anio, mes - 1, dia));
-  return calendario.getUTCMonth() === mes - 1 && calendario.getUTCDate() === dia;
-}
-
 function edadCumplida(fecha: string, hoy: string): number {
   const anios = Number(hoy.slice(0, 4)) - Number(fecha.slice(0, 4));
   return hoy.slice(5) < fecha.slice(5) ? anios - 1 : anios;
@@ -104,6 +99,21 @@ export const reglaDeCorreo: Regla = (valor) => {
   if (!FORMATO_CORREO.test(limpio)) return "El correo no tiene un formato válido.";
 };
 
+/**
+ * El correo de una cuenta de jugador: el del dominio corporativo es solo del personal. El server
+ * lo rechaza con el mismo mensaje; aquí se avisa mientras se escribe.
+ */
+export function reglaDeCorreoDeJugador(dominioCorporativo: string): Regla {
+  const delPersonal = `@${dominioCorporativo.toLowerCase()}`;
+  return (valor) => {
+    const formato = reglaDeCorreo(valor);
+    if (formato) return formato;
+    if (valor.trim().toLowerCase().endsWith(delPersonal)) {
+      return `Usa un correo personal: ${delPersonal} es solo para el personal del local.`;
+    }
+  };
+}
+
 /** Regla de la contraseña, igual para todas las cuentas. */
 export const reglaDeContrasena: Regla = (valor) => {
   if (valor === "") return "Ingresa una contraseña.";
@@ -128,7 +138,7 @@ export function reglasDeDatosPersonales(voz: Voz) {
     apellidos: reglaDeNombre("apellidos"),
     fechaNacimiento: ((valor) => {
       if (valor === "") return mensajes.fecha;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(valor) || !esFechaReal(valor)) {
+      if (!esFechaReal(valor)) {
         return "La fecha de nacimiento no es válida.";
       }
       const hoy = hoyEnLima();

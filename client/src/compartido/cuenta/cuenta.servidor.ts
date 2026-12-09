@@ -19,6 +19,8 @@ export interface Cuenta {
   editables: DatoEditable[];
   /** El personal puede pasar una vez de DNI a carné de extranjería o al revés. */
   puedeCambiarTipoDeDocumento: boolean;
+  /** Cuándo recepción validó la cuenta con el documento físico; vacío si aún no. */
+  identidadValidadaEn: string | null;
 }
 
 /**

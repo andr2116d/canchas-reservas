@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { type DatosRegistro, esquemaRegistro } from "./registro.schema";
+import { type DatosRegistro, esquemaDeRegistro } from "./registro.schema";
+
+const esquemaRegistro = esquemaDeRegistro("laprevia.pe");
 
 function unRegistroValido(cambios: Partial<DatosRegistro> = {}): DatosRegistro {
   return {
@@ -12,7 +14,7 @@ function unRegistroValido(cambios: Partial<DatosRegistro> = {}): DatosRegistro {
     correo: "valeria.leon@gmail.com",
     contrasena: "pichanga10",
     dorsal: "",
-    versionLegalAceptada: "2026-12-04",
+    versionLegalAceptada: "2026-12-06",
     ...cambios,
   };
 }
@@ -144,6 +146,12 @@ describe("esquemaRegistro", () => {
         );
       },
     );
+
+    it("rechaza el correo del personal del local", () => {
+      expect(errorDe("correo", { correo: "valeria@laprevia.pe" })).toBe(
+        "Usa un correo personal: @laprevia.pe es solo para el personal del local.",
+      );
+    });
 
     it("pide el correo si está vacío", () => {
       expect(errorDe("correo", { correo: "" })).toBe("Ingresa tu correo.");

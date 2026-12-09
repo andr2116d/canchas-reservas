@@ -9,3 +9,17 @@ tamano = {
   dias_respaldos = 7
   proteger_base  = true
 }
+
+# Demo: cobra con Culqi, envía WhatsApp desde un número vinculado con Baileys, busca los nombres del
+# DNI en APIs Perú y anuncia en el altavoz del local. Sus llaves van en el secreto de terceros.
+modos_de_la_api = {
+  PASARELA_DE_PAGOS = "culqi"
+  WHATSAPP_MODO     = "baileys"
+  CONSULTA_DE_DNI   = "apisperu"
+  ALTAVOZ_DEL_LOCAL = "voicemonkey"
+}
+claves_de_terceros = [
+  "CULQI_LLAVE_PUBLICA", "CULQI_LLAVE_PRIVADA", "CULQI_CLAVE_DEL_AVISO",
+  "CULQI_RSA_BACKEND_ID", "CULQI_RSA_BACKEND_LLAVE_PUBLICA",
+  "APISPERU_TOKEN", "VOICE_MONKEY_TOKEN", "VOICE_MONKEY_ALTAVOZ",
+]

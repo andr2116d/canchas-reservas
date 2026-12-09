@@ -35,6 +35,18 @@ variable "dominio_corporativo" {
   default     = "laprevia.pe"
 }
 
+variable "modos_de_la_api" {
+  description = "Variables de la API que eligen cada servicio externo (pasarela, WhatsApp, DNI, altavoz). Reemplazan las de por defecto."
+  type        = map(string)
+  default     = {}
+}
+
+variable "claves_de_terceros" {
+  description = "Claves del secreto de terceros que la API recibe como variables. Cada una debe existir en el secreto antes de desplegar."
+  type        = list(string)
+  default     = []
+}
+
 variable "sujeto_github" {
   description = "Inicio del «sub» de los tokens de GitHub: el repo usa el formato inmutable, con los ids de la cuenta y del repositorio."
   type        = string

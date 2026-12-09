@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 import { RedirigirSiHaySesion } from "@/compartido/sesion/redirigir-si-hay-sesion";
 import { VentanaDeRuta } from "@/compartido/ui/ventana-de-ruta";
 import { TurnoQueTeEspera } from "@/features/disponibilidad/componentes/turno-que-te-espera";
@@ -11,7 +12,7 @@ export default function RegistroSobreLaPagina({ searchParams }: PageProps<"/regi
       <Suspense fallback={null}>
         <RedirigirSiHaySesion parametros={searchParams} />
       </Suspense>
-      <RegistroEnVentana lateral={<TurnoQueTeEspera sinTurno={<p className="font-titular text-5xl leading-[0.9] font-black text-papel">Te fichamos.</p>} />} />
+      <RegistroEnVentana dominioCorporativo={dominioCorporativo()} lateral={<TurnoQueTeEspera sinTurno={<p className="font-titular text-5xl leading-[0.9] font-black text-papel">Te fichamos.</p>} />} />
     </VentanaDeRuta>
   );
 }

@@ -1,0 +1,237 @@
+/* La tarjeta del pago: un plástico de noche de estadio que se llena al escribir. Se inclina hacia el
+ * mouse con un brillo que lo sigue, toma el color de su marca y se da vuelta para el CVV. */
+@property --color-de-la-marca {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #dceb7b;
+}
+
+.tarjeta-animada {
+  --color-de-la-marca: var(--color-capitan);
+  width: min(100%, 19rem);
+  perspective: 900px;
+  animation: tarjeta-entra 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: --color-de-la-marca 500ms ease;
+}
+
+.tarjeta-animada[data-marca="VISA"] {
+  --color-de-la-marca: #6f86ff;
+}
+
+.tarjeta-animada[data-marca="MASTERCARD"] {
+  --color-de-la-marca: #ff9f43;
+}
+
+.tarjeta-animada[data-marca="AMEX"] {
+  --color-de-la-marca: #5ec8ff;
+}
+
+.tarjeta-animada[data-marca="DINERS"] {
+  --color-de-la-marca: #c3d0dc;
+}
+
+.tarjeta-animada__giro {
+  position: relative;
+  aspect-ratio: 1.586;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--giro-x, 0deg)) rotateY(calc(var(--giro-y, 0deg) + var(--volteo, 0deg)));
+  transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tarjeta-animada[data-de-espaldas] {
+  --volteo: 180deg;
+}
+
+.tarjeta-animada__cara {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 2.4rem, rgb(255 255 255 / 0.07) 2.45rem 2.55rem, transparent 2.6rem),
+    linear-gradient(90deg, transparent calc(50% - 1px), rgb(255 255 255 / 0.07) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    radial-gradient(circle at 100% 110%, color-mix(in srgb, var(--color-de-la-marca) 55%, transparent), transparent 60%),
+    linear-gradient(140deg, #17573f, #0b2a21 70%);
+  color: var(--color-papel);
+  box-shadow: 0 26px 40px -24px rgb(8 31 25 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+/* El brillo del plástico, donde apunta el mouse. */
+.tarjeta-animada__cara::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--brillo-x, 25%) var(--brillo-y, 15%), rgb(255 255 255 / 0.28), transparent 45%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.tarjeta-animada__dorso {
+  padding-inline: 0;
+  transform: rotateY(180deg);
+}
+
+.tarjeta-animada__arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tarjeta-animada__chip {
+  width: 2.3rem;
+  height: 1.75rem;
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(90deg, transparent 32%, rgb(0 0 0 / 0.2) 32% 36%, transparent 36% 64%, rgb(0 0 0 / 0.2) 64% 68%, transparent 68%),
+    linear-gradient(135deg, #f6e7a6, #c9a74a);
+}
+
+.tarjeta-animada__marca {
+  width: 3.2rem;
+  height: 2rem;
+  color: white;
+  animation: marca-entra 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.tarjeta-animada__sin-marca {
+  font-family: var(--font-titular);
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--color-capitan);
+}
+
+.tarjeta-animada__numero {
+  margin-top: auto;
+  font-family: var(--font-titular);
+  font-size: clamp(1.25rem, 6vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta-animada__numero span {
+  display: inline-block;
+  opacity: 0.55;
+}
+
+.tarjeta-animada__numero span[data-escrito] {
+  opacity: 1;
+  animation: digito-entra 260ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.tarjeta-animada__cvv-al-frente {
+  align-self: flex-end;
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.6;
+  transition: opacity 200ms ease;
+}
+
+.tarjeta-animada__cvv-al-frente[data-activo] {
+  opacity: 1;
+  color: var(--color-capitan);
+}
+
+.tarjeta-animada__abajo {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  font-size: 0.7rem;
+  color: rgb(244 246 239 / 0.8);
+}
+
+.tarjeta-animada__abajo strong {
+  font-size: 0.85rem;
+  color: var(--color-papel);
+}
+
+.tarjeta-animada__banda {
+  height: 2.6rem;
+  margin-top: 0.9rem;
+  background: #050f0c;
+}
+
+.tarjeta-animada__firma {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 1.1rem 0;
+}
+
+.tarjeta-animada__firma span {
+  flex: 1;
+  height: 2rem;
+  border-radius: 0.3rem;
+  background: repeating-linear-gradient(-45deg, #f4f6ef 0 6px, #e3e8df 6px 12px);
+}
+
+.tarjeta-animada__firma strong {
+  min-width: 3.25rem;
+  border-radius: 0.3rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--color-capitan);
+  text-align: center;
+  letter-spacing: 0.15em;
+  color: var(--color-tinta);
+}
+
+.tarjeta-animada__dorso p {
+  margin: auto 1.1rem 0;
+  font-size: 0.7rem;
+  color: rgb(244 246 239 / 0.8);
+}
+
+@keyframes tarjeta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) rotate(-4deg) scale(0.94);
+  }
+}
+
+@keyframes marca-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-12deg);
+  }
+}
+
+@keyframes digito-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6em) scale(1.3);
+    color: var(--color-capitan);
+  }
+}
+
+/* Sin movimiento: no se inclina ni gira; el dorso aparece en su lugar. */
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-animada,
+  .tarjeta-animada__marca,
+  .tarjeta-animada__numero span[data-escrito] {
+    animation: none;
+  }
+
+  .tarjeta-animada__giro {
+    transform: none;
+    transition: none;
+  }
+
+  .tarjeta-animada__dorso {
+    visibility: hidden;
+    transform: none;
+  }
+
+  .tarjeta-animada[data-de-espaldas] .tarjeta-animada__dorso {
+    visibility: visible;
+  }
+
+  .tarjeta-animada[data-de-espaldas] .tarjeta-animada__frente {
+    visibility: hidden;
+  }
+}

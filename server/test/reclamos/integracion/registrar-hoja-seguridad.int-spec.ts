@@ -4,7 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { HOJA_REPOSITORY } from '../../../src/modulos/reclamos/dominio/hoja.repository';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
-import { conDesafio } from '../fabricas/desafio-resuelto';
+import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
 import { sinLimitesDeHojasPorIp } from '../fabricas/limites-por-ip';
 

@@ -1,9 +1,11 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { campo, mostrarRegistro } from "../pruebas/pantalla-de-registro";
+import { campo, mostrarElPasoDelContacto, mostrarRegistro } from "../pruebas/pantalla-de-registro";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("../servicios/registro.api", () => ({ registrarJugador: vi.fn() }));
+vi.mock("../servicios/consulta-de-dni.api", () => ({ consultarDni: vi.fn().mockResolvedValue({ tipo: "no-disponible" }) }));
+vi.mock("@/compartido/desafio/desafio-anti-bots", () => import("../../../../test/compartido/desafio/desafio-anti-bots-de-prueba"));
 
 describe("Registro: validación y restricciones mientras se escribe", () => {
     it("con DNI no deja escribir letras ni otros caracteres", async () => {
@@ -56,7 +58,7 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
       ["Número de documento", "456789123", "El DNI debe tener 8 dígitos."],
       ["Celular", "9876543210", "El celular debe tener 9 dígitos."],
     ])("avisa si el número pegado en %s es demasiado largo", async (nombre, valor, mensaje) => {
-      const persona = mostrarRegistro();
+      const persona = nombre === "Celular" ? await mostrarElPasoDelContacto() : mostrarRegistro();
       await persona.click(campo(nombre));
 
       await persona.paste(valor);
@@ -83,7 +85,7 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
   });
 
   it("el celular solo acepta números y hasta 9", async () => {
-      const persona = mostrarRegistro();
+      const persona = await mostrarElPasoDelContacto();
 
       await persona.type(campo("Celular"), "98a7 654-32109");
 
@@ -102,15 +104,15 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
     it("avisa de inmediato si la persona es menor de 18 años", async () => {
       const persona = mostrarRegistro();
 
-      await persona.type(campo("Fecha de nacimiento"), "2015-06-01");
+      await persona.type(campo("Fecha de nacimiento"), "01/06/2015");
 
       expect(campo("Fecha de nacimiento")).toHaveAccessibleDescription(
-        "Debes tener al menos 18 años para crear tu cuenta.",
+        expect.stringContaining("Debes tener al menos 18 años para crear tu cuenta."),
       );
     });
 
     it("avisa que el celular debe empezar con 9", async () => {
-      const persona = mostrarRegistro();
+      const persona = await mostrarElPasoDelContacto();
 
       await persona.type(campo("Celular"), "044123456");
 
@@ -118,12 +120,22 @@ describe("Registro: validación y restricciones mientras se escribe", () => {
     });
 
     it("avisa que la contraseña necesita un número", async () => {
-      const persona = mostrarRegistro();
+      const persona = await mostrarElPasoDelContacto();
 
       await persona.type(campo("Contraseña"), "pichanga");
 
       expect(campo("Contraseña")).toHaveAccessibleDescription(
         expect.stringContaining("La contraseña debe incluir al menos un número."),
+      );
+    });
+
+    it("avisa mientras se escribe que el correo del personal no sirve para jugar", async () => {
+      const persona = await mostrarElPasoDelContacto();
+
+      await persona.type(campo("Correo"), "valeria@laprevia.pe");
+
+      expect(campo("Correo")).toHaveAccessibleDescription(
+        "Usa un correo personal: @laprevia.pe es solo para el personal del local.",
       );
     });
 

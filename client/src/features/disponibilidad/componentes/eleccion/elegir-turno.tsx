@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
 import { type EleccionInicial, useEleccionDelTurno } from "../../hooks/use-eleccion-del-turno";
-import { type ContextoDelMapa, TuTurno } from "../tu-turno";
-import { CanchasDeLaHora } from "./canchas-de-la-hora";
+import { textoDeLasFranjas } from "../../utilidades/franjas-del-dia";
+import type { ContextoDelMapa } from "../tu-turno";
+import { CintaDeHoras } from "./cinta-de-horas";
 import { ControlesDeLaEleccion } from "./controles-de-la-eleccion";
-import { ListaDeHoras } from "./lista-de-horas";
+import { PaseDelTurno } from "./pase-del-turno";
+import { ZonasDelLocal } from "./zonas-del-local";
 
 export interface ElegirTurnoProps {
   contexto: ContextoDelMapa;
@@ -24,12 +25,14 @@ const SIN_TURNOS = {
   SIN_HORARIO: "Todavía no hay horario de atención: aún no hay turnos para reservar.",
 } as const;
 
+type Eleccion = ReturnType<typeof useEleccionDelTurno>;
+
 /** Por qué no hay horas y, si hay un día siguiente que se puede consultar, el paso para verlo. */
 function Aviso({ texto, alVerElSiguiente }: { texto: string; alVerElSiguiente?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-linea bg-papel p-5">
+    <div className="eleccion-del-turno__aviso">
       <p className="text-grava">{texto}</p>
-      {alVerElSiguiente && <button type="button" onClick={alVerElSiguiente} className="filtro-de-eleccion">Ver el día siguiente</button>}
+      {alVerElSiguiente && <button type="button" onClick={alVerElSiguiente} className="eleccion-del-turno__siguiente">Ver el día siguiente</button>}
     </div>
   );
 }
@@ -44,7 +47,7 @@ function siguienteDia(mapa: MapaDelDia, elegirFecha: (fecha: string) => void) {
 const empezadosEnPalabras = (n: number) => (n === 1 ? "Ya empezó 1 turno de hoy." : `Ya empezaron ${n} turnos de hoy.`);
 
 /** Por qué no hay horas para elegir, o nada si sí las hay. */
-function motivoSinHoras(eleccion: ReturnType<typeof useEleccionDelTurno>): string | undefined {
+function motivoSinHoras(eleccion: Eleccion): string | undefined {
   const { mapa, tipo, horas } = eleccion;
   if (!mapa) return undefined;
   if (mapa.local !== "ABIERTO") return SIN_TURNOS[mapa.local];
@@ -54,22 +57,38 @@ function motivoSinHoras(eleccion: ReturnType<typeof useEleccionDelTurno>): strin
   return undefined;
 }
 
+/** Qué cancha queda elegida y por qué: la sugerida o la que se tocó. */
+function guiaDeLaCancha({ elegida, esSugerida }: Eleccion): string {
+  if (!elegida) return "A esta hora no queda ninguna cancha libre. Elige otra hora.";
+  return esSugerida ? `Te sugerimos la ${elegida.nombre}, la primera libre. Toca otra si la prefieres.` : `Elegiste la ${elegida.nombre}.`;
+}
+
+/** Las horas del día en la cinta, con el precio de cada franja una sola vez. */
+function HorasDelDia({ eleccion, inicioDeLaNoche }: { eleccion: Eleccion; inicioDeLaNoche: string }) {
+  return (
+    <section aria-labelledby="horas-del-dia" className="eleccion-del-turno__horas">
+      <div className="eleccion-del-turno__titulo">
+        <h2 id="horas-del-dia">¿A qué hora?</h2>
+        <p>{textoDeLasFranjas(eleccion.horas, inicioDeLaNoche)}</p>
+      </div>
+      {eleccion.empezados > 0 && <p className="eleccion-del-turno__nota">{empezadosEnPalabras(eleccion.empezados)}</p>}
+      <CintaDeHoras horas={eleccion.horas} elegida={eleccion.hora?.desde} alElegir={eleccion.elegirHora} />
+    </section>
+  );
+}
+
 /**
- * Reservar en tres decisiones: el día, la hora y la cancha. Las horas dicen cuántas canchas quedan
- * libres; al elegir una, se sugiere una cancha libre que se puede cambiar. Se actualiza sola.
+ * Reservar en tres decisiones: el día, la hora y la cancha. La cinta dice cuántas canchas quedan
+ * a cada hora; las canchas se ven como en el local y siempre hay una sugerida. Se actualiza sola.
  */
 export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirTurnoProps) {
-  const hayTechadas = Object.values(caracteristicas).some((c) => c?.includes("TECHADA"));
-  const [soloTechadas, setSoloTechadas] = useState(false);
-  const esTechada = (cancha: { id: number }) => Boolean(caracteristicas[cancha.id]?.includes("TECHADA"));
-  const eleccion = useEleccionDelTurno(inicial, soloTechadas ? esTechada : undefined);
+  const eleccion = useEleccionDelTurno(inicial);
   const { mapa, tipo, hora, elegida } = eleccion;
   if (!mapa) return eleccion.error ? <p role="alert" className="font-semibold text-error">{eleccion.error}</p> : <CargaDeContenido texto="Cargando turnos…" />;
 
   const motivo = motivoSinHoras(eleccion);
-  const canchas = soloTechadas ? eleccion.canchas.filter((c) => esTechada(c.cancha)) : eleccion.canchas;
   return (
-    <div className="eleccion-del-turno flex flex-col gap-5">
+    <div className="eleccion-del-turno">
       <ControlesDeLaEleccion
         mapa={mapa} tipo={tipo?.tipo} conexion={eleccion.conexion} cargando={eleccion.cargando}
         alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
@@ -78,27 +97,22 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
       {motivo && <Aviso texto={motivo} alVerElSiguiente={siguienteDia(mapa, eleccion.elegirFecha)} />}
       {!motivo && tipo?.estado === "CON_TURNOS" && (
         <div className="eleccion-del-turno__cuerpo">
-          <section aria-label="Horas" className="rounded-3xl border border-linea bg-papel p-2">
-            {eleccion.empezados > 0 && <p className="px-3 pt-2 text-xs text-grava">{empezadosEnPalabras(eleccion.empezados)}</p>}
-            <ListaDeHoras horas={eleccion.horas} elegida={hora?.desde} inicioDeLaNoche={tipo.inicioDeLaNoche} alElegir={eleccion.elegirHora} />
-          </section>
+          <HorasDelDia eleccion={eleccion} inicioDeLaNoche={tipo.inicioDeLaNoche} />
           {hora && (
-            <section aria-labelledby="canchas-de-la-hora" className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="canchas-de-la-hora" className="font-titular text-4xl leading-none font-black text-cancha">
-                  {NOMBRE_DEL_TIPO[tipo.tipo]} a las {hora.desde}
-                </h2>
-                {hayTechadas && (
-                  <button type="button" aria-pressed={soloTechadas} onClick={() => setSoloTechadas(!soloTechadas)} className="filtro-de-eleccion">Solo techadas</button>
-                )}
+            <section aria-labelledby="canchas-del-dia" className="eleccion-del-turno__canchas">
+              <div className="eleccion-del-turno__titulo">
+                <h2 id="canchas-del-dia">¿En qué cancha?</h2>
+                <p>{hora.libres} de {hora.total} libres a las {hora.desde}</p>
               </div>
-              <CanchasDeLaHora tipo={tipo.tipo} desde={hora.desde} canchas={canchas} elegidaId={elegida?.id} esSugerida={eleccion.esSugerida} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />
+              <ZonasDelLocal desde={hora.desde} canchas={eleccion.canchas} elegidaId={elegida?.id} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />
+              <p className="eleccion-del-turno__nota">{guiaDeLaCancha(eleccion)}</p>
             </section>
           )}
-          <TuTurno
-            contexto={contexto} fecha={mapa.fecha} porcentaje={mapa.adelanto} aviso={eleccion.aviso}
+          <PaseDelTurno
+            contexto={contexto} fecha={mapa.fecha} aviso={eleccion.aviso}
             elegido={hora && elegida && { tipo: tipo.tipo, turno: hora, cancha: elegida }}
-            sinTurno={hora ? "A esta hora no queda ninguna cancha que cumpla lo que buscas. Prueba otra hora." : "Elige una hora con canchas libres."}
+            detalles={elegida ? (caracteristicas[elegida.id] ?? []) : []}
+            sinTurno={hora ? "A esta hora no queda ninguna cancha libre. Prueba otra hora." : "Elige una hora con canchas libres."}
           />
         </div>
       )}

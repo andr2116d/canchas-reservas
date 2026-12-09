@@ -10,6 +10,7 @@ import { LARGOS } from "@/compartido/formulario/reglas-de-datos-personales";
 import { BOTON_PRINCIPAL } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { useMisDatos } from "../hooks/use-mis-datos";
+import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
 
 /** El correo según el rol: libre para el jugador, institucional para el personal. */
 function CampoDelCorreo({ cuenta, dominio }: { cuenta: Cuenta; dominio: string }) {
@@ -41,8 +42,8 @@ function CampoDelCorreo({ cuenta, dominio }: { cuenta: Cuenta; dominio: string }
 }
 
 /** Lo que cada rol cambia de su cuenta: nombres y fecha para corregir errores, correo y celular. */
-export function FormularioDeMisDatos({ cuenta }: { cuenta: Cuenta }) {
-  const { formulario, enviar, guardado, errorGeneral, dominio } = useMisDatos(cuenta);
+export function FormularioDeMisDatos({ cuenta, dominioCorporativo }: { cuenta: Cuenta; dominioCorporativo: string }) {
+  const { formulario, enviar, guardado, errorGeneral, dominio } = useMisDatos(cuenta, dominioCorporativo);
   const { isSubmitting } = formulario.formState;
   const editable = (dato: Cuenta["editables"][number]) => cuenta.editables.includes(dato);
 
@@ -56,7 +57,7 @@ export function FormularioDeMisDatos({ cuenta }: { cuenta: Cuenta }) {
           </div>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
-          {editable("fechaNacimiento") && <CampoDeTexto nombre="fechaNacimiento" etiqueta="Fecha de nacimiento" type="date" />}
+          {editable("fechaNacimiento") && <CampoDeFechaDeNacimiento />}
           {editable("celular") && (
             <CampoDeTexto nombre="celular" etiqueta="Celular" type="tel" inputMode="numeric" autoComplete="tel-national" filtrarEntrada={filtrarCelular} />
           )}

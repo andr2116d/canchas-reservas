@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mapaDePrueba } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
+import { mapaDePrueba, mapaDeTurnosLargos } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
 import { escucharCambios } from "@/compartido/disponibilidad/avisos-de-cambios";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
 import { consultarMapa } from "../../servicios/disponibilidad.api";
@@ -29,8 +29,47 @@ describe("ArmaTuPartido", () => {
     mostrar();
 
     expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 17:00");
-    expect(screen.getByText("S/ 60.00 el turno · separas con S/ 30.00")).toBeInTheDocument();
+    expect(await panel()).toHaveTextContent("S/ 60.00 el turno separas con S/ 30.00");
     expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
+  });
+
+  it("con turnos de más de una hora, cada hora dice hasta cuándo va y el cierre da el turno completo", async () => {
+    mostrar(mapaDeTurnosLargos());
+
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana de 15:00 a 17:00");
+    expect(within(horas()).getByRole("button", { name: "15:00 a 17:00, 1 libre" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("el turno que cruza a la noche se distingue y el cierre explica su cobro en proporción", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDeTurnosLargos());
+
+    await usuario.click(await screen.findByRole("button", { name: "17:00 a 19:00, empieza de día y termina de noche, 1 libre" }));
+
+    expect(await panel()).toHaveTextContent("S/ 70.00 el turno");
+    expect(screen.getByText("Cobrado en proporción: 1 h de día y 1 h de noche.")).toBeInTheDocument();
+  });
+
+  it("el turno corto del final se marca, y el «desde» de la noche cuenta solo turnos completos", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDeTurnosLargos());
+
+    await usuario.click(await screen.findByRole("button", { name: "De noche · desde S/ 80.00" }));
+    await usuario.click(within(horas()).getByRole("button", { name: "21:00 a 22:00, turno corto, 1 libre" }));
+
+    expect(screen.getByText("Turno corto de 1 h, cobrado en proporción.")).toBeInTheDocument();
+  });
+
+  it("al cambiar de franja elige su primera hora con canchas libres y el cierre la sigue", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 17:00");
+
+    await usuario.click(screen.getByRole("button", { name: /^De noche/ }));
+
+    expect(within(horas()).getByRole("button", { name: "18:00, 1 libre" })).toHaveAttribute("aria-pressed", "true");
+    expect(await panel()).toHaveTextContent("1 cancha libre mañana a las 18:00");
+    expect(screen.getByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining("desde=18%3A00"));
   });
 
   it("cada hora dice cuántas canchas quedan; una llena no se puede elegir", async () => {

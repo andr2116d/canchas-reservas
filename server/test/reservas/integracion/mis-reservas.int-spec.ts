@@ -265,6 +265,25 @@ describe('Mis reservas', () => {
       expect(body.cargoPorMaterial).toBeNull();
     });
 
+    it('dice desde y hasta cuándo se hace el check-in con la ventana que guardó la reserva', async () => {
+      const reserva = await guardar(aLas(3, '19:00'), 'CONFIRMADA');
+      const ventana = await prisma.ventanaDeLlegada.create({
+        data: { minutosAntes: 20, minutosDespues: 10, guardadoPorId: jugadorId },
+      });
+      await prisma.reserva.update({
+        where: { id: reserva.id },
+        data: { ventanaDeLlegadaId: ventana.id },
+      });
+
+      const { body } = await detalle(reserva.codigo);
+
+      const inicio = new Date(aLas(3, '19:00')).getTime();
+      expect(body.llegada).toEqual({
+        desde: new Date(inicio - 20 * 60_000).toISOString(),
+        hasta: new Date(inicio + 10 * 60_000).toISOString(),
+      });
+    });
+
     it('una confirmada por jugar muestra su regla y ofrece cancelar', async () => {
       const reserva = await guardar(aLas(3, '19:00'), 'CONFIRMADA');
 

@@ -9,8 +9,8 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
       { id: 3, nombre: "Cancha 3", tipo: "FUTBOL_7", tieneIluminacion: true, caracteristicas: ["GRADERIAS"], nota: null },
     ],
     tarifas: [
-      { tipo: "FUTBOL_5", precioDia: "60.00", precioNoche: "80.00", duracionDelTurnoHoras: 1 },
-      { tipo: "FUTBOL_7", precioDia: "120.00", precioNoche: "150.00", duracionDelTurnoHoras: 2 },
+      { tipo: "FUTBOL_5", precioDia: "60.00", precioNoche: "80.00", duracionDelTurnoHoras: 1, adelantoDia: "30.00", adelantoNoche: "40.00", cruzaLaNoche: false },
+      { tipo: "FUTBOL_7", precioDia: "120.00", precioNoche: "150.00", duracionDelTurnoHoras: 2, adelantoDia: "60.00", adelantoNoche: "75.00", cruzaLaNoche: false },
     ],
     horario: { dias: [{ dia: "LUNES", abre: "08:00", cierra: "23:00", inicioDeLaNoche: "18:00" }] },
     adelanto: 50,
@@ -28,6 +28,8 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
       correo: "contacto@laprevia.pe",
       horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
     },
+    minutosParaPagar: 15,
+    llegada: { minutosAntes: 30, minutosDespues: 15 },
     ...cambios,
   };
 }

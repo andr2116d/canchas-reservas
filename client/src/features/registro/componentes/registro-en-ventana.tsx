@@ -16,8 +16,8 @@ const ENLACE = "inline-flex min-h-11 items-center rounded-sm font-bold text-bote
  * Crear la cuenta dentro de una ventana sobre la página: al costado, `lateral` (el turno elegido)
  * y la ficha que se llena mientras se escribe, con el dorsal grande.
  */
-export function RegistroEnVentana({ lateral }: { lateral: ReactNode }) {
-  const { formulario, enviarRegistro, errorGeneral } = useRegistrarJugador();
+export function RegistroEnVentana({ lateral, dominioCorporativo }: { lateral: ReactNode; dominioCorporativo: string }) {
+  const { formulario, enviarRegistro, errorGeneral, paso, continuar, atras } = useRegistrarJugador(dominioCorporativo);
   return (
     <FormProvider {...formulario}>
       <div className="ventana-en-dos">
@@ -32,7 +32,7 @@ export function RegistroEnVentana({ lateral }: { lateral: ReactNode }) {
             ¿Ya tienes cuenta? <EnlaceConElTurno href={RUTA_DE_ACCESO} className={ENLACE}>Inicia sesión</EnlaceConElTurno>
           </p>
           <h1 className="mb-6 font-titular text-4xl leading-none font-black text-balance text-tinta sm:text-5xl">Crea tu cuenta de jugador</h1>
-          <FormularioRegistro alEnviarRegistro={enviarRegistro} errorGeneral={errorGeneral} />
+          <FormularioRegistro paso={paso} alContinuar={(bloqueado) => void continuar(bloqueado)} alVolver={atras} alEnviarRegistro={enviarRegistro} errorGeneral={errorGeneral} />
         </div>
       </div>
     </FormProvider>

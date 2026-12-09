@@ -29,6 +29,9 @@ function conEstado(desde: string, canchaId: number, estado: "DISPONIBLE" | "OCUP
   return mapa;
 }
 
+// La consulta en vivo pide como máximo una vez por segundo: se espera algo más que ese segundo.
+const ESPERA_DE_LA_CONSULTA = { timeout: 3000 };
+
 describe("useEleccionDelTurno", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -75,7 +78,7 @@ describe("useEleccionDelTurno", () => {
     vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
     act(() => avisar());
 
-    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 2 se ocupó. Te dejamos la Cancha 1."));
+    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 2 se ocupó. Te dejamos la Cancha 1."), ESPERA_DE_LA_CONSULTA);
     expect(result.current.elegida?.nombre).toBe("Cancha 1");
   });
 
@@ -86,7 +89,7 @@ describe("useEleccionDelTurno", () => {
     vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: conEstado("17:00", 1, "OCUPADO") });
     act(() => avisar());
 
-    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 1 se ocupó. A las 17:00 ya no quedan canchas libres."));
+    await waitFor(() => expect(result.current.aviso).toBe("La Cancha 1 se ocupó. A las 17:00 ya no quedan canchas libres."), ESPERA_DE_LA_CONSULTA);
     expect(result.current.elegida).toBeUndefined();
   });
 
@@ -96,6 +99,41 @@ describe("useEleccionDelTurno", () => {
     expect(consultarMapa).toHaveBeenCalledWith("2026-11-25", expect.any(AbortSignal));
     expect(result.current.hora?.desde).toBe("18:00");
     expect(result.current.esSugerida).toBe(false);
+  });
+
+  it("con una cancha sin hora (desde el catálogo), empieza en la primera hora en que esa cancha está libre", async () => {
+    const { result } = await elegir({ tipo: "FUTBOL_5", canchaId: 2 }, conEstado("18:00", 2, "DISPONIBLE"));
+
+    expect(result.current.hora?.desde).toBe("18:00");
+    expect(result.current.elegida?.nombre).toBe("Cancha 2");
+    expect(result.current.esSugerida).toBe(false);
+    expect(result.current.aviso).toBeUndefined();
+  });
+
+  it("la cancha pedida se mantiene al cambiar de día", async () => {
+    const { result } = await elegir({ tipo: "FUTBOL_5", canchaId: 2 }, conEstado("18:00", 2, "DISPONIBLE"));
+
+    act(() => result.current.elegirFecha("2026-11-26"));
+
+    await waitFor(() => expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-26", expect.any(AbortSignal)));
+    await waitFor(() => expect(result.current.elegida?.nombre).toBe("Cancha 2"));
+    expect(result.current.hora?.desde).toBe("18:00");
+  });
+
+  it("si la cancha pedida no está libre a la hora elegida, sugiere otra y lo dice", async () => {
+    const { result } = await elegir({ tipo: "FUTBOL_5", canchaId: 2 }, conEstado("18:00", 2, "DISPONIBLE"));
+
+    act(() => result.current.elegirHora("17:00"));
+
+    expect(result.current.elegida?.nombre).toBe("Cancha 1");
+    expect(result.current.aviso).toBe("La Cancha 2 no está libre a las 17:00. Te sugerimos la Cancha 1.");
+  });
+
+  it("si la cancha pedida no tiene turnos libres ese día, lo dice y sugiere otra", async () => {
+    const { result } = await elegir({ tipo: "FUTBOL_5", canchaId: 2 });
+
+    expect(result.current.elegida?.nombre).toBe("Cancha 1");
+    expect(result.current.aviso).toBe("La Cancha 2 no tiene turnos libres este día. Te sugerimos la Cancha 1.");
   });
 
   it("ignora una hora, un tipo o una cancha de la dirección que no existen", async () => {

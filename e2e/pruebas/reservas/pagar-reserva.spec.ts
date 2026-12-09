@@ -51,7 +51,7 @@ test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) =>
 
 test("el total se paga en partes con un solo botón, con Yape y con tarjeta", async ({ browser }) => {
   const { contexto, pagina } = await unaReservaPorPagar(browser, "12:30");
-  await pagina.getByText(/^Total · /).click();
+  await pagina.getByRole("radio", { name: /^Total · / }).check({ force: true });
   await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
   await pagina.getByLabel("Con Yape").fill("10");
   await aceptar(pagina);

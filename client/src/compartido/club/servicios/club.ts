@@ -15,6 +15,11 @@ export interface TarifaDelClub {
   precioDia: string;
   precioNoche: string;
   duracionDelTurnoHoras: number;
+  /** Adelanto mínimo de un turno completo de día y de noche; nulo sin adelanto guardado. */
+  adelantoDia: string | null;
+  adelantoNoche: string | null;
+  /** Algún turno del horario vigente empieza de día y termina de noche, y se cobra en proporción. */
+  cruzaLaNoche: boolean;
 }
 
 export type DiaDeLaSemana = "LUNES" | "MARTES" | "MIERCOLES" | "JUEVES" | "VIERNES" | "SABADO" | "DOMINGO";
@@ -60,4 +65,8 @@ export interface ClubPublico {
   adicionales: { nombre: string; descripcion: string | null; precio: string }[];
   /** Nula mientras administración no guarde los datos del local. */
   local: DatosDelLocalPublicos | null;
+  /** Cuánto se retiene un turno separado para pagarlo; si administración no guardó otro, el de por defecto. */
+  minutosParaPagar: number;
+  /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
+  llegada: { minutosAntes: number; minutosDespues: number };
 }

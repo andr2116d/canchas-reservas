@@ -20,3 +20,55 @@
 .marco-del-jugador > .contenido-interno {
   padding-top: 7rem;
 }
+
+/* En el celular arriba solo va la marca: el texto empieza justo debajo (pestanas-del-sitio.css). */
+@media (max-width: 767px) {
+  .marco-del-jugador > .contenido-interno {
+    padding-top: var(--espacio-de-la-marca);
+  }
+}
+
+/* Tarjeta clara de las páginas del sitio: precios, preguntas y contacto. */
+.tarjeta-del-sitio {
+  border: 1px solid var(--color-linea);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  background: var(--color-papel);
+  box-shadow: 0 24px 48px -36px rgb(8 31 25 / 0.45);
+}
+
+/* La foto llega hasta el borde de la tarjeta. */
+.tarjeta-del-sitio--con-foto {
+  overflow: hidden;
+  padding: 0;
+}
+
+/* En qué paso de la reserva se está: el texto y una raya por paso, encendidas las hechas y la actual. */
+.pasos-de-la-reserva {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(100%, 22rem);
+}
+
+.pasos-de-la-reserva__texto {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-capitan);
+}
+
+.pasos-de-la-reserva__rayas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.pasos-de-la-reserva__rayas li {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.pasos-de-la-reserva__rayas li[data-encendido] {
+  background: var(--color-capitan);
+}

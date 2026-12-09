@@ -7,11 +7,19 @@ import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { useResumenDeReserva } from "../hooks/use-resumen-de-reserva";
 import { useSepararTurno } from "../hooks/use-separar-turno";
 import type { ResumenDeReserva } from "../servicios/reservas";
+import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
+import { ventanaDeCheckIn } from "../utilidades/textos-de-la-reserva";
+import { AntesDeLlegar } from "./antes-de-llegar";
 import { MaterialDelLocal } from "./material-del-local";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { TotalDeLaReserva } from "./total-de-la-reserva";
-import { TurnoPorConfirmar } from "./turno-por-confirmar";
-import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
+
+/** Del local, lo que se dice antes de separar: la ventana de llegada vigente y la dirección. */
+export interface LocalParaConfirmar {
+  llegada: { minutosAntes: number; minutosDespues: number };
+  direccion: string | null;
+}
 
 /** Cuando el turno ya no se puede separar: por qué y cómo elegir otro. */
 export function TurnoNoDisponible({ mensaje }: { mensaje: string }) {
@@ -24,22 +32,36 @@ export function TurnoNoDisponible({ mensaje }: { mensaje: string }) {
   );
 }
 
-function Resumen({ turno, resumen, recargar }: { turno: TurnoElegido; resumen: ResumenDeReserva; recargar: () => Promise<unknown> }) {
+interface ResumenProps {
+  turno: TurnoElegido;
+  resumen: ResumenDeReserva;
+  local: LocalParaConfirmar;
+  recargar: () => Promise<unknown>;
+}
+
+function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
   const { pedidos, alternar, separar, enviando, aviso } = useSepararTurno(turno, resumen, recargar);
   return (
-    <div className="confirmar-reserva">
-      <TurnoPorConfirmar cancha={resumen.cancha} fecha={resumen.fecha} desde={resumen.desde} hasta={resumen.hasta} cambiar />
-      <PlazosDeCancelacion plazos={resumen.plazos} nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado." />
-      <MaterialDelLocal adicionales={resumen.adicionales} pedidos={pedidos} alternar={alternar} />
-      <TotalDeLaReserva resumen={resumen} enviando={enviando} aviso={aviso} separar={() => void separar()} />
+    <div className="confirmar-reserva confirmar-reserva--pase">
+      <div className="confirmar-reserva__principal">
+        <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
+          <FichaDelPartido tipo={resumen.cancha.tipo} fecha={resumen.fecha} desde={resumen.desde} hasta={resumen.hasta} cancha={resumen.cancha} />
+        </section>
+        <PlazosDeCancelacion plazos={resumen.plazos} adelanto={resumen.adelanto} nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado." />
+      </div>
+      <div className="confirmar-reserva__lateral">
+        <MaterialDelLocal adicionales={resumen.adicionales} pedidos={pedidos} alternar={alternar} />
+        <AntesDeLlegar checkIn={ventanaDeCheckIn(resumen.desde, local.llegada)} direccion={local.direccion} />
+        <TotalDeLaReserva resumen={resumen} enviando={enviando} aviso={aviso} separar={() => void separar()} />
+      </div>
     </div>
   );
 }
 
-/** Revisión del turno elegido antes de separarlo: precio, regla de cancelación y material del local. */
-export function ConfirmarReserva({ turno }: { turno: TurnoElegido }) {
+/** Revisión del turno elegido antes de separarlo: la ficha, la regla en soles, el material y la llegada. */
+export function ConfirmarReserva({ turno, local }: { turno: TurnoElegido; local: LocalParaConfirmar }) {
   const { estado, recargar } = useResumenDeReserva(turno);
   if (estado.tipo === "cargando") return <CargaDeContenido texto="Cargando tu turno…" />;
   if (estado.tipo !== "listo") return <TurnoNoDisponible mensaje={estado.mensaje} />;
-  return <Resumen turno={turno} resumen={estado.resumen} recargar={recargar} />;
+  return <Resumen turno={turno} resumen={estado.resumen} local={local} recargar={recargar} />;
 }

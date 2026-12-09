@@ -8,7 +8,7 @@ export const correoUnico = () => `reclama.${randomUUID()}@gmail.com`;
 
 /** Pide el desafío anti-bots y lo resuelve como el widget del navegador. */
 async function desafioResuelto(request: APIRequestContext): Promise<string> {
-  const challenge = (await (await request.get("/api/libro-de-reclamaciones/desafio")).json()) as Challenge;
+  const challenge = (await (await request.get("/api/desafios")).json()) as Challenge;
   const solution = await solveChallenge({ challenge, deriveKey });
   return Buffer.from(JSON.stringify({ challenge: { parameters: challenge.parameters, signature: challenge.signature }, solution })).toString("base64");
 }

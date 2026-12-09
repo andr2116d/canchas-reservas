@@ -1,0 +1,303 @@
+/* La maqueta del local de borde a borde: el cielo cambia con la hora, el título va sobre la zona donde
+ * el otro tamaño se apaga en la neblina y la hora y la cancha que se ofrece, en un tablero abajo. */
+.maqueta {
+  --pie-del-nombre: 0.75rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "encabezado tamano"
+    "escenario escenario"
+    "tablero tablero";
+  gap: 1.5rem 2rem;
+  overflow: hidden;
+  padding: 5.5rem max(1.25rem, calc((100% - 74rem) / 2 + 1.25rem)) 4.5rem;
+  color: var(--color-tiza);
+}
+
+.maqueta__cielo,
+.maqueta__cielo > span,
+.maqueta__lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.maqueta__cielo {
+  z-index: -1;
+}
+
+/* Una capa por momento; al cambiar la hora se funden, como la luz de la escena. */
+.maqueta__cielo > span {
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.maqueta__cielo > [data-momento="DIA"] { background: radial-gradient(120% 90% at 30% 0%, #2f7457 0%, #1d5541 45%, #0e3b2e 100%); }
+.maqueta__cielo > [data-momento="ATARDECER"] { background: linear-gradient(180deg, #7a4a46 0%, #5b4352 26%, #34454a 55%, #0f3029 100%); }
+.maqueta__cielo > [data-momento="NOCHE"] { background: radial-gradient(110% 80% at 50% 20%, #12382c 0%, #07170f 70%, #040c08 100%); }
+
+.maqueta[data-momento="DIA"] [data-momento="DIA"],
+.maqueta[data-momento="ATARDECER"] [data-momento="ATARDECER"],
+.maqueta[data-momento="NOCHE"] [data-momento="NOCHE"] {
+  opacity: 1;
+}
+
+/* Arriba el lienzo se funde con el cielo: el título se lee limpio y el otro tamaño queda de fondo. */
+.maqueta__lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(to bottom, transparent 5rem, black 19rem);
+}
+
+.maqueta:not([data-modo="3d"]) .maqueta__lienzo {
+  display: none;
+}
+
+/* Lo que va sobre la escena se dibuja encima del lienzo. */
+.maqueta__encabezado,
+.maqueta__escenario,
+.selector-de-tamano,
+.tablero-del-plano {
+  position: relative;
+  z-index: 1;
+}
+
+.maqueta__encabezado {
+  grid-area: encabezado;
+}
+
+/* La zona donde cabe el tamaño elegido: en 3D está vacía y deja pasar el puntero al lienzo. */
+.maqueta__escenario {
+  grid-area: escenario;
+  height: clamp(20rem, 30vw, 27rem);
+}
+
+.maqueta[data-modo="3d"] .maqueta__escenario {
+  pointer-events: none;
+}
+
+.maqueta:not([data-modo="3d"]) .maqueta__escenario {
+  height: auto;
+  min-height: clamp(20rem, 30vw, 27rem);
+}
+
+/* Vidrio oscuro para lo que va sobre la escena. */
+.vidrio-del-plano {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(6 28 21 / 0.55);
+  backdrop-filter: blur(14px);
+}
+
+.selector-de-tamano {
+  grid-area: tamano;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 1.1rem;
+  padding: 0.25rem;
+}
+
+.selector-de-tamano button {
+  min-height: 2.75rem;
+  border-radius: 0.9rem;
+  padding: 0.3rem 1rem;
+  font-weight: 700;
+  transition: background-color 200ms ease, color 200ms ease, transform 100ms ease;
+}
+
+.selector-de-tamano button:active {
+  transform: scale(0.96);
+}
+
+.selector-de-tamano button[aria-pressed="true"] {
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.selector-de-tamano__libres {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  .selector-de-tamano button:hover:not([aria-pressed="true"]) {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+.selector-de-tamano button:focus-visible {
+  outline: 3px solid var(--color-capitan);
+  outline-offset: 2px;
+}
+
+/* Los nombres sobre cada cancha, con un palito hasta su centro: el lienzo no recibe el teclado, ellos sí. */
+.nombres-del-plano {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.nombres-del-plano > li {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+}
+
+.nombres-del-plano > li::after {
+  content: "";
+  width: 2px;
+  height: var(--pie-del-nombre);
+  background: rgb(244 246 239 / 0.7);
+}
+
+.nombres-del-plano > li:has([data-estado="DISPONIBLE"])::after {
+  background: var(--color-capitan);
+}
+
+.nombres-del-plano > li:has([data-elegida]) {
+  z-index: 1;
+}
+
+.nombres-del-plano .cancha-del-plano {
+  display: inline-flex;
+  cursor: pointer;
+  transition: transform 100ms ease;
+  align-items: baseline;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  background: rgb(8 30 23 / 0.8);
+  color: var(--color-papel);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
+}
+
+.nombres-del-plano .cancha-del-plano[data-estado="DISPONIBLE"] {
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+}
+
+.nombres-del-plano .cancha-del-plano[data-elegida] {
+  padding: 0.35rem 0.85rem;
+  background: var(--color-papel);
+  color: var(--color-cancha);
+  font-size: 0.9375rem;
+  outline: 3px solid var(--color-capitan);
+}
+
+.cancha-del-plano:active {
+  transform: scale(0.95);
+}
+
+.cancha-del-plano__detalle {
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.cancha-del-plano:focus-visible {
+  outline: 3px solid var(--color-papel);
+  outline-offset: 2px;
+}
+
+/* Sin 3D, el mismo local en 2D: cada cancha como una ficha vista desde arriba, con sus líneas. */
+.plano-en-dos-dimensiones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.7rem;
+}
+
+.plano-en-dos-dimensiones .cancha-del-plano {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
+  aspect-ratio: 16 / 10;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background-color: #2f7a59;
+  background-image: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45));
+  background-size: 2px 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+  color: var(--color-papel);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.plano-en-dos-dimensiones .cancha-del-plano[data-estado="DISPONIBLE"] {
+  background-color: #3aa36f;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.6), 0 0 0 2px var(--color-capitan);
+}
+
+.plano-en-dos-dimensiones .cancha-del-plano[data-elegida] {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.6), 0 0 0 4px var(--color-capitan);
+}
+
+/* Los colores de cada estado, iguales en la escena, en el plano 2D y en la leyenda. */
+.plano-en-dos-dimensiones [data-estado="OCUPADO"], .leyenda-del-plano__muestra[data-estado="OCUPADO"] { background-color: #1f4d3c; }
+.plano-en-dos-dimensiones [data-estado="PENDIENTE"], .leyenda-del-plano__muestra[data-estado="PENDIENTE"] { background-color: #9a8f3c; }
+.plano-en-dos-dimensiones [data-estado="SIN_LUZ"], .leyenda-del-plano__muestra[data-estado="SIN_LUZ"],
+.plano-en-dos-dimensiones [data-estado="YA_EMPEZO"], .leyenda-del-plano__muestra[data-estado="YA_EMPEZO"] { background-color: #1a2622; }
+.leyenda-del-plano__muestra[data-estado="DISPONIBLE"] { background-color: #3aa36f; box-shadow: 0 0 0 2px var(--color-capitan); }
+.plano-en-dos-dimensiones [data-estado="MANTENIMIENTO"], .leyenda-del-plano__muestra[data-estado="MANTENIMIENTO"] {
+  background-image: repeating-linear-gradient(135deg, #2a2f2c 0 8px, #e5b93c 8px 16px);
+  background-size: auto;
+}
+
+/* En el celular todo va en una columna, la cámara mira más desde arriba y los nombres no llevan detalle. */
+@media (max-width: 767px) {
+  .maqueta {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "encabezado" "tamano" "escenario" "tablero";
+    padding-block: 4rem 2.5rem;
+  }
+
+  .selector-de-tamano {
+    justify-self: start;
+  }
+
+  .maqueta__escenario,
+  .maqueta:not([data-modo="3d"]) .maqueta__escenario {
+    min-height: 20rem;
+  }
+
+  .nombres-del-plano .cancha-del-plano {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .nombres-del-plano .cancha-del-plano[data-elegida] {
+    font-size: 0.8125rem;
+  }
+
+  .nombres-del-plano .cancha-del-plano:active {
+  transform: scale(0.95);
+}
+
+.cancha-del-plano__detalle {
+    display: none;
+  }
+
+  .plano-en-dos-dimensiones {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .plano-en-dos-dimensiones .cancha-del-plano {
+    font-size: 0.75rem;
+  }
+}

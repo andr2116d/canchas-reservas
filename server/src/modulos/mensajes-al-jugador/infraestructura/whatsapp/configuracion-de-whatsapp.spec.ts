@@ -1,6 +1,7 @@
 import {
   leerConfiguracionDeWhatsapp,
   leerDestinoDePrueba,
+  usaBaileys,
 } from './configuracion-de-whatsapp';
 
 describe('Configuración de WhatsApp', () => {
@@ -42,8 +43,17 @@ describe('Configuración de WhatsApp', () => {
       leerConfiguracionDeWhatsapp({ NODE_ENV: 'production' }),
     ).toThrow(/WHATSAPP_MODO/);
     expect(() =>
+      leerConfiguracionDeWhatsapp({ WHATSAPP_MODO: 'openclaw' }),
+    ).toThrow(/registro.*meta.*baileys/);
+  });
+
+  it('en modo baileys envía por WhatsApp Web, sin las claves de Meta', () => {
+    expect(
       leerConfiguracionDeWhatsapp({ WHATSAPP_MODO: 'baileys' }),
-    ).toThrow(/registro.*meta/);
+    ).toBeNull();
+    expect(usaBaileys({ WHATSAPP_MODO: 'baileys' })).toBe(true);
+    expect(usaBaileys({ WHATSAPP_MODO: 'meta' })).toBe(false);
+    expect(usaBaileys({})).toBe(false);
   });
 });
 

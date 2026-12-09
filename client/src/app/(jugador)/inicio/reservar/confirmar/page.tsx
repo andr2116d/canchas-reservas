@@ -1,35 +1,35 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
+import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
+import { direccionLegible } from "@/compartido/club/utilidades/direccion-legible";
+import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { leerTurnoElegido } from "@/compartido/sesion/turno-elegido";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { ConfirmarReserva, TurnoNoDisponible } from "@/features/reservas/componentes/confirmar-reserva";
-import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 
 export const metadata: Metadata = { title: "Confirma tu reserva · La Previa" };
 
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
 async function TurnoDeLaDireccion({ parametros }: { parametros: Parametros }) {
-  const { cancha, fecha, desde } = await parametros;
+  const [{ cancha, fecha, desde }, club] = await Promise.all([parametros, consultarElClub()]);
   const texto = (valor: unknown) => (typeof valor === "string" ? valor : "");
   const turno = leerTurnoElegido(new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde) }));
   if (!turno) return <TurnoNoDisponible mensaje="No sabemos qué turno quieres reservar. Elígelo en el mapa." />;
-  return <ConfirmarReserva turno={turno} />;
+  const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion) };
+  return <ConfirmarReserva turno={turno} local={local} />;
 }
 
 export default function PaginaDeConfirmacion({ searchParams }: { searchParams: Parametros }) {
   return (
-    <>
-      <EncabezadoDeSeccion
-        titulo="Confirma tu reserva"
-        descripcion="Revisa el turno, la regla de cancelación y lo que pagas antes de separarlo."
-        accion={<Link href={RUTA_DE_RESERVAR} className="font-bold text-capitan underline underline-offset-2">Volver al mapa</Link>}
-      />
-      <Suspense fallback={<CargaDeContenido texto="Cargando tu turno…" />}>
-        <TurnoDeLaDireccion parametros={searchParams} />
-      </Suspense>
-    </>
+    <div className="pagina-de-la-reserva pagina-de-la-reserva--clara">
+      <EncabezadoDeLaReserva paso={2} titulo="Tu pase al partido" volver={{ href: RUTA_DE_RESERVAR, texto: "Cambiar turno" }} />
+      <div className="envoltura-del-sitio pb-16">
+        <Suspense fallback={<CargaDeContenido texto="Cargando tu turno…" />}>
+          <TurnoDeLaDireccion parametros={searchParams} />
+        </Suspense>
+      </div>
+    </div>
   );
 }

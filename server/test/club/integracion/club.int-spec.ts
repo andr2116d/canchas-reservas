@@ -105,12 +105,31 @@ describe('Lo que se muestra del club', () => {
         precioDia: '60.00',
         precioNoche: '80.00',
         duracionDelTurnoHoras: 1,
+        adelantoDia: '30.00',
+        adelantoNoche: '40.00',
+        cruzaLaNoche: false,
       },
     ]);
     expect(body.adelanto).toBe(50);
     expect(body.cancelacion).toHaveLength(2);
     expect(body.horario).toBeNull();
     expect(text).not.toContain('Valeria');
+  });
+
+  it('da el plazo para pagar y la ventana de llegada: los de por defecto y, si se guardan otros, los vigentes', async () => {
+    const antes = (await api().get('/api/club').expect(200)).body;
+    expect(antes.minutosParaPagar).toBe(15);
+    expect(antes.llegada).toEqual({ minutosAntes: 30, minutosDespues: 15 });
+
+    await comoAdministrador('put', '/api/plazo-de-pago', { minutos: '20' });
+    await comoAdministrador('put', '/api/ventana-de-llegada', {
+      minutosAntes: 20,
+      minutosDespues: 10,
+    });
+
+    const despues = (await api().get('/api/club').expect(200)).body;
+    expect(despues.minutosParaPagar).toBe(20);
+    expect(despues.llegada).toEqual({ minutosAntes: 20, minutosDespues: 10 });
   });
 
   it('sin datos del local guardados no los inventa', async () => {

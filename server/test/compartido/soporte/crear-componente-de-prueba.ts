@@ -52,7 +52,7 @@ import { RelojDePrueba } from '../dobles/reloj-de-prueba';
 import { BANDEJA_DE_SALIDA } from '../../../src/modulos/correo/aplicacion/bandeja-de-salida.port';
 import { ENVIADOR_DE_CORREO } from '../../../src/modulos/correo/aplicacion/enviador-de-correo.port';
 import { HOJA_REPOSITORY } from '../../../src/modulos/reclamos/dominio/hoja.repository';
-import { VERIFICADOR_DE_PERSONAS } from '../../../src/modulos/reclamos/aplicacion/verificador-de-personas.port';
+import { VERIFICADOR_DE_PERSONAS } from '../../../src/modulos/desafios/api-desafios';
 import { AVISO_REPOSITORY } from '../../../src/modulos/avisos/dominio/aviso';
 import {
   ESCUCHA_DE_AVISOS,
@@ -62,7 +62,7 @@ import { EnMemoriaAvisoRepository } from '../../avisos/dobles/en-memoria-aviso.r
 import { EnMemoriaBandejaDeSalida } from '../../correo/dobles/en-memoria-bandeja-de-salida';
 import { EnviadorDeCorreoDePrueba } from '../../correo/dobles/enviador-de-correo-de-prueba';
 import { EnMemoriaHojaRepository } from '../../reclamos/dobles/en-memoria-hoja.repository';
-import { VerificadorDePrueba } from '../../reclamos/dobles/verificador-de-prueba';
+import { VerificadorDePrueba } from '../../desafios/dobles/verificador-de-prueba';
 
 const CLAVE = Buffer.alloc(32, 7).toString('base64');
 

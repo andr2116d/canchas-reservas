@@ -28,7 +28,9 @@ test("usa la hora de la confirmación y valida la hora real indicada después de
   try {
     await pagina.goto(ruta(codigo));
     await pagina.getByLabel("Indicar otra hora real de término").check();
-    await pagina.getByLabel("Fecha y hora real de término (Lima)").fill(`${fechaDeLima()}T00:00`);
+    await pagina.getByLabel("Fecha real de término", { exact: true }).fill(fechaDeLima());
+    await pagina.getByRole("spinbutton", { name: "Horas de Hora real de término" }).click();
+    await pagina.keyboard.type("0000");
     await confirmarEnPantalla(pagina);
     expect((await guardada(codigo)).fin_real).toEqual(new Date(medianoche));
   } finally {

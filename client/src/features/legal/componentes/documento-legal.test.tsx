@@ -44,6 +44,22 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toBeInTheDocument();
   });
 
+  it("los términos dicen cuánto se retiene el turno, cuántas reservas por pagar hay y cómo se paga", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByText(/el turno queda separado durante el plazo para pagar que se muestra/i)).toBeInTheDocument();
+    expect(screen.getByText(/si no pagas el adelanto en ese plazo, la reserva vence/i)).toBeInTheDocument();
+    expect(screen.getByText(/hasta 2 reservas por pagar a la vez/i)).toBeInTheDocument();
+    expect(screen.getByText(/en hasta 3 partes/i)).toBeInTheDocument();
+  });
+
+  it("los términos explican el check-in y que recepción valida la cuenta con el documento", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByText(/haz el check-in en recepción con el código de tu reserva/i)).toBeInTheDocument();
+    expect(screen.getByText(/en tu primer check-in, recepción mira tu documento para validar tu cuenta/i)).toBeInTheDocument();
+  });
+
   it("los términos dicen quién presta el servicio con su razón social, RUC y dirección", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(clubDePrueba().local)} />);
 
@@ -75,6 +91,15 @@ describe("DocumentoLegal", () => {
     expect(encargados).toHaveTextContent("En el Perú y en el extranjero");
     expect(within(encargados).getByRole("link", { name: "política de privacidad de Culqi" })).toHaveAttribute("href", "https://culqi.com/static/files/proteccion_de_datos_personales.pdf");
     expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
+  });
+
+  it("la privacidad dice que el DNI se busca en APIs Perú y que recepción valida la cuenta sin copiar el documento", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="6 de diciembre de 2026" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
+    expect(encargados).toHaveTextContent("APIs Perú");
+    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI");
+    expect(screen.getByText(/no copiamos ni fotografiamos tu documento/i)).toBeInTheDocument();
   });
 
   it("sin datos del local, los legales dicen que se configuran en administración", () => {

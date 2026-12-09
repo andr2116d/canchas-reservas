@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 import { RedirigirSiHaySesion } from "@/compartido/sesion/redirigir-si-hay-sesion";
 import { RegistroDeJugador } from "@/features/registro/componentes/registro-de-jugador";
 
@@ -12,7 +13,7 @@ export default function PaginaRegistro({ searchParams }: PageProps<"/registro">)
       <Suspense fallback={null}>
         <RedirigirSiHaySesion parametros={searchParams} />
       </Suspense>
-      <RegistroDeJugador />
+      <RegistroDeJugador dominioCorporativo={dominioCorporativo()} />
     </>
   );
 }

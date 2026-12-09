@@ -43,9 +43,9 @@ export function canchasALaHora(tipo: TipoDelMapa, desde: string): CanchaALaHora[
   return tipo.canchas.map((cancha) => ({ cancha, estado: estadoEn(turno, cancha.id) }));
 }
 
-/** La primera cancha libre a esa hora que cumpla lo pedido. */
-export function sugerirCancha(tipo: TipoDelMapa, desde: string, cumple: (cancha: CanchaDelMapa) => boolean = () => true) {
-  return canchasALaHora(tipo, desde).find(({ cancha, estado }) => estado === "DISPONIBLE" && cumple(cancha))?.cancha;
+/** La primera cancha libre a esa hora. */
+export function sugerirCancha(tipo: TipoDelMapa, desde: string) {
+  return canchasALaHora(tipo, desde).find(({ estado }) => estado === "DISPONIBLE")?.cancha;
 }
 
 /** Cuántos turnos libres tiene el tipo en todo el día, sumando sus canchas. */

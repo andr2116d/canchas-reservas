@@ -36,6 +36,8 @@ export interface EstadoCompleto extends DatosDeUsuario {
   datosConfirmadosEn?: Date;
   /** Cuándo pasó de DNI a carné de extranjería o al revés; solo una vez. */
   documentoCambiadoEn?: Date;
+  /** Cuándo recepción comparó sus datos con el documento físico. */
+  identidadValidadaEn?: Date;
 }
 
 /** Persona con cuenta en La Previa. */
@@ -142,6 +144,10 @@ export class Usuario {
 
   get documentoCambiadoEn(): Date | undefined {
     return this.datos.documentoCambiadoEn;
+  }
+
+  get identidadValidadaEn(): Date | undefined {
+    return this.datos.identidadValidadaEn;
   }
 
   /** Copia del estado guardado, para reconstruirlo con algunos datos cambiados. */

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
+import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { contextoDeLaVisita } from "../../utilidades/contexto-de-la-visita";
 import { leerEleccionDeLaDireccion } from "../../utilidades/eleccion-de-la-direccion";
@@ -20,21 +21,16 @@ async function EleccionDeLaVisita({ parametros }: { parametros: Parametros }) {
   return <ElegirTurno contexto={contextoDeLaVisita(sesion)} inicial={leerEleccionDeLaDireccion(soloTextos(valores))} caracteristicas={caracteristicas} />;
 }
 
-/** Página pública para elegir un turno: cualquiera mira; para reservar se entra con la cuenta. */
+/** Página pública para elegir un turno, de noche de estadio: cualquiera mira; para reservar se entra con la cuenta. */
 export function ReservarEnElSitio({ parametros }: { parametros: Parametros }) {
   return (
-    <>
-      <header className="cabecera-de-cancha">
-        <div className="envoltura-del-sitio flex flex-col gap-3 pt-28 pb-24">
-          <h1 className="font-titular text-[clamp(3rem,8vw,5rem)] leading-[0.9] font-black text-balance text-papel">¿Cuándo juegan?</h1>
-          <p className="max-w-xl text-lg text-tiza/85">Elige el día y la hora. Te sugerimos una cancha libre y, si prefieres otra, la cambias.</p>
-        </div>
-      </header>
-      <div className="envoltura-del-sitio -mt-16 pb-16">
+    <div className="pagina-de-la-reserva">
+      <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" />
+      <div className="envoltura-del-sitio pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando turnos…" />}>
           <EleccionDeLaVisita parametros={parametros} />
         </Suspense>
       </div>
-    </>
+    </div>
   );
 }

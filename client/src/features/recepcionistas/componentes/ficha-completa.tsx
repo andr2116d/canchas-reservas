@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import type { DatosDeEdicion } from "../esquemas/recepcionista.schema";
-import { dominioCorporativo } from "../servicios/dominio-corporativo";
+import { dominioCorporativo } from "@/compartido/formulario/dominio-corporativo";
 import type { FichaDeRecepcionista } from "../servicios/ficha-de-recepcionista";
 import { obtenerFicha } from "../servicios/recepcionistas.servidor";
 import { AccionesDeCuenta } from "./acciones-de-cuenta";

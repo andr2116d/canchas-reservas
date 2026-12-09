@@ -8,15 +8,25 @@ const TARJETAS = [
 
 const FICHA = "inline-flex h-7 items-center justify-center rounded-md bg-white px-1.5 ring-1 ring-black/10";
 
+export type NombreDeTarjeta = (typeof TARJETAS)[number]["nombre"];
+
+/** El logo de una marca de tarjeta, con su nombre accesible y en su color, o del color del texto. */
+export function LogoDeTarjeta({ nombre, className = "h-5 w-8", enSuColor = true }: { nombre: NombreDeTarjeta; className?: string; enSuColor?: boolean }) {
+  const tarjeta = TARJETAS.find((una) => una.nombre === nombre) ?? TARJETAS[0];
+  return (
+    <svg role="img" aria-label={tarjeta.nombre} viewBox="0 0 24 24" className={className} fill={enSuColor ? tarjeta.color : "currentColor"}>
+      <path d={tarjeta.trazo} />
+    </svg>
+  );
+}
+
 /** Los logos de las tarjetas que acepta la pasarela, cada uno con su nombre accesible. */
 export function LogosDeTarjetas() {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {TARJETAS.map((tarjeta) => (
         <span key={tarjeta.nombre} className={FICHA}>
-          <svg role="img" aria-label={tarjeta.nombre} viewBox="0 0 24 24" className="h-5 w-8" fill={tarjeta.color}>
-            <path d={tarjeta.trazo} />
-          </svg>
+          <LogoDeTarjeta nombre={tarjeta.nombre} />
         </span>
       ))}
     </span>

@@ -65,6 +65,11 @@ model Usuario {
   datosConfirmadosEn              DateTime?                   @map("datos_confirmados_en") @db.Timestamptz(3)
   /// Cuándo pasó de DNI a carné de extranjería o al revés: solo se permite una vez.
   documentoCambiadoEn             DateTime?                   @map("documento_cambiado_en") @db.Timestamptz(3)
+  /// Cuándo recepción comparó sus datos con el documento físico; vacío mientras no se valide.
+  identidadValidadaEn             DateTime?                   @map("identidad_validada_en") @db.Timestamptz(3)
+  identidadValidadaPorId          Int?                        @map("identidad_validada_por_id")
+  identidadValidadaPor            Usuario?                    @relation("IdentidadesValidadas", fields: [identidadValidadaPorId], references: [id], onDelete: Restrict)
+  identidadesValidadas            Usuario[]                   @relation("IdentidadesValidadas")
   accesos                         RegistroAcceso[]
   accionesRecibidas               RegistroAuditoria[]         @relation("AccionesRecibidas")
   accionesEjecutadas              RegistroAuditoria[]         @relation("AccionesEjecutadas")
@@ -1334,4 +1339,35 @@ model WhatsappSaliente {
 
   @@index([estado, proximoIntentoEn])
   @@map("whatsapp_saliente")
+}
+
+enum EstadoDeAnuncio {
+  ENVIANDO @map("enviando")
+  ENVIADO  @map("enviado")
+  FALLIDO  @map("fallido")
+
+  @@map("estado_de_anuncio")
+}
+
+/// Cada anuncio que dijo el altavoz del local, para no repetirlo; sin el texto ni datos personales.
+model AnuncioDelLocal {
+  id            Int             @id @default(autoincrement())
+  /// Qué se anunció y de qué reserva: «LLEGADA:7K3Q9X».
+  clave         String          @unique
+  estado        EstadoDeAnuncio
+  intentos      Int             @default(1) @db.SmallInt
+  creadoEn      DateTime        @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn DateTime        @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+
+  @@map("anuncio_del_local")
+}
+
+/// La sesión del número vinculado por WhatsApp Web (Baileys): cada clave de su estado, cifrada.
+model SesionDeWhatsapp {
+  /// «creds» o «tipo-id» de cada clave de Signal, como las nombra Baileys.
+  clave         String   @id
+  valorCifrado  String   @map("valor_cifrado")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+
+  @@map("sesion_de_whatsapp")
 }

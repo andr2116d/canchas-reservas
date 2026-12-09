@@ -19,6 +19,7 @@ const CAMPOS = {
   venceEn: true,
   precio: true,
   checkInEn: true,
+  titular: { select: { id: true, identidadValidadaEn: true } },
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   pagos: PAGOS_DEL_TURNO,
   ausencias: {
@@ -35,10 +36,15 @@ function aReserva({
   pagos,
   ventanaDeLlegada,
   ausencias,
+  titular,
   ...resto
 }: Fila): ReservaParaCheckIn {
   return {
     ...resto,
+    titular: {
+      id: titular.id,
+      identidadValidada: titular.identidadValidadaEn !== null,
+    },
     precio: aMonto(precio),
     pagado: pagadoDeLasFilas(pagos),
     ventana: ventanaDeLlegada,

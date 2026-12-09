@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
 import { cerrarCaja, consultarCaja, corregirCaja, type Pendiente } from "../api";
-import { useConsultaDeCaja } from "../hooks";
+import { useConsulta } from "@/compartido/api/use-consulta";
 import { FormularioDeCierre } from "./formulario-de-cierre";
 import { fechaHora, ResumenDeCaja } from "./resumen-de-caja";
 
@@ -25,7 +25,7 @@ function CorreccionPendiente({ abierta, volver, alGuardar }: {
 }
 
 export function CajaDeRecepcion() {
-  const { respuesta, recargar } = useConsultaDeCaja(consultarCaja);
+  const { respuesta, recargar } = useConsulta(consultarCaja);
   const [aviso, setAviso] = useState("");
   const [seleccion, setSeleccion] = useState<number | null>(null);
   const guardado = (mensaje: string) => {

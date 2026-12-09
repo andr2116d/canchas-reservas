@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { RespuestaDeLaApi } from "@/compartido/api/enviar-json";
-import { consultarCheckIn, type DetalleDelCheckIn } from "../servicios/check-in.api";
+import { useCallback } from "react";
+import { useConsulta } from "@/compartido/api/use-consulta";
+import { consultarCheckIn } from "../servicios/check-in.api";
 
+/** La reserva tal como la ve recepción al hacer su check-in. */
 export function useCheckIn(codigo: string) {
-  const [resultado, setResultado] = useState<RespuestaDeLaApi<DetalleDelCheckIn>>();
-  useEffect(() => {
-    const control = new AbortController();
-    void consultarCheckIn(codigo, control.signal).then((respuesta) => {
-      if (!control.signal.aborted) setResultado(respuesta);
-    });
-    return () => control.abort();
-  }, [codigo]);
-  return resultado;
+  const consultar = useCallback((senal: AbortSignal) => consultarCheckIn(codigo, senal), [codigo]);
+  return useConsulta(consultar).respuesta;
 }

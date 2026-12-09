@@ -14,9 +14,11 @@ vi.mock("@/compartido/disponibilidad/avisos-de-cambios", () => ({ escucharCambio
 const TURNO = { canchaId: 1, fecha: "2026-11-28", desde: "19:00" };
 const botonSeparar = () => screen.findByRole("button", { name: "Separar Cancha 1 · 19:00–20:00" });
 
+const LOCAL = { llegada: { minutosAntes: 30, minutosDespues: 15 }, direccion: "Av. Honorio Delgado Mz Q Lt 10, Trujillo" };
+
 function mostrar() {
   vi.mocked(consultarResumen).mockResolvedValue({ tipo: "consultado", resumen: resumenDePrueba() });
-  render(<ConfirmarReserva turno={TURNO} />);
+  render(<ConfirmarReserva turno={TURNO} local={LOCAL} />);
 }
 
 describe("ConfirmarReserva", () => {
@@ -39,10 +41,18 @@ describe("ConfirmarReserva", () => {
     expect(total).toHaveTextContent("Si pagas solo el adelanto, el resto en el localS/ 40.00");
     const plazos = within(screen.getByRole("region", { name: "Si cancelas" })).getAllByRole("listitem");
     expect(plazos.map((plazo) => plazo.textContent)).toEqual([
-      "Hasta el vie 27 nov, 19:00Se devuelve el 100 % del adelanto, o crédito si lo prefieres",
-      "Hasta el sáb 28 nov, 17:00Se devuelve el 50 % del adelanto",
-      "Hasta el sáb 28 nov, 19:00El adelanto no se devuelve",
+      "S/ 40.00Hasta el vie 27 nov, 19:00Se devuelve el 100 % del adelanto, o crédito si lo prefieres",
+      "S/ 20.00Hasta el sáb 28 nov, 17:00Se devuelve el 50 % del adelanto",
+      "S/ 0.00Hasta el sáb 28 nov, 19:00El adelanto no se devuelve",
     ]);
+  });
+
+  it("dice antes de separar desde y hasta qué hora se hace el check-in y dónde queda el local", async () => {
+    mostrar();
+
+    const antes = await screen.findByRole("region", { name: "Antes de llegar" });
+    expect(antes).toHaveTextContent("Desde las 18:30 hasta las 19:15");
+    expect(antes).toHaveTextContent("Av. Honorio Delgado Mz Q Lt 10, Trujillo");
   });
 
   it("ofrece el material del local con su precio por pérdida, sin nada marcado", async () => {
@@ -92,7 +102,7 @@ describe("ConfirmarReserva", () => {
 
   it("si el turno ya no está libre, lo dice y ofrece elegir otro", async () => {
     vi.mocked(consultarResumen).mockResolvedValue({ tipo: "no-disponible", mensaje: "Este turno ya no está libre. Elige otro." });
-    render(<ConfirmarReserva turno={TURNO} />);
+    render(<ConfirmarReserva turno={TURNO} local={LOCAL} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Este turno ya no está libre. Elige otro.");
     expect(screen.getByRole("link", { name: "Elegir otro turno" })).toHaveAttribute("href", "/reservar");
@@ -116,7 +126,7 @@ describe("ConfirmarReserva", () => {
 
   it("sin sesión vuelve a ingresar sin perder el turno", async () => {
     vi.mocked(consultarResumen).mockResolvedValue({ tipo: "sin-sesion" });
-    render(<ConfirmarReserva turno={TURNO} />);
+    render(<ConfirmarReserva turno={TURNO} local={LOCAL} />);
 
     await vi.waitFor(() =>
       expect(navegar.replace).toHaveBeenCalledWith("/iniciar-sesion?cancha=1&fecha=2026-11-28&desde=19%3A00"),

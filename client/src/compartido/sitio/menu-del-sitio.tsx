@@ -2,49 +2,39 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import type { CSSProperties } from "react";
 import { esSeccionActual } from "@/compartido/marco/secciones-del-panel";
-import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
-import { EnlaceDePaginaCompleta } from "./enlace-de-pagina-completa";
-import { SECCIONES_DE_LA_PORTADA } from "./rutas-del-sitio";
+import { IconoDeSeccion } from "./icono-de-seccion";
+import { RUTA_DE_RESERVAR, SECCIONES_DEL_SITIO, type SeccionDelSitio } from "./rutas-del-sitio";
 
 interface MenuDelSitioProps {
-  /** Por defecto, las del sitio; con la cuenta de jugador, las suyas. */
-  secciones?: readonly { ruta: string; texto: string }[];
-  mostrarIngreso?: boolean;
+  /** Por defecto, las del sitio; sin cuenta, también reservar; con la cuenta de jugador, las suyas. */
+  secciones?: readonly SeccionDelSitio[];
 }
 
 /** «Mi previa» solo se marca en su ruta exacta: sus reservas tienen su propio enlace. */
 const INICIO_DEL_JUGADOR = "/inicio";
 
 /**
- * Las secciones de la barra, con la actual marcada: en pantallas anchas a la vista; en el celular,
- * tras «Menú». Sin sesión, el menú del celular también lleva a ingresar, porque ahí no hay espacio.
+ * Las secciones de la web, con la actual marcada. En pantallas anchas van en la barra de arriba, solo
+ * con su nombre; en el celular son pestañas con su dibujo, con reservar al centro.
  */
-export function MenuDelSitio({ secciones = SECCIONES_DE_LA_PORTADA, mostrarIngreso = false }: MenuDelSitioProps) {
-  const [abierto, setAbierto] = useState(false);
+export function MenuDelSitio({ secciones = SECCIONES_DEL_SITIO }: MenuDelSitioProps) {
   const rutaActual = usePathname();
+  // Cuántas pestañas ocupan las secciones en el celular, para que todas midan lo mismo.
+  const pestanas = secciones.filter((seccion) => seccion.en !== "arriba").length;
   return (
-    <>
-      <nav id="menu-del-sitio" aria-label="Principal" data-abierto={abierto ? "" : undefined} className="menu-del-sitio">
-        <ul>
-          {secciones.map((seccion) => (
-            <li key={seccion.ruta}>
-              <Link href={seccion.ruta} aria-current={esSeccionActual(seccion, INICIO_DEL_JUGADOR, rutaActual) ? "page" : undefined} onClick={() => setAbierto(false)}>
-                {seccion.texto}
-              </Link>
-            </li>
-          ))}
-          {mostrarIngreso && (
-            <li className="lg:hidden">
-              <EnlaceDePaginaCompleta href={RUTA_DE_ACCESO}>Ingresar</EnlaceDePaginaCompleta>
-            </li>
-          )}
-        </ul>
-      </nav>
-      <button type="button" aria-expanded={abierto} aria-controls="menu-del-sitio" onClick={() => setAbierto(!abierto)} className="menu-del-sitio__boton">
-        {abierto ? "Cerrar" : "Menú"}
-      </button>
-    </>
+    <nav aria-label="Principal" className="menu-del-sitio" style={{ "--pestanas": pestanas } as CSSProperties}>
+      <ul>
+        {secciones.map((seccion) => (
+          <li key={seccion.ruta} data-en={seccion.en} data-reservar={seccion.ruta === RUTA_DE_RESERVAR ? "" : undefined}>
+            <Link href={seccion.ruta} aria-current={esSeccionActual(seccion, INICIO_DEL_JUGADOR, rutaActual) ? "page" : undefined} className="pestana-del-sitio">
+              <IconoDeSeccion icono={seccion.icono} />
+              {seccion.texto}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
