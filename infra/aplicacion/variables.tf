@@ -35,14 +35,10 @@ variable "dominio_corporativo" {
   default     = "laprevia.pe"
 }
 
-variable "pasarela_de_pagos" {
-  description = "«demostracion» no mueve dinero; «culqi» cobra con las llaves live del secreto de terceros."
-  type        = string
-  default     = "demostracion"
-  validation {
-    condition     = contains(["demostracion", "culqi"], var.pasarela_de_pagos)
-    error_message = "La pasarela es «demostracion» o «culqi»."
-  }
+variable "modos_de_la_api" {
+  description = "Variables de la API que eligen cada servicio externo (pasarela, WhatsApp, DNI, altavoz). Reemplazan las de por defecto."
+  type        = map(string)
+  default     = {}
 }
 
 variable "claves_de_terceros" {

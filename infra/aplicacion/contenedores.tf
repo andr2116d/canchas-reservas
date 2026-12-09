@@ -16,7 +16,7 @@ locals {
 
   de_terceros = { for clave in var.claves_de_terceros : clave => "${local.secreto_terceros}:${clave}::" }
 
-  entorno_api = {
+  entorno_api = merge({
     NODE_ENV            = "production"
     PORT                = "3001"
     SALTOS_PROXY        = "2"
@@ -26,12 +26,12 @@ locals {
     SMTP_PUERTO         = "587"
     CORREO_REMITENTE    = "La Previa <${var.correo_remitente}>"
     # En demostración la web lo dice y no mueve dinero; con Culqi, sus llaves van en el secreto de terceros.
-    PASARELA_DE_PAGOS = var.pasarela_de_pagos
+    PASARELA_DE_PAGOS = "demostracion"
     # Los comprobantes van al servicio de pruebas de SUNAT mientras el RUC no pueda emitirlos.
     SUNAT_ENTORNO = "pruebas"
     # Sin enviar hasta que Meta apruebe las plantillas y el token esté en Secrets Manager.
     WHATSAPP_MODO = "registro"
-  }
+  }, var.modos_de_la_api)
 
   contenedor_api = {
     name             = "api"
