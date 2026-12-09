@@ -1,4 +1,4 @@
-# Rol con el que ECS descarga las imágenes, escribe los registros y lee el secreto de la API.
+# Rol con el que ECS descarga las imágenes, escribe los registros y lee los secretos de la API.
 data "aws_iam_policy_document" "ecs_asume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -27,7 +27,7 @@ resource "aws_iam_role_policy" "leer_secreto" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = local.secreto
+      Resource = [local.secreto, local.secreto_terceros]
     }]
   })
 }
