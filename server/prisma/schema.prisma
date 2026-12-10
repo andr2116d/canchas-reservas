@@ -713,6 +713,8 @@ model Pago {
   reservaId        Int                 @map("reserva_id")
   concepto         ConceptoDePago
   monto            Decimal             @db.Decimal(14, 2)
+  /// En efectivo, lo que se perdonó al cobrar a 10 céntimos hacia abajo: se recibió `monto - redondeo`.
+  redondeo         Decimal             @default(0) @db.Decimal(14, 2)
   metodo           MetodoDePago
   numeroOperacion  String?             @unique @map("numero_operacion")
   registradoPorId  Int                 @map("registrado_por_id")
@@ -735,6 +737,8 @@ model DevolucionEntregada {
   id               Int                       @id @default(autoincrement())
   reservaId        Int                       @map("reserva_id")
   monto            Decimal                   @db.Decimal(14, 2)
+  /// En efectivo, lo que se dio de más al devolver a 10 céntimos hacia arriba: salió `monto + redondeo`.
+  redondeo         Decimal                   @default(0) @db.Decimal(14, 2)
   metodo           MetodoDePago
   numeroOperacion  String?                   @unique @map("numero_operacion")
   entregadaPorId   Int                       @map("entregada_por_id")
