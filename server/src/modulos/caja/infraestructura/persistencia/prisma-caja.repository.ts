@@ -27,14 +27,15 @@ export class PrismaCajaRepository {
     titularId: number,
     cierreId: number | null,
   ) {
-    // Una sentencia da a ambas fuentes el mismo corte de movimientos confirmados.
+    // Una sentencia da a ambas fuentes el mismo corte de movimientos confirmados. Cuenta el
+    // dinero que pasó por la caja: el redondeo en efectivo baja un cobro y sube una devolución.
     const movimientos = await tx.$queryRaw<MovimientoGuardado[]>`
       SELECT id, upper(concepto::text) AS concepto, upper(metodo::text) AS metodo,
-        monto, numero_operacion AS "numeroOperacion", registrado_en AS hora
+        monto - redondeo AS monto, numero_operacion AS "numeroOperacion", registrado_en AS hora
       FROM pago p LEFT JOIN pago_en_cierre_de_caja a ON a.pago_id = p.id
       WHERE registrado_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
       UNION ALL
-      SELECT id, 'DEVOLUCION', upper(metodo::text), monto, numero_operacion, entregada_en
+      SELECT id, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
       FROM devolucion_entregada d LEFT JOIN devolucion_en_cierre_de_caja a ON a.devolucion_id = d.id
       WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
       ORDER BY hora, concepto, id`;
