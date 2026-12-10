@@ -80,7 +80,11 @@ describe('Configurar el local desde la línea de comandos', () => {
     ).body;
 
   it('deja las canchas, las tarifas, el horario y las reglas a nombre de administración', async () => {
-    await configurarElLocal(app, 'jefa@laprevia.pe', CONFIGURACION);
+    const hechos = await configurarElLocal(
+      app,
+      'jefa@laprevia.pe',
+      CONFIGURACION,
+    );
 
     const mapa = JSON.stringify(await turnosDeManana());
     expect(mapa).toContain('Cancha 1');
@@ -93,7 +97,28 @@ describe('Configurar el local desde la línea de comandos', () => {
     expect(await prisma.tarifaDeCancha.count()).toBe(2);
     expect(await prisma.reglaDeCancelacion.count()).toBe(1);
     expect(await prisma.adelantoMinimo.count()).toBe(1);
-    expect(await prisma.plazoDePago.count()).toBe(1);
+    // 15 minutos es el plazo por defecto: ya rige, no hace falta otra versión.
+    expect(hechos).toContain('Plazo para pagar: ya estaba así.');
+    expect(await prisma.plazoDePago.count()).toBe(0);
+  });
+
+  it('pone el plazo de la configuración sobre el que guardó administración', async () => {
+    await configurarElLocal(app, 'jefa@laprevia.pe', {
+      ...CONFIGURACION,
+      plazoDePago: { minutos: '40' },
+    });
+
+    const hechos = await configurarElLocal(
+      app,
+      'jefa@laprevia.pe',
+      CONFIGURACION,
+    );
+
+    expect(hechos).toContain('Plazo para pagar: guardada.');
+    const ultimo = await prisma.plazoDePago.findFirstOrThrow({
+      orderBy: { id: 'desc' },
+    });
+    expect(ultimo.minutos).toBe(15);
   });
 
   it('correrlo otra vez no duplica canchas ni versiones', async () => {

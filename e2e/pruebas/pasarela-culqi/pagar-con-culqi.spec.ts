@@ -5,6 +5,7 @@ import { registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Contra el sandbox de Culqi, con las llaves de prueba de server/.env y sin cobrar dinero:
 // E2E_CULQI=1 npx playwright test --project culqi
@@ -33,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
   await entrarComoAdministrador(await administracion.newPage());
   expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
   // La verificación del banco puede tardar: el turno se retiene 15 minutos.
-  expect((await administracion.request.put("/api/plazo-de-pago", { data: { minutos: "15" } })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/plazo-de-pago", { minutos: "15" })).ok()).toBe(true);
   await administracion.close();
 });
 

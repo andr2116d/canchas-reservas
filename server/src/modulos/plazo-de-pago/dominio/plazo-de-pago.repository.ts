@@ -1,3 +1,4 @@
+import type { PlazoGuardado } from './guardado-del-plazo';
 import type { MinutosParaPagar } from './minutos-para-pagar.value-object';
 
 export const PLAZO_DE_PAGO_REPOSITORY = Symbol('PLAZO_DE_PAGO_REPOSITORY');
@@ -6,24 +7,30 @@ export const PLAZO_DE_PAGO_REPOSITORY = Symbol('PLAZO_DE_PAGO_REPOSITORY');
 export const MINUTOS_POR_DEFECTO = 15;
 
 /** Un plazo guardado, con quién lo guardó y cuándo empezó a regir. */
-export interface VersionDelPlazo {
-  minutos: MinutosParaPagar;
+export interface VersionDelPlazo extends PlazoGuardado {
   guardadoEn: Date;
   guardadoPor: string;
 }
 
+/** Decide qué guardar a partir de la versión vigente: nada, un plazo nuevo, o lanza un conflicto. */
+export type DecidirPlazo = (
+  actual: PlazoGuardado | undefined,
+) => MinutosParaPagar | undefined;
+
 /** Puerto de las versiones del plazo para pagar. Nunca se editan ni se borran: se agregan. */
 export interface PlazoDePagoRepository {
-  /** La versión más reciente, o nada si nunca se definió. */
+  /** La última versión guardada, o nada si nunca se definió. */
   vigente(): Promise<VersionDelPlazo | undefined>;
 
   /** Versiones guardadas, de la más reciente a la más antigua. */
   historial(): Promise<VersionDelPlazo[]>;
 
-  /** Agrega una versión solo si cambian los minutos, sin duplicar con guardados simultáneos. */
-  guardarSiCambia(
-    minutos: MinutosParaPagar,
-    guardadoPorId: number,
-    guardadoEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDelPlazo }>;
+  /**
+   * Un guardado a la vez: lee la vigente, decide y, si hay qué guardar, agrega la versión, todo
+   * en una transacción. Devuelve si cambió y la versión que rige al terminar.
+   */
+  guardarSegun(
+    decidir: DecidirPlazo,
+    autor: { id: number; en: Date },
+  ): Promise<{ cambio: boolean; vigente: VersionDelPlazo | undefined }>;
 }

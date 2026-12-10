@@ -18,6 +18,7 @@ import {
   type DatosDelHorario,
   DefinirHorarioUseCase,
 } from '../modulos/horario/aplicacion/definir-horario.use-case';
+import { ConsultarPlazoDePagoUseCase } from '../modulos/plazo-de-pago/aplicacion/consultar-plazo-de-pago.use-case';
 import {
   type DatosDelPlazo,
   DefinirPlazoDePagoUseCase,
@@ -38,7 +39,7 @@ export interface ConfiguracionDelLocal {
   horario: DatosDelHorario;
   cancelacion: DatosDeLaRegla;
   adelanto: DatosDelAdelanto;
-  plazoDePago: DatosDelPlazo;
+  plazoDePago: Omit<DatosDelPlazo, 'versionLeida'>;
 }
 
 async function administradorPorCorreo(
@@ -76,6 +77,11 @@ async function registrarLasQueFaltan(
   await app.get(RegistrarCanchasUseCase).ejecutar(faltan, administradorId);
   return `Canchas: ${faltan.map((c) => c.nombre).join(', ')}.`;
 }
+
+// El comando pone los valores de la configuración sobre la versión que rige al correrlo.
+const versionDelPlazo = async (app: INestApplicationContext) =>
+  (await app.get(ConsultarPlazoDePagoUseCase).ejecutar()).vigente?.version ??
+  null;
 
 const resultado = (regla: string, { cambio }: { cambio: boolean }) =>
   `${regla}: ${cambio ? 'guardada' : 'ya estaba así'}.`;
@@ -117,9 +123,13 @@ export async function configurarElLocal(
     ),
     resultado(
       'Plazo para pagar',
-      await app
-        .get(DefinirPlazoDePagoUseCase)
-        .ejecutar(configuracion.plazoDePago, id),
+      await app.get(DefinirPlazoDePagoUseCase).ejecutar(
+        {
+          ...configuracion.plazoDePago,
+          versionLeida: await versionDelPlazo(app),
+        },
+        id,
+      ),
     ),
     await registrarLasQueFaltan(app, configuracion.canchas, id),
   );

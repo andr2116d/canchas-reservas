@@ -92,7 +92,10 @@ describe('Reservar un turno desde el mapa', () => {
 
   it('el plazo para pagar que guarda administración rige solo para las reservas nuevas', async () => {
     const { body: anterior } = await separar(separarALas19(cancha)).expect(201);
-    await local.guardar('put', '/api/plazo-de-pago', { minutos: '45' });
+    await local.guardar('put', '/api/plazo-de-pago', {
+      minutos: '45',
+      versionLeida: null,
+    });
 
     const resumen = await api()
       .get('/api/reservas/resumen')

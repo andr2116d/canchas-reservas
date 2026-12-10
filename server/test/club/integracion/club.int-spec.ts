@@ -121,7 +121,10 @@ describe('Lo que se muestra del club', () => {
     expect(antes.minutosParaPagar).toBe(15);
     expect(antes.llegada).toEqual({ minutosAntes: 30, minutosDespues: 15 });
 
-    await comoAdministrador('put', '/api/plazo-de-pago', { minutos: '20' });
+    await comoAdministrador('put', '/api/plazo-de-pago', {
+      minutos: '20',
+      versionLeida: null,
+    });
     await comoAdministrador('put', '/api/ventana-de-llegada', {
       minutosAntes: 20,
       minutosDespues: 10,

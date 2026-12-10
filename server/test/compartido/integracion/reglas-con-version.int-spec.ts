@@ -1,0 +1,119 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
+import { crearAppDePrueba } from '../soporte/crear-app-de-prueba';
+import { limpiarTablas } from '../soporte/limpiar-tablas';
+import { sesionDeAdministrador } from '../soporte/sesiones-de-prueba';
+
+/** Una regla del local que se guarda sobre la versión leída, con valores distintos para probarla. */
+interface ReglaConVersion {
+  nombre: string;
+  ruta: string;
+  /** Cuerpos válidos y distintos entre sí, ninguno igual al valor por defecto. */
+  valores: object[];
+  versiones: (prisma: PrismaService) => Promise<number>;
+}
+
+const REGLAS: ReglaConVersion[] = [
+  {
+    nombre: 'el plazo para pagar',
+    ruta: '/api/plazo-de-pago',
+    valores: ['20', '25', '30', '35', '40', '45', '50', '55'].map(
+      (minutos) => ({ minutos }),
+    ),
+    versiones: (prisma) => prisma.plazoDePago.count(),
+  },
+];
+
+describe.each(REGLAS)('Guardar $nombre a la vez', (regla) => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let administrador: string;
+
+  beforeEach(async () => {
+    ({ app, prisma } = await crearAppDePrueba());
+    await limpiarTablas(prisma);
+    administrador = await sesionDeAdministrador(app);
+  });
+  afterEach(() => app.close());
+
+  const definir = (cuerpo: object, version: object = { versionLeida: null }) =>
+    request(app.getHttpServer())
+      .put(regla.ruta)
+      .set('Cookie', administrador)
+      .send({ ...cuerpo, ...version });
+
+  it('diez guardados iguales a la vez dejan una sola versión y todos responden bien', async () => {
+    const respuestas = await Promise.all(
+      Array.from({ length: 10 }, () => definir(regla.valores[0])),
+    );
+
+    expect(respuestas.map(({ status }) => status)).toEqual(
+      Array.from({ length: 10 }, () => 200),
+    );
+    expect(respuestas.filter(({ body }) => body.cambio)).toHaveLength(1);
+    expect(await regla.versiones(prisma)).toBe(1);
+  });
+
+  it('dos valores distintos sobre la misma versión: uno se guarda y el otro recibe el vigente', async () => {
+    const [a, b] = await Promise.all([
+      definir(regla.valores[0]),
+      definir(regla.valores[1]),
+    ]);
+
+    expect([a.status, b.status].sort((x, y) => x - y)).toEqual([200, 409]);
+    const ganador = a.status === 200 ? a : b;
+    const perdedor = a.status === 409 ? a : b;
+    expect(perdedor.body.datos.version).toBe(ganador.body.vigente.version);
+    expect(await regla.versiones(prisma)).toBe(1);
+  });
+
+  it('muchos valores distintos a la vez: exactamente uno gana y nada responde 500', async () => {
+    const respuestas = await Promise.all(
+      regla.valores.map((valor) => definir(valor)),
+    );
+
+    expect(respuestas.every(({ status }) => [200, 409].includes(status))).toBe(
+      true,
+    );
+    expect(respuestas.filter(({ status }) => status === 200)).toHaveLength(1);
+    expect(await regla.versiones(prisma)).toBe(1);
+  });
+
+  it('quien perdió vuelve a guardar sobre la versión que recibió y se guarda', async () => {
+    await definir(regla.valores[0]).expect(200);
+    const { body } = await definir(regla.valores[1]).expect(409);
+
+    await definir(regla.valores[1], {
+      versionLeida: body.datos.version,
+    }).expect(200);
+
+    expect(await regla.versiones(prisma)).toBe(2);
+  });
+
+  it.each([
+    ['omitida', {}],
+    ['en texto', { versionLeida: 'uno' }],
+    ['negativa', { versionLeida: -1 }],
+    ['cero', { versionLeida: 0 }],
+    ['con decimales', { versionLeida: 1.5 }],
+    ['mayor que un id de la base', { versionLeida: 2_147_483_648 }],
+    ['un número demasiado grande', { versionLeida: 1e308 }],
+  ])('una versión %s responde 400, nunca 500', async (_caso, version) => {
+    const { body } = await definir(regla.valores[0], version).expect(400);
+
+    expect(body.errores.versionLeida).toBe(
+      'La versión que se editó no es válida. Recarga la página.',
+    );
+    expect(await regla.versiones(prisma)).toBe(0);
+  });
+
+  it('una versión leída que no existe responde 409, sin guardar nada', async () => {
+    const { body } = await definir(regla.valores[0], {
+      versionLeida: 999_999,
+    }).expect(409);
+
+    expect(body.datos.version).toBeNull();
+    expect(await regla.versiones(prisma)).toBe(0);
+  });
+});

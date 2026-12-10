@@ -34,6 +34,7 @@ export function AjusteDelPlazo({ consultado }: { consultado: PlazoConsultado }) 
     valoresIniciales: { minutos: String(consultado.vigente?.minutos ?? consultado.porDefecto) },
     guardar: guardarPlazo,
     mensajes: MENSAJES,
+    version: consultado.vigente?.version ?? null,
   });
 
   return (

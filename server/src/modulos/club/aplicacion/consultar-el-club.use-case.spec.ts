@@ -83,6 +83,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, plazos, ventanas } = preparar();
     plazos.versiones.push({
       ...GUARDADO,
+      id: 1,
       minutos: MinutosParaPagar.restaurar(20),
     });
     await ventanas.guardar(
