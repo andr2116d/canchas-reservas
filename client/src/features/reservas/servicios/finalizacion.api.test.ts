@@ -13,5 +13,11 @@ describe("finalización del turno", () => {
 
     await confirmarCierre("7K3Q9X", "2026-12-05T20:05:00-05:00");
     expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual({ finReal: "2026-12-05T20:05:00-05:00" });
+
+    await confirmarCierre("7K3Q9X", { liberarTurnos: true, liberarDesde: "2026-12-06T00:00:00.000Z" });
+    expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({
+      liberarTurnos: true,
+      liberarDesde: "2026-12-06T00:00:00.000Z",
+    });
   });
 });
