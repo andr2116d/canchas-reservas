@@ -1,7 +1,7 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { datosDeReserva } from "../../soporte/base-de-pruebas";
-import { registrarPorApi } from "../../soporte/jugador-de-prueba";
+import { llenarRegistro, registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda, tuTurno } from "../../soporte/mapa-de-prueba";
 import { altaPorRecepcion, buscarDocumento, campo, cobrosDeReserva, datosDeCliente, datosDelAviso, llenarAlta, pedirDesdeRecepcion, reservarPorRecepcion, rutaDeReservaEnRecepcion } from "../../soporte/recepcion-de-prueba";
@@ -75,7 +75,7 @@ test("2. registra a un titular mayor de edad con sus datos y correo opcional", a
   await expect(pagina.getByText(nombre(datos), { exact: true })).toBeVisible();
 });
 
-test("3. un alta simultánea usa la cuenta existente e informa el duplicado", async () => {
+test("3. un alta simultánea usa el registro existente e informa el duplicado", async () => {
   const datos = datosDeCliente();
   await pagina.goto(rutaDeReservaEnRecepcion(turno("08:30")));
   await buscarDocumento(pagina, datos.numeroDocumento);
@@ -84,8 +84,28 @@ test("3. un alta simultánea usa la cuenta existente e informa el duplicado", as
   await llenarAlta(pagina, datos);
   await pagina.getByRole("checkbox", { name: /Informé al cliente/ }).check();
   await pagina.getByRole("button", { name: "Guardar cliente" }).click();
-  await expect(pagina.getByText(/Se usará la cuenta existente/)).toBeVisible();
+  await expect(pagina.getByText(/Se usará el registro existente/)).toBeVisible();
   expect(await altaPorRecepcion(api(), datos)).toMatchObject({ cliente: { id: alta.cliente.id }, existente: true });
+});
+
+test("un cliente de recepción puede registrarse en la web y recepción distingue las dos fichas", async ({ page }) => {
+  const datos = datosDeCliente();
+  const altaDeRecepcion = await altaPorRecepcion(api(), datos);
+  const elegido = turno("14:30", "Disp Dos");
+  const { codigo } = await reservarPorRecepcion(api(), elegido, altaDeRecepcion.cliente.id, efectivo);
+
+  await page.goto("/registro");
+  await llenarRegistro(page, { ...datos, contrasena: "pichanga10" });
+  await page.getByRole("checkbox", { name: /acepto los términos/i }).check();
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page).toHaveURL("/inicio");
+  expect((await page.request.get(`/api/reservas/${codigo}`)).status()).toBe(404);
+
+  await pagina.goto(rutaDeReservaEnRecepcion(turno("08:30")));
+  await buscarDocumento(pagina, datos.numeroDocumento);
+  const clientes = pagina.getByRole("list", { name: "Clientes encontrados" });
+  await expect(clientes.getByRole("button", { name: /Sin cuenta/ })).toBeVisible();
+  await expect(clientes.getByRole("button", { name: /Cuenta web/ })).toBeVisible();
 });
 
 test("4. exige el aviso de privacidad y deja constancia de canal, fecha y autor", async () => {

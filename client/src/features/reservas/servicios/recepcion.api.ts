@@ -8,6 +8,7 @@ export interface ClienteDeRecepcion {
   nombre: string;
   tipoDocumento: string;
   numeroDocumento: string;
+  tieneCuenta: boolean;
 }
 
 export type ResumenDeRecepcion = Omit<ResumenDeReserva, "adicionales">;

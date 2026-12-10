@@ -87,7 +87,11 @@ export function ReservarEnRecepcion({ turno, dominioCorporativo }: { turno: Turn
   return (
     <div className="grid gap-4">
       <div className={`${TARJETA} flex flex-wrap items-center justify-between gap-3`}>
-        <div><p className="text-sm text-grava">Cliente</p><p className="font-semibold">{identidad(seleccion.cliente)}</p>{seleccion.repetido && <p role="status" className="text-sm text-grava">El documento ya estaba registrado. Se usará la cuenta existente.</p>}</div>
+        <div>
+          <p className="text-sm text-grava">{seleccion.cliente.tieneCuenta ? "Cuenta web" : "Cliente sin cuenta"}</p>
+          <p className="font-semibold">{identidad(seleccion.cliente)}</p>
+          {seleccion.repetido && <p role="status" className="text-sm text-grava">El documento ya estaba registrado. Se usará el registro existente.</p>}
+        </div>
         <button type="button" className={BOTON_SECUNDARIO} onClick={() => setSeleccion(undefined)}>Cambiar cliente</button>
       </div>
       <TurnoDelCliente key={seleccion.cliente.id} turno={turno} cliente={seleccion.cliente} alReservar={setReserva} />

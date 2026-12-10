@@ -115,7 +115,18 @@ export function ElegirCliente({ alElegir, dominioCorporativo }: { alElegir: Sele
         </form>
       </FormProvider>
       {encontrados?.length === 0 && <div className="mt-4 flex flex-col items-start gap-2"><p role="status">No se encontraron clientes.</p><button type="button" className={BOTON_SECUNDARIO} onClick={() => setRegistrar(true)}>Registrar cliente</button></div>}
-      {Boolean(encontrados?.length) && <ul aria-label="Clientes encontrados" className="mt-4 flex flex-col gap-2">{encontrados?.map((cliente) => <li key={cliente.id}><button type="button" className={BOTON_SECUNDARIO} onClick={() => alElegir(cliente)}>{identidad(cliente)}</button></li>)}</ul>}
+      {Boolean(encontrados?.length) && (
+        <ul aria-label="Clientes encontrados" className="mt-4 flex flex-col gap-2">
+          {encontrados?.map((cliente) => (
+            <li key={cliente.id}>
+              <button type="button" className={`${BOTON_SECUNDARIO} flex-wrap gap-x-2`} onClick={() => alElegir(cliente)}>
+                {identidad(cliente)}
+                <span className="text-xs text-grava">{cliente.tieneCuenta ? "Cuenta web" : "Sin cuenta"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
