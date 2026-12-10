@@ -63,18 +63,19 @@ function useEspacioParaLaBarra() {
     const barra = referencia.current;
     if (!barra) return;
 
-    const raiz = document.documentElement;
-    const espacio = "--espacio-de-la-barra-del-panel";
+    const estilo = document.documentElement.style;
+    const espacioAnterior = estilo.scrollPaddingTop;
     const medir = () => {
-      const alto = Math.ceil(barra.getBoundingClientRect().height);
-      raiz.style.setProperty(espacio, `calc(${alto}px + ${getComputedStyle(barra).top})`);
+      const { height } = barra.getBoundingClientRect();
+      const margen = Number.parseFloat(getComputedStyle(barra).top) || 0;
+      estilo.scrollPaddingTop = `${Math.ceil(height + margen)}px`;
     };
     medir();
     const cambios = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(medir);
     cambios?.observe(barra);
     return () => {
       cambios?.disconnect();
-      raiz.style.removeProperty(espacio);
+      estilo.scrollPaddingTop = espacioAnterior;
     };
   }, []);
   return referencia;

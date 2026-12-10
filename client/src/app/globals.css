@@ -70,7 +70,6 @@
 html {
   background: var(--color-tiza);
   overscroll-behavior: none;
-  scroll-padding-top: var(--espacio-de-la-barra-del-panel, auto);
 }
 
 body {
