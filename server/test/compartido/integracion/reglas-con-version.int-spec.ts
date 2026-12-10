@@ -16,6 +16,19 @@ interface ReglaConVersion {
 
 const REGLAS: ReglaConVersion[] = [
   {
+    nombre: 'la tarifa de fútbol 7',
+    ruta: '/api/tarifas/FUTBOL_7',
+    valores: ['50', '55', '60', '65', '70', '75', '80', '85'].map(
+      (precioDia) => ({
+        precioDia,
+        precioNoche: '100',
+        duracionDelTurno: '1',
+        ofreceTurnoCorto: false,
+      }),
+    ),
+    versiones: (prisma) => prisma.tarifaDeCancha.count(),
+  },
+  {
     nombre: 'el plazo para pagar',
     ruta: '/api/plazo-de-pago',
     valores: ['20', '25', '30', '35', '40', '45', '50', '55'].map(

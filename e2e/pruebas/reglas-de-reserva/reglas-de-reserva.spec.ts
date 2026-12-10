@@ -3,6 +3,7 @@ import { ponerHora } from "../../soporte/horario-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // El horario y las tarifas son del local entero: las pruebas que guardan van en
 // orden y en un solo proyecto; en celular solo se comprueba que la pantalla se usa bien.
@@ -95,9 +96,7 @@ test.describe("en escritorio", () => {
     await tarjeta.getByRole("button", { name: /^Guardar tarifa/ }).click();
     await expect(tarjeta.getByText("El monto debe ser mayor que cero.")).toBeVisible();
 
-    const respuesta = await page.request.put("/api/tarifas/FUTBOL_5", {
-      data: { precioDia: "-5", precioNoche: "cien", duracionDelTurno: "3", ofreceTurnoCorto: false },
-    });
+    const respuesta = await guardarRegla(page.request, "/api/tarifas/FUTBOL_5", { precioDia: "-5", precioNoche: "cien", duracionDelTurno: "3", ofreceTurnoCorto: false });
     expect(respuesta.status()).toBe(400);
   });
 

@@ -7,12 +7,14 @@ import {
   CIFRADOR,
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import { DuracionDelTurno } from '../../dominio/duracion-del-turno.value-object';
 import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { Tarifa } from '../../dominio/tarifa';
 import type {
+  DecidirTarifa,
   TarifaRepository,
   VersionDeTarifa,
 } from '../../dominio/tarifa.repository';
@@ -22,11 +24,11 @@ const CON_QUIEN_LA_GUARDO = {
   guardadaPor: { select: COLUMNAS_DEL_AUTOR },
 } as const satisfies Prisma.TarifaDeCanchaInclude;
 
-// La más reciente primero; el id desempata dos guardados en el mismo milisegundo.
-const MAS_RECIENTE_PRIMERO = [
-  { guardadaEn: 'desc' },
-  { id: 'desc' },
-] as const satisfies Prisma.TarifaDeCanchaOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.TarifaDeCanchaOrderByWithRelationInput;
 
 type FilaDeTarifa = Prisma.TarifaDeCanchaGetPayload<{
   include: typeof CON_QUIEN_LA_GUARDO;
@@ -45,7 +47,7 @@ export class PrismaTarifaRepository implements TarifaRepository {
   async vigente(tipo: TipoDeCancha): Promise<VersionDeTarifa | undefined> {
     const fila = await this.prisma.tarifaDeCancha.findFirst({
       where: { tipoDeCancha: tipo },
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: CON_QUIEN_LA_GUARDO,
     });
     return fila ? this.aVersion(fila) : undefined;
@@ -54,47 +56,51 @@ export class PrismaTarifaRepository implements TarifaRepository {
   async historial(tipo: TipoDeCancha): Promise<VersionDeTarifa[]> {
     const filas = await this.prisma.tarifaDeCancha.findMany({
       where: { tipoDeCancha: tipo },
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: CON_QUIEN_LA_GUARDO,
       take: LIMITE_DEL_HISTORIAL,
     });
     return filas.map((fila) => this.aVersion(fila));
   }
 
-  guardarSiCambia(
-    tarifa: Tarifa,
-    guardadaPorId: number,
-    guardadaEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDeTarifa }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez por tipo de cancha: dos iguales al mismo tiempo no se duplican.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`tarifa:${tarifa.tipo}`}))::text`;
-      const actual = await tx.tarifaDeCancha.findFirst({
-        where: { tipoDeCancha: tarifa.tipo },
-        orderBy: [...MAS_RECIENTE_PRIMERO],
-        include: CON_QUIEN_LA_GUARDO,
-      });
-      if (actual && this.aVersion(actual).tarifa.igualA(tarifa)) {
-        return { cambio: false, version: this.aVersion(actual) };
-      }
-      const creada = await tx.tarifaDeCancha.create({
-        data: {
-          tipoDeCancha: tarifa.tipo,
-          precioDia: tarifa.precioDia.enSoles(),
-          precioNoche: tarifa.precioNoche.enSoles(),
-          duracionDelTurnoHoras: tarifa.duracion.horas,
-          ofreceTurnoCorto: tarifa.ofreceTurnoCorto,
-          guardadaPorId,
-          guardadaEn,
-        },
-        include: CON_QUIEN_LA_GUARDO,
-      });
-      return { cambio: true, version: this.aVersion(creada) };
-    });
+  async guardarSegun(
+    tipo: TipoDeCancha,
+    decidir: DecidirTarifa,
+    autor: { id: number; en: Date },
+  ): Promise<{ cambio: boolean; vigente: VersionDeTarifa | undefined }> {
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        // Un candado por tipo de cancha: las tarifas de fútbol 5 y 7 se guardan en paralelo.
+        candado: `tarifa:${tipo}`,
+        ultima: (tx) =>
+          tx.tarifaDeCancha.findFirst({
+            where: { tipoDeCancha: tipo },
+            orderBy: LA_ULTIMA_PRIMERO,
+            include: CON_QUIEN_LA_GUARDO,
+          }),
+        agregar: (tx, tarifa: Tarifa) =>
+          tx.tarifaDeCancha.create({
+            data: {
+              tipoDeCancha: tarifa.tipo,
+              precioDia: tarifa.precioDia.enSoles(),
+              precioNoche: tarifa.precioNoche.enSoles(),
+              duracionDelTurnoHoras: tarifa.duracion.horas,
+              ofreceTurnoCorto: tarifa.ofreceTurnoCorto,
+              guardadaPorId: autor.id,
+              guardadaEn: autor.en,
+            },
+            include: CON_QUIEN_LA_GUARDO,
+          }),
+      },
+      (fila) => decidir(fila && this.aVersion(fila)),
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private aVersion(fila: FilaDeTarifa): VersionDeTarifa {
     return {
+      id: fila.id,
       tarifa: new Tarifa({
         tipo: fila.tipoDeCancha,
         precioDia: Monto.desdeCentimos(fila.precioDia.mul(100).toNumber()),

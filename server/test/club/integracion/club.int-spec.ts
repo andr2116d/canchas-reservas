@@ -7,6 +7,7 @@ import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-loca
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
+import { guardarComo } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 describe('Lo que se muestra del club', () => {
   let app: NestExpressApplication;
@@ -25,14 +26,7 @@ describe('Lo que se muestra del club', () => {
     metodo: 'post' | 'put',
     ruta: string,
     cuerpo: object = {},
-  ) =>
-    api()
-      [metodo](ruta)
-      .set('Cookie', administrador)
-      .send(cuerpo)
-      .expect((r) => {
-        if (r.status >= 300) throw new Error(`${ruta} respondió ${r.status}`);
-      });
+  ) => guardarComo(app, administrador, [metodo, ruta, cuerpo]);
 
   it('cualquiera, sin sesión, ve las canchas operativas y los adicionales activos, sin lo desactivado', async () => {
     const { body: canchas } = await comoAdministrador('post', '/api/canchas', {

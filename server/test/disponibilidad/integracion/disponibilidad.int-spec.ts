@@ -13,6 +13,7 @@ import {
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
 import { guardarReserva } from '../../reservas/fabricas/reserva-de-prueba';
+import { guardarComo } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 const DIAS = [
   'LUNES',
@@ -42,15 +43,8 @@ describe('Disponibilidad pública', () => {
   const comoAdministrador = (
     metodo: 'post' | 'put',
     ruta: string,
-    cuerpo: object,
-  ) =>
-    api()
-      [metodo](ruta)
-      .set('Cookie', administrador)
-      .send(cuerpo)
-      .expect((r) => {
-        if (r.status >= 300) throw new Error(`${ruta} respondió ${r.status}`);
-      });
+    cuerpo: object = {},
+  ) => guardarComo(app, administrador, [metodo, ruta, cuerpo]);
 
   beforeEach(async () => {
     ({ app, prisma } = await crearAppDePrueba());

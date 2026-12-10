@@ -46,6 +46,7 @@ export function prepararElLocal({
     }),
   });
   tarifas.versiones.push({
+    id: 1,
     guardadaEn: new Date(0),
     guardadaPor: 'Valeria León',
     tarifa: construirTarifa('FUTBOL_5', {

@@ -46,8 +46,14 @@ describe('Tarifas', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (tipo: string, datos: object = FUTBOL_7) =>
-    api().put(`/api/tarifas/${tipo}`).send(datos);
+  const definir = (
+    tipo: string,
+    datos: object = FUTBOL_7,
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put(`/api/tarifas/${tipo}`)
+      .send({ ...datos, versionLeida });
 
   it('el administrador define una tarifa y queda una versión con quién la guardó', async () => {
     const { body } = await definir('FUTBOL_7')
@@ -82,8 +88,14 @@ describe('Tarifas', () => {
   });
 
   it('cada cambio agrega una versión y la consulta trae la vigente con su historial', async () => {
-    await definir('FUTBOL_7').set('Cookie', administrador).expect(200);
-    await definir('FUTBOL_7', { ...FUTBOL_7, precioNoche: '120' })
+    const { body: primera } = await definir('FUTBOL_7')
+      .set('Cookie', administrador)
+      .expect(200);
+    await definir(
+      'FUTBOL_7',
+      { ...FUTBOL_7, precioNoche: '120' },
+      primera.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
 
@@ -99,6 +111,7 @@ describe('Tarifas', () => {
     expect(
       futbol7.historial.map((v: { precioNoche: string }) => v.precioNoche),
     ).toEqual(['120.00', '100.00']);
+    expect(futbol7.vigente.version).toEqual(expect.any(Number));
     expect(
       body.tarifas.find((t: { tipo: string }) => t.tipo === 'FUTBOL_5').vigente,
     ).toBeUndefined();

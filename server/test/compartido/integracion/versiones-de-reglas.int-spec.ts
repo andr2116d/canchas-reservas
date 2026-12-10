@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../soporte/crear-app-de-prueba';
+import { guardarComo } from '../soporte/guardar-sobre-la-vigente';
 import { limpiarTablas } from '../soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../soporte/sesiones-de-prueba';
 
@@ -27,11 +27,7 @@ describe('Las versiones de las reglas del local solo se agregan', () => {
     await limpiarTablas(prisma);
     const administrador = await sesionDeAdministrador(app);
     const guardar = (ruta: string, cuerpo: object) =>
-      request(app.getHttpServer())
-        .put(ruta)
-        .set('Cookie', administrador)
-        .send(cuerpo)
-        .expect(200);
+      guardarComo(app, administrador, ['put', ruta, cuerpo]);
     await guardar('/api/horario', {
       inicioDeLaNoche: '18:00',
       dias: DIAS.map((dia) => ({

@@ -7,6 +7,7 @@ import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { montosDelTurno } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { bloquear, canchaDe, estadoEnElMapa, FECHA, filaDe, MOTIVO, otrasDeFutbol7, ponerEstado, prepararLasCanchas, quitarBloqueos, reubicacionesDe, ruta } from "../../soporte/reubicacion-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Las pruebas comparten las mismas canchas y el mismo turno: una tras otra.
 test.describe.configure({ mode: "serial" });
@@ -145,7 +146,7 @@ test("6. si la cancha anterior estaba bloqueada, sigue bloqueada después de reu
 });
 
 test("7. sin cancha compatible la pantalla lo dice y ofrece cancelar por la falla del local", async () => {
-  await administracion.request.put("/api/tarifas/FUTBOL_7", { data: { precioDia: "60", precioNoche: "80", duracionDelTurno: "1", ofreceTurnoCorto: false } });
+  await guardarRegla(administracion.request, "/api/tarifas/FUTBOL_7", { precioDia: "60", precioNoche: "80", duracionDelTurno: "1", ofreceTurnoCorto: false });
   try {
     for (const id of await otrasDeFutbol7(canchas.Siete)) await bloqueo(id, "00:30", "23:30");
     const codigo = await reservar({ canchaId: canchas.Siete });

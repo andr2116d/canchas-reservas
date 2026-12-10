@@ -19,6 +19,7 @@ function unaTarifa(
 ) {
   return {
     ...GUARDADA,
+    id: 1,
     tarifa: construirTarifa('FUTBOL_7', {
       precioDia: '120',
       precioNoche: '150',
@@ -128,6 +129,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, tarifas } = preparar();
     tarifas.versiones.push({
       ...GUARDADA,
+      id: 1,
       tarifa: construirTarifa('FUTBOL_7', {
         precioDia: '120',
         precioNoche: '150',

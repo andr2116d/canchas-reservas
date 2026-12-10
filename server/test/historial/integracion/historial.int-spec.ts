@@ -11,7 +11,10 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
-import { guardarSobreLaVigente } from '../../compartido/soporte/guardar-sobre-la-vigente';
+import {
+  guardarComo,
+  guardarSobreLaVigente,
+} from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 interface Registro {
   id: string;
@@ -53,15 +56,8 @@ describe('Historial de cambios', () => {
   const comoAdministrador = (
     metodo: 'post' | 'put',
     ruta: string,
-    cuerpo: object,
-  ) =>
-    api()
-      [metodo](ruta)
-      .set('Cookie', administrador)
-      .send(cuerpo)
-      .expect((r) => {
-        if (r.status >= 300) throw new Error(`${ruta} respondió ${r.status}`);
-      });
+    cuerpo: object = {},
+  ) => guardarComo(app, administrador, [metodo, ruta, cuerpo]);
   const consultar = async (filtros: Record<string, string> = {}) =>
     (
       await api()

@@ -18,6 +18,7 @@ const FUTBOL_7 = {
   precioNoche: '100',
   duracionDelTurno: '3',
   ofreceTurnoCorto: false,
+  versionLeida: null,
 };
 
 function preparar() {
@@ -88,7 +89,7 @@ describe('Definir tarifas', () => {
     );
     const otra = await definir.ejecutar(
       'FUTBOL_7',
-      { ...FUTBOL_7, ofreceTurnoCorto: true },
+      { ...FUTBOL_7, ofreceTurnoCorto: true, versionLeida: 1 },
       ADMINISTRADOR,
     );
 
@@ -117,6 +118,7 @@ describe('Definir tarifas', () => {
           precioNoche: '80.50',
           duracionDelTurno: '1',
           ofreceTurnoCorto: false,
+          versionLeida: null,
         },
         ADMINISTRADOR,
       ),
@@ -140,6 +142,7 @@ describe('Definir tarifas', () => {
           precioNoche: '-5',
           duracionDelTurno: '0',
           ofreceTurnoCorto: false,
+          versionLeida: null,
         },
         ADMINISTRADOR,
       ),

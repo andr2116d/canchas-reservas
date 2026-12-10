@@ -5,6 +5,7 @@ import { unaCanchaValida } from '../../canchas/fabricas/datos-cancha';
 import { cookieDe } from '../../compartido/soporte/cookie-de-sesion';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
 import { unJugadorValido } from '../../usuarios/fabricas/datos-registro-jugador';
+import { guardarComo } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 const DIAS = [
   'LUNES',
@@ -58,10 +59,7 @@ async function definirLasReglas(guardar: Guardar) {
     duracionDelTurno: '1',
     ofreceTurnoCorto: false,
   });
-  await guardar('put', '/api/adelanto', {
-    porcentaje: '50',
-    versionLeida: null,
-  });
+  await guardar('put', '/api/adelanto', { porcentaje: '50' });
   await guardar('put', '/api/cancelacion/regla', {
     rangos: [
       { desdeHoras: '24', porcentaje: '100', ofreceCredito: true },
@@ -81,15 +79,8 @@ export async function prepararElLocal(app: NestExpressApplication) {
     ruta: string,
     cuerpo: object,
   ) =>
-    (
-      await request(app.getHttpServer())
-        [metodo](ruta)
-        .set('Cookie', administrador)
-        .send(cuerpo)
-        .expect((r) => {
-          if (r.status >= 300) throw new Error(`${ruta} respondió ${r.status}`);
-        })
-    ).body as unknown;
+    (await guardarComo(app, administrador, [metodo, ruta, cuerpo]))
+      .body as unknown;
   await definirLasReglas(guardar);
   const canchas = (await guardar('post', '/api/canchas', {
     canchas: [

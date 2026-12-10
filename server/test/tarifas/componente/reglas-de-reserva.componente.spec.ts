@@ -106,7 +106,7 @@ describe('Componente de las reglas de reserva', () => {
       await api()
         .put(ruta)
         .set('Cookie', administrador)
-        .send(cuerpo)
+        .send({ ...cuerpo, versionLeida: null })
         .expect(estado);
     });
 
@@ -115,7 +115,7 @@ describe('Componente de las reglas de reserva', () => {
         api()
           .put('/api/tarifas/FUTBOL_7')
           .set('Cookie', administrador)
-          .send(TARIFA)
+          .send({ ...TARIFA, versionLeida: null })
           .expect(200);
 
       await guardar();
