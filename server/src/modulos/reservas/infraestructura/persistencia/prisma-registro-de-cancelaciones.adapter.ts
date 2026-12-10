@@ -41,6 +41,10 @@ const CAMPOS = {
     select: { ...PAGOS_DEL_TURNO.select, metodo: true, intentoDePagoId: true },
     orderBy: { id: 'asc' },
   },
+  turnos: {
+    select: { id: true, inicio: true, adelanto: true },
+    orderBy: { inicio: 'asc' },
+  },
 } satisfies Prisma.ReservaSelect;
 
 type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
@@ -129,8 +133,9 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
         where: { id: fila.id, estado: fila.estado },
         data: { estado: 'CANCELADA', venceEn: null },
       });
+      // La base exige al cerrar la transacción el detalle de cada turno, que cuadre con el total.
       await tx.cancelacionDeReserva.create({
-        data: aFila(fila.id, quien.canceladaPorId, quien.canceladaEn, decision),
+        data: aFila(fila, quien, decision),
       });
       // Se guardan antes de pedirlas: la tarea de devoluciones las pide a la pasarela.
       await tx.devolucionEnLinea.createMany({
@@ -160,17 +165,23 @@ function aReserva(fila: Fila): ReservaParaCancelar {
       intentoId: intentoDePagoId,
     })),
     rangos: fila.reglaDeCancelacion.rangos,
+    turnos: fila.turnos.map(({ inicio, adelanto }) => ({
+      inicio,
+      adelanto: aMonto(adelanto),
+    })),
   };
 }
 
 function aFila(
-  reservaId: number,
-  canceladaPorId: number,
-  canceladaEn: Date,
+  fila: Pick<Fila, 'id' | 'turnos'>,
+  {
+    canceladaPorId,
+    canceladaEn,
+  }: { canceladaPorId: number; canceladaEn: Date },
   decision: DecisionDeCancelacion,
 ): Prisma.CancelacionDeReservaUncheckedCreateInput {
   return {
-    reservaId,
+    reservaId: fila.id,
     canceladaPorId,
     canceladaEn,
     minutosDeAnticipacion: decision.minutosDeAnticipacion,
@@ -183,5 +194,30 @@ function aFila(
     retenido: decision.retenido.enSoles(),
     motivo: decision.motivo,
     descripcion: decision.descripcion,
+    turnos: { create: aTurnosCancelados(fila.turnos, decision.turnos) },
   };
+}
+
+/** Lo decidido de cada turno, unido a su fila por su inicio. */
+function aTurnosCancelados(
+  filas: Fila['turnos'],
+  turnos: DecisionDeCancelacion['turnos'],
+): Prisma.CancelacionDeTurnoUncheckedCreateWithoutCancelacionInput[] {
+  const idDelTurno = new Map(
+    filas.map(({ id, inicio }) => [inicio.getTime(), id]),
+  );
+  return turnos.map((turno) => {
+    const turnoDeReservaId = idDelTurno.get(turno.inicio.getTime());
+    if (turnoDeReservaId === undefined)
+      throw new Error('La cancelación trae un turno que la reserva no tiene.');
+    return {
+      turnoDeReservaId,
+      minutosDeAnticipacion: turno.minutosDeAnticipacion,
+      desdeHoras: turno.desdeHoras,
+      porcentaje: turno.porcentaje,
+      anticipo: turno.anticipo.enSoles(),
+      devuelto: turno.devuelto.enSoles(),
+      retenido: turno.retenido.enSoles(),
+    };
+  });
 }

@@ -614,15 +614,16 @@ model Reserva {
 /// Los turnos seguidos de una reserva, con el precio y la parte del adelanto de cada uno al
 /// crearla: un cambio de tarifa no los altera. Suman el precio y el adelanto de la reserva.
 model TurnoDeReserva {
-  id        Int      @id @default(autoincrement())
-  reservaId Int      @map("reserva_id")
-  inicio    DateTime @db.Timestamptz(3)
-  fin       DateTime @db.Timestamptz(3)
+  id          Int                 @id @default(autoincrement())
+  reservaId   Int                 @map("reserva_id")
+  inicio      DateTime            @db.Timestamptz(3)
+  fin         DateTime            @db.Timestamptz(3)
   /// Precio final de este turno con IGV.
-  precio    Decimal  @db.Decimal(10, 2)
+  precio      Decimal             @db.Decimal(10, 2)
   /// La parte del adelanto que le toca, en proporción a su precio.
-  adelanto  Decimal  @db.Decimal(10, 2)
-  reserva   Reserva  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  adelanto    Decimal             @db.Decimal(10, 2)
+  reserva     Reserva             @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  cancelacion CancelacionDeTurno?
 
   @@unique([reservaId, inicio])
   @@map("turno_de_reserva")
@@ -891,9 +892,32 @@ model CancelacionDeReserva {
   devoluciones            DevolucionEntregada[]
   credito                 CreditoHabilitado?
   canceladaPor            Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+  /// Lo que devolvió y retuvo cada turno, con la anticipación que tenía.
+  turnos                  CancelacionDeTurno[]
 
   @@index([canceladaPorId])
   @@map("cancelacion_de_reserva")
+}
+
+/// Cada turno de una reserva cancelada sigue la regla según cuánto faltaba para su inicio. La base
+/// exige que haya uno por turno y que sumen lo pagado del adelanto y lo retenido de la cancelación.
+model CancelacionDeTurno {
+  turnoDeReservaId      Int                  @id @map("turno_de_reserva_id")
+  reservaId             Int                  @map("reserva_id")
+  /// Desde la confirmación hasta el inicio de este turno.
+  minutosDeAnticipacion Int                  @map("minutos_de_anticipacion")
+  /// El rango de la regla que le tocó.
+  desdeHoras            Int                  @map("desde_horas") @db.SmallInt
+  porcentaje            Int                  @db.SmallInt
+  /// Lo pagado de la parte del adelanto de este turno.
+  anticipo              Decimal              @db.Decimal(14, 2)
+  devuelto              Decimal              @db.Decimal(14, 2)
+  retenido              Decimal              @db.Decimal(14, 2)
+  turno                 TurnoDeReserva       @relation(fields: [turnoDeReservaId], references: [id], onDelete: Restrict)
+  cancelacion           CancelacionDeReserva @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
+
+  @@index([reservaId])
+  @@map("cancelacion_de_turno")
 }
 
 /// Cada vez que el personal marcó que el titular no llegó, y su corrección si fue un error.

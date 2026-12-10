@@ -5,6 +5,7 @@ import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeRecepcionista } from '../../compartido/soporte/sesiones-de-prueba';
 import { escenarioDeCancelacion } from '../fabricas/reserva-para-cancelar';
+import { detalleDeUnTurno } from '../fabricas/cancelacion-de-prueba';
 
 const FALLA = 'Se cortó la luz en toda la cuadra.';
 
@@ -129,16 +130,20 @@ describe('Cancelar desde recepción', () => {
       devolucionEnCredito: '0',
       retenido: '0',
     };
+    // Con un detalle por turno que cuadra, solo falla la descripción según el motivo.
+    const turnos = await detalleDeUnTurno(prisma, reserva.id, {
+      anticipo: '0.00',
+    });
 
     await expect(
       prisma.cancelacionDeReserva.create({
-        data: { ...base, motivo: 'FALLA_DEL_LOCAL' },
+        data: { ...base, turnos, motivo: 'FALLA_DEL_LOCAL' },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('cancelacion_de_reserva_descripcion_segun_motivo');
     await expect(
       prisma.cancelacionDeReserva.create({
-        data: { ...base, descripcion: FALLA },
+        data: { ...base, turnos, descripcion: FALLA },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('cancelacion_de_reserva_descripcion_segun_motivo');
   });
 });

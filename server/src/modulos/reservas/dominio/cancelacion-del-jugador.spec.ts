@@ -17,8 +17,8 @@ const horasAntes = (horas: number) =>
 function unaReserva(
   cambios: Partial<ReservaParaCancelar> = {},
 ): ReservaParaCancelar {
-  return {
-    estado: 'CONFIRMADA',
+  const base = {
+    estado: 'CONFIRMADA' as const,
     inicio: INICIO,
     venceEn: null,
     adelanto: Monto.crear('40.00'),
@@ -29,6 +29,12 @@ function unaReserva(
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
     ],
     ...cambios,
+  };
+  return {
+    ...base,
+    turnos: cambios.turnos ?? [
+      { inicio: base.inicio, adelanto: base.adelanto },
+    ],
   };
 }
 
@@ -199,6 +205,82 @@ describe('Cancelación del jugador', () => {
         devolucionEnDinero: Monto.desdeCentimos(0),
         devolucionEnCredito: Monto.desdeCentimos(0),
       });
+    });
+  });
+
+  describe('con varios turnos', () => {
+    const HORA = 3_600_000;
+    const deDosHoras = () =>
+      unaReserva({
+        turnos: [
+          { inicio: INICIO, adelanto: Monto.crear('20.00') },
+          {
+            inicio: new Date(INICIO.getTime() + HORA),
+            adelanto: Monto.crear('20.00'),
+          },
+        ],
+      });
+
+    it('cada hora sigue la regla según cuánto falta para su inicio', () => {
+      // A la primera le faltan 23 h 30 (0 %) y a la segunda, 24 h 30 (100 %).
+      const prevision = preverCancelacion(deDosHoras(), horasAntes(23.5));
+
+      expect(prevision).toMatchObject({
+        pagado: '40.00',
+        totalADevolver: '20.00',
+        retenido: '20.00',
+        minutosDeAnticipacion: 1410,
+        formas: ['DINERO', 'CREDITO'],
+      });
+      expect(prevision.turnos).toEqual([
+        expect.objectContaining({
+          minutosDeAnticipacion: 1410,
+          porcentaje: 0,
+          devolucion: '0.00',
+          retenido: '20.00',
+        }),
+        expect.objectContaining({
+          minutosDeAnticipacion: 1470,
+          porcentaje: 100,
+          devolucion: '20.00',
+          retenido: '0.00',
+        }),
+      ]);
+    });
+
+    it('la decisión guarda lo que devolvió y retuvo cada turno', () => {
+      const decision = decidirCancelacion(deDosHoras(), horasAntes(23.5), {
+        forma: 'DINERO',
+        totalADevolver: '20.00',
+      });
+
+      expect(
+        decision.turnos.map(
+          ({ inicio, desdeHoras, anticipo, devuelto, retenido }) => ({
+            inicio,
+            desdeHoras,
+            anticipo: anticipo.enSoles(),
+            devuelto: devuelto.enSoles(),
+            retenido: retenido.enSoles(),
+          }),
+        ),
+      ).toEqual([
+        {
+          inicio: INICIO,
+          desdeHoras: 0,
+          anticipo: '20.00',
+          devuelto: '0.00',
+          retenido: '20.00',
+        },
+        {
+          inicio: new Date(INICIO.getTime() + HORA),
+          desdeHoras: 24,
+          anticipo: '20.00',
+          devuelto: '20.00',
+          retenido: '0.00',
+        },
+      ]);
+      expect(decision.retenido.enSoles()).toBe('20.00');
     });
   });
 });

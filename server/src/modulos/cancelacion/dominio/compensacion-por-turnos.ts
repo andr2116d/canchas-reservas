@@ -88,7 +88,7 @@ function exigirTurnosEnOrden(turnos: TurnoParaCompensar[], ahora: Date) {
  * Lo pagado del adelanto, en céntimos, repartido en proporción a la parte de cada turno. Lo que
  * sobra del redondeo va a la última hora y, si no cabe, a las anteriores.
  */
-function repartirLoPagado(
+export function repartirLoPagado(
   turnos: TurnoParaCompensar[],
   pagado: Monto,
 ): number[] {

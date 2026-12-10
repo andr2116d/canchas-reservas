@@ -18,11 +18,13 @@ export async function escenarioDeCancelacion(
   const reservaEn = (
     horas: number,
     estado: Parameters<typeof guardarReserva>[1]['estado'] = 'CONFIRMADA',
+    turnos = 1,
   ) =>
     guardarReserva(prisma, {
       canchaId: local.canchas[0].id,
       inicio: new Date(Date.now() + horas * HORA).toISOString(),
       estado,
+      turnos,
       titularId,
       venceEn:
         estado === 'PENDIENTE_DE_PAGO'

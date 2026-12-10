@@ -14,6 +14,7 @@ export {
 } from './dominio/compensacion';
 export {
   calcularCompensacionPorTurnos,
+  repartirLoPagado,
   type CompensacionDelTurno,
   type CompensacionPorTurnos,
   type TurnoParaCompensar,

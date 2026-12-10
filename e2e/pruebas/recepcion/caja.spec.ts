@@ -6,6 +6,7 @@ import { altaPorRecepcion, reservarPorRecepcion } from "../../soporte/recepcion-
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
+import { conDetallePorTurno } from "../../soporte/cancelacion-en-la-base";
 
 const propia = "/api/recepcion/caja";
 const todas = "/api/administracion/caja/cierres";
@@ -110,11 +111,11 @@ test("2. incluye cobros y devoluciones entregadas y excluye el crédito y lo pen
   await agregarPago(dinero, "material", "efectivo", "5");
   await enLaBase(async (db) => {
     await db.query(
-      `INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
+      conDetallePorTurno(`INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
          desde_horas, porcentaje, pagado, devolucion_en_dinero, devolucion_en_credito, retenido, motivo)
        SELECT id, now(), $3, 0, 0, 100, 30, CASE WHEN codigo = $1 THEN 30 ELSE 0 END,
          CASE WHEN codigo = $2 THEN 30 ELSE 0 END, 0, 'a_pedido_del_cliente'
-       FROM reserva WHERE codigo IN ($1, $2)`, [dinero, credito, titular.id],
+       FROM reserva WHERE codigo IN ($1, $2)`), [dinero, credito, titular.id],
     );
     await db.query(
       `INSERT INTO devolucion_entregada (reserva_id, monto, metodo, entregada_por_id, entregada_en)

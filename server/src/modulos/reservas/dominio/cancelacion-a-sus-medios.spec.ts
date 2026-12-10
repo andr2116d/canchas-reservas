@@ -27,6 +27,7 @@ function pagadaCon(
     inicio: INICIO,
     venceEn: null,
     adelanto: Monto.crear('20.00'),
+    turnos: [{ inicio: INICIO, adelanto: Monto.crear('20.00') }],
     pagado: Monto.desdeCentimos(centimos),
     pagos,
     rangos: [
@@ -90,14 +91,18 @@ describe('Cancelación con devolución a los medios con que se pagó', () => {
       }),
     ).toThrow(
       new ReglaInvalidaError({
-        restoEn: 'Elige si lo que no vuelve a su medio va como crédito o en recepción.',
+        restoEn:
+          'Elige si lo que no vuelve a su medio va como crédito o en recepción.',
       }),
     );
   });
 
   it('si la regla no ofrece crédito, lo pagado con QR va a recepción sin preguntar', () => {
     const decision = decidirCancelacion(
-      pagadaCon([pago('TARJETA', '10.00', 1), pago('BILLETERA', '10.00', 2)], false),
+      pagadaCon(
+        [pago('TARJETA', '10.00', 1), pago('BILLETERA', '10.00', 2)],
+        false,
+      ),
       CON_TIEMPO,
       { forma: 'A_SUS_MEDIOS', totalADevolver: '20.00' },
     );
@@ -109,7 +114,10 @@ describe('Cancelación con devolución a los medios con que se pagó', () => {
   it('no acepta llevar a crédito lo del QR si la regla no lo ofrece', () => {
     expect(() =>
       decidirCancelacion(
-        pagadaCon([pago('TARJETA', '10.00', 1), pago('BILLETERA', '10.00', 2)], false),
+        pagadaCon(
+          [pago('TARJETA', '10.00', 1), pago('BILLETERA', '10.00', 2)],
+          false,
+        ),
         CON_TIEMPO,
         { forma: 'A_SUS_MEDIOS', restoEn: 'CREDITO', totalADevolver: '20.00' },
       ),

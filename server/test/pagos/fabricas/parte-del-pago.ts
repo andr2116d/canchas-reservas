@@ -1,5 +1,6 @@
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { TOKEN_APROBADO } from '../../../src/modulos/pagos/infraestructura/pasarela/demostracion-pasarela-de-pagos.adapter';
+import { detalleDeUnTurno } from '../../reservas/fabricas/cancelacion-de-prueba';
 import { guardarReserva } from '../../reservas/fabricas/reserva-de-prueba';
 
 /** El cuerpo de una parte del pago: S/ 30 de adelanto con tarjeta, aprobado y con la regla aceptada. */
@@ -38,6 +39,11 @@ export async function darCredito(
       devolucionEnDinero: '0.00',
       devolucionEnCredito: monto,
       retenido: '0.00',
+      turnos: await detalleDeUnTurno(prisma, cancelada.id, {
+        anticipo: Math.min(Number(cancelada.adelanto), Number(monto)).toFixed(
+          2,
+        ),
+      }),
       credito: {
         create: {
           titularId,

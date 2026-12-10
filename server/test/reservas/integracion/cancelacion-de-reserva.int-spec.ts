@@ -4,6 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { escenarioDeCancelacion } from '../fabricas/reserva-para-cancelar';
+import { detalleDeUnTurno } from '../fabricas/cancelacion-de-prueba';
 
 describe('Cancelar una reserva (jugador)', () => {
   let app: NestExpressApplication;
@@ -156,6 +157,7 @@ describe('Cancelar una reserva (jugador)', () => {
     await expect(
       prisma.cancelacionDeReserva.delete({ where: { reservaId: reserva.id } }),
     ).rejects.toThrow();
+    // Con un detalle por turno que cuadra, solo falla el reparto de lo pagado.
     await expect(
       prisma.cancelacionDeReserva.create({
         data: {
@@ -169,9 +171,13 @@ describe('Cancelar una reserva (jugador)', () => {
           devolucionEnDinero: '30',
           devolucionEnCredito: '0',
           retenido: '30',
+          turnos: await detalleDeUnTurno(prisma, otra.id, {
+            anticipo: '30.00',
+            retenido: '30.00',
+          }),
         },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('cancelacion_de_reserva_montos_validos');
   });
 
   it('entra al historial como importante, con quién, la regla aplicada y los importes', async () => {

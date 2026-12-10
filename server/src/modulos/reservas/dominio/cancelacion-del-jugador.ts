@@ -4,11 +4,13 @@ import {
 } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
-  calcularCompensacion,
+  calcularCompensacionPorTurnos,
   type Compensacion,
+  type CompensacionDelTurno,
   type FormaDeDevolucion,
   type RangoDeCancelacion,
   ReglaDeCancelacion,
+  type TurnoParaCompensar,
 } from '../../cancelacion/api-cancelacion';
 import { esperaSuTurno } from './acciones-del-jugador';
 import {
@@ -20,8 +22,6 @@ import {
 } from './devolucion-a-sus-medios';
 import { estadoALaVista, NOMBRE_DEL_ESTADO } from './reserva-a-la-vista';
 import type { EstadoDeReserva } from './reserva.repository';
-
-const MS_POR_MINUTO = 60_000;
 
 /** Lo que hace falta de una reserva para cancelarla: su estado, su turno, su regla y lo pagado. */
 export interface ReservaParaCancelar {
@@ -35,6 +35,8 @@ export interface ReservaParaCancelar {
   pagos: PagoDelTurno[];
   /** La regla de cancelación que guardó la reserva al crearse. */
   rangos: RangoDeCancelacion[];
+  /** Sus turnos en orden, cada uno con su parte del adelanto: la regla se aplica hora por hora. */
+  turnos: TurnoParaCompensar[];
 }
 
 /** Cómo se recibe lo que se devuelve: en recepción, como crédito o a los medios con que se pagó. */
@@ -46,8 +48,22 @@ export type PrevisionDeCancelacion = Omit<Compensacion, 'formas'> & {
   /** Cuánto vuelve a cada medio si se elige así; null si ningún pago vuelve solo. */
   aSusMedios: LineaASuMedio[] | null;
   pagado: string;
+  /** Hasta el inicio del primer turno. */
   minutosDeAnticipacion: number;
+  /** Lo que devuelve y retiene cada turno, con su anticipación y su rango. */
+  turnos: CompensacionDelTurno[];
 };
+
+/** Lo que se guarda de cada turno al cancelar. */
+export interface TurnoCancelado {
+  inicio: Date;
+  minutosDeAnticipacion: number;
+  desdeHoras: number;
+  porcentaje: number;
+  anticipo: Monto;
+  devuelto: Monto;
+  retenido: Monto;
+}
 
 /** Por qué se cancela: a pedido del cliente se aplica la regla; por una falla del local, el 100 %. */
 export type MotivoDeCancelacion = 'A_PEDIDO_DEL_CLIENTE' | 'FALLA_DEL_LOCAL';
@@ -75,6 +91,7 @@ export interface DecisionDeCancelacion {
   devolucionPorLaPasarela: Monto;
   devolucionesPorLaPasarela: DevolucionPorLaPasarela[];
   retenido: Monto;
+  turnos: TurnoCancelado[];
 }
 
 /** El resultado cambió entre lo que se mostró y la confirmación: se da el nuevo. */
@@ -112,35 +129,32 @@ export function exigirQueSePuedaCancelar(
 }
 
 /**
- * Aplica la regla de la reserva con la anticipación de este momento. Sin nada pagado no hay
- * devoluciones, créditos ni retenciones.
+ * Aplica la regla de la reserva hora por hora, con la anticipación de este momento hasta el inicio
+ * de cada turno. Sin nada pagado no hay devoluciones, créditos ni retenciones.
  */
 export function preverCancelacion(
   reserva: ReservaParaCancelar,
   ahora: Date,
 ): PrevisionDeCancelacion {
   exigirQueSePuedaCancelar(reserva, ahora);
-  const minutosDeAnticipacion = Math.floor(
-    (reserva.inicio.getTime() - ahora.getTime()) / MS_POR_MINUTO,
-  );
-  const regla = ReglaDeCancelacion.restaurar(reserva.rangos);
   // El adelanto se retiene hasta donde se pagó; sin pago no hay nada que retener ni devolver.
-  const anticipo = Monto.desdeCentimos(
-    Math.min(reserva.adelanto.centimos, reserva.pagado.centimos),
+  const compensacion = calcularCompensacionPorTurnos(
+    ReglaDeCancelacion.restaurar(reserva.rangos),
+    { turnos: reserva.turnos, pagado: reserva.pagado, ahora },
   );
-  const compensacion = calcularCompensacion(regla, {
-    anticipo,
-    pagado: reserva.pagado,
-    minutosDeAnticipacion,
-  });
-  return conLosMedios(compensacion, reserva, minutosDeAnticipacion);
+  return conLosMedios(compensacion, reserva);
 }
+
+/** Lo calculado para toda la reserva y cada turno, antes de elegir cómo recibirlo. */
+export type CompensacionDeLaReserva = Compensacion & {
+  minutosDeAnticipacion: number;
+  turnos: CompensacionDelTurno[];
+};
 
 /** Suma a lo calculado la devolución a los medios con que se pagó, si algún pago vuelve solo. */
 export function conLosMedios(
-  compensacion: Compensacion,
+  compensacion: CompensacionDeLaReserva,
   reserva: Pick<ReservaParaCancelar, 'pagado' | 'pagos'>,
-  minutosDeAnticipacion: number,
 ): PrevisionDeCancelacion {
   const aDevolver = Monto.desdeCentimos(
     enCentimos(compensacion.totalADevolver),
@@ -154,7 +168,6 @@ export function conLosMedios(
       : compensacion.formas,
     aSusMedios,
     pagado: reserva.pagado.enSoles(),
-    minutosDeAnticipacion,
   };
 }
 
@@ -240,6 +253,20 @@ export function repartirSegunLaPrevision(
     pagado: reserva.pagado,
     ...repartir(prevision, reserva.pagos, pedido),
     retenido: Monto.desdeCentimos(enCentimos(prevision.retenido)),
+    turnos: prevision.turnos.map(aTurnoCancelado),
+  };
+}
+
+function aTurnoCancelado(turno: CompensacionDelTurno): TurnoCancelado {
+  const monto = (soles: string) => Monto.desdeCentimos(enCentimos(soles));
+  return {
+    inicio: turno.inicio,
+    minutosDeAnticipacion: turno.minutosDeAnticipacion,
+    desdeHoras: turno.desdeHoras,
+    porcentaje: turno.porcentaje,
+    anticipo: monto(turno.anticipo),
+    devuelto: monto(turno.devolucion),
+    retenido: monto(turno.retenido),
   };
 }
 

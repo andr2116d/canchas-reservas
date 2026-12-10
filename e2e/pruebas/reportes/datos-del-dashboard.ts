@@ -3,6 +3,7 @@ import { expect, type APIRequestContext } from "@playwright/test";
 import { enLaBase } from "../../soporte/base-de-pruebas";
 import { fechaDeLima } from "../../soporte/local-de-prueba";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
+import { conDetallePorTurno } from "../../soporte/cancelacion-en-la-base";
 
 const LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codigoNuevo = () => Array.from({ length: 6 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
@@ -57,10 +58,10 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
     const cancelada = reservas.get("cliente")!;
     const falla = reservas.get("local")!;
     await db.query(
-      `INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
+      conDetallePorTurno(`INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
         desde_horas, porcentaje, pagado, devolucion_en_dinero, devolucion_en_credito, retenido, motivo, descripcion)
       VALUES ($1, now(), $3, 0, 0, 100, 30, 30, 0, 0, 'a_pedido_del_cliente', NULL),
-             ($2, now(), $3, 0, 0, 100, 30, 0, 30, 0, 'falla_del_local', 'La cancha no estaba disponible.')`,
+             ($2, now(), $3, 0, 0, 100, 30, 0, 30, 0, 'falla_del_local', 'La cancha no estaba disponible.')`),
       [cancelada.id, falla.id, reglaVigente.autor_id],
     );
     const hoy = `${fechaDeLima()}T12:00:00-05:00`;
