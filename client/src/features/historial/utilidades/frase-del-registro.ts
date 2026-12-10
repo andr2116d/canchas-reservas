@@ -63,6 +63,7 @@ const SIN_SUJETO: Partial<Record<Categoria, Verbos>> = {
   CANCELACION: { ALTA: "definió la regla de cancelación", EDICION: "cambió la regla de cancelación" },
   ADELANTO: { ALTA: "definió el adelanto mínimo", EDICION: "cambió el adelanto mínimo" },
   PLAZO_DE_PAGO: { ALTA: "definió el plazo para pagar el adelanto", EDICION: "cambió el plazo para pagar el adelanto" },
+  TOPE_DE_TURNOS: { ALTA: "definió los turnos seguidos por reserva", EDICION: "cambió los turnos seguidos por reserva" },
   VENTANA_DE_LLEGADA: { ALTA: "definió la ventana de check-in", EDICION: "cambió la ventana de check-in" },
   DATOS_DEL_LOCAL: { ALTA: "registró los datos del local", EDICION: "actualizó los datos del local" },
   ACCESOS: { INICIO_DE_SESION: "inició sesión" },

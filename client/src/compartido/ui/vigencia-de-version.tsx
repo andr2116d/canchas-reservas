@@ -2,7 +2,7 @@ import Link from "next/link";
 import { fechaEnLima } from "./fecha-en-lima";
 
 /** Las reglas del local cuyas versiones se consultan en el historial de cambios. */
-export type CategoriaDeRegla = "HORARIO" | "TARIFAS" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "DATOS_DEL_LOCAL";
+export type CategoriaDeRegla = "HORARIO" | "TARIFAS" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "TOPE_DE_TURNOS" | "VENTANA_DE_LLEGADA" | "DATOS_DEL_LOCAL";
 
 interface VersionGuardada {
   guardadaEn: string;

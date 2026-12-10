@@ -1,4 +1,4 @@
-export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL" | "CAJA";
+export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "TOPE_DE_TURNOS" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL" | "CAJA";
 
 export type Accion =
   | "ALTA"
@@ -80,6 +80,7 @@ export const CATEGORIAS: { valor: Categoria; texto: string }[] = [
   { valor: "CANCELACION", texto: "Cancelación" },
   { valor: "ADELANTO", texto: "Adelanto" },
   { valor: "PLAZO_DE_PAGO", texto: "Plazo de pago" },
+  { valor: "TOPE_DE_TURNOS", texto: "Turnos por reserva" },
   { valor: "CANCHAS", texto: "Canchas" },
   { valor: "MANTENIMIENTO", texto: "Mantenimiento" },
   { valor: "ADICIONALES", texto: "Adicionales" },
@@ -152,6 +153,7 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   CANCELACION: ["ALTA", "EDICION"],
   ADELANTO: ["ALTA", "EDICION"],
   PLAZO_DE_PAGO: ["ALTA", "EDICION"],
+  TOPE_DE_TURNOS: ["ALTA", "EDICION"],
   CANCHAS: ["ALTA", "EDICION", "DESACTIVACION", "REACTIVACION", "ELIMINACION"],
   MANTENIMIENTO: ["BLOQUEO", "LIBERACION_DE_BLOQUEO", "RETIRO_DE_BLOQUEO"],
   ADICIONALES: ["ALTA", "EDICION", "DESACTIVACION", "REACTIVACION", "ELIMINACION"],
