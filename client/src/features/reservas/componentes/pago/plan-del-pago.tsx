@@ -4,6 +4,7 @@ import { LogoDeQr, LogoDeYape, LogosDeTarjetas } from "@/compartido/ui/medios-de
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlanElegido } from "../../hooks/use-pago-en-linea";
 import type { MedioEnLinea, ObjetivoDelPago, VistaDelPago } from "../../servicios/pago.api";
+import { aCentimos } from "../../utilidades/parte-del-pago";
 import { ORDEN_DE_LOS_MEDIOS, type ParteDelPlan } from "../../utilidades/plan-de-pago";
 import { BarraDeLaVaca } from "./barra-de-la-vaca";
 import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
@@ -14,6 +15,8 @@ interface PlanDelPagoProps {
   vista: VistaDelPago;
   plan: PlanElegido;
   partes: ParteDelPlan[];
+  restantes: number;
+  repartoValido: boolean;
   errores: Record<string, string>;
   alCambiar: (cambios: Partial<PlanElegido>) => void;
 }
@@ -44,7 +47,8 @@ function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetiv
   );
 }
 
-function Medios({ plan, restantes, error, alCambiar }: { plan: PlanElegido; restantes: number; error?: string; alCambiar: PlanDelPagoProps["alCambiar"] }) {
+function Medios({ plan, restantes, minimoConQr, falta, error, alCambiar }: Pick<PlanDelPagoProps, "plan" | "restantes" | "alCambiar"> & { minimoConQr: string; falta: string; error?: string }) {
+  const qrSinSaldo = aCentimos(falta) < aCentimos(minimoConQr);
   const alternar = (medio: MedioEnLinea) =>
     alCambiar({ medios: plan.medios.includes(medio) ? plan.medios.filter((otro) => otro !== medio) : [...plan.medios, medio] });
   return (
@@ -56,11 +60,19 @@ function Medios({ plan, restantes, error, alCambiar }: { plan: PlanElegido; rest
       <div className="plan-del-pago__medios">
         {ORDEN_DE_LOS_MEDIOS.map((medio) => (
           <label key={medio} className="plan-del-pago__medio" data-medio={medio}>
-            <input type="checkbox" name="medios" value={medio} checked={plan.medios.includes(medio)} onChange={() => alternar(medio)} className="sr-only" />
+            <input
+              type="checkbox" name="medios" value={medio} checked={plan.medios.includes(medio)}
+              disabled={medio === "BILLETERA" && qrSinSaldo && !plan.medios.includes(medio)}
+              aria-describedby={medio === "BILLETERA" && qrSinSaldo ? "qr-sin-saldo" : undefined}
+              onChange={() => alternar(medio)} className="sr-only"
+            />
             {LOGO[medio]}
           </label>
         ))}
       </div>
+      <p id="qr-sin-saldo" aria-live="polite" className="text-sm text-grava empty:hidden">
+        {qrSinSaldo ? `El QR requiere al menos ${enSoles(minimoConQr)}. Usa tarjeta o Yape.` : ""}
+      </p>
       <p id="medios-del-pago-error" aria-live="polite" className="text-sm font-medium text-error empty:hidden">{error}</p>
     </fieldset>
   );
@@ -82,10 +94,10 @@ function Monto({ parte, esLaUltima, error, alCambiar }: { parte: ParteDelPlan; e
 }
 
 /** Cuánto pone cada medio: la barra que se reparte y una fila por medio; el último completa lo que falta. */
-function Reparto({ plan, partes, falta, errores, alCambiar }: Omit<PlanDelPagoProps, "vista"> & { falta: string }) {
+function Reparto({ plan, partes, falta, repartoValido, errores, alCambiar }: Omit<PlanDelPagoProps, "vista" | "restantes"> & { falta: string }) {
   return (
     <div className="plan-del-pago__bloque">
-      <BarraDeLaVaca partes={partes} falta={falta} />
+      <BarraDeLaVaca partes={repartoValido ? partes : []} falta={falta} />
       {partes.length > 1 && (
         <ol className="plan-del-pago__partes">
           {partes.map((parte, indice) => (
@@ -93,14 +105,13 @@ function Reparto({ plan, partes, falta, errores, alCambiar }: Omit<PlanDelPagoPr
           ))}
         </ol>
       )}
-      {partes.length === 1 && errores[partes[0].medio] && <p className="text-sm font-medium text-error">{errores[partes[0].medio]}</p>}
+      {partes.length === 1 && <p aria-live="polite" className="text-sm font-medium text-error empty:hidden">{errores[partes[0].medio]}</p>}
     </div>
   );
 }
 
 /** Qué se paga (adelanto o total), con qué medios y cuánto con cada uno. */
-export function PlanDelPago({ vista, plan, partes, errores, alCambiar }: PlanDelPagoProps) {
-  const restantes = vista.maximoDeCobros - vista.cobrosAprobados;
+export function PlanDelPago({ vista, plan, partes, restantes, repartoValido, errores, alCambiar }: PlanDelPagoProps) {
   const falta = vista.falta[plan.objetivo];
   const sinCobro = falta === "0.00";
   return (
@@ -108,8 +119,8 @@ export function PlanDelPago({ vista, plan, partes, errores, alCambiar }: PlanDel
       <Objetivo vista={vista} objetivo={plan.objetivo} alCambiar={alCambiar} />
       {vista.credito !== "0.00" && <p className="text-sm">{`Usamos primero tu crédito: ${enSoles(vista.credito)}.`}</p>}
       {sinCobro && <p className="text-sm">Tu crédito cubre lo elegido: no se cobra nada.</p>}
-      {!sinCobro && <Medios plan={plan} restantes={restantes} error={errores.medios} alCambiar={alCambiar} />}
-      {!sinCobro && <Reparto plan={plan} partes={partes} falta={falta} errores={errores} alCambiar={alCambiar} />}
+      {!sinCobro && <Medios plan={plan} restantes={restantes} minimoConQr={vista.conQr.minimo} falta={falta} error={errores.medios} alCambiar={alCambiar} />}
+      {!sinCobro && <Reparto plan={plan} partes={partes} falta={falta} repartoValido={repartoValido} errores={errores} alCambiar={alCambiar} />}
     </div>
   );
 }

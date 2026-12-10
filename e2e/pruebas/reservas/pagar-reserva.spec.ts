@@ -22,12 +22,17 @@ test.beforeAll(async ({ browser }, informacion) => {
 
 async function unaReservaPorPagar(navegador: Browser, desde: string) {
   const contexto = await navegador.newContext();
-  await registrarPorApi(contexto.request);
-  const codigo = await separarPorApi(contexto.request, { canchaId: canchas["Disp Uno"], fecha, desde });
   const pagina = await contexto.newPage();
+  await abrirReservaPorPagar(pagina, desde);
+  return { contexto, pagina };
+}
+
+async function abrirReservaPorPagar(pagina: Page, desde: string) {
+  await registrarPorApi(pagina.request);
+  const codigo = await separarPorApi(pagina.request, { canchaId: canchas["Disp Uno"], fecha, desde });
   await pagina.goto(`/inicio/mis-reservas/${codigo}`);
   await expect(pagina.getByText("Modo de prueba: no se cobra dinero.")).toBeVisible();
-  return { contexto, pagina };
+  return codigo;
 }
 
 const aceptar = (pagina: Page) => pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación de esta reserva/ }).check();
@@ -64,6 +69,36 @@ test("el total se paga en partes con un solo botón, con Yape y con tarjeta", as
   await expect(montos).toContainText("con Yape");
   await expect(montos).toContainText("Falta pagarPagada");
   await contexto.close();
+});
+
+test("un QR sin saldo o por debajo del mínimo bloquea todos los cobros hasta corregir el reparto", async ({ page: pagina }) => {
+  const codigo = await abrirReservaPorPagar(pagina, "11:30");
+  await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
+  await pagina.getByRole("checkbox", { name: "QR" }).check({ force: true });
+  await pagina.getByLabel("Con Yape").fill("15");
+  const tarjeta = pagina.getByLabel("Con tarjeta");
+  const qr = pagina.getByLabel("Con QR");
+  const boton = pagina.getByRole("button", { name: /Simular pago aprobado/ });
+  await aceptar(pagina);
+  await tarjeta.fill("16");
+
+  await expect(qr).toHaveValue("0.00");
+  await expect(qr).toHaveAccessibleDescription(/Los otros medios ya cubren todo/);
+  await expect(boton).toBeDisabled();
+  await tarjeta.fill("9.01");
+  await expect(qr).toHaveValue("5.99");
+  await expect(qr).toHaveAccessibleDescription(/Con QR se paga desde S\/ 6.00/);
+  await expect(boton).toBeDisabled();
+  const consulta = await pagina.request.get(`/api/reservas/${codigo}/pago`);
+  expect(await consulta.json()).toMatchObject({ cobrosAprobados: 0, qrEnCurso: null });
+
+  await tarjeta.fill("9");
+  await expect(qr).toHaveValue("6.00");
+  await expect(boton).toBeEnabled();
+  await aprobar(pagina);
+
+  await expect(pagina.getByRole("heading", { name: "Escanea y paga S/ 6.00" })).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("un pago rechazado muestra el motivo y se puede volver a intentar", async ({ browser }) => {

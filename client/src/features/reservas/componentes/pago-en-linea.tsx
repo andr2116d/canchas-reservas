@@ -24,12 +24,13 @@ type Pago = ReturnType<typeof usePagoEnLinea>;
 
 /** El botón que cobra todo el plan; en demostración, los que simulan la respuesta sin cobrar dinero. */
 function BotonDePagar({ pago }: { pago: Pago }) {
-  const { vista, falta, enviando, verificando } = pago;
+  const { vista, falta, enviando, verificando, repartoValido } = pago;
+  const deshabilitado = enviando || !repartoValido;
   const texto = falta === "0.00" ? "Confirmar con mi crédito" : `Pagar ${enSoles(falta)}`;
   const espera = verificando ? "Esperando a tu banco…" : "Pagando…";
   if (vista?.credenciales || falta === "0.00")
     return (
-      <button type="button" onClick={() => void pago.pagar()} disabled={enviando} className={BOTON_PRINCIPAL}>
+      <button type="button" onClick={() => void pago.pagar()} disabled={deshabilitado} className={BOTON_PRINCIPAL}>
         <TextoDeEnvio enviando={enviando} texto={texto} textoAlEnviar={espera} />
       </button>
     );
@@ -37,10 +38,10 @@ function BotonDePagar({ pago }: { pago: Pago }) {
     <div className="flex flex-col gap-3">
       <p className="rounded-xl bg-capitan/35 px-4 py-3 text-sm font-bold">Modo de prueba: no se cobra dinero.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => void pago.pagar(APROBADO)} disabled={enviando} className={BOTON_PRINCIPAL}>
+        <button type="button" onClick={() => void pago.pagar(APROBADO)} disabled={deshabilitado} className={BOTON_PRINCIPAL}>
           <TextoDeEnvio enviando={enviando} texto={`Simular pago aprobado de ${enSoles(falta)}`} textoAlEnviar={espera} />
         </button>
-        <button type="button" onClick={() => void pago.pagar(RECHAZADO)} disabled={enviando} className={BOTON_SECUNDARIO}>
+        <button type="button" onClick={() => void pago.pagar(RECHAZADO)} disabled={deshabilitado} className={BOTON_SECUNDARIO}>
           Simular pago rechazado
         </button>
       </div>
@@ -79,7 +80,7 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
     );
   return (
     <form className="flex flex-col gap-5" onSubmit={(evento) => evento.preventDefault()} noValidate>
-      <PlanDelPago vista={vista} plan={plan} partes={pago.partes} errores={errores} alCambiar={pago.cambiar} />
+      <PlanDelPago vista={vista} plan={plan} partes={pago.partes} restantes={pago.restantes} repartoValido={pago.repartoValido} errores={{ ...errores, ...pago.erroresDelReparto }} alCambiar={pago.cambiar} />
       {pago.falta !== "0.00" && <DatosDeLosMedios pago={pago} />}
       {pago.falta !== "0.00" && <ComprobanteDelPago factura={plan.factura} errores={errores} alCambiar={(factura) => pago.cambiar({ factura })} />}
       <CondicionesDelPago adelanto={reserva.adelanto} plazos={reserva.plazos} aceptarTerminos={vista.condiciones.aceptarTerminos} acepta={plan.acepta} error={errores.aceptaCondiciones} alCambiar={(acepta) => pago.cambiar({ acepta })} />

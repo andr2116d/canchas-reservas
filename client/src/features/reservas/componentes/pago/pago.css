@@ -126,6 +126,12 @@
   color: var(--color-tinta);
 }
 
+.plan-del-pago__medio:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
 .plan-del-pago__objetivo:has(input:focus-visible),
 .plan-del-pago__medio:has(input:focus-visible) {
   outline: 3px solid var(--color-botella);
@@ -169,6 +175,10 @@
   height: 2.25rem;
   overflow: hidden;
   border-radius: 0.8rem;
+}
+
+.barra-de-la-vaca:empty {
+  background: var(--color-linea);
 }
 
 .barra-de-la-vaca span {

@@ -125,8 +125,49 @@ describe("PagoEnLinea", () => {
 
     await aprobar(usuario);
 
-    expect(screen.getByText("Con QR se paga desde S/ 6.00 hasta S/ 500.00. Usa tarjeta o Yape para esta parte.")).toBeInTheDocument();
+    expect(screen.getByText("Con QR se paga desde S/ 6.00 hasta S/ 500.00. Ajusta el reparto o quita el QR.")).toBeInTheDocument();
     expect(pagarReserva).not.toHaveBeenCalled();
+  });
+
+  it("avisa que el QR no está disponible para un saldo por debajo del mínimo", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "1.50", TOTAL: "6.00" } }));
+    const qr = screen.getByRole("checkbox", { name: "QR" });
+
+    expect(qr).toBeDisabled();
+    expect(qr).toHaveAccessibleDescription("El QR requiere al menos S/ 6.00. Usa tarjeta o Yape.");
+    await usuario.click(screen.getByRole("radio", { name: /Total/ }));
+    expect(qr).toBeEnabled();
+    await medio(usuario, "QR");
+    await usuario.click(screen.getByRole("radio", { name: /Adelanto/ }));
+
+    expect(qr).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeDisabled();
+    await medio(usuario, "QR");
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
+  });
+
+  it("detiene todo el reparto cuando los medios editables superan el saldo y permite corregirlo", async () => {
+    const usuario = await mostrar();
+    await medio(usuario, "Yape");
+    await medio(usuario, "QR");
+    await usuario.type(screen.getByLabelText("Con Yape"), "15.75");
+    const tarjeta = screen.getByLabelText("Con tarjeta");
+    await usuario.type(tarjeta, "25");
+    const aprobarPago = screen.getByRole("button", { name: /Simular pago aprobado/ });
+
+    expect(screen.getByLabelText("Con QR")).toHaveValue("0.00");
+    expect(screen.getByLabelText("Con QR")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText("Yape S/ 15.75")).not.toBeInTheDocument();
+    expect(aprobarPago).toBeDisabled();
+    await aceptar(usuario);
+    await aprobar(usuario);
+    expect(pagarReserva).not.toHaveBeenCalled();
+
+    await usuario.clear(tarjeta);
+    await usuario.type(tarjeta, "18.25");
+    expect(screen.getByLabelText("Con QR")).toHaveValue("6.00");
+    expect(screen.getByLabelText("Con QR")).toHaveAttribute("aria-invalid", "false");
+    expect(aprobarPago).toBeEnabled();
   });
 
   it("si el crédito cubre lo elegido, confirma sin cobrar", async () => {

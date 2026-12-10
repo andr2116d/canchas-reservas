@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
-import { type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
+import { erroresDelPlan, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
 import { facturaDelPedido } from "../utilidades/factura-del-pago";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
@@ -63,6 +63,9 @@ export function usePagoEnLinea(codigo: string) {
   const { plan, datos } = eleccion;
   const falta = vista ? vista.falta[plan.objetivo] : "0.00";
   const partes = partesDelPlan(plan.medios, plan.montos, falta);
+  const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
+  const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
+  const repartoValido = Object.keys(erroresDelReparto).length === 0;
   const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
   const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
   const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
@@ -79,7 +82,7 @@ export function usePagoEnLinea(codigo: string) {
   /** Revisa todo y cobra las partes en orden; `tokenDeDemostracion` simula la respuesta sin Culqi. */
   async function pagar(tokenDeDemostracion = "") {
     if (!vista || estado.enviando) return;
-    const encontrados = erroresAntesDePagar(plan, datos, vista);
+    const encontrados = erroresAntesDePagar(plan, datos, vista, erroresDelReparto);
     if (Object.keys(encontrados).length) return estado.setErrores(encontrados);
     estado.setEnviando(true);
     setError(undefined);
@@ -97,5 +100,5 @@ export function usePagoEnLinea(codigo: string) {
     mostrar(mensajeDelPlan(final));
   }
 
-  return { vista, plan, datos, partes, falta, otroCorreo, ...estado, error, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
+  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido, erroresDelReparto, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
 }
