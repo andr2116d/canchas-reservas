@@ -45,6 +45,16 @@ describe('Consultar el dashboard en Postgres', () => {
           porcentajeDeAdelanto: 50,
           reglaDeCancelacionId: regla.id,
           canal: 'RECEPCION',
+          turnos: {
+            create: [
+              {
+                inicio: momentoEnLima(fecha, '00:00'),
+                fin: momentoEnLima(fecha, '01:00'),
+                precio: 60,
+                adelanto: 30,
+              },
+            ],
+          },
         },
       });
     const dentro = await crearTurno('REP223', hoy);

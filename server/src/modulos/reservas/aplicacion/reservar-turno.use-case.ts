@@ -135,6 +135,8 @@ export class ReservarTurnoUseCase {
     exigirMismosMontos(pedido, elegido);
     const { turno, regla, plazo } = elegido;
     const venceEn = plazo.vencimiento(ahora, turno.inicio);
+    const precio = Monto.crear(turno.precio);
+    const adelanto = Monto.crear(turno.adelanto.monto);
     return {
       canchaId: turno.cancha.id,
       canchaElegida: {
@@ -144,12 +146,13 @@ export class ReservarTurnoUseCase {
       titularId: pedido.titularId,
       inicio: turno.inicio,
       fin: turno.fin,
-      precio: Monto.crear(turno.precio),
+      precio,
       porcentajeDeAdelanto: turno.adelanto.porcentaje,
-      adelanto: Monto.crear(turno.adelanto.monto),
+      adelanto,
       reglaDeCancelacionId: regla.id,
       creadaEn: ahora,
       venceEn,
+      turnos: [{ inicio: turno.inicio, fin: turno.fin, precio, adelanto }],
     };
   }
 

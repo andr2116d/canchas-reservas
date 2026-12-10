@@ -601,6 +601,7 @@ model Reserva {
   intentosDePago         IntentoDePago[]
   ausencias              AusenciaDeReserva[]
   reubicaciones          ReubicacionDeReserva[]
+  turnos                 TurnoDeReserva[]
   cancelacion            CancelacionDeReserva?
   comprobantes           Comprobante[]
 
@@ -608,6 +609,23 @@ model Reserva {
   @@index([inicio])
   @@index([titularId, estado])
   @@map("reserva")
+}
+
+/// Los turnos seguidos de una reserva, con el precio y la parte del adelanto de cada uno al
+/// crearla: un cambio de tarifa no los altera. Suman el precio y el adelanto de la reserva.
+model TurnoDeReserva {
+  id        Int      @id @default(autoincrement())
+  reservaId Int      @map("reserva_id")
+  inicio    DateTime @db.Timestamptz(3)
+  fin       DateTime @db.Timestamptz(3)
+  /// Precio final de este turno con IGV.
+  precio    Decimal  @db.Decimal(10, 2)
+  /// La parte del adelanto que le toca, en proporción a su precio.
+  adelanto  Decimal  @db.Decimal(10, 2)
+  reserva   Reserva  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+
+  @@unique([reservaId, inicio])
+  @@map("turno_de_reserva")
 }
 
 enum MetodoDePago {

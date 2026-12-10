@@ -61,13 +61,14 @@ export async function guardarReserva(
     titularId ??
     (await prisma.usuario.findFirstOrThrow({ where: { rol: 'JUGADOR' } })).id;
   const desde = new Date(inicio);
+  const fin = new Date(desde.getTime() + minutos * 60 * 1000);
   return prisma.reserva.create({
     data: {
       canchaId,
       titularId: titular,
       creadaPorId: titular,
       inicio: desde,
-      fin: new Date(desde.getTime() + minutos * 60 * 1000),
+      fin,
       estado,
       codigo: unCodigoDePrueba(),
       precio: '60.00',
@@ -76,6 +77,9 @@ export async function guardarReserva(
       reglaDeCancelacionId: await reglaDePrueba(prisma, titular),
       canal: 'WEB',
       venceEn: estado === 'PENDIENTE_DE_PAGO' ? (venceEn ?? desde) : null,
+      turnos: {
+        create: [{ inicio: desde, fin, precio: '60.00', adelanto: '30.00' }],
+      },
     },
   });
 }

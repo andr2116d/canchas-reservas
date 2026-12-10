@@ -163,6 +163,7 @@ function aFila({
   adelanto,
   creadaEn,
   cobro,
+  turnos,
   ...resto
 }: ReservaNueva): Prisma.ReservaUncheckedCreateInput {
   return {
@@ -186,6 +187,14 @@ function aFila({
       : undefined,
     adicionalesPedidos: {
       create: adicionalIds.map((adicionalId) => ({ adicionalId })),
+    },
+    turnos: {
+      create: turnos.map((turno) => ({
+        inicio: turno.inicio,
+        fin: turno.fin,
+        precio: turno.precio.enSoles(),
+        adelanto: turno.adelanto.enSoles(),
+      })),
     },
   };
 }

@@ -10,6 +10,14 @@ export const RESERVA_REPOSITORY = Symbol('RESERVA_REPOSITORY');
 export type EstadoDeReserva =
   EstadoQueOcupa | 'EXPIRADA' | 'CANCELADA' | 'AUSENTE' | 'FINALIZADA';
 
+/** Un turno de la reserva por guardar, con su precio y su parte del adelanto. */
+export interface TurnoNuevo {
+  inicio: Date;
+  fin: Date;
+  precio: Monto;
+  adelanto: Monto;
+}
+
 /** Una reserva por guardar, con los montos y la regla de su momento. */
 export interface ReservaNueva {
   codigo: string;
@@ -29,6 +37,8 @@ export interface ReservaNueva {
   venceEn: Date | null;
   cobro?: Cobro;
   adicionalIds: number[];
+  /** Sus turnos seguidos: cubren la reserva entera y suman su precio y su adelanto. */
+  turnos: TurnoNuevo[];
 }
 
 /** Un pago registrado para la reserva. */

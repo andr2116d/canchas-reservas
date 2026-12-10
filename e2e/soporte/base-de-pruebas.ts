@@ -40,12 +40,17 @@ export function guardarReserva(canchaId: number, fecha: string, hora: string, es
     const jugador = await cliente.query<{ id: number }>("SELECT id FROM usuario WHERE rol = 'jugador' ORDER BY id LIMIT 1");
     const titular = jugador.rows[0].id;
     const inicio = `${fecha}T${hora}:00-05:00`;
+    // Una sola sentencia: la reserva y su turno se guardan juntos, como exige la base.
     await cliente.query(
-      `INSERT INTO reserva (cancha_id, titular_id, creada_por_id, inicio, fin, estado, codigo, precio,
-         porcentaje_de_adelanto, adelanto, regla_de_cancelacion_id, canal, vence_en, actualizado_en)
-       VALUES ($1, $2, $2, $3::timestamptz, $3::timestamptz + interval '1 hour', $4::text::estado_de_reserva, $5, 60, 50,
-         30, $6, 'web', CASE WHEN $4::text = 'pendiente_de_pago' THEN $3::timestamptz END, now())
-       ON CONFLICT DO NOTHING`,
+      `WITH nueva AS (
+         INSERT INTO reserva (cancha_id, titular_id, creada_por_id, inicio, fin, estado, codigo, precio,
+           porcentaje_de_adelanto, adelanto, regla_de_cancelacion_id, canal, vence_en, actualizado_en)
+         VALUES ($1, $2, $2, $3::timestamptz, $3::timestamptz + interval '1 hour', $4::text::estado_de_reserva, $5, 60, 50,
+           30, $6, 'web', CASE WHEN $4::text = 'pendiente_de_pago' THEN $3::timestamptz END, now())
+         ON CONFLICT DO NOTHING
+         RETURNING id, inicio, fin, precio, adelanto)
+       INSERT INTO turno_de_reserva (reserva_id, inicio, fin, precio, adelanto)
+       SELECT id, inicio, fin, precio, adelanto FROM nueva`,
       [canchaId, titular, inicio, estado, unCodigo(), await reglaVigente(cliente, titular)],
     );
   });
