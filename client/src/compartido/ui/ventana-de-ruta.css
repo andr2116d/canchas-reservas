@@ -197,7 +197,6 @@ html:has(.ventana-de-ruta[open]) {
   }
 
   .ventana-en-dos .turno-que-te-espera__cancha {
-    padding-right: 2.9rem;
     overflow-wrap: anywhere;
     font-size: 1.45rem;
   }

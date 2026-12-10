@@ -11,13 +11,15 @@ export function IngresoEnVentana({ lateral }: { lateral: ReactNode }) {
   return (
     <div className="ventana-en-dos">
       <LateralDeLaVentana foto={foto}>{lateral}</LateralDeLaVentana>
-      <div className="ventana-en-dos__principal">
-        <h1 className="mb-6 font-titular text-4xl leading-none font-black text-tinta sm:text-5xl">Inicia sesión</h1>
-        {/* La ventana es solo del flujo de reservar: el personal no reserva. */}
-        <FormularioDeAcceso soloJugador />
-        <p className="mt-4 text-sm text-grava">
-          ¿Primera vez en La Previa? <EnlaceConElTurno href="/registro" className={ENLACE}>Crea tu cuenta de jugador</EnlaceConElTurno>
-        </p>
+      <div className="ventana-en-dos__principal md:flex md:flex-col">
+        <div className="w-full md:m-auto md:max-w-md">
+          <h1 className="mb-6 font-titular text-4xl leading-none font-black text-tinta sm:text-5xl">Inicia sesión</h1>
+          {/* La ventana es solo del flujo de reservar: el personal no reserva. */}
+          <FormularioDeAcceso soloJugador />
+          <p className="mt-4 text-sm text-grava">
+            ¿Primera vez en La Previa? <EnlaceConElTurno href="/registro" replace className={ENLACE}>Crea tu cuenta de jugador</EnlaceConElTurno>
+          </p>
+        </div>
       </div>
     </div>
   );

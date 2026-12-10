@@ -41,7 +41,7 @@ export function RegistroEnVentana({ lateral, dominioCorporativo }: { lateral: Re
         </LateralDeLaVentana>
         <div className="ventana-en-dos__principal">
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-grava">
-            ¿Ya tienes cuenta? <EnlaceConElTurno href={RUTA_DE_ACCESO} className={ENLACE}>Inicia sesión</EnlaceConElTurno>
+            ¿Ya tienes cuenta? <EnlaceConElTurno href={RUTA_DE_ACCESO} replace className={ENLACE}>Inicia sesión</EnlaceConElTurno>
           </p>
           <h1 className="mb-3 font-titular text-3xl leading-none font-black text-balance text-tinta lg:text-4xl">Crea tu cuenta de jugador</h1>
           <FormularioRegistro paso={paso} alContinuar={(bloqueado) => void continuar(bloqueado)} alVolver={atras} alEnviarRegistro={enviarRegistro} errorGeneral={errorGeneral} />

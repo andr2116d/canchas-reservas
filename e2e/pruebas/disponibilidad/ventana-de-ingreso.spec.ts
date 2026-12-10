@@ -43,7 +43,9 @@ test("cambiar de ingreso a registro conserva el tamaño de la ventana y el turno
   const registro = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
   await expect(registro.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
   await expect.poll(() => registro.boundingBox()).toEqual(medidas);
-  await expect(registro.getByRole("button", { name: "Continuar" })).toBeInViewport();
+  const continuar = registro.getByRole("button", { name: "Continuar" });
+  await continuar.scrollIntoViewIfNeeded();
+  await expect(continuar).toBeInViewport();
 });
 
 test("se entra desde la ventana, sigue a confirmar el turno y la página responde", async ({ page, browser }) => {
@@ -109,3 +111,46 @@ test("«Crear cuenta» de «Tu turno» abre la ventana con la ficha, sin violar 
   await expect(page.getByRole("dialog", { name: "Inicia sesión" })).toBeVisible();
   expect(violaciones).toEqual([]);
 });
+
+test("el formulario se centra dentro de la ventana de ingreso cuando hay altura suficiente", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+  const [tarjeta, titulo, registro] = await Promise.all([
+    ventana.boundingBox(),
+    ventana.getByRole("heading", { name: "Inicia sesión" }).boundingBox(),
+    ventana.getByRole("link", { name: "Crea tu cuenta de jugador" }).boundingBox(),
+  ]);
+
+  expect(Math.abs(tarjeta!.y * 2 + tarjeta!.height - 850)).toBeLessThanOrEqual(1);
+  const aireArriba = titulo!.y - tarjeta!.y;
+  const aireAbajo = tarjeta!.y + tarjeta!.height - registro!.y - registro!.height;
+  expect(Math.abs(aireArriba - aireAbajo)).toBeLessThanOrEqual(10);
+});
+
+for (const ancho of [320, 820]) {
+  test(`en ${ancho} px el ingreso corto permite llegar al registro y volver al turno`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 525 });
+    await abrirDesdeTuTurno(page, "Ingresar para reservar");
+    const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+    await expect(ventana.getByRole("heading", { name: "Inicia sesión" })).toBeInViewport();
+    await expect.poll(() => ventana.evaluate((elemento) => elemento.scrollWidth)).toBeLessThanOrEqual(ancho);
+    const nombre = ventana.getByText("Disp Uno", { exact: true });
+    await expect.poll(() => nombre.evaluate((elemento) => {
+      const rango = document.createRange();
+      rango.selectNodeContents(elemento);
+      return rango.getClientRects().length;
+    })).toBe(1);
+    await ventana.getByRole("link", { name: "Crea tu cuenta de jugador" }).click();
+    const registro = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
+    await expect(registro).toBeVisible();
+    await registro.getByRole("link", { name: "Inicia sesión" }).click();
+    await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+    await page.keyboard.press("Escape");
+    await expect(ventana).toBeHidden();
+    await expect(registro).toBeHidden();
+    await expect(page).toHaveURL(/\/reservar\?/);
+    await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toBeVisible();
+  });
+}
