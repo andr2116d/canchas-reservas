@@ -28,7 +28,13 @@ const DETALLE = {
     orderBy: { adicionalId: 'asc' },
   },
   pagos: {
-    select: { concepto: true, monto: true, metodo: true, registradoEn: true },
+    select: {
+      concepto: true,
+      monto: true,
+      redondeo: true,
+      metodo: true,
+      registradoEn: true,
+    },
     orderBy: [{ registradoEn: 'asc' }, { id: 'asc' }],
   },
   devolucionDeMaterial: {
@@ -207,7 +213,11 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       nombre: adicional.nombre,
       precio: aMonto(adicional.precio),
     })),
-    pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
+    pagos: fila.pagos.map((pago) => ({
+      ...pago,
+      monto: aMonto(pago.monto),
+      redondeo: aMonto(pago.redondeo),
+    })),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
     reubicacion: fila.reubicaciones[0] ?? null,
     ventanaDeLlegada: fila.ventanaDeLlegada,
@@ -215,9 +225,7 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       canceladaEn: fila.cancelacion.canceladaEn,
       devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
       devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
-      devolucionPorLaPasarela: aMonto(
-        fila.cancelacion.devolucionPorLaPasarela,
-      ),
+      devolucionPorLaPasarela: aMonto(fila.cancelacion.devolucionPorLaPasarela),
       retenido: aMonto(fila.cancelacion.retenido),
       entregado: Monto.desdeCentimos(
         fila.cancelacion.devoluciones.reduce(

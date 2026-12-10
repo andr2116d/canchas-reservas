@@ -63,6 +63,8 @@ export interface VistaDeMiReserva {
   pagos: {
     concepto: PagoDeLaReserva['concepto'];
     monto: string;
+    /** Solo si se pagó en efectivo con céntimos sueltos: lo que se redondeó a su favor. */
+    redondeo?: string;
     metodo: PagoDeLaReserva['metodo'];
     fecha: Date;
   }[];
@@ -186,12 +188,15 @@ function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
       ? cuentasDeLaAusencia({ adelanto: reserva.adelanto, pagado })
       : null;
   return {
-    pagos: reserva.pagos.map(({ concepto, monto, metodo, registradoEn }) => ({
-      concepto,
-      monto: monto.enSoles(),
-      metodo,
-      fecha: registradoEn,
-    })),
+    pagos: reserva.pagos.map(
+      ({ concepto, monto, redondeo, metodo, registradoEn }) => ({
+        concepto,
+        monto: monto.enSoles(),
+        ...(redondeo?.centimos && { redondeo: redondeo.enSoles() }),
+        metodo,
+        fecha: registradoEn,
+      }),
+    ),
     pagado: pagado.enSoles(),
     saldo: seCobraElSaldo(estado)
       ? saldoDeLaReserva(reserva.precio, pagado).enSoles()

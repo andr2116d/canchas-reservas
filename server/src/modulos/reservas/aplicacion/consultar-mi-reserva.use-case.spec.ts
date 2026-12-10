@@ -89,6 +89,27 @@ describe('Consultar la reserva propia', () => {
     expect(reserva).toMatchObject({ pagado: '40.00', saldo: '40.00' });
   });
 
+  it('dice el redondeo a favor del jugador de un pago en efectivo', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.estado = 'EN_JUEGO';
+    guardada.pagos = [
+      {
+        concepto: 'SALDO',
+        monto: Monto.crear('29.75'),
+        redondeo: Monto.crear('0.05'),
+        metodo: 'EFECTIVO',
+        registradoEn: enLima('2026-11-27', '19:00'),
+      },
+    ];
+
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+
+    expect(reserva.pagos[0]).toMatchObject({
+      monto: '29.75',
+      redondeo: '0.05',
+    });
+  });
+
   it('muestra el cargo por material con su detalle y si falta pagarlo', async () => {
     const { consultar, guardada } = await conUnaReservaSeparada();
     guardada.cargoPorMaterial = {

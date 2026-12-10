@@ -35,6 +35,8 @@ export interface ReservaNueva {
 export interface PagoDeLaReserva {
   concepto: 'ADELANTO' | 'SALDO' | 'MATERIAL';
   monto: Monto;
+  /** En efectivo, lo que se redondeó a favor del cliente; sin él, nada. */
+  redondeo?: Monto;
   metodo: MetodoDeUnPago;
   registradoEn: Date;
 }
