@@ -95,8 +95,11 @@ test("un tipo de cancha sin tarifa no deja elegir sus turnos y dice por qué", a
 });
 
 test("no deja elegir turnos que ya empezaron ni fechas anteriores a hoy", async ({ page }) => {
-  const minutosEnLima = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "numeric", hourCycle: "h23" }).format(new Date())) * 60;
+  const [hora, minuto] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date()).split(":").map(Number);
+  const minutosEnLima = hora * 60 + minuto;
   test.skip(minutosEnLima < 60, "Antes de la 1:00 todavía no empezó ningún turno del día.");
+  test.skip(minutosEnLima >= 22 * 60 + 30, "Desde las 22:30 ya empezaron todos los turnos del día y no quedan horas.");
   await page.goto("/reservar");
 
   await expect(page.getByText(/^Ya (empezó 1 turno|empezaron \d+ turnos) de hoy\.$/)).toBeVisible({ timeout: 15_000 });
