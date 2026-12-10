@@ -28,8 +28,12 @@ describe('Check-in de reserva', () => {
     api()
       .get(`/api/recepcion/reservas/${codigo}/check-in`)
       .set('Cookie', recepcion);
+  // La ventana se guarda sobre la inicial: en estas pruebas nadie la guardó antes.
   const regla = (datos: object, cookie = local.administrador) =>
-    api().put('/api/ventana-de-llegada').set('Cookie', cookie).send(datos);
+    api()
+      .put('/api/ventana-de-llegada')
+      .set('Cookie', cookie)
+      .send({ ...datos, versionLeida: null });
   const agenda = (cookie = recepcion) =>
     api().get('/api/agenda').set('Cookie', cookie).query({ fecha }).expect(200);
   const fila = (codigo: string) =>

@@ -31,6 +31,15 @@ const REGLAS: ReglaConVersion[] = [
     ),
     versiones: (prisma) => prisma.adelantoMinimo.count(),
   },
+  {
+    nombre: 'la ventana de check-in',
+    ruta: '/api/ventana-de-llegada',
+    valores: [10, 20, 40, 50, 60, 70, 80, 90].map((minutosAntes) => ({
+      minutosAntes,
+      minutosDespues: 15,
+    })),
+    versiones: (prisma) => prisma.ventanaDeLlegada.count(),
+  },
 ];
 
 describe.each(REGLAS)('Guardar $nombre a la vez', (regla) => {

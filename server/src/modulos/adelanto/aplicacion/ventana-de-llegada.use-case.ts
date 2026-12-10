@@ -1,5 +1,6 @@
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
+import { decidirGuardado } from '../dominio/guardado-de-la-ventana';
 import {
   leerMinutos,
   type VentanaDeLlegada,
@@ -7,9 +8,15 @@ import {
 } from '../dominio/ventana-de-llegada';
 import type { VentanasDeLlegada } from '../dominio/ventanas-de-llegada.repository';
 
+/** La ventana que se quiere guardar y la versión sobre la que se editó (vacía si era la inicial). */
+export interface DatosDeLaVentana extends VentanaDeLlegada {
+  versionLeida: number | null;
+}
+
 /**
  * Consulta y define cuánto antes y después del inicio de un turno se hace el check-in. Cada
- * reserva nueva guarda la versión vigente; guardar los mismos minutos no es un cambio.
+ * reserva nueva guarda la versión vigente; guardar los mismos minutos no es un cambio, y no
+ * pisa la ventana que otra persona guardó mientras se editaba.
  */
 export class VentanaDeLlegadaUseCase {
   constructor(
@@ -26,15 +33,15 @@ export class VentanaDeLlegadaUseCase {
     };
   }
 
-  async definir(datos: VentanaDeLlegada, autorId: number) {
+  async definir(datos: DatosDeLaVentana, autorId: number) {
     const ventana = validarCampos({
       minutosAntes: () => leerMinutos(datos.minutosAntes),
       minutosDespues: () => leerMinutos(datos.minutosDespues),
     });
-    const cambio = await this.versiones.guardar(
-      ventana,
-      autorId,
-      this.reloj.ahora(),
+    const cambio = await this.versiones.guardarSegun(
+      (actual) =>
+        decidirGuardado(actual, { ventana, versionLeida: datos.versionLeida }),
+      { id: autorId, en: this.reloj.ahora() },
     );
     return { cambio, ...(await this.consultar()) };
   }

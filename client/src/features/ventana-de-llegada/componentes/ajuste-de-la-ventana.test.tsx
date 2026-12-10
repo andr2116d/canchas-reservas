@@ -10,8 +10,8 @@ const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
 vi.mock("../servicios/ventana-de-llegada.api", () => ({ guardarVentanaDeLlegada: vi.fn() }));
 
-const VIGENTE = { minutosAntes: 30, minutosDespues: 15, guardadaEn: "2026-11-28T15:10:00.000Z", guardadaPor: "Valeria León" };
-const ANTERIOR = { minutosAntes: 20, minutosDespues: 10, guardadaEn: "2026-11-27T15:10:00.000Z", guardadaPor: "Valeria León" };
+const VIGENTE = { minutosAntes: 30, minutosDespues: 15, version: 6, guardadaEn: "2026-11-28T15:10:00.000Z", guardadaPor: "Valeria León" };
+const ANTERIOR = { minutosAntes: 20, minutosDespues: 10, version: 5, guardadaEn: "2026-11-27T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultada: Partial<VentanaConsultada> = {}) {
   render(<AjusteDeLaVentana consultada={{ inicial: { minutosAntes: 30, minutosDespues: 15 }, vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], ...consultada }} />, { wrapper: ProveedorDeAvisos });
@@ -77,18 +77,47 @@ describe("AjusteDeLaVentana", () => {
     expect(guardarVentanaDeLlegada).not.toHaveBeenCalled();
   });
 
-  it("guarda los minutos, avisa que rige para las reservas nuevas y refresca", async () => {
+  it("guarda los minutos sobre la versión vigente, avisa que rige para las reservas nuevas y refresca", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
+    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: true, version: 7 });
     mostrar();
 
     await usuario.clear(despues());
     await usuario.type(despues(), "20");
     await usuario.click(guardar());
 
-    expect(guardarVentanaDeLlegada).toHaveBeenCalledWith({ minutosAntes: "30", minutosDespues: "20" }, null);
+    expect(guardarVentanaDeLlegada).toHaveBeenCalledWith({ minutosAntes: "30", minutosDespues: "20" }, 6);
     expect(await screen.findByRole("status")).toHaveTextContent("Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.");
     expect(navegar.refresh).toHaveBeenCalled();
+  });
+
+  it("sin ventana guardada, guarda sobre la versión vacía", async () => {
+    const usuario = userEvent.setup();
+    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: true, version: 1 });
+    mostrar({ vigente: null, historial: [] });
+
+    await usuario.clear(despues());
+    await usuario.type(despues(), "20");
+    await usuario.click(guardar());
+
+    expect(guardarVentanaDeLlegada).toHaveBeenCalledWith({ minutosAntes: "30", minutosDespues: "20" }, null);
+  });
+
+  it("si otra persona cambió la ventana, lo dice para todo el formulario sin perder lo escrito", async () => {
+    const usuario = userEvent.setup();
+    const conflicto = "La ventana cambió mientras se editaba: ahora es de 45 min antes y 10 min después. Revísala y guarda otra vez.";
+    vi.mocked(guardarVentanaDeLlegada).mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 8, mensaje: conflicto, errores: {} }).mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 9 });
+    mostrar();
+
+    await usuario.clear(despues());
+    await usuario.type(despues(), "20");
+    await usuario.click(guardar());
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    expect(despues()).toHaveValue("20");
+    expect(navegar.refresh).toHaveBeenCalled();
+    await usuario.click(guardar());
+
+    expect(guardarVentanaDeLlegada).toHaveBeenLastCalledWith({ minutosAntes: "30", minutosDespues: "20" }, 8);
   });
 
   it("guardar los mismos minutos avisa que no había cambios", async () => {

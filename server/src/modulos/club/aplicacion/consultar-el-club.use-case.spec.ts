@@ -86,11 +86,13 @@ describe('Consultar lo que se muestra del club', () => {
       id: 1,
       minutos: MinutosParaPagar.restaurar(20),
     });
-    await ventanas.guardar(
-      { minutosAntes: 20, minutosDespues: 10 },
-      1,
-      new Date(0),
-    );
+    ventanas.versiones.push({
+      minutosAntes: 20,
+      minutosDespues: 10,
+      version: 1,
+      guardadaEn: new Date(0),
+      guardadaPor: 'Valeria León',
+    });
 
     const club = await consultar.ejecutar();
 

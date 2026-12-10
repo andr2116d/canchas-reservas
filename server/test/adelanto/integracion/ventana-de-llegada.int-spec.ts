@@ -24,8 +24,13 @@ describe('Ventana de check-in', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (datos: object = { minutosAntes: 45, minutosDespues: 10 }) =>
-    api().put('/api/ventana-de-llegada').send(datos);
+  const definir = (
+    datos: object = { minutosAntes: 45, minutosDespues: 10 },
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put('/api/ventana-de-llegada')
+      .send({ ...datos, versionLeida });
   const consultar = () => api().get('/api/ventana-de-llegada');
 
   it('sin ventana guardada responde la inicial: 30 minutos antes y 15 después', async () => {
@@ -47,14 +52,56 @@ describe('Ventana de check-in', () => {
       minutosDespues: 10,
       guardadaPor: 'Valeria León Paredes',
     });
+    expect(body.vigente.version).toEqual(expect.any(Number));
     expect(await prisma.ventanaDeLlegada.count()).toBe(1);
+  });
+
+  it('no pisa la ventana que otra persona guardó: responde 409 con la vigente para todo el formulario', async () => {
+    const { body: otra } = await definir()
+      .set('Cookie', administrador)
+      .expect(200);
+
+    const { body } = await definir({ minutosAntes: 20, minutosDespues: 5 })
+      .set('Cookie', administrador)
+      .expect(409);
+
+    expect(body.mensaje).toBe(
+      'La ventana cambió mientras se editaba: ahora es de 45 min antes y 10 min después. Revísala y guarda otra vez.',
+    );
+    expect(body.errores).toEqual({});
+    expect(body.datos).toEqual({
+      minutosAntes: 45,
+      minutosDespues: 10,
+      version: otra.vigente.version,
+    });
+    expect(await prisma.ventanaDeLlegada.count()).toBe(1);
+  });
+
+  it('la ventana guardada sigue rigiendo al reiniciar el server', async () => {
+    await definir({ minutosAntes: 50, minutosDespues: 20 })
+      .set('Cookie', administrador)
+      .expect(200);
+    await app.close();
+    ({ app, prisma } = await crearAppDePrueba());
+
+    const { body } = await consultar().set('Cookie', administrador).expect(200);
+    const club = await api().get('/api/club').expect(200);
+
+    expect(body.vigente).toMatchObject({
+      minutosAntes: 50,
+      minutosDespues: 20,
+    });
+    expect(club.body.llegada).toEqual({ minutosAntes: 50, minutosDespues: 20 });
   });
 
   it('guardar lo mismo, aunque sea al mismo tiempo, no crea otra versión; un cambio sí', async () => {
     const respuestas = await Promise.all(
       Array.from({ length: 5 }, () => definir().set('Cookie', administrador)),
     );
-    await definir({ minutosAntes: 0, minutosDespues: 120 })
+    await definir(
+      { minutosAntes: 0, minutosDespues: 120 },
+      respuestas[0].body.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
 
@@ -101,6 +148,15 @@ describe('Ventana de check-in', () => {
       .set('Cookie', administrador)
       .expect(400);
     await definir({}).set('Cookie', administrador).expect(400);
+    const { body } = await api()
+      .put('/api/ventana-de-llegada')
+      .set('Cookie', administrador)
+      .send({ minutosAntes: 30, minutosDespues: 20 })
+      .expect(400);
+    expect(body.errores.versionLeida).toBe(
+      'La versión que se editó no es válida. Recarga la página.',
+    );
+    expect(await prisma.ventanaDeLlegada.count()).toBe(0);
   });
 
   it('texto hostil en los minutos responde 400 sin guardar nada', async () => {
@@ -113,8 +169,13 @@ describe('Ventana de check-in', () => {
   });
 
   it('cada cambio entra al historial con los minutos de antes y después', async () => {
-    await definir().set('Cookie', administrador).expect(200);
-    await definir({ minutosAntes: 60, minutosDespues: 10 })
+    const { body: primera } = await definir()
+      .set('Cookie', administrador)
+      .expect(200);
+    await definir(
+      { minutosAntes: 60, minutosDespues: 10 },
+      primera.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
 

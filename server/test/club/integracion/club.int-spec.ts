@@ -131,6 +131,7 @@ describe('Lo que se muestra del club', () => {
     await comoAdministrador('put', '/api/ventana-de-llegada', {
       minutosAntes: 20,
       minutosDespues: 10,
+      versionLeida: null,
     });
 
     const despues = (await api().get('/api/club').expect(200)).body;

@@ -143,9 +143,10 @@ export class PrismaReservaRepository implements ReservaRepository {
       if (pendientes >= maximoDePendientes)
         throw new LimiteDePendientesError(maximoDePendientes);
     }
+    // La ventana que rige es la última agregada, igual que la que muestra administración.
     const ventana = await tx.ventanaDeLlegada.findFirst({
       where: { guardadoEn: { lte: creadaEn } },
-      orderBy: [{ guardadoEn: 'desc' }, { id: 'desc' }],
+      orderBy: { id: 'desc' },
       select: { id: true },
     });
     await tx.reserva.create({
