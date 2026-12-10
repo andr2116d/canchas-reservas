@@ -169,6 +169,7 @@ function aFila({
           create: {
             concepto: 'ADELANTO',
             monto: cobro.monto.enSoles(),
+            redondeo: cobro.redondeo.enSoles(),
             metodo: cobro.metodo,
             numeroOperacion: cobro.numeroOperacion,
             registradoPorId: resto.creadaPorId,

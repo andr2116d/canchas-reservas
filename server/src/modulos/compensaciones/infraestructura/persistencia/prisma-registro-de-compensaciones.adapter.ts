@@ -132,6 +132,7 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
           data: {
             reservaId: fila.reservaId,
             monto: entrega.monto.enSoles(),
+            redondeo: entrega.redondeo.enSoles(),
             metodo: entrega.metodo,
             numeroOperacion: entrega.numeroOperacion,
             entregadaPorId: personalId,

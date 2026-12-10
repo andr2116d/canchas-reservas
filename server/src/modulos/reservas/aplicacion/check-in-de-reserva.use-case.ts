@@ -167,19 +167,24 @@ export class CheckInDeReservaUseCase {
         if (detalle.tipo === 'ya-realizado') return detalle;
         if (detalle.saldo === '0.00') return undefined;
         const saldo = Monto.crear(detalle.saldo);
-        return validarCobro(datos, (monto) => {
-          if (monto.centimos < saldo.centimos) {
-            const falta = Monto.desdeCentimos(
-              saldo.centimos - monto.centimos,
-            ).enSoles();
-            throw new ValorInvalidoError(`Falta cobrar S/ ${falta}.`);
-          }
-          if (monto.centimos > saldo.centimos) {
-            throw new ValorInvalidoError(
-              `Corrige el monto. El saldo es S/ ${saldo.enSoles()}.`,
-            );
-          }
-        });
+        return validarCobro(
+          datos,
+          (monto) => {
+            if (monto.centimos < saldo.centimos) {
+              const falta = Monto.desdeCentimos(
+                saldo.centimos - monto.centimos,
+              ).enSoles();
+              throw new ValorInvalidoError(`Falta cobrar S/ ${falta}.`);
+            }
+            if (monto.centimos > saldo.centimos) {
+              throw new ValorInvalidoError(
+                `Corrige el monto. El saldo es S/ ${saldo.enSoles()}.`,
+              );
+            }
+          },
+          undefined,
+          { monto: saldo, sentido: 'COBRO' },
+        );
       },
     );
   }

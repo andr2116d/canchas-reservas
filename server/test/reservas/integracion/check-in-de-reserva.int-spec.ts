@@ -151,7 +151,7 @@ describe('Check-in de reserva', () => {
     );
   });
 
-  it('cobra el saldo exacto sobre el precio guardado y deja un registro importante', async () => {
+  it('cobra el saldo sobre el precio guardado y deja un registro importante', async () => {
     const codigo = await reservar({
       monto: '50.25',
       metodo: 'PLIN',
@@ -169,15 +169,12 @@ describe('Check-in de reserva', () => {
       pagado: '50.25',
       saldo: '29.75',
     });
-    expect(
-      (await cobrar(codigo, { metodo: 'EFECTIVO', monto: '0' }).expect(400))
-        .body.errores.monto,
-    ).toContain('29.75');
-    expect(
-      (await cobrar(codigo, { metodo: 'EFECTIVO', monto: '60' }).expect(400))
-        .body.errores.monto,
-    ).toContain('Corrige');
-    await cobrar(codigo, { metodo: 'EFECTIVO', monto: '29.75' }).expect(200);
+    const rechazo = async (monto: string) =>
+      (await cobrar(codigo, { metodo: 'EFECTIVO', monto }).expect(400)).body
+        .errores.monto as string;
+    expect(await rechazo('0')).toContain('29.75');
+    expect(await rechazo('60')).toContain('Corrige');
+    await cobrar(codigo, { metodo: 'EFECTIVO', monto: '29.70' }).expect(200);
     const guardada = await fila(codigo);
     const saldo = guardada.pagos.find((pago) => pago.concepto === 'SALDO');
     expect(guardada).toMatchObject({
@@ -190,7 +187,9 @@ describe('Check-in de reserva', () => {
       numeroOperacion: null,
       registradoEn: guardada.checkInEn,
     });
+    // Cuenta el saldo completo; en la caja entraron 29.70 y 5 céntimos son redondeo a favor.
     expect(saldo?.monto.toFixed(2)).toBe('29.75');
+    expect(saldo?.redondeo.toFixed(2)).toBe('0.05');
     const historial = await api()
       .get('/api/historial')
       .set('Cookie', local.administrador)

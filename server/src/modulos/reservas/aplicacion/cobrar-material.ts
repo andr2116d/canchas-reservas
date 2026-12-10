@@ -35,6 +35,7 @@ export function validarCobroDeMaterial(
       {},
     );
   }
+  const leerMonto = (texto: string) => Monto.crear(texto, 99_999_999_999_999);
   return validarCobro(
     datos,
     (monto) => {
@@ -44,6 +45,7 @@ export function validarCobroDeMaterial(
         );
       }
     },
-    (texto) => Monto.crear(texto, 99_999_999_999_999),
+    leerMonto,
+    { monto: leerMonto(cargo.total), sentido: 'COBRO' },
   );
 }

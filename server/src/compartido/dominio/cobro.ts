@@ -1,4 +1,4 @@
-import { Monto } from './monto.value-object';
+import { MONEDA_MAS_CHICA, Monto } from './monto.value-object';
 import { validarCampos } from './validar-campos';
 import { ValorInvalidoError } from './valor-invalido.error';
 
@@ -21,24 +21,70 @@ export interface CobroSolicitado {
 }
 
 export interface Cobro {
+  /** Lo que cuenta para la reserva o la devolución. */
   monto: Monto;
   metodo: MetodoDePago;
   numeroOperacion: string | null;
+  /** En efectivo, la diferencia con lo que se entregó en monedas (10 céntimos como máximo). */
+  redondeo: Monto;
+}
+
+/** El monto exacto que se cobra o se devuelve, para aceptarlo en efectivo redondeado a favor del cliente. */
+export interface MontoExacto {
+  monto: Monto;
+  sentido: 'COBRO' | 'DEVOLUCION';
+}
+
+const SIN_REDONDEO = Monto.desdeCentimos(0);
+const SIN_MONEDAS = 'no hay monedas de 1 ni de 5 céntimos';
+
+/**
+ * En efectivo solo se entregan múltiplos de 10 céntimos. Si el monto exacto tiene céntimos
+ * sueltos, se acepta redondeado a favor del cliente (el cobro baja, la devolución sube).
+ */
+function enMonedas(tipeado: Monto, exacto?: MontoExacto) {
+  if (exacto) {
+    const aFavor =
+      exacto.sentido === 'COBRO'
+        ? exacto.monto.haciaAbajo()
+        : exacto.monto.haciaArriba();
+    const redondeo = Math.abs(exacto.monto.centimos - aFavor.centimos);
+    if (redondeo > 0 && tipeado.centimos === aFavor.centimos)
+      return { monto: exacto.monto, redondeo: Monto.desdeCentimos(redondeo) };
+    if (redondeo > 0 && tipeado.centimos === exacto.monto.centimos) {
+      const verbo = exacto.sentido === 'COBRO' ? 'cobran' : 'devuelven';
+      throw new ValorInvalidoError(
+        `En efectivo se ${verbo} S/ ${aFavor.enSoles()}: ${SIN_MONEDAS}.`,
+      );
+    }
+  }
+  if (tipeado.centimos % MONEDA_MAS_CHICA === 0)
+    return { monto: tipeado, redondeo: SIN_REDONDEO };
+  throw new ValorInvalidoError(
+    `En efectivo usa múltiplos de 10 céntimos: ${SIN_MONEDAS}.`,
+  );
 }
 
 export function validarCobro(
   datos: CobroSolicitado,
   exigirMonto: (monto: Monto) => void,
   leerMonto = (texto: string) => Monto.crear(texto),
+  exacto?: MontoExacto,
 ): Cobro {
-  return validarCampos({
+  let redondeo = SIN_REDONDEO;
+  const cobro = validarCampos({
     monto: () => {
       const texto = datos.monto?.trim() ?? '';
-      const monto = /^0+(?:[.,]0{1,2})?$/.test(texto)
+      const tipeado = /^0+(?:[.,]0{1,2})?$/.test(texto)
         ? Monto.desdeCentimos(0)
         : leerMonto(texto);
-      exigirMonto(monto);
-      return monto;
+      const efectivo = datos.metodo === 'EFECTIVO' && tipeado.centimos > 0;
+      const contable = efectivo
+        ? enMonedas(tipeado, exacto)
+        : { monto: tipeado, redondeo };
+      redondeo = contable.redondeo;
+      exigirMonto(contable.monto);
+      return contable.monto;
     },
     metodo: () => {
       if (!datos.metodo)
@@ -53,4 +99,5 @@ export function validarCobro(
       return numero.toUpperCase();
     },
   });
+  return { ...cobro, redondeo };
 }

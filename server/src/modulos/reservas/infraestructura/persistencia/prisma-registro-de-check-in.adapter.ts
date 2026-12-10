@@ -97,6 +97,7 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
               reservaId: fila.id,
               concepto: 'SALDO',
               monto: cobro.monto.enSoles(),
+              redondeo: cobro.redondeo.enSoles(),
               metodo: cobro.metodo,
               numeroOperacion,
               registradoPorId: recepcionistaId,
