@@ -91,6 +91,8 @@ export type MetodoDePago = MetodoDelLocal | "TARJETA" | "CREDITO" | "BILLETERA";
 export interface PagoDeMiReserva {
   concepto: "ADELANTO" | "SALDO" | "MATERIAL";
   monto: string;
+  /** Solo en efectivo con céntimos sueltos: lo que se redondeó a favor del jugador. */
+  redondeo?: string;
   metodo: MetodoDePago;
   fecha: string;
 }
