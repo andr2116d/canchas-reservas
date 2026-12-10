@@ -12,6 +12,7 @@ const BASE: PrevisionDeCancelacion = {
   excedente: "0.00",
   retenido: "0.00",
   totalADevolver: "30.00",
+  turnos: [{ inicio: "2026-12-05T00:00:00.000Z", minutosDeAnticipacion: 1800, desdeHoras: 24, porcentaje: 100, anticipo: "30.00", devolucion: "30.00", retenido: "0.00" }],
 };
 
 const CON_TARJETA_Y_QR: PrevisionDeCancelacion = {
