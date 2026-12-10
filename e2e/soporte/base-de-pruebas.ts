@@ -51,9 +51,18 @@ export function guardarReserva(canchaId: number, fecha: string, hora: string, es
   });
 }
 
-/** Deja un tipo de cancha sin tarifa, como un local que aún no le puso precio. */
+/**
+ * Deja un tipo de cancha sin tarifa, como un local que aún no le puso precio. Las versiones de
+ * las tarifas no se borran: el candado de la base se apaga solo dentro de esta transacción.
+ */
 export function quitarTarifaDe(tipo: "futbol_5" | "futbol_7") {
-  return enLaBase((cliente) => cliente.query("DELETE FROM tarifa_de_cancha WHERE tipo_de_cancha = $1", [tipo]));
+  return enLaBase(async (cliente) => {
+    await cliente.query("BEGIN");
+    await cliente.query("ALTER TABLE tarifa_de_cancha DISABLE TRIGGER tarifa_de_cancha_solo_se_agregan");
+    await cliente.query("DELETE FROM tarifa_de_cancha WHERE tipo_de_cancha = $1", [tipo]);
+    await cliente.query("ALTER TABLE tarifa_de_cancha ENABLE TRIGGER tarifa_de_cancha_solo_se_agregan");
+    await cliente.query("COMMIT");
+  });
 }
 
 /** Hace vencer ya la retención de una reserva pendiente de pago, como si hubieran pasado sus 15 minutos. */
