@@ -103,7 +103,9 @@ describe('Tope de turnos seguidos por reserva', () => {
   });
 
   it('la página pública del local dice el tope vigente sin quién lo guardó', async () => {
-    expect((await api().get('/api/club').expect(200)).body.turnosPorReserva).toBe(4);
+    expect(
+      (await api().get('/api/club').expect(200)).body.turnosPorReserva,
+    ).toBe(4);
 
     await definir('6').expect(200);
 
