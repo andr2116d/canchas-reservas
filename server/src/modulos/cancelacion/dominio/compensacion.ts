@@ -37,7 +37,7 @@ function formasDeDevolver(
 
 /**
  * Lo que recibe el jugador al cancelar: el porcentaje del rango se aplica al
- * anticipo (redondeado a céntimos) y lo pagado por encima del anticipo se devuelve.
+ * anticipo (a 10 céntimos hacia arriba) y lo pagado por encima del anticipo se devuelve.
  */
 export function calcularCompensacion(
   regla: ReglaDeCancelacion,
@@ -55,7 +55,12 @@ export function calcularCompensacion(
     );
   }
   const rango = regla.rangoPara(datos.minutosDeAnticipacion);
-  const devolucion = Math.round((anticipo * rango.porcentaje) / 100);
+  // A 10 céntimos hacia arriba, a favor del cliente, sin pasar del anticipo que se pagó.
+  const exacta = Math.ceil((anticipo * rango.porcentaje) / 100);
+  const devolucion = Math.min(
+    anticipo,
+    Monto.desdeCentimos(exacta).haciaArriba().centimos,
+  );
   const excedente = datos.pagado.centimos - anticipo;
   const formas = formasDeDevolver(rango, devolucion + excedente);
   const soles = (centimos: number) => Monto.desdeCentimos(centimos).enSoles();
