@@ -1,7 +1,9 @@
 import { ocupaElTurno } from '../../../src/compartido/dominio/reserva-que-ocupa';
 import { CodigoRepetidoError } from '../../../src/modulos/reservas/dominio/codigo-repetido.error';
 import { LimiteDePendientesError } from '../../../src/modulos/reservas/dominio/limite-de-pendientes.error';
+import { TurnosPendientesError } from '../../../src/modulos/reservas/dominio/turnos-pendientes.error';
 import type {
+  LimitesDePendientes,
   EstadoDeReserva,
   CancelacionGuardada,
   CargoPorMaterialGuardado,
@@ -37,10 +39,18 @@ const cruzan = (a: ReservaNueva, b: ReservaNueva) =>
 export class EnMemoriaReservaRepository implements ReservaRepository {
   readonly reservas: ReservaEnMemoria[] = [];
 
+  /** Para simular lo que pasa al guardar, como que otra persona gane el turno. */
+  alGuardar: () => void = () => undefined;
+
   crear(
     reserva: ReservaNueva,
-    maximoDePendientes: number,
+    limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
+    try {
+      this.alGuardar();
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
     if (this.reservas.some((otra) => otra.codigo === reserva.codigo))
       return Promise.reject(new CodigoRepetidoError());
     // Como la base: expira las vencidas del titular y las que chocan con el turno.
@@ -56,8 +66,17 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
         otra.titularId === reserva.titularId &&
         otra.estado === 'PENDIENTE_DE_PAGO',
     );
-    if (!reserva.cobro && pendientes.length >= maximoDePendientes)
-      return Promise.reject(new LimiteDePendientesError(maximoDePendientes));
+    if (!reserva.cobro && pendientes.length >= limites.reservas)
+      return Promise.reject(new LimiteDePendientesError(limites.reservas));
+    const enEspera = pendientes.reduce((suma, r) => suma + r.turnos.length, 0);
+    if (
+      !reserva.cobro &&
+      limites.turnos !== undefined &&
+      enEspera + reserva.turnos.length > limites.turnos
+    )
+      return Promise.reject(
+        new TurnosPendientesError(limites.turnos, enEspera),
+      );
     if (vigentes.some((otra) => cruzan(otra, reserva)))
       return Promise.reject(new TurnoNoDisponibleError());
     this.reservas.push({

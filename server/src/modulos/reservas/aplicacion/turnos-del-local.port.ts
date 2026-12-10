@@ -2,11 +2,16 @@ import type { TipoDeCancha } from '../../../compartido/dominio/tipo-de-cancha';
 
 export const TURNOS_DEL_LOCAL = Symbol('TURNOS_DEL_LOCAL');
 
-/** El turno que se quiere separar, como se eligió en el mapa. */
+/** El primer turno que se quiere separar, como se eligió en el mapa. */
 export interface TurnoPedido {
   canchaId: number;
   fecha: string;
   desde: string;
+}
+
+/** Lo que se pide separar: desde un turno, cuántos seguidos en la misma cancha. */
+export interface TurnosPedidos extends TurnoPedido {
+  turnos: number;
 }
 
 /** Un turno del mapa con su precio y su adelanto vigentes, y si se puede elegir ahora. */
@@ -30,6 +35,9 @@ export interface TurnoDelLocal {
 
 /** Lo que las reservas leen del mapa de turnos: las mismas reglas que ve el jugador. */
 export interface TurnosDelLocal {
-  /** Nada si la fecha no tiene ese turno en esa cancha. Lanza si la fecha no se puede consultar. */
-  buscar(pedido: TurnoPedido): Promise<TurnoDelLocal | undefined>;
+  /**
+   * Los turnos de la cancha en esa fecha, en orden; nada si la cancha no tiene turnos ese día.
+   * Lanza si la fecha no se puede consultar.
+   */
+  delDia(canchaId: number, fecha: string): Promise<TurnoDelLocal[] | undefined>;
 }

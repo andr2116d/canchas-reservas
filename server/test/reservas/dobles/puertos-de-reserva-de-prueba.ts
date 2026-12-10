@@ -89,3 +89,28 @@ export class PlazoDePrueba {
     return Promise.resolve(MinutosParaPagar.restaurar(this.minutos));
   }
 }
+
+/** El tope de turnos seguidos que rige para la web; 4, como el de por defecto. */
+export class TopeDePrueba {
+  turnos = 4;
+
+  ejecutar(): Promise<{ valor: number }> {
+    return Promise.resolve({ valor: this.turnos });
+  }
+}
+
+/** Las canchas del mismo tipo que la prueba da por libres en el rango; recuerda qué se pidió. */
+export class CanchasDelRangoDePrueba {
+  libres: { id: number; nombre: string }[] = [];
+  readonly pedidos: { tipo: string; inicio: Date; fin: Date }[] = [];
+
+  ejecutar(rango: { tipo: string; inicio: Date; fin: Date }) {
+    this.pedidos.push(rango);
+    return Promise.resolve({
+      canchas: this.libres.map((cancha) => ({
+        ...cancha,
+        estado: 'DISPONIBLE',
+      })),
+    });
+  }
+}

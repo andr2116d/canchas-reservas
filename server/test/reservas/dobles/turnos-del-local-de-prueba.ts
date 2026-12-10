@@ -1,21 +1,19 @@
 import type {
   TurnoDelLocal,
-  TurnoPedido,
   TurnosDelLocal,
 } from '../../../src/modulos/reservas/aplicacion/turnos-del-local.port';
 
-/** Turnos que la prueba arma a mano, buscados por cancha, fecha y hora. */
+/** Turnos que la prueba arma a mano; los de una cancha y fecha salen en orden de hora. */
 export class TurnosDelLocalDePrueba implements TurnosDelLocal {
   readonly turnos: TurnoDelLocal[] = [];
 
-  buscar(pedido: TurnoPedido): Promise<TurnoDelLocal | undefined> {
-    return Promise.resolve(
-      this.turnos.find(
-        (turno) =>
-          turno.cancha.id === pedido.canchaId &&
-          turno.fecha === pedido.fecha &&
-          turno.desde === pedido.desde,
-      ),
-    );
+  delDia(
+    canchaId: number,
+    fecha: string,
+  ): Promise<TurnoDelLocal[] | undefined> {
+    const delDia = this.turnos
+      .filter((turno) => turno.cancha.id === canchaId && turno.fecha === fecha)
+      .sort((a, b) => a.desde.localeCompare(b.desde));
+    return Promise.resolve(delDia.length > 0 ? delDia : undefined);
   }
 }

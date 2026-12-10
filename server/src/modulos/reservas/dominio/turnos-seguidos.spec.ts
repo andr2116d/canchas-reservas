@@ -1,4 +1,5 @@
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
+import { TurnoNoDisponibleError } from './turno-no-disponible.error';
 import {
   elegirTurnosSeguidos,
   type TurnoDeLaCancha,
@@ -68,6 +69,27 @@ describe('Elegir turnos seguidos en una cancha', () => {
     );
   });
 
+  it('con un solo turno pedido, el aviso es el de siempre: ese turno ya no está libre', () => {
+    const ocupado = DEL_DIA.map((turno) =>
+      turno.desde === '19:00' ? { ...turno, libre: false } : turno,
+    );
+
+    expect(() => elegirTurnosSeguidos(ocupado, '19:00', 1)).toThrow(
+      expect.objectContaining({
+        message: 'Este turno ya no está libre. Elige otro.',
+        datos: { ocupados: ['19:00'], otrasCanchas: [] },
+      }) as Error,
+    );
+  });
+
+  it('un turno ocupado es un turno no disponible, para quien ya lo atendía así', () => {
+    const ocupado = DEL_DIA.map((turno) => ({ ...turno, libre: false }));
+
+    expect(() => elegirTurnosSeguidos(ocupado, '19:00', 2)).toThrow(
+      TurnoNoDisponibleError,
+    );
+  });
+
   it('si uno de los turnos ya no está libre, dice cuál, sin separar ninguno', () => {
     const conUnoOcupado = DEL_DIA.map((turno) =>
       turno.desde === '19:00' ? { ...turno, libre: false } : turno,
@@ -80,7 +102,7 @@ describe('Elegir turnos seguidos en una cancha', () => {
       expect.objectContaining({
         message:
           'El turno de las 19:00 ya no está libre. Elige otro horario u otra cancha.',
-        datos: { ocupados: ['19:00'] },
+        datos: { ocupados: ['19:00'], otrasCanchas: [] },
       }) as Error,
     );
   });
@@ -96,7 +118,7 @@ describe('Elegir turnos seguidos en una cancha', () => {
       expect.objectContaining({
         message:
           'Los turnos de las 18:00 y las 20:00 ya no están libres. Elige otro horario u otra cancha.',
-        datos: { ocupados: ['18:00', '20:00'] },
+        datos: { ocupados: ['18:00', '20:00'], otrasCanchas: [] },
       }) as Error,
     );
   });

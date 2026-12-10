@@ -49,14 +49,14 @@ export class ReservasController {
 
   @Get('resumen')
   resumen(
-    @Query() { canchaId, fecha, desde }: ResumenDeReservaDto,
+    @Query() { canchaId, fecha, desde, turnos }: ResumenDeReservaDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ): Promise<ResumenDeReserva> {
     const id = leerId(canchaId);
     if (id === 0)
       throw new ReglaInvalidaError({ canchaId: 'Elige una cancha del mapa.' });
     return this.resumir.ejecutar(
-      { canchaId: id, fecha, desde },
+      { canchaId: id, fecha, desde, turnos: Number(turnos ?? 1) },
       sesion.usuarioId,
     );
   }
@@ -66,12 +66,14 @@ export class ReservasController {
     @Body() pedido: SepararTurnoDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ): Promise<ReservaSeparada> {
-    const { canchaId, fecha, desde, precio, adelanto, adicionales } = pedido;
+    const { canchaId, fecha, desde, turnos, precio, adelanto, adicionales } =
+      pedido;
     return this.reservar.ejecutar({
       titularId: sesion.usuarioId,
       canchaId,
       fecha,
       desde,
+      turnos: turnos ?? 1,
       precio,
       adelanto,
       adicionales,

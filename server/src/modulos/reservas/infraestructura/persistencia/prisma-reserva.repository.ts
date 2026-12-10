@@ -9,12 +9,14 @@ import { CodigoRepetidoError } from '../../dominio/codigo-repetido.error';
 import { LimiteDePendientesError } from '../../dominio/limite-de-pendientes.error';
 import type {
   CargoPorMaterialGuardado,
+  LimitesDePendientes,
   ReservaExpirada,
   ReservaGuardada,
   ReservaNueva,
   ReservaRepository,
 } from '../../dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error';
+import { TurnosPendientesError } from '../../dominio/turnos-pendientes.error';
 import { exigirCanchaComoSeEligio } from './cancha-de-la-reserva';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { vencerPendientes } from './vencer-pendientes';
@@ -80,11 +82,11 @@ export class PrismaReservaRepository implements ReservaRepository {
 
   async crear(
     reserva: ReservaNueva,
-    maximoDePendientes: number,
+    limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
     try {
       return await this.prisma.$transaction((tx) =>
-        this.crearEn(tx, reserva, maximoDePendientes),
+        this.crearEn(tx, reserva, limites),
       );
     } catch (error) {
       if (exclusionViolada(error, 'reserva_sin_cruces_excl'))
@@ -121,7 +123,7 @@ export class PrismaReservaRepository implements ReservaRepository {
   private async crearEn(
     tx: Prisma.TransactionClient,
     reserva: ReservaNueva,
-    maximoDePendientes: number,
+    limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
     const { titularId, canchaId, inicio, fin, creadaEn } = reserva;
     await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${titularId} FOR UPDATE`;
@@ -136,13 +138,7 @@ export class PrismaReservaRepository implements ReservaRepository {
       },
       creadaEn,
     );
-    if (!reserva.cobro) {
-      const pendientes = await tx.reserva.count({
-        where: { titularId, estado: 'PENDIENTE_DE_PAGO' },
-      });
-      if (pendientes >= maximoDePendientes)
-        throw new LimiteDePendientesError(maximoDePendientes);
-    }
+    if (!reserva.cobro) await exigirLimites(tx, reserva, limites);
     // La ventana que rige es la última agregada, igual que la que muestra administración.
     const ventana = await tx.ventanaDeLlegada.findFirst({
       where: { guardadoEn: { lte: creadaEn } },
@@ -154,6 +150,27 @@ export class PrismaReservaRepository implements ReservaRepository {
     });
     return expiradas;
   }
+}
+
+/**
+ * Lo que la cuenta ya tiene esperando pago, contado con la cuenta bloqueada: no más reservas que
+ * el máximo y, desde la web, no más turnos que el tope sumando todas.
+ */
+async function exigirLimites(
+  tx: Prisma.TransactionClient,
+  { titularId, turnos }: ReservaNueva,
+  limites: LimitesDePendientes,
+) {
+  const pendiente = { titularId, estado: 'PENDIENTE_DE_PAGO' } as const;
+  const reservas = await tx.reserva.count({ where: pendiente });
+  if (reservas >= limites.reservas)
+    throw new LimiteDePendientesError(limites.reservas);
+  if (limites.turnos === undefined) return;
+  const enEspera = await tx.turnoDeReserva.count({
+    where: { reserva: pendiente },
+  });
+  if (enEspera + turnos.length > limites.turnos)
+    throw new TurnosPendientesError(limites.turnos, enEspera);
 }
 
 function aFila({

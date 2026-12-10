@@ -115,16 +115,22 @@ export interface ReservaExpirada {
   titularId: number;
 }
 
+/** Cuánto puede esperar pago a la vez una cuenta: reservas y, desde la web, turnos en total. */
+export interface LimitesDePendientes {
+  reservas: number;
+  turnos?: number;
+}
+
 /** Puerto de las reservas. */
 export interface ReservaRepository {
   /**
-   * Guarda la reserva en una operación: expira las vencidas que estorban y respeta el
-   * máximo de pendientes de pago. Devuelve las que expiró. Lanza TurnoNoDisponibleError,
-   * LimiteDePendientesError o CodigoRepetidoError.
+   * Guarda la reserva con sus turnos en una operación: expira las vencidas que estorban y
+   * respeta los límites de pendientes de pago. Devuelve las que expiró. Lanza
+   * TurnoNoDisponibleError, LimiteDePendientesError, TurnosPendientesError o CodigoRepetidoError.
    */
   crear(
     reserva: ReservaNueva,
-    maximoDePendientes: number,
+    limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]>;
 
   /** Pasa a expiradas las pendientes de pago que vencieron hasta `ahora` y las devuelve. */

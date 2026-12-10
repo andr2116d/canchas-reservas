@@ -1,7 +1,5 @@
-import {
-  ConflictoError,
-  ReglaInvalidaError,
-} from '../../../compartido/dominio/dominio.error';
+import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
+import { TurnoNoDisponibleError } from './turno-no-disponible.error';
 
 /** Un turno del día en una cancha, como lo muestra el mapa. */
 export interface TurnoDeLaCancha {
@@ -17,14 +15,39 @@ function horasEnTexto(horas: string[]): string {
   return `${conArticulo.slice(0, -1).join(', ')} y ${conArticulo.at(-1)}`;
 }
 
-/** Algún turno pedido ya no está libre: se dice cuáles, para elegir otro horario u otra cancha. */
-export class TurnosOcupadosError extends ConflictoError {
-  constructor(ocupados: string[]) {
-    const mensaje =
+/** Otra cancha del mismo tipo libre durante todo el rango pedido. */
+export interface OtraCancha {
+  id: number;
+  nombre: string;
+}
+
+/**
+ * Algún turno pedido ya no está libre: se dice cuáles y, si se sabe, en qué otras canchas del
+ * mismo tipo sí está libre todo el rango. Con un solo turno pedido, el aviso es el de siempre.
+ */
+export class TurnosOcupadosError extends TurnoNoDisponibleError {
+  constructor(
+    readonly ocupados: string[],
+    readonly pedidos: number,
+    otrasCanchas: OtraCancha[] = [],
+  ) {
+    super(pedidos === 1 ? undefined : TurnosOcupadosError.mensaje(ocupados), {
+      ocupados,
+      otrasCanchas,
+    });
+  }
+
+  private static mensaje(ocupados: string[]): string {
+    const cuales =
       ocupados.length === 1
         ? `El turno de ${horasEnTexto(ocupados)} ya no está libre.`
         : `Los turnos de ${horasEnTexto(ocupados)} ya no están libres.`;
-    super(`${mensaje} Elige otro horario u otra cancha.`, {}, { ocupados });
+    return `${cuales} Elige otro horario u otra cancha.`;
+  }
+
+  /** El mismo aviso, con las canchas donde el rango entero sigue libre. */
+  conOtrasCanchas(otrasCanchas: OtraCancha[]): TurnosOcupadosError {
+    return new TurnosOcupadosError(this.ocupados, this.pedidos, otrasCanchas);
   }
 }
 
@@ -52,7 +75,7 @@ export function elegirTurnosSeguidos<T extends TurnoDeLaCancha>(
       turnos: 'Elige cuántos turnos seguidos, desde 1.',
     });
   const inicio = delDia.findIndex((turno) => turno.desde === desde);
-  if (inicio < 0) throw new TurnosOcupadosError([desde]);
+  if (inicio < 0) throw new TurnosOcupadosError([desde], cantidad);
   const caben = seguidosDesde(delDia, inicio);
   if (cantidad > caben)
     throw new ReglaInvalidaError({
@@ -61,6 +84,9 @@ export function elegirTurnosSeguidos<T extends TurnoDeLaCancha>(
   const elegidos = delDia.slice(inicio, inicio + cantidad);
   const ocupados = elegidos.filter((turno) => !turno.libre);
   if (ocupados.length > 0)
-    throw new TurnosOcupadosError(ocupados.map((turno) => turno.desde));
+    throw new TurnosOcupadosError(
+      ocupados.map((turno) => turno.desde),
+      cantidad,
+    );
   return elegidos;
 }
