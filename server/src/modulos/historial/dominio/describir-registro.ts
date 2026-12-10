@@ -4,6 +4,7 @@ import {
   detalleDelAdelanto,
   detalleDelHorario,
   detalleDelPlazo,
+  detalleDelTope,
   detalleDeTarifa,
   detalleDeVentana,
   type RangoDeLaRegla,
@@ -11,6 +12,7 @@ import {
   type VersionDeVentana,
   type VersionDelAdelanto,
   type VersionDelPlazo,
+  type VersionDelTope,
   type Versiones,
 } from './detalle-de-configuracion';
 import {
@@ -64,6 +66,7 @@ const SUJETO_FIJO: Partial<Record<Categoria, string>> = {
   ADELANTO: 'Adelanto mínimo',
   VENTANA_DE_LLEGADA: 'Ventana de check-in',
   PLAZO_DE_PAGO: 'Plazo para pagar el adelanto',
+  TOPE_DE_TURNOS: 'Turnos seguidos por reserva',
   DATOS_DEL_LOCAL: 'Datos del local',
 };
 
@@ -96,6 +99,8 @@ function lineas({
       return detalleDeVentana(detalle as Versiones<VersionDeVentana>);
     case 'PLAZO_DE_PAGO':
       return detalleDelPlazo(detalle as Versiones<VersionDelPlazo>);
+    case 'TOPE_DE_TURNOS':
+      return detalleDelTope(detalle as Versiones<VersionDelTope>);
     case 'CANCHAS':
       return accion === 'EDICION'
         ? detalleDeCancha(detalle as Parameters<typeof detalleDeCancha>[0])

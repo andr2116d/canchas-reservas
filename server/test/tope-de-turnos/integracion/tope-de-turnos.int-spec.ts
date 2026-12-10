@@ -85,6 +85,35 @@ describe('Tope de turnos seguidos por reserva', () => {
     expect(await prisma.topeDeTurnos.count()).toBe(1);
   });
 
+  it('cada cambio entra al historial con quién, los turnos de antes y después, y no es importante', async () => {
+    const version = (await definir('6').expect(200)).body.vigente.version;
+    await definir('1', version).expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'TOPE_DE_TURNOS' })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    expect(body.registros).toMatchObject([
+      {
+        accion: 'EDICION',
+        sujeto: 'Turnos seguidos por reserva',
+        importante: false,
+        detalle: [
+          { campo: 'Turnos seguidos', antes: '6 turnos', despues: '1 turno' },
+        ],
+      },
+      {
+        accion: 'ALTA',
+        detalle: [
+          { campo: 'Turnos seguidos', antes: null, despues: '6 turnos' },
+        ],
+      },
+    ]);
+    expect(body.registros[0].autor.nombre).toBe('Valeria León Paredes');
+  });
+
   it('un tope fuera de rango no se guarda y dice por qué', async () => {
     for (const turnos of ['0', '25', '2.5', '04', 'cuatro', ' ']) {
       const { body } = await definir(turnos).expect(400);
