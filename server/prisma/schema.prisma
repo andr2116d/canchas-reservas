@@ -32,6 +32,9 @@ enum EstadoUsuario {
 }
 
 model Usuario {
+  vinculacionSolicitada VinculacionDeReservas? @relation("CuentaQueVincula")
+  vinculacionDeInvitado VinculacionDeReservas? @relation("InvitadoVinculado")
+  vinculacionesAutorizadas VinculacionDeReservas[] @relation("RecepcionQueVincula")
   id                              Int                         @id @default(autoincrement())
   nombresCifrado                  String                      @map("nombres_cifrado")
   apellidosCifrado                String                      @map("apellidos_cifrado")
@@ -1536,4 +1539,30 @@ model SesionDeWhatsapp {
   actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz(3)
 
   @@map("sesion_de_whatsapp")
+}
+
+/// Prueba de titularidad para consultar las reservas anteriores de una ficha sin cuenta.
+model VinculacionDeReservas {
+  cuentaId             Int       @id @map("cuenta_id")
+  invitadoId           Int?      @unique @map("invitado_id")
+  autorizadaPorId      Int?      @map("autorizada_por_id")
+  claveDeRecepcionHash String?   @unique @map("clave_de_recepcion_hash")
+  pedidoVenceEn        DateTime? @map("pedido_vence_en") @db.Timestamptz(3)
+  autorizadaEn         DateTime? @map("autorizada_en") @db.Timestamptz(3)
+  vinculadaEn          DateTime? @map("vinculada_en") @db.Timestamptz(3)
+  celularConfirmado    String?   @map("celular_confirmado")
+  correoConfirmado     String?   @map("correo_confirmado")
+  codigoHash           String?   @map("codigo_hash")
+  canalDelCodigo       String?   @map("canal_del_codigo")
+  codigoVenceEn        DateTime? @map("codigo_vence_en") @db.Timestamptz(3)
+  intentos             Int       @default(0) @db.SmallInt
+  envios               Int       @default(0) @db.SmallInt
+  ultimoEnvioEn        DateTime? @map("ultimo_envio_en") @db.Timestamptz(3)
+  creadoEn             DateTime  @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn        DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  cuenta               Usuario   @relation("CuentaQueVincula", fields: [cuentaId], references: [id], onDelete: Restrict)
+  invitado             Usuario?  @relation("InvitadoVinculado", fields: [invitadoId], references: [id], onDelete: Restrict)
+  autorizadaPor        Usuario?  @relation("RecepcionQueVincula", fields: [autorizadaPorId], references: [id], onDelete: Restrict)
+
+  @@map("vinculacion_de_reservas")
 }

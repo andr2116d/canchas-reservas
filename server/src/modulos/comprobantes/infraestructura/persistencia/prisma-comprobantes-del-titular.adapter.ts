@@ -1,3 +1,4 @@
+import { reservasVisibles } from '../../../../compartido/infraestructura/prisma/reservas-visibles';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CIFRADOR,
@@ -42,7 +43,7 @@ export class PrismaComprobantesDelTitularAdapter implements ComprobantesDelTitul
     codigo: string,
   ): Promise<number> {
     const reserva = await this.prisma.reserva.findFirst({
-      where: { codigo, titularId },
+      where: { codigo, ...(await reservasVisibles(this.prisma, titularId)) },
       select: { id: true },
     });
     if (!reserva) throw new ReservaNoEncontradaError();

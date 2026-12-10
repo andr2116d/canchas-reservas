@@ -99,6 +99,7 @@ export interface ReservaGuardada {
   creadaEn: Date;
   /** Los rangos de la regla de cancelación que regía al crearla. */
   rangos: RangoDeCancelacion[];
+  soloConsulta?: boolean;
   adicionales: { nombre: string; precio: Monto }[];
   pagos: PagoDeLaReserva[];
   cargoPorMaterial: CargoPorMaterialGuardado | null;
@@ -140,5 +141,6 @@ export interface ReservaRepository {
   delTitular(
     titularId: number,
     codigo: string,
+    incluirVinculadas?: boolean,
   ): Promise<ReservaGuardada | undefined>;
 }

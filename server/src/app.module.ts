@@ -29,6 +29,7 @@ import { PagosModule } from './modulos/pagos/pagos.module';
 import { ComprobantesModule } from './modulos/comprobantes/comprobantes.module';
 import { MensajesAlJugadorModule } from './modulos/mensajes-al-jugador/mensajes-al-jugador.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
+import { VinculacionDeReservasModule } from './modulos/vinculacion-de-reservas/vinculacion-de-reservas.module';
 import { UsuariosModule } from './modulos/usuarios/usuarios.module';
 
 // Límite general por IP; las rutas sensibles fijan uno más estricto.
@@ -53,6 +54,7 @@ const LIMITE_DIARIO = {
     CompartidoModule,
     CorreoModule,
     UsuariosModule,
+    VinculacionDeReservasModule,
     HorarioModule,
     TarifasModule,
     CancelacionModule,

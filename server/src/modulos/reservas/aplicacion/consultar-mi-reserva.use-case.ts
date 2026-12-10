@@ -102,6 +102,7 @@ export interface VistaDeMiReserva {
     } | null;
   } | null;
   acciones: AccionDelJugador[];
+  soloConsulta?: boolean;
 }
 
 /** La reserva de su titular; la de otra persona responde como si no existiera. */
@@ -113,7 +114,7 @@ export class ConsultarMiReservaUseCase {
 
   async ejecutar(titularId: number, codigo: string): Promise<VistaDeMiReserva> {
     const reserva = esCodigoDeReserva(codigo)
-      ? await this.reservas.delTitular(titularId, codigo)
+      ? await this.reservas.delTitular(titularId, codigo, true)
       : undefined;
     if (!reserva) throw new ReservaNoEncontradaError();
     const ahora = this.reloj.ahora();
@@ -126,6 +127,7 @@ export class ConsultarMiReservaUseCase {
       : [];
     return {
       ...elTurno(reserva),
+      ...(reserva.soloConsulta ? { soloConsulta: true } : {}),
       estado,
       venceEn: reserva.canal === 'RECEPCION' ? null : reserva.venceEn,
       ahora,
@@ -138,7 +140,9 @@ export class ConsultarMiReservaUseCase {
       ...lasCuentas(reserva, estado),
       reubicacion: reserva.reubicacion,
       cancelacion: laCancelacion(reserva.cancelacion),
-      acciones: accionesDelJugador({ ...reserva, estado }, ahora),
+      acciones: reserva.soloConsulta
+        ? []
+        : accionesDelJugador({ ...reserva, estado }, ahora),
     };
   }
 }

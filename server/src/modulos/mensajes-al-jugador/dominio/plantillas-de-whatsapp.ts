@@ -84,3 +84,6 @@ export const PLANTILLAS = {
 } satisfies Record<string, PlantillaDeWhatsapp>;
 
 export type NombreDePlantilla = keyof typeof PLANTILLAS;
+
+/** Plantilla de autenticación de Meta para verificar las reservas anteriores. */
+export const PLANTILLA_DEL_CODIGO_DE_RESERVAS = 'codigo_vincular_reservas';

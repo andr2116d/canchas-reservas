@@ -1,3 +1,4 @@
+import { reservasVisibles } from '../../../../compartido/infraestructura/prisma/reservas-visibles';
 import { Injectable } from '@nestjs/common';
 import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/exclusion-violada';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
@@ -109,12 +110,23 @@ export class PrismaReservaRepository implements ReservaRepository {
   async delTitular(
     titularId: number,
     codigo: string,
+    incluirVinculadas = false,
   ): Promise<ReservaGuardada | undefined> {
     const fila = await this.prisma.reserva.findFirst({
-      where: { codigo, titularId },
+      where: {
+        codigo,
+        ...(incluirVinculadas
+          ? await reservasVisibles(this.prisma, titularId)
+          : { titularId }),
+      },
       include: DETALLE,
     });
-    return fila ? aGuardada(fila) : undefined;
+    return fila
+      ? {
+          ...aGuardada(fila),
+          ...(fila.titularId !== titularId ? { soloConsulta: true } : {}),
+        }
+      : undefined;
   }
 
   /**
