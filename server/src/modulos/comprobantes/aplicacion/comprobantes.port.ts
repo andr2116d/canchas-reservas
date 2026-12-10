@@ -19,7 +19,8 @@ export interface CobroSinComprobante {
   fin: Date;
   monto: Monto;
   conceptos: ('ADELANTO' | 'SALDO')[];
-  titular: TitularDelCobro;
+  titular: TitularDelCobro | null;
+  boletaSinDocumento?: boolean;
   factura: FacturaPedida | null;
 }
 
@@ -30,7 +31,7 @@ export interface ComprobanteModificado {
   serie: string;
   numero: number;
   total: Monto;
-  adquirente: Adquirente;
+  adquirente: Adquirente | null;
   descripcion: string;
 }
 
@@ -54,7 +55,7 @@ export interface ComprobanteNuevo {
   fechaDeEmision: string;
   emitidoEn: Date;
   datosDelLocalId: number;
-  adquirente: Adquirente;
+  adquirente: Adquirente | null;
   descripcion: string;
   desglose: DesgloseDelIgv;
 }

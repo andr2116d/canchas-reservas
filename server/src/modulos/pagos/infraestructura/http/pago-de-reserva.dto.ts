@@ -6,6 +6,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -77,6 +78,10 @@ export class PagoDeReservaDto {
   @IsString(CORREO)
   @MaxLength(254, CORREO)
   correo?: string;
+
+  @ValidateIf((_pedido, valor: unknown) => valor !== undefined)
+  @IsBoolean({ message: 'Elige un tipo de comprobante válido.' })
+  boletaSinDocumento?: boolean;
 
   /** Si el comprobante debe ser una factura a una empresa. */
   @IsOptional()

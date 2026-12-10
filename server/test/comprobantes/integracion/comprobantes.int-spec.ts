@@ -151,6 +151,74 @@ describe('Comprobantes electrónicos de los pagos en línea', () => {
     });
   });
 
+  it('el cobro y la devolución emiten una boleta y una nota sin datos del titular', async () => {
+    await pagar({ boletaSinDocumento: true });
+    await Promise.all([emitir(), emitir()]);
+    const original = await prisma.comprobante.findFirstOrThrow({
+      where: { tipo: 'BOLETA' },
+    });
+    expect(original).toMatchObject({
+      adquirenteTipoDeDocumento: null,
+      adquirenteNumeroCifrado: null,
+      adquirenteNombreCifrado: null,
+    });
+    expect(sunat.firmados[0].adquirente).toBeNull();
+    await api()
+      .get(ruta(`/${original.id}/pdf`))
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+    const xml = await api()
+      .get(ruta(`/${original.id}/xml`))
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+    expect(xml.headers['content-type']).toMatch(/^application\/xml/);
+    expect(xml.text).toBe(
+      `<firmado>${original.serie}-${original.numero}</firmado>`,
+    );
+    const otro = await unJugadorMas(app, 2);
+    await api()
+      .get(ruta(`/${original.id}/xml`))
+      .set('Cookie', otro)
+      .expect(404);
+
+    await api()
+      .post(`/api/reservas/${reserva.codigo}/cancelacion`)
+      .set('Cookie', escenario.jugador)
+      .send({ forma: 'A_SUS_MEDIOS', totalADevolver: '30.00' })
+      .expect(200);
+    await app.get(DevolverPagosDeVencidasUseCase).ejecutar();
+    await emitir();
+
+    expect(
+      await prisma.comprobante.findFirstOrThrow({
+        where: { tipo: 'NOTA_DE_CREDITO' },
+      }),
+    ).toMatchObject({
+      referenciaId: original.id,
+      adquirenteTipoDeDocumento: null,
+      adquirenteNumeroCifrado: null,
+    });
+    expect(sunat.firmados.at(-1)?.adquirente).toBeNull();
+  });
+
+  it('rechaza una opción inválida y dos tipos de comprobante antes de iniciar el cobro', async () => {
+    const respuesta = (cambios: Record<string, unknown>) =>
+      api()
+        .post(`/api/reservas/${reserva.codigo}/pago`)
+        .set('Cookie', escenario.jugador)
+        .send(unaParte(cambios))
+        .expect(400);
+    await respuesta({ boletaSinDocumento: 'true' });
+    await respuesta({ boletaSinDocumento: null });
+    await respuesta({
+      boletaSinDocumento: true,
+      factura: { ruc: '20131312955', razonSocial: 'Empresa de prueba' },
+    });
+
+    expect(await prisma.intentoDePago.count()).toBe(0);
+    expect(await prisma.comprobante.count()).toBe(0);
+  });
+
   it('con factura pedida emite una factura a la empresa, con su RUC guardado cifrado', async () => {
     await pagar({
       factura: {

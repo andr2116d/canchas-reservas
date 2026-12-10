@@ -2,6 +2,7 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
+import { validarBoletaSinDocumento } from './boleta-sin-documento';
 import { correoDelPago } from './correo-del-pago';
 import {
   type EntradaDeFactura,
@@ -43,6 +44,7 @@ export interface PedidoDePago {
   correo?: string;
   /** Si el comprobante debe ser una factura a una empresa; si no, es una boleta al titular. */
   factura?: EntradaDeFactura;
+  boletaSinDocumento?: boolean;
 }
 
 export type AperturaDelCobro =
@@ -58,6 +60,7 @@ export type AperturaDelCobro =
       venceEn: Date | null;
       /** La empresa a la que va la factura; sin ella, la boleta es al titular. */
       factura: FacturaPedida | null;
+      boletaSinDocumento?: true;
     }
   | {
       tipo: 'CONFIRMAR_CON_CREDITO';
@@ -145,6 +148,11 @@ function validarPedido(
         : correoDeLaCuenta,
   });
   const { monto, correo } = validados;
+  if (pedido.boletaSinDocumento && monto.centimos > 0)
+    validarCampos({
+      boletaSinDocumento: () =>
+        validarBoletaSinDocumento(monto, factura !== null),
+    });
   return { monto, correo, factura: factura ? aFactura(validados) : null };
 }
 
@@ -196,6 +204,7 @@ export function decidirApertura(
     correo,
     venceEn,
     factura,
+    ...(pedido.boletaSinDocumento ? { boletaSinDocumento: true as const } : {}),
   };
 }
 

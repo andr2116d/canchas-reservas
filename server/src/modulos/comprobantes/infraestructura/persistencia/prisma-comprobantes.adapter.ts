@@ -30,6 +30,7 @@ const MAXIMO_DE_ENVIOS = 20;
 const DEL_COBRO = {
   id: true,
   monto: true,
+  boletaSinDocumento: true,
   facturaRucCifrado: true,
   facturaRazonSocialCifrada: true,
   facturaDireccionCifrada: true,
@@ -66,16 +67,21 @@ export class PrismaComprobantesAdapter implements Comprobantes {
 
   async cobrosSinComprobante(limite: number): Promise<CobroSinComprobante[]> {
     const filas = await this.prisma.intentoDePago.findMany({
-      // Un jugador siempre tiene su documento: sin él no hay a quién emitir la boleta.
       where: {
         estado: 'APROBADO',
         comprobantes: { none: {} },
-        reserva: {
-          titular: {
-            tipoDocumento: { not: null },
-            numeroDocumentoCifrado: { not: null },
+        OR: [
+          { boletaSinDocumento: true },
+          { facturaRucCifrado: { not: null } },
+          {
+            reserva: {
+              titular: {
+                tipoDocumento: { not: null },
+                numeroDocumentoCifrado: { not: null },
+              },
+            },
           },
-        },
+        ],
       },
       select: DEL_COBRO,
       orderBy: { id: 'asc' },
@@ -85,13 +91,11 @@ export class PrismaComprobantesAdapter implements Comprobantes {
   }
 
   private aCobro(fila: FilaDelCobro): CobroSinComprobante {
-    const { titular } = fila.reserva;
     const descifrar = (valor: string, contexto?: string) =>
       this.cifrador.descifrar(valor, contexto);
-    const conceptos = [
-      ...new Set(fila.pagos.map(({ concepto }) => concepto)),
-    ].filter(
-      (concepto): concepto is 'ADELANTO' | 'SALDO' => concepto !== 'MATERIAL',
+    const conceptos = new Set(fila.pagos.map(({ concepto }) => concepto));
+    const conceptosDelTurno = [...conceptos].filter(
+      (concepto) => concepto !== 'MATERIAL',
     );
     return {
       intentoId: fila.id,
@@ -100,13 +104,9 @@ export class PrismaComprobantesAdapter implements Comprobantes {
       inicio: fila.reserva.inicio,
       fin: fila.reserva.fin,
       monto: aMonto(fila.monto),
-      conceptos: conceptos.length ? conceptos : ['ADELANTO'],
-      titular: {
-        tipoDeDocumento: titular.tipoDocumento ?? 'DNI',
-        numero: descifrar(titular.numeroDocumentoCifrado ?? ''),
-        nombres: descifrar(titular.nombresCifrado),
-        apellidos: descifrar(titular.apellidosCifrado),
-      },
+      conceptos: conceptosDelTurno.length ? conceptosDelTurno : ['ADELANTO'],
+      boletaSinDocumento: fila.boletaSinDocumento,
+      titular: this.titularDelCobro(fila),
       factura:
         fila.facturaRucCifrado && fila.facturaRazonSocialCifrada
           ? {
@@ -126,6 +126,31 @@ export class PrismaComprobantesAdapter implements Comprobantes {
                 : null,
             }
           : null,
+    };
+  }
+  private titularDelCobro({
+    boletaSinDocumento,
+    facturaRucCifrado,
+    reserva: { titular },
+  }: FilaDelCobro) {
+    const {
+      tipoDocumento,
+      numeroDocumentoCifrado,
+      nombresCifrado,
+      apellidosCifrado,
+    } = titular;
+    if (
+      boletaSinDocumento ||
+      facturaRucCifrado ||
+      !tipoDocumento ||
+      !numeroDocumentoCifrado
+    )
+      return null;
+    return {
+      tipoDeDocumento: tipoDocumento,
+      numero: this.cifrador.descifrar(numeroDocumentoCifrado),
+      nombres: this.cifrador.descifrar(nombresCifrado),
+      apellidos: this.cifrador.descifrar(apellidosCifrado),
     };
   }
 

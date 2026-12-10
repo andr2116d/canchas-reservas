@@ -24,7 +24,7 @@ export interface ComprobanteDeLaReserva {
 export interface ComprobanteParaImprimir extends ComprobanteDeLaReserva {
   fechaDeEmision: string;
   datosDelLocalId: number;
-  adquirente: Adquirente;
+  adquirente: Adquirente | null;
   descripcion: string;
   valorDeVenta: Monto;
   igv: Monto;

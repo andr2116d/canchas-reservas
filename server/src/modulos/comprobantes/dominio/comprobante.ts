@@ -50,11 +50,12 @@ export function serieDe(
   return modifica === 'FACTURA' ? 'FC01' : 'BC01';
 }
 
-/** Sin factura pedida, boleta al titular con su documento; con factura, a la empresa con su RUC. */
+/** Convierte la elección del cobro en la boleta o factura que corresponde. */
 export function adquirenteDelCobro(
-  titular: TitularDelCobro,
+  titular: TitularDelCobro | null,
   factura: FacturaPedida | null,
-): { tipo: 'BOLETA' | 'FACTURA'; adquirente: Adquirente } {
+  boletaSinDocumento = false,
+): { tipo: 'BOLETA' | 'FACTURA'; adquirente: Adquirente | null } {
   if (factura)
     return {
       tipo: 'FACTURA',
@@ -65,6 +66,9 @@ export function adquirenteDelCobro(
         direccion: factura.direccion,
       },
     };
+  if (boletaSinDocumento) return { tipo: 'BOLETA', adquirente: null };
+  if (!titular)
+    throw new Error('El cobro no tiene documento para emitir la boleta.');
   return {
     tipo: 'BOLETA',
     adquirente: {
@@ -99,7 +103,7 @@ export interface DatosDelQr {
   igv: Monto;
   total: Monto;
   fechaDeEmision: string;
-  adquirente: Pick<Adquirente, 'tipoDeDocumento' | 'numero'>;
+  adquirente: Pick<Adquirente, 'tipoDeDocumento' | 'numero'> | null;
   valorResumen: string;
 }
 
@@ -113,8 +117,8 @@ export function contenidoDelQr(datos: DatosDelQr): string {
     datos.igv.enSoles(),
     datos.total.enSoles(),
     datos.fechaDeEmision,
-    datos.adquirente.tipoDeDocumento,
-    datos.adquirente.numero,
+    datos.adquirente?.tipoDeDocumento ?? '',
+    datos.adquirente?.numero ?? '',
     datos.valorResumen,
     '',
   ].join('|');

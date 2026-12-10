@@ -129,6 +129,7 @@ export class EmitirComprobantesUseCase {
     const { tipo, adquirente } = adquirenteDelCobro(
       cobro.titular,
       cobro.factura,
+      cobro.boletaSinDocumento,
     );
     const nuevo = {
       tipo,

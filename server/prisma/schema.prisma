@@ -715,6 +715,8 @@ model IntentoDePago {
   codigoDeOrden             String?               @unique @map("codigo_de_orden")
   /// Con QR: la dirección de la imagen del QR que da la pasarela; se sirve a través del server.
   qr                        String?
+  /// La elección del cobro se conserva hasta emitir su boleta.
+  boletaSinDocumento        Boolean               @default(false) @map("boleta_sin_documento")
   /// Si se pidió factura: el RUC, la razón social y la dirección fiscal de la empresa, cifrados.
   facturaRucCifrado         String?               @map("factura_ruc_cifrado")
   facturaRazonSocialCifrada String?               @map("factura_razon_social_cifrada")
@@ -1425,10 +1427,10 @@ model Comprobante {
   emitidoEn                  DateTime            @map("emitido_en") @db.Timestamptz(3)
   /// La versión de los datos del local (el emisor) con que se emitió.
   datosDelLocalId            Int                 @map("datos_del_local_id")
-  /// Catálogo 06 de SUNAT: 1 DNI, 4 carné de extranjería, 6 RUC.
-  adquirenteTipoDeDocumento  String              @map("adquirente_tipo_de_documento")
-  adquirenteNumeroCifrado    String              @map("adquirente_numero_cifrado")
-  adquirenteNombreCifrado    String              @map("adquirente_nombre_cifrado")
+  /// Catálogo 06 de SUNAT: 1 DNI, 4 carné de extranjería, 6 RUC. Nulo en comprobantes sin documento.
+  adquirenteTipoDeDocumento  String?             @map("adquirente_tipo_de_documento")
+  adquirenteNumeroCifrado    String?             @map("adquirente_numero_cifrado")
+  adquirenteNombreCifrado    String?             @map("adquirente_nombre_cifrado")
   adquirenteDireccionCifrada String?             @map("adquirente_direccion_cifrada")
   descripcion                String
   valorDeVenta               Decimal             @map("valor_de_venta") @db.Decimal(14, 2)

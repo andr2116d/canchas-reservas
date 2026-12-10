@@ -9,6 +9,7 @@ import {
   creditoAplicable,
   porPagar,
 } from '../dominio/plan-de-pago';
+import { MAXIMO_DE_BOLETA_SIN_DOCUMENTO } from '../dominio/boleta-sin-documento';
 import type { CuentasDePago, RangoDeLaRegla } from './cuentas-de-pago.port';
 import type { OrdenesConQr } from './ordenes-con-qr.port';
 import type { PasarelaDePagos } from './pasarela-de-pagos.port';
@@ -26,6 +27,7 @@ export interface VistaDelPago {
   cobrosAprobados: number;
   maximoDeCobros: number;
   maximoConYape: string;
+  boletaSinDocumentoHasta: string;
   /** Lo que se puede pagar con QR en una parte, que va al final y completa lo que falta. */
   conQr: { minimo: string; maximo: string };
   /** Si hay un QR esperando que se escanee: cuánto y hasta cuándo. */
@@ -83,6 +85,7 @@ export class ConsultarPagoUseCase {
       cobrosAprobados: reserva.cobrosAprobados,
       maximoDeCobros: MAXIMO_DE_COBROS,
       maximoConYape: MAXIMO_POR_COBRO_CON_YAPE.enSoles(),
+      boletaSinDocumentoHasta: MAXIMO_DE_BOLETA_SIN_DOCUMENTO.enSoles(),
       conQr: {
         minimo: MINIMO_CON_QR.enSoles(),
         maximo: MAXIMO_CON_QR.enSoles(),

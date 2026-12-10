@@ -42,8 +42,15 @@ describe('Comprobante', () => {
             numero: '001234567',
           },
           null,
-        ).adquirente.tipoDeDocumento,
+        ).adquirente?.tipoDeDocumento,
       ).toBe('4');
+    });
+
+    it('la boleta sin documento omite el adquirente aunque exista una cuenta', () => {
+      expect(adquirenteDelCobro(TITULAR, null, true)).toEqual({
+        tipo: 'BOLETA',
+        adquirente: null,
+      });
     });
 
     it('con factura es a la empresa, con su RUC, razón social y dirección', () => {
@@ -95,6 +102,24 @@ describe('Comprobante', () => {
     expect(qr).toBe(
       '10609940463|03|B001|12|4.58|30.00|2026-12-04|1|60994046|aGFzaA==|',
     );
+  });
+
+  it('el QR de una boleta sin documento conserva vacíos ambos campos del adquirente', () => {
+    expect(
+      contenidoDelQr({
+        emisorRuc: '10609940463',
+        tipo: 'BOLETA',
+        serie: 'B001',
+        numero: 12,
+        igv: Monto.crear('4.58'),
+        total: Monto.crear('30'),
+        fechaDeEmision: '2026-12-04',
+        adquirente: null,
+        valorResumen: 'aGFzaA==',
+      })
+        .split('|')
+        .slice(7, 10),
+    ).toEqual(['', '', 'aGFzaA==']);
   });
 
   it('describe el turno con su cancha, fecha y horas en Lima y qué parte se paga', () => {

@@ -72,13 +72,18 @@ function adquirente(pdf: PDFKit.PDFDocument, c: ComprobanteParaImprimir) {
       40,
       125,
     );
-  pdf.text(
-    `${c.tipo === 'FACTURA' ? 'Razón social' : 'Señor(es)'}: ${c.adquirente.nombre}`,
-  );
-  pdf.text(
-    `${DOCUMENTO[c.adquirente.tipoDeDocumento]}: ${c.adquirente.numero}`,
-  );
-  if (c.adquirente.direccion) pdf.text(`Dirección: ${c.adquirente.direccion}`);
+  if (c.adquirente) {
+    pdf.text(
+      `${c.tipo === 'FACTURA' ? 'Razón social' : 'Señor(es)'}: ${c.adquirente.nombre}`,
+    );
+    pdf.text(
+      `${DOCUMENTO[c.adquirente.tipoDeDocumento]}: ${c.adquirente.numero}`,
+    );
+    if (c.adquirente.direccion)
+      pdf.text(`Dirección: ${c.adquirente.direccion}`);
+  } else {
+    pdf.text('Consumidor final · Sin documento de identidad');
+  }
   pdf.text('Moneda: Soles');
   if (c.modifica)
     pdf.text(

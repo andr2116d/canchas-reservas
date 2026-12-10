@@ -129,6 +129,7 @@ export async function guardarCobroEnCurso(
       objetivo: apertura.objetivo,
       medio: apertura.medio,
       monto: apertura.monto.enSoles(),
+      boletaSinDocumento: apertura.boletaSinDocumento ?? false,
       estado: 'EN_CURSO',
       creadoEn: ahora,
       ...factura,
