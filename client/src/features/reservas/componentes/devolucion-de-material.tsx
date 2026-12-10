@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { aCentimosExactos, enTextoDeSoles, haciaAbajo } from "@/compartido/dinero/redondeo";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import { registrarDevolucion, type DecisionDelCargo, type EntregaDeMaterial } from "../servicios/material-de-reserva.api";
@@ -22,7 +23,7 @@ function ConteoPorMaterial({ linea, alCambiar }: { linea: ConteoDeLaLinea; alCam
       </label>
       {faltantes > 0 && (
         <>
-          <p>Perdidas o rotas: {faltantes} · {enSoles((centimos / 100).toFixed(2))}</p>
+          <p>Perdidas o rotas: {faltantes} · {enSoles(enTextoDeSoles(centimos))}</p>
           <label className="grid gap-1 font-semibold">
             Nota de {nombre} (opcional)
             <textarea name={`nota-${adicionalId}`} maxLength={200} rows={2} className={CAMPO_MATERIAL} />
@@ -38,7 +39,8 @@ export function DevolucionDeMaterial({ codigo, entregas, ejecutar }: { codigo: s
   const lineas = entregas.map((entrega) => {
     const valor = conteos[entrega.adicionalId] ?? String(entrega.cantidadEntregada);
     const faltantes = valor === "" ? 0 : Math.max(0, entrega.cantidadEntregada - Number(valor));
-    return { ...entrega, valor, faltantes, centimos: faltantes * Math.round(Number(entrega.precioUnitario) * 100) };
+    // Como el server: cada línea se cobra a 10 céntimos hacia abajo.
+    return { ...entrega, valor, faltantes, centimos: haciaAbajo(faltantes * aCentimosExactos(entrega.precioUnitario)) };
   });
   const total = lineas.reduce((suma, linea) => suma + linea.centimos, 0);
 
@@ -61,7 +63,7 @@ export function DevolucionDeMaterial({ codigo, entregas, ejecutar }: { codigo: s
           <ConteoPorMaterial key={linea.adicionalId} linea={linea} alCambiar={(valor) => fijarConteos({ ...conteos, [linea.adicionalId]: valor })} />
         ))}
         {lineas.length === 0 && <p>Esta reserva no tiene material entregado.</p>}
-        <p aria-live="polite">Total estimado del cargo <strong>{enSoles((total / 100).toFixed(2))}</strong></p>
+        <p aria-live="polite">Total estimado del cargo <strong>{enSoles(enTextoDeSoles(total))}</strong></p>
         {total > 0 && (
           <fieldset className="grid gap-2">
             <legend className="font-semibold">Decisión del cliente</legend>
