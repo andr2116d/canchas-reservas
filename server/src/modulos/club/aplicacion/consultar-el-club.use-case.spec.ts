@@ -34,6 +34,7 @@ function unaTarifa(
 function unHorario(apertura: { lunes: string; sabado: string }) {
   return {
     ...GUARDADO,
+    id: 1,
     horario: construirHorario({
       inicioDeLaNoche: '18:00',
       dias: [
@@ -194,6 +195,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, horarios } = preparar();
     horarios.versiones.push({
       ...GUARDADO,
+      id: 1,
       horario: construirHorario({
         inicioDeLaNoche: '18:00',
         dias: [

@@ -5,6 +5,10 @@ import {
   momentoEnLima,
 } from '../../../compartido/dominio/momento-en-lima';
 import type { HorarioSemanal } from '../dominio/horario-semanal';
+import {
+  decidirGuardado,
+  type HorarioGuardado,
+} from '../dominio/guardado-del-horario';
 import type { HorarioRepository } from '../dominio/horario.repository';
 import {
   type ReservaFueraDeHorario,
@@ -38,45 +42,55 @@ function enLima({ inicio, fin, titular, ...reserva }: ReservaPorJugar) {
   return { vista, desde: minutos(inicio), hasta: minutos(fin) };
 }
 
+/** El horario como se escribió, la versión sobre la que se editó y si se confirma dejar reservas fuera. */
+export interface PedidoDelHorario extends DatosDelHorario {
+  versionLeida: number | null;
+  confirmar?: boolean;
+}
+
 /**
- * Define el horario de atención de la semana. Rige desde que se guarda; guardar el mismo
- * horario no es un cambio. Si deja reservas por jugar fuera, pide confirmar: no se anulan.
+ * Define el horario de atención de la semana. Rige desde que se guarda; guardar el mismo horario
+ * no es un cambio y no pisa el que otra persona guardó mientras se editaba. Si deja reservas por
+ * jugar fuera, pide confirmar: no se anulan.
  */
 export class DefinirHorarioUseCase {
   constructor(
     private readonly horarios: Pick<
       HorarioRepository,
-      'vigente' | 'guardarSiCambia'
+      'vigente' | 'guardarSegun'
     >,
     private readonly reservas: ReservasPorJugar,
     private readonly reloj: Reloj,
   ) {}
 
   async ejecutar(
-    datos: DatosDelHorario & { confirmar?: boolean },
+    pedido: PedidoDelHorario,
     administradorId: number,
   ): Promise<{ cambio: boolean; vigente: VistaDeHorario }> {
-    const horario = construirHorario(datos);
+    const horario = construirHorario(pedido);
     const ahora = this.reloj.ahora();
-    const fuera = await this.fueraDelHorario(horario, ahora);
-    if (fuera.length > 0 && datos.confirmar !== true)
+    const decidir = (actual: HorarioGuardado | undefined) =>
+      decidirGuardado(actual, { horario, versionLeida: pedido.versionLeida });
+    // Primero la versión: no se pide confirmar reservas fuera de un horario que no se guardaría.
+    const nuevo = decidir(await this.horarios.vigente());
+    const fuera = nuevo ? await this.fueraDelHorario(horario, ahora) : [];
+    if (fuera.length > 0 && pedido.confirmar !== true)
       throw new ReservasFueraDeHorarioError(fuera);
-    const { cambio, version } = await this.horarios.guardarSiCambia(
-      horario,
-      administradorId,
-      ahora,
+    const { cambio, vigente } = await this.horarios.guardarSegun(
+      decidir,
+      { id: administradorId, en: ahora },
       fuera.map((reserva) => reserva.codigo),
     );
-    return { cambio, vigente: aVista(version) };
+    // Sin horario por defecto, un guardado que no lanza siempre deja una versión vigente.
+    if (!vigente) throw new Error('El horario quedó sin versión vigente.');
+    return { cambio, vigente: aVista(vigente) };
   }
 
-  /** Las reservas por jugar que el horario nuevo ya no atiende; ninguna si el horario no cambia. */
+  /** Las reservas por jugar que el horario nuevo ya no atiende. */
   private async fueraDelHorario(
     horario: HorarioSemanal,
     ahora: Date,
   ): Promise<ReservaFueraDeHorario[]> {
-    const actual = await this.horarios.vigente();
-    if (actual?.horario.igualA(horario)) return [];
     return (await this.reservas.desde(ahora))
       .map(enLima)
       .filter(

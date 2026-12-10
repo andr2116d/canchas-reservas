@@ -55,6 +55,7 @@ const CON_VERSIONES = [
   /^\/api\/ventana-de-llegada$/,
   /^\/api\/tope-de-turnos$/,
   /^\/api\/cancelacion\/regla$/,
+  /^\/api\/horario$/,
 ];
 
 export const tieneVersiones = (ruta: string) =>

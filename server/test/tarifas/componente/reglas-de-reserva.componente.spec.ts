@@ -171,7 +171,7 @@ describe('Componente de las reglas de reserva', () => {
       await api()
         .put('/api/horario')
         .set('Cookie', administrador)
-        .send(cuerpo)
+        .send({ ...cuerpo, versionLeida: null })
         .expect(400);
     });
   });

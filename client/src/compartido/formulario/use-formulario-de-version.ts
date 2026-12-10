@@ -30,22 +30,18 @@ export function useFormularioDeVersion<T extends FieldValues>({ esquema, valores
   const avisar = useAvisar();
   const [errorGeneral, setErrorGeneral] = useState<string>();
   const formulario = useForm<T>({ resolver: zodResolver(esquema), mode: "onTouched", defaultValues: valoresIniciales });
-  const versionLeida = useRef(version);
+  const versionLeida = useVersionLeida(version);
   const enviando = useRef(false);
-
-  useEffect(() => {
-    versionLeida.current = version;
-  }, [version]);
 
   async function alEnviar(datos: T) {
     if (enviando.current) return;
     enviando.current = true;
     setErrorGeneral(undefined);
-    const resultado = await guardar(datos, versionLeida.current).finally(() => {
+    const resultado = await guardar(datos, versionLeida.leer()).finally(() => {
       enviando.current = false;
     });
     if (resultado.tipo === "guardado" || resultado.tipo === "cambio-mientras-se-editaba") {
-      versionLeida.current = resultado.version;
+      versionLeida.poner(resultado.version);
       router.refresh();
     }
     if (resultado.tipo === "guardado") avisar(mensajeDeGuardado(resultado.cambio, mensajes));
@@ -59,7 +55,21 @@ export function useFormularioDeVersion<T extends FieldValues>({ esquema, valores
   return { formulario, enviar, errorGeneral };
 }
 
+/** La versión sobre la que se guarda: la que trajo la página y, tras guardar o chocar, la nueva. */
+export function useVersionLeida(version: number | null) {
+  const versionLeida = useRef(version);
+  useEffect(() => {
+    versionLeida.current = version;
+  }, [version]);
+  return {
+    leer: () => versionLeida.current,
+    poner: (nueva: number | null) => {
+      versionLeida.current = nueva;
+    },
+  };
+}
+
 /** Un conflicto se marca en sus campos o, si no tiene campo propio, como mensaje general. */
-function comoRechazo({ mensaje, errores }: { mensaje: string; errores: Record<string, string> }) {
+export function comoRechazo({ mensaje, errores }: { mensaje: string; errores: Record<string, string> }) {
   return Object.keys(errores).length > 0 ? ({ tipo: "datos-rechazados", errores } as const) : ({ tipo: "error", mensaje } as const);
 }

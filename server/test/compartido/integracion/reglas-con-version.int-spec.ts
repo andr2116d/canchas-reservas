@@ -14,7 +14,40 @@ interface ReglaConVersion {
   versiones: (prisma: PrismaService) => Promise<number>;
 }
 
+const SIETE_DIAS = [
+  'LUNES',
+  'MARTES',
+  'MIERCOLES',
+  'JUEVES',
+  'VIERNES',
+  'SABADO',
+  'DOMINGO',
+];
+
 const REGLAS: ReglaConVersion[] = [
+  {
+    nombre: 'el horario',
+    ruta: '/api/horario',
+    valores: [
+      '20:00',
+      '20:30',
+      '21:00',
+      '21:30',
+      '22:00',
+      '22:30',
+      '23:00',
+      '23:30',
+    ].map((cierra) => ({
+      inicioDeLaNoche: '18:00',
+      dias: SIETE_DIAS.map((dia) => ({
+        dia,
+        abierto: true,
+        abre: '08:00',
+        cierra,
+      })),
+    })),
+    versiones: (prisma) => prisma.horarioDeAtencion.count(),
+  },
   {
     nombre: 'la regla de cancelación',
     ruta: '/api/cancelacion/regla',

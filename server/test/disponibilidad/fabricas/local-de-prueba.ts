@@ -25,6 +25,21 @@ const DIAS = [
 export const enLima = (fecha: string, hora: string) =>
   new Date(`${fecha}T${hora}:00-05:00`);
 
+/** El horario guardado: todos los días de 16:00 a 22:00, con la noche desde las 18:00. */
+const deCuatroADiez = () => ({
+  ...GUARDADO,
+  id: 1,
+  horario: construirHorario({
+    inicioDeLaNoche: '18:00',
+    dias: DIAS.map((dia) => ({
+      dia,
+      abierto: true,
+      abre: '16:00',
+      cierra: '22:00',
+    })),
+  }),
+});
+
 /** El local abre de 16:00 a 22:00 y la noche empieza a las 18:00; fútbol 5 tiene tarifa, fútbol 7 no. */
 export function prepararElLocal({
   ahora = enLima('2026-11-24', '15:20'),
@@ -33,18 +48,7 @@ export function prepararElLocal({
   const horarios = new EnMemoriaHorarioRepository();
   const adelantos = new EnMemoriaAdelantoRepository();
   const ocupacion = new OcupacionDePrueba();
-  horarios.versiones.push({
-    ...GUARDADO,
-    horario: construirHorario({
-      inicioDeLaNoche: '18:00',
-      dias: DIAS.map((dia) => ({
-        dia,
-        abierto: true,
-        abre: '16:00',
-        cierra: '22:00',
-      })),
-    }),
-  });
+  horarios.versiones.push(deCuatroADiez());
   tarifas.versiones.push({
     id: 1,
     guardadaEn: new Date(0),

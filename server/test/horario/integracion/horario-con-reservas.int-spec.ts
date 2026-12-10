@@ -32,11 +32,18 @@ describe('Cambiar el horario con reservas por jugar', () => {
   let prisma: PrismaService;
   let local: Awaited<ReturnType<typeof prepararElLocal>>;
   let codigo: string;
+  let horarioVigente: number;
 
   beforeEach(async () => {
     ({ app, prisma } = await crearAppDePrueba());
     await limpiarTablas(prisma);
     local = await prepararElLocal(app);
+    horarioVigente = (
+      await request(app.getHttpServer())
+        .get('/api/horario')
+        .set('Cookie', local.administrador)
+        .expect(200)
+    ).body.vigente.version as number;
     const jugador = await unJugadorMas(app, 1);
     ({
       body: { codigo },
@@ -49,8 +56,12 @@ describe('Cambiar el horario con reservas por jugar', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
+  // Cada prueba guarda una vez sobre el horario del local de prueba.
   const guardar = (horario: object) =>
-    api().put('/api/horario').set('Cookie', local.administrador).send(horario);
+    api()
+      .put('/api/horario')
+      .set('Cookie', local.administrador)
+      .send({ ...horario, versionLeida: horarioVigente });
   const cierreVigente = async () =>
     (
       await api()

@@ -47,10 +47,10 @@ async function guardarHorario(horarios: EnMemoriaHorarioRepository) {
     ['LUNES', dia()],
     ['SABADO', dia('17:00')],
   ] as const);
-  await horarios.guardarSiCambia(
-    HorarioSemanal.crear('18:00', dias),
-    ADMINISTRADOR,
-    new Date(),
+  await horarios.guardarSegun(
+    () => HorarioSemanal.crear('18:00', dias),
+    { id: ADMINISTRADOR, en: new Date() },
+    [],
   );
 }
 

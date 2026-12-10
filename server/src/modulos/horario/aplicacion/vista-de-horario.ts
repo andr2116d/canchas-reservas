@@ -17,11 +17,14 @@ export interface VistaDelDia {
 export interface VistaDeHorario {
   inicioDeLaNoche: string;
   dias: VistaDelDia[];
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadoEn: Date;
   guardadoPor: string;
 }
 
 export function aVista({
+  id,
   horario,
   guardadoEn,
   guardadoPor,
@@ -42,6 +45,7 @@ export function aVista({
   return {
     inicioDeLaNoche: horario.inicioDeLaNoche.texto,
     dias,
+    version: id,
     guardadoEn,
     guardadoPor,
   };

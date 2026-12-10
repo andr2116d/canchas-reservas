@@ -26,7 +26,7 @@ const fecha = fechaDeLima(9);
 
 const horario = (pagina: Page) => pagina.getByRole("region", { name: "Horario de atención" });
 const avisoDeReservasFuera = (pagina: Page) => horario(pagina).getByRole("region", { name: /fuera del nuevo horario$/ });
-const guardarHorario = async (datos: object) => expect((await administracion.request.put("/api/horario", { data: { ...datos, confirmar: true } })).ok()).toBe(true);
+const guardarHorario = async (datos: object) => expect((await guardarRegla(administracion.request, "/api/horario", { ...datos, confirmar: true })).ok()).toBe(true);
 
 async function cerrarALas22(pagina: Page) {
   await pagina.goto("/administracion/reglas-de-reserva");

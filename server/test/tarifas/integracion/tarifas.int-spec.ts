@@ -157,7 +157,7 @@ describe('Tarifas', () => {
     await definir('FUTBOL_7').set('Cookie', administrador).expect(200);
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
     const jugador = await sesionDeJugador(app);
@@ -189,7 +189,7 @@ describe('Tarifas', () => {
       .expect(200);
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
 
@@ -226,7 +226,7 @@ describe('Tarifas', () => {
 
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
     const cerrado = await turnosDel(

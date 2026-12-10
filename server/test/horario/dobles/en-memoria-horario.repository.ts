@@ -1,8 +1,8 @@
 import type {
+  DecidirHorario,
   HorarioRepository,
   VersionDeHorario,
 } from '../../../src/modulos/horario/dominio/horario.repository';
-import type { HorarioSemanal } from '../../../src/modulos/horario/dominio/horario-semanal';
 
 /** Versiones del horario en memoria para probar casos de uso sin base de datos. */
 export class EnMemoriaHorarioRepository implements HorarioRepository {
@@ -18,22 +18,22 @@ export class EnMemoriaHorarioRepository implements HorarioRepository {
     return Promise.resolve([...this.versiones].reverse());
   }
 
-  async guardarSiCambia(
-    horario: HorarioSemanal,
-    guardadoPorId: number,
-    guardadoEn: Date,
+  async guardarSegun(
+    decidir: DecidirHorario,
+    autor: { id: number; en: Date },
     reservasFueraDeHorario: string[] = [],
-  ): Promise<{ cambio: boolean; version: VersionDeHorario }> {
+  ) {
     const actual = await this.vigente();
-    if (actual?.horario.igualA(horario))
-      return { cambio: false, version: actual };
+    const horario = decidir(actual);
+    if (!horario) return { cambio: false, vigente: actual };
     const version = {
+      id: this.versiones.length + 1,
       horario,
-      guardadoEn,
-      guardadoPor: `Administración ${guardadoPorId}`,
+      guardadoEn: autor.en,
+      guardadoPor: `Administración ${autor.id}`,
     };
     this.versiones.push(version);
     this.fueraDeHorario.push(reservasFueraDeHorario);
-    return { cambio: true, version };
+    return { cambio: true, vigente: version };
   }
 }

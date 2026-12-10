@@ -67,9 +67,7 @@ test.describe("en escritorio", () => {
     await horario(page).getByRole("button", { name: "Guardar horario" }).click();
 
     await expect(horario(page).getByText("El cierre debe ser después de la apertura.")).toBeVisible();
-    const respuesta = await page.request.put("/api/horario", {
-      data: { inicioDeLaNoche: "18:00", dias: [{ dia: "LUNES", abierto: true, abre: "22:00", cierra: "22:00" }] },
-    });
+    const respuesta = await guardarRegla(page.request, "/api/horario", { inicioDeLaNoche: "18:00", dias: [{ dia: "LUNES", abierto: true, abre: "22:00", cierra: "22:00" }] });
     expect(respuesta.status()).toBe(400);
   });
 

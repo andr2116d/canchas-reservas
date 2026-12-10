@@ -111,7 +111,9 @@ async function guardarLasReglas(
   return [
     resultado(
       'Horario',
-      await app.get(DefinirHorarioUseCase).ejecutar(horario, id),
+      await app
+        .get(DefinirHorarioUseCase)
+        .ejecutar({ ...horario, versionLeida: versiones.horario }, id),
     ),
     resultado(
       'Regla de cancelación',

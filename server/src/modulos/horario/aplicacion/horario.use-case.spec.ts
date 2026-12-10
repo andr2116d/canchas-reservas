@@ -4,17 +4,20 @@ import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueb
 import type { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { DIAS_DE_LA_SEMANA } from '../dominio/dia-de-la-semana';
 import { ConsultarHorarioUseCase } from './consultar-horario.use-case';
+import { HorarioCambioMientrasSeEditabaError } from '../dominio/guardado-del-horario';
 import {
-  type DatosDelHorario,
   DefinirHorarioUseCase,
+  type PedidoDelHorario,
 } from './definir-horario.use-case';
 
 const ADMINISTRADOR = 9;
 
 function unaSemana(
   cambios: Partial<Record<string, object>> = {},
-): DatosDelHorario {
+  versionLeida: number | null = null,
+): PedidoDelHorario {
   return {
+    versionLeida,
     inicioDeLaNoche: '18:00',
     dias: DIAS_DE_LA_SEMANA.map((dia) => ({
       dia,
@@ -84,6 +87,58 @@ describe('Definir el horario de atención', () => {
 
     expect(cambio).toBe(false);
     expect(horarios.versiones).toHaveLength(1);
+  });
+
+  it('la vista dice la versión sobre la que se edita', async () => {
+    const { definir } = preparar();
+
+    const { vigente } = await definir.ejecutar(unaSemana(), ADMINISTRADOR);
+
+    expect(vigente.version).toBe(1);
+  });
+
+  it('no pisa el horario que otra persona guardó mientras se editaba', async () => {
+    const { definir, horarios } = preparar();
+    await definir.ejecutar(unaSemana(), ADMINISTRADOR);
+
+    const rechazo = definir.ejecutar(
+      unaSemana({ LUNES: { abre: '09:00' } }),
+      ADMINISTRADOR,
+    );
+
+    await expect(rechazo).rejects.toThrow(HorarioCambioMientrasSeEditabaError);
+    await expect(rechazo).rejects.toMatchObject({
+      message:
+        'El horario cambió mientras se editaba: otra persona guardó uno nuevo. Revísalo y guarda otra vez.',
+      errores: {},
+      datos: { version: 1 },
+    });
+    expect(horarios.versiones).toHaveLength(1);
+  });
+
+  it('sobre la versión vigente sí guarda el cambio', async () => {
+    const { definir } = preparar();
+    await definir.ejecutar(unaSemana(), ADMINISTRADOR);
+
+    const { cambio, vigente } = await definir.ejecutar(
+      unaSemana({ LUNES: { abre: '09:00' } }, 1),
+      ADMINISTRADOR,
+    );
+
+    expect(cambio).toBe(true);
+    expect(vigente.version).toBe(2);
+  });
+
+  it('una versión leída que no existe, sin horario guardado, pide recargar', async () => {
+    const { definir } = preparar();
+
+    await expect(
+      definir.ejecutar(unaSemana({}, 7), ADMINISTRADOR),
+    ).rejects.toMatchObject({
+      message:
+        'El horario cambió mientras se editaba: ya no hay uno guardado. Recarga la página.',
+      datos: { version: null },
+    });
   });
 
   it('un día cerrado no necesita horas', async () => {
