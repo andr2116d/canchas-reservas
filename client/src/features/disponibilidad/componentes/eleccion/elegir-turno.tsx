@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useState } from "react";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
@@ -77,11 +78,7 @@ function HorasDelDia({ eleccion, inicioDeLaNoche }: { eleccion: Eleccion; inicio
   );
 }
 
-/**
- * Reservar en tres decisiones: el día, la hora y la cancha. La cinta dice cuántas canchas quedan
- * a cada hora; las canchas se ven como en el local y siempre hay una sugerida. Se actualiza sola.
- */
-export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirTurnoProps) {
+function EleccionDelTurno({ contexto, inicial, caracteristicas = {} }: ElegirTurnoProps) {
   const eleccion = useEleccionDelTurno(inicial);
   const { mapa, tipo, hora, elegida } = eleccion;
   if (!mapa) return eleccion.error ? <p role="alert" className="font-semibold text-error">{eleccion.error}</p> : <CargaDeContenido texto="Cargando turnos…" />;
@@ -118,4 +115,15 @@ export function ElegirTurno({ contexto, inicial, caracteristicas = {} }: ElegirT
       )}
     </div>
   );
+}
+
+/** El día, la hora y la cancha en vivo. Cada visita con una hora en la dirección parte de esa hora. */
+export function ElegirTurno(props: ElegirTurnoProps) {
+  const [visita, setVisita] = useState(0);
+  const horaEnLaDireccion = props.inicial?.desde;
+  useLayoutEffect(() => {
+    if (horaEnLaDireccion) return () => setVisita((anterior) => anterior + 1);
+  }, [horaEnLaDireccion]);
+
+  return <EleccionDelTurno key={visita} {...props} />;
 }

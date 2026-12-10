@@ -95,6 +95,22 @@ describe("ArmaTuPartido", () => {
     expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-28", expect.any(AbortSignal));
   });
 
+  it("al cambiar de día, no deja escoger una hora del día anterior mientras llega el mapa", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await screen.findByRole("link", { name: "Elegir cancha" });
+    const consulta = Promise.withResolvers<Awaited<ReturnType<typeof consultarMapa>>>();
+    vi.mocked(consultarMapa).mockReturnValueOnce(consulta.promise);
+    const fecha = "2026-11-28";
+    await usuario.click(within(await panel()).getByRole("button", { name: /28 de noviembre/ }));
+
+    expect(within(horas()).getByRole("button", { name: "17:00, 1 libre" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
+
+    consulta.resolve({ tipo: "consultado", mapa: mapaDePrueba({ fecha }) });
+    expect(await screen.findByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining(`fecha=${fecha}`));
+  });
+
   it("un día que el local no abre lo dice y no ofrece elegir cancha", async () => {
     mostrar(mapaDePrueba({ local: "CERRADO" }));
 

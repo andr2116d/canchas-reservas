@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +44,25 @@ describe("ElegirTurno", () => {
     expect(within(horas()).getByRole("button", { name: /^18:00/ })).toBeEnabled();
     expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
     expect(screen.getByText("De día S/ 60.00 · de noche S/ 80.00, desde las 18:00")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["recupera la hora del enlace", { desde: "17:00" }, "17:00"],
+    ["mantiene la hora elegida si el enlace no trae una", undefined, "18:00"],
+  ] as const)("al volver a la página, %s", async (_caso, inicial, desde) => {
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
+    const pagina = (modo: "visible" | "hidden") => (
+      <Activity mode={modo}><ElegirTurno contexto="publico" inicial={inicial} /></Activity>
+    );
+    const { rerender } = render(pagina("visible"));
+    await userEvent.click(await screen.findByRole("button", { name: /^18:00 a 19:00/ }));
+    expect(within(horas()).getByRole("button", { pressed: true })).toHaveAccessibleName(/^18:00/);
+
+    rerender(pagina("hidden"));
+    rerender(pagina("visible"));
+
+    const activa = await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { pressed: true });
+    expect(activa).toHaveAccessibleName(new RegExp(`^${desde}`));
   });
 
   it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {

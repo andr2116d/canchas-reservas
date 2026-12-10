@@ -138,6 +138,59 @@ test("el jugador ve los turnos dentro de la misma web, con su cuenta en la barra
   await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toHaveCount(0);
 });
 
+/** Usa la hora de la página principal y comprueba la selección que muestra el paso 1. */
+async function pasarDesdeArmaTuPartido(pagina: Page, fecha: string, desde: string) {
+  const panel = pagina.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(fecha) }).click();
+  await panel.getByRole("button", { name: /^De día/ }).click();
+  await panel.getByRole("button", { name: new RegExp(`^${desde}, \\d+ libres?$`) }).click();
+  await panel.getByRole("link", { name: "Elegir cancha" }).click();
+
+  await expect(pagina).toHaveURL(new RegExp(`/reservar\\?fecha=${fecha}&tipo=FUTBOL_5&desde=${encodeURIComponent(desde)}`));
+  await expect(pagina.getByRole("group", { name: "Fecha" }).getByRole("button", { name: diaLargo(fecha) })).toHaveAttribute("aria-pressed", "true");
+  await expect(horaDeInicio(pagina, desde)).toHaveAttribute("aria-pressed", "true");
+}
+
+test("Arma tu partido conserva el día y la hora al volver a una página de reservas ya visitada", async ({ page }) => {
+  await page.goto("/");
+  await pasarDesdeArmaTuPartido(page, MANANA, "11:30");
+  await horaDeInicio(page, "13:30").click();
+  const inicio = page.getByRole("banner").getByRole("link", { name: /La Previa/ }).first();
+
+  await inicio.click();
+  await pasarDesdeArmaTuPartido(page, fechaDeLima(2), "12:30");
+  await horaDeInicio(page, "14:30").click();
+  await inicio.click();
+  await pasarDesdeArmaTuPartido(page, fechaDeLima(2), "12:30");
+});
+
+test("Arma tu partido espera los horarios del nuevo día antes de dejar avanzar", async ({ page }) => {
+  const nuevoDia = fechaDeLima(2);
+  const dejarPasar = Promise.withResolvers<void>();
+  await page.route(`**/api/disponibilidad?fecha=${nuevoDia}`, async (ruta) => {
+    await dejarPasar.promise;
+    await ruta.continue();
+  });
+  try {
+    await page.goto("/");
+    const panel = page.getByRole("form", { name: "Arma tu partido" });
+    const dias = panel.getByRole("group", { name: "Día" });
+    await dias.getByRole("button", { name: diaLargo(MANANA) }).click();
+    await panel.getByRole("button", { name: /^De día/ }).click();
+    const hora = panel.getByRole("button", { name: /^11:30, \d+ libres?$/ });
+    await expect(hora).toBeEnabled();
+
+    const dia = dias.getByRole("button", { name: diaLargo(nuevoDia) });
+    await dia.click();
+    await expect(dia).toHaveAttribute("aria-pressed", "true");
+    await expect(hora).toBeDisabled();
+    await expect(panel.getByRole("link", { name: "Elegir cancha" })).toHaveCount(0);
+  } finally {
+    dejarPasar.resolve();
+  }
+  await pasarDesdeArmaTuPartido(page, nuevoDia, "11:30");
+});
+
 test("sin sesión, la tarjeta abre el ingreso sobre la página principal y lleva al mismo turno al entrar", async ({ page, browser }) => {
   const contexto = await browser.newContext();
   const jugador = await registrarPorApi(contexto.request);

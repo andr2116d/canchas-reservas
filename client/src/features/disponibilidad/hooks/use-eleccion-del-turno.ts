@@ -62,7 +62,7 @@ function avisoDeCanchaOcupada(nombre: string, hora: string, otra: CanchaDelMapa 
  * Sin cancha elegida sugiere la primera libre; si la elegida se ocupa, sugiere otra y avisa.
  */
 export function useEleccionDelTurno(inicial: EleccionInicial = {}) {
-  const { mapa, cargando, error, conexion, elegirFecha: pedirFecha } = useMapaDelDia(inicial.fecha);
+  const { mapa, fechaElegida, cargando, error, conexion, elegirFecha: pedirFecha } = useMapaDelDia(inicial.fecha);
   // Con hora, la cancha de la dirección ya está elegida; sin hora (desde el catálogo), se busca.
   const [eleccion, setEleccion] = useState<Eleccion>({ tipo: inicial.tipo, desde: inicial.desde, canchaId: inicial.desde ? inicial.canchaId : undefined });
   const [pedida, setPedida] = useState(inicial.desde ? undefined : inicial.canchaId);
@@ -78,7 +78,7 @@ export function useEleccionDelTurno(inicial: EleccionInicial = {}) {
   }
 
   return {
-    mapa, cargando, error, conexion, aviso: aviso ?? avisoDeLaPedida, ...vista,
+    mapa, fechaElegida, cargando, error, conexion, aviso: aviso ?? avisoDeLaPedida, ...vista,
     elegirTipo(tipo: TipoDeCancha) {
       setAviso(undefined);
       setPedida(undefined);
