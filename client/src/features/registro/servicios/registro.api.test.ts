@@ -12,7 +12,7 @@ const DATOS: DatosRegistro = {
   correo: "valeria@gmail.com",
   contrasena: "pichanga10",
   dorsal: "10",
-  versionLegalAceptada: "2026-12-06",
+  versionLegalAceptada: "2026-12-10",
 };
 
 function responderCon(estado: number, cuerpo: object) {

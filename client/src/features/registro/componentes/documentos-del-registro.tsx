@@ -20,7 +20,7 @@ const TERMINOS: Punto[] = [
 const PRIVACIDAD: Punto[] = [
   { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir tu comprobante, y tu fecha de nacimiento para comprobar tu edad." },
   { trazo: "documento", titulo: "Tu DNI, solo para buscar", texto: "Con tu DNI buscamos tus nombres en APIs Perú. No guardamos lo que responde." },
-  { trazo: "decides", titulo: "Tú decides", texto: "WhatsApp solo si lo activas y nada de publicidad sin tu permiso. Puedes pedir ver, corregir o borrar tus datos." },
+  { trazo: "decides", titulo: "Tú decides", texto: "Puedes pedir vincular reservas anteriores y decidir si recibes avisos por WhatsApp. Puedes ver, corregir o pedir borrar tus datos." },
 ];
 
 const ENLACE = "font-semibold text-botella underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-botella";

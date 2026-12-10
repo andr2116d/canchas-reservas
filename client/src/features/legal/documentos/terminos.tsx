@@ -3,7 +3,7 @@ import type { ApartadoLegal } from "../componentes/documento-legal";
 import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { QuienPresta } from "../componentes/datos-del-proveedor";
 
-export const VIGENCIA_DE_LOS_TERMINOS = "6 de diciembre de 2026";
+export const VIGENCIA_DE_LOS_TERMINOS = "10 de diciembre de 2026";
 
 const quienPrestaElServicio = (local: DatosDelLocalPublicos | null): ApartadoLegal => ({
   id: "quien",
@@ -25,6 +25,7 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
         <p>La cuenta de jugador es de la persona que reserva y paga, que debe tener 18 años cumplidos. Tu equipo puede ser de cualquier edad.</p>
         <p>Usa tus propios datos y cuida tu contraseña: lo que se haga con tu cuenta se entiende hecho por ti. Si crees que alguien más la usa, avísanos.</p>
         <p>En tu primer check-in, recepción mira tu documento para validar tu cuenta. Solo lo mira: no lo copia ni lo fotografía.</p>
+        <p>En Mis reservas puedes vincular las reservas anteriores que hiciste en recepción sin cuenta. Después de comprobar tu documento, puedes ver el historial y sus comprobantes. Para cambiar una reserva vinculada o consultar por sus devoluciones, acude a recepción.</p>
       </>
     ),
   },
