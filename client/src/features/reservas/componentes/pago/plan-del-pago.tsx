@@ -117,6 +117,7 @@ export function PlanDelPago({ vista, plan, partes, restantes, repartoValido, err
   return (
     <div className="plan-del-pago">
       <Objetivo vista={vista} objetivo={plan.objetivo} alCambiar={alCambiar} />
+      <p className="text-sm text-grava">Los montos van en múltiplos de 10 céntimos, redondeados a tu favor.</p>
       {vista.credito !== "0.00" && <p className="text-sm">{`Usamos primero tu crédito: ${enSoles(vista.credito)}.`}</p>}
       {sinCobro && <p className="text-sm">Tu crédito cubre lo elegido: no se cobra nada.</p>}
       {!sinCobro && <Medios plan={plan} restantes={restantes} minimoConQr={vista.conQr.minimo} falta={falta} error={errores.medios} alCambiar={alCambiar} />}

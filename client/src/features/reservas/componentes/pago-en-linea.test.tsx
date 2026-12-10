@@ -50,6 +50,12 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ })).not.toBeChecked();
   });
 
+  it("dice que los montos van en múltiplos de 10 céntimos, redondeados a favor del jugador", async () => {
+    await mostrar();
+
+    expect(screen.getByText("Los montos van en múltiplos de 10 céntimos, redondeados a tu favor.")).toBeInTheDocument();
+  });
+
   it("cada medio muestra su logo: tarjetas, Yape y QR", async () => {
     await mostrar();
 
