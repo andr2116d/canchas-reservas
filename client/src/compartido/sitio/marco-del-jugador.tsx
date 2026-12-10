@@ -12,10 +12,13 @@ export async function MarcoDelJugador({ children }: { children: ReactNode }) {
   return (
     <MarcoDelSitio>
       <ProveedorDeAvisos>
-        <div className="marco-del-jugador">
-          <div className="contenido-interno">{children}</div>
-        </div>
+        <div className="marco-del-jugador">{children}</div>
       </ProveedorDeAvisos>
     </MarcoDelSitio>
   );
+}
+
+/** Limita el ancho de una página del jugador, incluso si otras rutas quedan montadas. */
+export function ContenidoDelJugador({ children }: { children: ReactNode }) {
+  return <div className="contenido-interno">{children}</div>;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ContenidoDelJugador } from "@/compartido/sitio/marco-del-jugador";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_SOBRE_CANCHA } from "@/compartido/ui/estilos";
@@ -23,11 +24,11 @@ async function HojasCargadas() {
 
 export default function PaginaDeMisReclamos() {
   return (
-    <>
+    <ContenidoDelJugador>
       {ENCABEZADO}
       <Suspense fallback={<CargaDeContenido texto="Cargando tus reclamos…" />}>
         <HojasCargadas />
       </Suspense>
-    </>
+    </ContenidoDelJugador>
   );
 }

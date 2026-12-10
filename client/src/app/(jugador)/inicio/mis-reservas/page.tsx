@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ContenidoDelJugador } from "@/compartido/sitio/marco-del-jugador";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { MisReservas } from "@/features/reservas/componentes/mis-reservas";
@@ -18,7 +19,7 @@ async function ListaDeLaPagina({ busqueda }: { busqueda: Busqueda }) {
 
 export default function PaginaDeMisReservas({ searchParams }: { searchParams: Busqueda }) {
   return (
-    <>
+    <ContenidoDelJugador>
       <EncabezadoDeSeccion
         titulo="Mis reservas"
         descripcion="Tus turnos por jugar y los que ya jugaste. Toca una reserva para ver su detalle."
@@ -27,6 +28,6 @@ export default function PaginaDeMisReservas({ searchParams }: { searchParams: Bu
       <Suspense fallback={<CargaDeContenido texto="Cargando tus reservas…" />}>
         <ListaDeLaPagina busqueda={searchParams} />
       </Suspense>
-    </>
+    </ContenidoDelJugador>
   );
 }
