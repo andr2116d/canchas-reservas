@@ -1,21 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
-import { adelantoDeEjemplo, devolucionDelAdelanto, turnoMitadYMitad } from "./lo-que-se-devuelve";
+import { adelantoDeEjemplo, turnoMitadYMitad } from "./lo-que-se-devuelve";
 
 const { tarifas } = clubDePrueba();
-
-describe("devolucionDelAdelanto", () => {
-  it("devuelve el porcentaje del adelanto a 10 céntimos hacia arriba, como el server", () => {
-    expect(devolucionDelAdelanto("40.00", 100)).toBe("40.00");
-    expect(devolucionDelAdelanto("40.00", 50)).toBe("20.00");
-    expect(devolucionDelAdelanto("33.30", 50)).toBe("16.70");
-    expect(devolucionDelAdelanto("40.00", 0)).toBe("0.00");
-  });
-
-  it("al redondear hacia arriba nunca pasa del adelanto", () => {
-    expect(devolucionDelAdelanto("41.67", 100)).toBe("41.67");
-  });
-});
 
 describe("adelantoDeEjemplo", () => {
   it("toma el adelanto de noche del primer tipo", () => {

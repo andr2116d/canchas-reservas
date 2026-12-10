@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ClubPublico } from "@/compartido/club/servicios/club";
 import { reglaEnPalabras } from "@/compartido/club/utilidades/regla-en-palabras";
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import { adelantoDeEjemplo, devolucionDelAdelanto } from "../utilidades/lo-que-se-devuelve";
+import { devolucionDelAdelanto } from "@/compartido/dinero/redondeo";
+import { adelantoDeEjemplo } from "../utilidades/lo-que-se-devuelve";
 
 /**
  * Si cancelas: la regla vigente con lo que vuelve en soles del adelanto de un turno real, cómo se

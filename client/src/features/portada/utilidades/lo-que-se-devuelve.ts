@@ -1,12 +1,6 @@
 import type { TarifaDelClub } from "@/compartido/club/servicios/club";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
-import { aCentimosExactos, enTextoDeSoles, haciaAbajo, haciaArriba } from "@/compartido/dinero/redondeo";
-
-/** Lo que vuelve de un adelanto con ese porcentaje: a 10 céntimos hacia arriba, sin pasar del adelanto. */
-export function devolucionDelAdelanto(adelanto: string, porcentaje: number): string {
-  const centimos = aCentimosExactos(adelanto);
-  return enTextoDeSoles(Math.min(centimos, haciaArriba(Math.ceil((centimos * porcentaje) / 100))));
-}
+import { aCentimosExactos, enTextoDeSoles, haciaAbajo } from "@/compartido/dinero/redondeo";
 
 /** El adelanto con que se ejemplifica la cancelación: el de noche del primer tipo, si hay adelanto guardado. */
 export function adelantoDeEjemplo(tarifas: TarifaDelClub[]): { monto: string; turno: string } | undefined {

@@ -16,3 +16,9 @@ export const haciaArriba = (centimos: number) => {
   const resto = centimos % MONEDA_MAS_CHICA;
   return resto === 0 ? centimos : centimos + MONEDA_MAS_CHICA - resto;
 };
+
+/** Lo que vuelve de un adelanto con ese porcentaje: a 10 céntimos hacia arriba, sin pasar del adelanto. */
+export function devolucionDelAdelanto(adelanto: string, porcentaje: number): string {
+  const centimos = aCentimosExactos(adelanto);
+  return enTextoDeSoles(Math.min(centimos, haciaArriba(Math.ceil((centimos * porcentaje) / 100))));
+}
