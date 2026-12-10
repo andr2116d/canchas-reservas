@@ -30,22 +30,6 @@
   }
 }
 
-.presentacion-del-club__foto {
-  z-index: -2;
-  object-fit: cover;
-  object-position: 68% 40%;
-}
-
-.presentacion-del-club::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgb(9 33 26 / 0.94) 0%, rgb(9 33 26 / 0.66) 42%, rgb(9 33 26 / 0.05) 78%),
-    linear-gradient(0deg, rgb(9 33 26 / 0.9), transparent 50%);
-  content: "";
-}
-
 .antetitulo-de-la-portada {
   font-size: 0.8rem;
   font-weight: 800;

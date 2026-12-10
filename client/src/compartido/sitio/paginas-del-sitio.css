@@ -1,4 +1,48 @@
-/* Páginas del sitio que no son la portada: su encabezado y la cuenta del jugador. */
+/* Fondo y acción principal compartidos entre la portada y la entrada a reservas. */
+.fondo-del-partido {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.fondo-del-partido__foto {
+  object-fit: cover;
+  object-position: 68% 40%;
+}
+
+.fondo-del-partido::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(9 33 26 / 0.94) 0%, rgb(9 33 26 / 0.66) 42%, rgb(9 33 26 / 0.05) 78%),
+    linear-gradient(0deg, rgb(9 33 26 / 0.9), transparent 50%);
+  content: "";
+}
+
+.boton-del-sitio--reservar {
+  min-height: 2.75rem;
+  border-color: var(--color-papel);
+  background: var(--color-tiza);
+  color: var(--color-cancha);
+  box-shadow: inset 0 1px 0 var(--color-papel), 0 5px 14px rgb(0 0 0 / 0.22);
+}
+
+.boton-del-sitio--reservar.boton-del-sitio--grande {
+  min-height: 3.1rem;
+}
+
+@media (hover: hover) {
+  .boton-del-sitio--reservar:hover:not([aria-current="page"], :disabled) {
+    background: var(--color-papel);
+    box-shadow: inset 0 0 0 1px var(--color-papel), 0 5px 18px rgb(0 0 0 / 0.32);
+  }
+}
+
+.boton-del-sitio--reservar:is([aria-current="page"], :active):not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--color-botella), inset 0 3px 7px rgb(14 59 46 / 0.16);
+}
+
 /* Encabezado de una página del sitio: franjas de césped oscuro bajo la barra de vidrio. */
 .cabecera-de-cancha {
   background-color: var(--color-cancha);

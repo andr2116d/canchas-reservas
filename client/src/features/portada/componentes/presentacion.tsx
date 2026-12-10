@@ -1,6 +1,5 @@
-import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
-import foto from "../../../../public/imagenes/futbol-de-barrio.webp";
+import { FondoDelPartido } from "@/compartido/sitio/fondo-del-partido";
 import { DatosDeHoyCargados } from "./datos-de-hoy";
 
 /**
@@ -10,7 +9,7 @@ import { DatosDeHoyCargados } from "./datos-de-hoy";
 export function Presentacion({ panel }: { panel: ReactNode }) {
   return (
     <section aria-labelledby="presentacion-titulo" className="presentacion-del-club">
-      <Image src={foto} alt="Un partido de fútbol 5 de noche, bajo los reflectores de una cancha de barrio." fill priority sizes="100vw" placeholder="blur" className="presentacion-del-club__foto" />
+      <FondoDelPartido descripcion="Un partido de fútbol 5 de noche, bajo los reflectores de una cancha de barrio." />
       <div className="envoltura-del-sitio presentacion-del-club__contenido">
         <div className="flex max-w-2xl flex-col gap-6 lg:self-center">
           <h1 id="presentacion-titulo" className="font-titular text-[clamp(3.4rem,7.4vw,6.25rem)] leading-[0.9] font-black text-balance text-papel">Nos vemos en la cancha.</h1>

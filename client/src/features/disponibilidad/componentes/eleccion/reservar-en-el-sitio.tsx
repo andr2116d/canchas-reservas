@@ -3,6 +3,7 @@ import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { FondoDelPartido } from "@/compartido/sitio/fondo-del-partido";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { contextoDeLaVisita } from "../../utilidades/contexto-de-la-visita";
 import { leerEleccionDeLaDireccion } from "../../utilidades/eleccion-de-la-direccion";
@@ -26,8 +27,9 @@ async function EleccionDeLaVisita({ parametros }: { parametros: Parametros }) {
 /** Página pública para elegir un turno, de noche de estadio: cualquiera mira; para reservar se entra con la cuenta. */
 export function ReservarEnElSitio({ parametros }: { parametros: Parametros }) {
   return (
-    <div className="pagina-de-la-reserva">
-      <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" />
+    <div className="pagina-de-la-reserva pagina-de-la-reserva--entrada">
+      <FondoDelPartido />
+      <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" volver={{ href: "/", texto: "Volver al inicio" }} />
       <div className="envoltura-del-sitio pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando turnos…" />}>
           <EleccionDeLaVisita parametros={parametros} />

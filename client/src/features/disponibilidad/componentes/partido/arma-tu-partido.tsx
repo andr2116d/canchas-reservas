@@ -15,7 +15,7 @@ import { useAltoQueSeDespliega } from "../../hooks/use-alto-que-se-despliega";
 import { usePartido } from "./contexto-del-partido";
 
 const SIN_TURNOS = { CERRADO: "El local no abre este día. Elige otro.", SIN_HORARIO: "Pronto publicaremos el horario de atención." } as const;
-const ESTILO_DE_ELEGIR = "boton-del-sitio boton-del-sitio--capitan boton-del-sitio--grande w-full";
+const ESTILO_DE_ELEGIR = "boton-del-sitio boton-del-sitio--reservar boton-del-sitio--grande w-full";
 
 /** «hoy», «mañana» o «el miércoles 25». */
 function cuando(fecha: string, hoy: string): string {
@@ -114,7 +114,7 @@ function Resultado({ cambiandoDia }: { cambiandoDia: boolean }) {
         </p>
       </div>
       {nota && <p className="-mt-1 text-sm text-tiza/80">{nota}</p>}
-      {espera ?? <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className={ESTILO_DE_ELEGIR}>Elegir cancha</Link>}
+      {espera ?? <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: elegida?.id })} className={ESTILO_DE_ELEGIR}>Elegir cancha <span aria-hidden="true">→</span></Link>}
     </div>
   );
 }

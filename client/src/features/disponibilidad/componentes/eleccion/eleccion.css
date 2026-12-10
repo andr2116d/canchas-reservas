@@ -84,10 +84,79 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 1.4rem;
+  padding: clamp(0.6rem, 2vw, 1rem);
+  background: linear-gradient(160deg, rgb(28 84 66 / 0.74), rgb(9 38 30 / 0.86));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(16px);
 }
 
-.controles-de-la-eleccion p.text-grava {
-  color: rgb(244 246 239 / 0.75);
+.controles-de-la-eleccion .selector-de-fecha {
+  flex-direction: column;
+  align-items: start;
+  min-width: 0;
+}
+
+.controles-de-la-eleccion .selector-de-fecha__tira,
+.controles-de-la-eleccion__tamanos {
+  border: 0;
+  background: rgb(0 0 0 / 0.23);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.controles-de-la-eleccion .selector-de-fecha__flecha,
+.controles-de-la-eleccion .selector-de-fecha__dia,
+.controles-de-la-eleccion .selector-de-fecha__nombre,
+.controles-de-la-eleccion .selector-de-fecha__limite {
+  color: var(--color-tiza);
+}
+
+.controles-de-la-eleccion .selector-de-fecha__flecha:disabled {
+  opacity: 0.45;
+}
+
+.controles-de-la-eleccion button:is(.selector-de-fecha__dia, .selector-de-fecha__flecha):focus-visible {
+  outline-color: var(--color-capitan);
+}
+
+@media (hover: hover) {
+  .controles-de-la-eleccion button:is(.selector-de-fecha__dia, .selector-de-fecha__flecha):hover:not(:disabled, [aria-pressed="true"]) {
+    background: rgb(255 255 255 / 0.13);
+  }
+}
+
+.controles-de-la-eleccion .selector-de-fecha__dia[aria-pressed="true"] {
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.controles-de-la-eleccion .selector-de-fecha__dia[aria-pressed="true"] .selector-de-fecha__nombre {
+  color: inherit;
+}
+
+@media (max-width: 767px) {
+  .controles-de-la-eleccion .selector-de-fecha {
+    width: 100%;
+  }
+
+  .controles-de-la-eleccion .selector-de-fecha__tira {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+    width: 100%;
+  }
+
+  .controles-de-la-eleccion .selector-de-fecha__dias {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .controles-de-la-eleccion button:is(.selector-de-fecha__flecha, .selector-de-fecha__dia) {
+    width: auto;
+    min-height: 2.75rem;
+  }
 }
 
 .controles-de-la-eleccion__tamanos {
@@ -97,7 +166,6 @@
   width: min(100%, 22rem);
   border-radius: 1.1rem;
   padding: 0.25rem;
-  background: rgb(255 255 255 / 0.08);
 }
 
 .controles-de-la-eleccion__tamano {

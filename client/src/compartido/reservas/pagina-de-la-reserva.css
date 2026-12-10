@@ -2,11 +2,44 @@
  * Elegir el turno es oscuro entero; confirmar y pagar bajan a la tiza y las tarjetas montan sobre el borde. */
 .pagina-de-la-reserva {
   --alto-de-la-noche: 100%;
+  --fondo-de-la-reserva: #0b2a21;
   min-height: 80svh;
   background:
     radial-gradient(ellipse at 30% -10%, rgb(220 235 123 / 0.13), transparent 55%) top / 100% min(var(--alto-de-la-noche), 40rem) no-repeat,
-    linear-gradient(#0b2a21 var(--alto-de-la-noche), var(--color-tiza) var(--alto-de-la-noche));
+    linear-gradient(var(--fondo-de-la-reserva) var(--alto-de-la-noche), var(--color-tiza) var(--alto-de-la-noche));
   color: var(--color-tiza);
+}
+
+.pagina-de-la-reserva--entrada {
+  position: relative;
+  isolation: isolate;
+  background: var(--fondo-de-la-reserva);
+}
+
+.pagina-de-la-reserva--entrada > .fondo-del-partido {
+  bottom: auto;
+  height: clamp(23rem, 42vw, 36rem);
+}
+
+.pagina-de-la-reserva--entrada > .fondo-del-partido::after {
+  background:
+    linear-gradient(0deg, var(--fondo-de-la-reserva) 2%, transparent 84%),
+    linear-gradient(90deg, rgb(9 33 26 / 0.94), rgb(9 33 26 / 0.44) 82%);
+}
+
+.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+}
+
+.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido h1 {
+  grid-column: 1 / -1;
+}
+
+.pagina-de-la-reserva--entrada .pasos-de-la-reserva {
+  justify-self: end;
+  max-width: 15rem;
 }
 
 .pagina-de-la-reserva--clara {
@@ -31,9 +64,14 @@
   min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
+  gap: 0.4rem;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--color-capitan);
+}
+
+.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__volver {
+  color: var(--color-tiza);
 }
 
 .encabezado-de-la-reserva__volver:hover {

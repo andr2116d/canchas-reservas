@@ -32,7 +32,7 @@ type Eleccion = ReturnType<typeof useEleccionDelTurno>;
 function Aviso({ texto, alVerElSiguiente }: { texto: string; alVerElSiguiente?: () => void }) {
   return (
     <div className="eleccion-del-turno__aviso">
-      <p className="text-grava">{texto}</p>
+      <p>{texto}</p>
       {alVerElSiguiente && <button type="button" onClick={alVerElSiguiente} className="eleccion-del-turno__siguiente">Ver el día siguiente</button>}
     </div>
   );
