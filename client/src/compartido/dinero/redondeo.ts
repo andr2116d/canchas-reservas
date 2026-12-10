@@ -22,3 +22,10 @@ export function devolucionDelAdelanto(adelanto: string, porcentaje: number): str
   const centimos = aCentimosExactos(adelanto);
   return enTextoDeSoles(Math.min(centimos, haciaArriba(Math.ceil((centimos * porcentaje) / 100))));
 }
+
+/** Adelanto de un total a 10 céntimos hacia abajo (a favor del cliente), igual que el server. */
+export function adelantoDeUnTotal(precio: string, porcentaje: number): string {
+  const centimos = aCentimosExactos(precio);
+  const redondeado = haciaAbajo(Math.floor((centimos * porcentaje) / 100));
+  return enTextoDeSoles(Math.min(centimos, Math.max(MONEDA_MAS_CHICA, redondeado)));
+}

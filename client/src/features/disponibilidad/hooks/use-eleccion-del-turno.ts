@@ -12,6 +12,7 @@ export interface EleccionInicial {
   tipo?: TipoDeCancha;
   desde?: string;
   canchaId?: number;
+  turnos?: number;
 }
 
 interface Eleccion {

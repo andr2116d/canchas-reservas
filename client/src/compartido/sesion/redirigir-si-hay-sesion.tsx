@@ -8,15 +8,15 @@ import { destinoConTurno, leerTurnoElegido } from "./turno-elegido";
 type Valor = string | string[] | undefined;
 
 /** Parámetros de la dirección que pueden traer el turno elegido en el mapa. */
-export type ParametrosConTurno = Promise<{ cancha?: Valor; fecha?: Valor; desde?: Valor }>;
+export type ParametrosConTurno = Promise<{ cancha?: Valor; fecha?: Valor; desde?: Valor; turnos?: Valor }>;
 
 /** Lleva a su panel, o al turno que eligió, a quien ya tiene una sesión abierta. No muestra nada. */
 export async function RedirigirSiHaySesion({ parametros }: { parametros: ParametrosConTurno }) {
   const sesion = await consultarSesionEnServidor((await cookies()).toString());
   if (!sesion) return null;
-  const { cancha, fecha, desde } = await parametros;
+  const { cancha, fecha, desde, turnos } = await parametros;
   const enTexto = (valor: unknown) => (typeof valor === "string" ? valor : "");
-  const turno = leerTurnoElegido(new URLSearchParams({ cancha: enTexto(cancha), fecha: enTexto(fecha), desde: enTexto(desde) }));
+  const turno = leerTurnoElegido(new URLSearchParams({ cancha: enTexto(cancha), fecha: enTexto(fecha), desde: enTexto(desde), turnos: enTexto(turnos) }));
   redirect(destinoConTurno(destinoDeSesion(sesion), turno));
 }
 
