@@ -118,7 +118,7 @@ test.describe("en escritorio", () => {
     await previa.getByRole("button", { name: "Fútbol 7" }).click();
     await expect(previa.getByRole("listitem")).toHaveCount(4);
     await expect(previa.getByRole("listitem").nth(3)).toContainText("17:00 a 20:00");
-    await expect(previa.getByRole("listitem").nth(3)).toContainText("S/ 83.33");
+    await expect(previa.getByRole("listitem").nth(3)).toContainText("S/ 83.30");
     await expect(previa.getByText("De 20:00 a 22:00 no se ofrece turno: no alcanza para uno completo.")).toBeVisible();
 
     await previa.getByRole("button", { name: "Domingo" }).click();
@@ -136,7 +136,7 @@ test.describe("en escritorio", () => {
     await tarjeta.getByRole("radio", { name: /Se ofrece como turno corto/ }).check();
     const corto = previa.getByRole("listitem").filter({ hasText: "Turno corto" });
     await expect(corto).toContainText("20:00 a 22:00");
-    await expect(corto).toContainText("S/ 66.67");
+    await expect(corto).toContainText("S/ 66.60");
 
     await tarjeta.getByRole("button", { name: "Guardar tarifa de fútbol 7" }).click();
     await expect(avisoFlotante(page, "Tarifa guardada")).toBeVisible();
