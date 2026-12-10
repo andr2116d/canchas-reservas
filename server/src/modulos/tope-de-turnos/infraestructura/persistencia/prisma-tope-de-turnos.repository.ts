@@ -7,6 +7,7 @@ import {
   COLUMNAS_DEL_AUTOR,
   nombreDelAutor,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import { TopeDeTurnos } from '../../dominio/tope-de-turnos.value-object';
@@ -44,27 +45,28 @@ export class PrismaTopeDeTurnosRepository implements TopeDeTurnosRepository {
     return fila ? this.aVersion(fila) : undefined;
   }
 
-  guardarSegun(
+  async guardarSegun(
     decidir: DecidirTope,
     autor: { id: number; en: Date },
   ): Promise<{ cambio: boolean; vigente: VersionDelTope | undefined }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez: dos pedidos simultáneos deciden sobre la misma versión vigente.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('tope_de_turnos'))::text`;
-      const fila = await tx.topeDeTurnos.findFirst(LA_ULTIMA);
-      const actual = fila ? this.aVersion(fila) : undefined;
-      const tope = decidir(actual);
-      if (!tope) return { cambio: false, vigente: actual };
-      const creada = await tx.topeDeTurnos.create({
-        data: {
-          turnos: tope.valor,
-          guardadoPorId: autor.id,
-          guardadoEn: autor.en,
-        },
-        include: CON_QUIEN_LO_GUARDO,
-      });
-      return { cambio: true, vigente: this.aVersion(creada) };
-    });
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'tope_de_turnos',
+        ultima: (tx) => tx.topeDeTurnos.findFirst(LA_ULTIMA),
+        agregar: (tx, tope: TopeDeTurnos) =>
+          tx.topeDeTurnos.create({
+            data: {
+              turnos: tope.valor,
+              guardadoPorId: autor.id,
+              guardadoEn: autor.en,
+            },
+            include: CON_QUIEN_LO_GUARDO,
+          }),
+      },
+      (fila) => decidir(fila && this.aVersion(fila)),
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private aVersion(fila: FilaDelTope): VersionDelTope {

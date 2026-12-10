@@ -1,4 +1,8 @@
 import { ConflictoError } from '../../../compartido/dominio/dominio.error';
+import {
+  decidirGuardadoDeVersion,
+  type ReglaDeGuardado,
+} from '../../../compartido/dominio/guardado-de-version';
 import { TopeDeTurnos } from './tope-de-turnos.value-object';
 
 /** La versión que rige ahora, si alguna vez se guardó una. */
@@ -22,6 +26,17 @@ export class TopeCambioMientrasSeEditabaError extends ConflictoError {
   }
 }
 
+const REGLA_DEL_TOPE: ReglaDeGuardado<TopeDeTurnos> = {
+  porDefecto: TopeDeTurnos.porDefecto(),
+  iguales: (a, b) => a.igualA(b),
+  // Con un tope por defecto siempre hay uno vigente.
+  conflicto: (vigente, version) =>
+    new TopeCambioMientrasSeEditabaError(
+      vigente ?? TopeDeTurnos.porDefecto(),
+      version,
+    ),
+};
+
 /**
  * Qué guardar: nada si el tope ya es ese (aunque el formulario esté desactualizado), el tope
  * pedido si se editó sobre la versión vigente, o un conflicto si otra persona la cambió.
@@ -30,10 +45,9 @@ export function decidirGuardado(
   actual: TopeGuardado | undefined,
   { tope, versionLeida }: PedidoDeTope,
 ): TopeDeTurnos | undefined {
-  const vigente = actual?.tope ?? TopeDeTurnos.porDefecto();
-  if (vigente.igualA(tope)) return undefined;
-  const version = actual?.id ?? null;
-  if (versionLeida !== version)
-    throw new TopeCambioMientrasSeEditabaError(vigente, version);
-  return tope;
+  return decidirGuardadoDeVersion(
+    actual && { id: actual.id, valor: actual.tope },
+    { valor: tope, versionLeida },
+    REGLA_DEL_TOPE,
+  );
 }
