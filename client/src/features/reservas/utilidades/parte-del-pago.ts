@@ -16,8 +16,5 @@ export function validarParte({ monto, medio, falta, maximoConYape }: { monto: st
 /** Con todos los pagos permitidos menos uno ya hechos, el siguiente debe completar lo que falta. */
 export const esLaUltimaParte = ({ cobrosAprobados, maximoDeCobros }: { cobrosAprobados: number; maximoDeCobros: number }) => cobrosAprobados >= maximoDeCobros - 1;
 
-/** Lo que devuelve un plazo de la regla de cancelación: su porcentaje del adelanto, en soles. */
-export const devolucionDelPlazo = (adelanto: string, porcentaje: number) => (Math.round((aCentimos(adelanto) * porcentaje) / 100) / 100).toFixed(2);
-
 /** Si lo pagado ya cubre el adelanto: al vencer el plazo, la reserva queda confirmada. */
 export const cubreElAdelanto = ({ pagado, adelanto }: { pagado: string; adelanto: string }) => aCentimos(pagado) >= aCentimos(adelanto);

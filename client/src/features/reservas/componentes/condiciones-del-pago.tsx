@@ -1,6 +1,6 @@
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlazoDeCancelacion } from "../servicios/reservas";
-import { devolucionDelPlazo } from "../utilidades/parte-del-pago";
+import { devolucionDelAdelanto } from "@/compartido/dinero/redondeo";
 import { momentoDelLocal } from "../utilidades/textos-de-la-reserva";
 
 const ENLACE = "font-bold text-botella underline underline-offset-2";
@@ -29,7 +29,7 @@ export function CondicionesDelPago({ adelanto, plazos, aceptarTerminos, acepta, 
         <p className="font-bold">Si cancelas después de pagar</p>
         <ul className="mt-1 text-grava">
           {plazos.map(({ hasta, porcentaje }) => (
-            <li key={hasta}>{`Hasta el ${momentoDelLocal(hasta)}: ${porcentaje === 0 ? "el adelanto no se devuelve" : `se devuelven ${enSoles(devolucionDelPlazo(adelanto, porcentaje))} del adelanto`}.`}</li>
+            <li key={hasta}>{`Hasta el ${momentoDelLocal(hasta)}: ${porcentaje === 0 ? "el adelanto no se devuelve" : `se devuelven ${enSoles(devolucionDelAdelanto(adelanto, porcentaje))} del adelanto`}.`}</li>
           ))}
           <li>Lo que pagues por encima del adelanto se devuelve siempre.</li>
         </ul>

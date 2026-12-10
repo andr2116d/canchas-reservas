@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cubreElAdelanto, devolucionDelPlazo, esLaUltimaParte, validarParte } from "./parte-del-pago";
+import { cubreElAdelanto, esLaUltimaParte, validarParte } from "./parte-del-pago";
 
 describe("validarParte", () => {
   const parte = (monto: string, medio: "TARJETA" | "YAPE" = "TARJETA") => validarParte({ monto, medio, falta: "40.00", maximoConYape: "2000.00" });
@@ -30,13 +30,6 @@ describe("esLaUltimaParte", () => {
   });
 });
 
-describe("devolucionDelPlazo", () => {
-  it("es el porcentaje del adelanto, redondeado a céntimos", () => {
-    expect(devolucionDelPlazo("40.00", 100)).toBe("40.00");
-    expect(devolucionDelPlazo("33.35", 50)).toBe("16.68");
-    expect(devolucionDelPlazo("40.00", 0)).toBe("0.00");
-  });
-});
 
 describe("cubreElAdelanto", () => {
   it("lo cubre con lo justo o más, no con menos", () => {

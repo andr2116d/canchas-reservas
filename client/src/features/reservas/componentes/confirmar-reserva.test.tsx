@@ -47,6 +47,14 @@ describe("ConfirmarReserva", () => {
     ]);
   });
 
+  it("dice lo que se devuelve en cada plazo con el redondeo del server: a 10 céntimos hacia arriba", async () => {
+    vi.mocked(consultarResumen).mockResolvedValue({ tipo: "consultado", resumen: resumenDePrueba({ adelanto: "41.70" }) });
+    render(<ConfirmarReserva turno={TURNO} local={LOCAL} />);
+
+    const plazos = within(await screen.findByRole("region", { name: "Si cancelas" })).getAllByRole("listitem");
+    expect(plazos[1]).toHaveTextContent("S/ 20.90");
+  });
+
   it("dice antes de separar desde y hasta qué hora se hace el check-in y dónde queda el local", async () => {
     mostrar();
 

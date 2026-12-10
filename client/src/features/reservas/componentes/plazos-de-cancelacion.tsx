@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { TARJETA } from "@/compartido/ui/estilos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlazoDeCancelacion } from "../servicios/reservas";
-import { devolucionDelPlazo } from "../utilidades/parte-del-pago";
+import { devolucionDelAdelanto } from "@/compartido/dinero/redondeo";
 import { textoDelPlazo } from "../utilidades/textos-de-la-reserva";
 
 /** Si un plazo devuelve todo el adelanto, una parte o nada: cambia el color de su tramo. */
@@ -22,7 +22,7 @@ export function PlazosDeCancelacion({ plazos, adelanto, nota }: { plazos: PlazoD
           const { cuando, que } = textoDelPlazo(plazo);
           return (
             <li key={plazo.hasta} data-vuelve={cuantoVuelve(plazo.porcentaje)}>
-              <strong className="plazos-de-cancelacion__monto">{enSoles(devolucionDelPlazo(adelanto, plazo.porcentaje))}</strong>
+              <strong className="plazos-de-cancelacion__monto">{enSoles(devolucionDelAdelanto(adelanto, plazo.porcentaje))}</strong>
               <span className="font-bold">{cuando}</span>
               <span className="text-sm text-grava">{que}</span>
             </li>
