@@ -106,6 +106,29 @@ describe('Definir tarifas', () => {
     expect(tarifas.versiones).toHaveLength(2);
   });
 
+  it('pide precios en múltiplos de 10 céntimos, que se puedan cobrar en efectivo', async () => {
+    const { definir, tarifas } = preparar();
+
+    const error = await capturar(
+      definir.ejecutar(
+        'FUTBOL_5',
+        {
+          precioDia: '60.55',
+          precioNoche: '80.50',
+          duracionDelTurno: '1',
+          ofreceTurnoCorto: false,
+        },
+        ADMINISTRADOR,
+      ),
+    );
+
+    expect((error as ReglaInvalidaError).errores).toEqual({
+      precioDia:
+        'Usa múltiplos de 10 céntimos, por ejemplo 60.50: se tiene que poder cobrar en efectivo.',
+    });
+    expect(tarifas.versiones).toHaveLength(0);
+  });
+
   it('reúne los errores de cada dato y no guarda nada', async () => {
     const { definir, tarifas } = preparar();
 

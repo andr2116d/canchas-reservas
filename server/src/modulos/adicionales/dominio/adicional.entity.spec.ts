@@ -48,6 +48,10 @@ describe('Adicional', () => {
     ['-5', 'Ingresa el monto en soles, por ejemplo 50 o 49.90.'],
     ['diez', 'Ingresa el monto en soles, por ejemplo 50 o 49.90.'],
     ['1.999', 'Usa como máximo dos decimales.'],
+    [
+      '12.55',
+      'Usa múltiplos de 10 céntimos, por ejemplo 12.50: se tiene que poder cobrar en efectivo.',
+    ],
   ])('rechaza el precio «%s»', (precio, mensaje) => {
     expect(erroresAlCrear(unAdicionalValido({ precio }))).toEqual({
       precio: mensaje,
