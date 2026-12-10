@@ -36,14 +36,17 @@ describe("ElegirTurno", () => {
     expect(hora17).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("pone todas las horas del día en una cinta y dice el precio de cada franja una sola vez", async () => {
+  it("agrupa las horas por franja, muestra sus precios y deja visibles las llenas", async () => {
     mostrar();
 
     await screen.findByRole("group", { name: "Hora de inicio" });
-    expect(within(horas()).getByRole("button", { name: /^17:00/ })).toBeEnabled();
-    expect(within(horas()).getByRole("button", { name: /^18:00/ })).toBeEnabled();
-    expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
-    expect(screen.getByText("De día S/ 60.00 · de noche S/ 80.00, desde las 18:00")).toBeInTheDocument();
+    const dia = within(horas()).getByRole("group", { name: "De día" });
+    const noche = within(horas()).getByRole("group", { name: "De noche" });
+    expect(within(dia).getByRole("button", { name: /^17:00/ })).toBeEnabled();
+    expect(within(noche).getByRole("button", { name: /^18:00/ })).toBeEnabled();
+    expect(within(noche).getByRole("button", { name: /^20:00/ })).toBeDisabled();
+    expect(within(dia).getByText(/S\/ 60\.00/)).toBeVisible();
+    expect(within(noche).getByText(/S\/ 80\.00/)).toBeVisible();
   });
 
   it.each([
@@ -96,7 +99,10 @@ describe("ElegirTurno", () => {
     mostrar();
     await usuario.click(within(await screen.findByRole("group", { name: "Hora de inicio" })).getByRole("button", { name: /^18:00/ }));
 
-    expect(within(canchas()).getByRole("button", { name: "Cancha 2, sin luz" })).toBeDisabled();
+    const sinLuz = within(canchas()).getByRole("button", { name: "Cancha 2, sin luz" });
+    expect(sinLuz).toBeDisabled();
+    expect(within(sinLuz).getByText("Cancha 2")).toBeVisible();
+    expect(within(sinLuz).getByText("Sin luz")).toBeVisible();
     expect(within(canchas()).getByRole("button", { name: "Cancha 1, libre" })).toBeEnabled();
   });
 

@@ -12,9 +12,6 @@ interface ZonasDelLocalProps {
   alElegir: (canchaId: number) => void;
 }
 
-/** Lo que se lee en la cancha: el número de «Cancha 23», o el nombre entero si no sigue ese formato. */
-const rotulo = (nombre: string) => /^cancha\s+(.+)$/i.exec(nombre)?.[1] ?? nombre;
-
 const libres = (canchas: CanchaALaHora[]) => canchas.filter((c) => c.estado === "DISPONIBLE").length;
 
 /**
@@ -44,7 +41,11 @@ export function ZonasDelLocal({ desde, canchas, elegidaId, caracteristicas, alEl
                 data-estado={estado}
                 className="cancha-en-zona"
               >
-                {rotulo(cancha.nombre)}
+                <span aria-hidden="true" className="cancha-en-zona__dibujo" />
+                <span className="cancha-en-zona__datos">
+                  <strong>{cancha.nombre}</strong>
+                  <span>{TEXTO_DEL_ESTADO[estado]}</span>
+                </span>
               </button>
             ))}
           </div>

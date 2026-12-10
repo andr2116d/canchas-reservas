@@ -51,11 +51,11 @@
 /* En el celular: fija abajo, sobre la barra de pestañas, con la hora, la cancha, el precio y el botón. */
 @media (max-width: 1023px) {
   .eleccion-del-turno {
-    padding-bottom: calc(11rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+    padding-bottom: calc(10rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
   html:has(.pase-del-turno[data-elegido]) {
-    scroll-padding-bottom: calc(12rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+    scroll-padding-bottom: calc(11rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
   .pase-del-turno[data-elegido] {
@@ -113,13 +113,23 @@
     padding: 0.5rem 1rem 0.85rem;
   }
 
-  /* El botón principal a todo el ancho; sin cuenta, «Crear cuenta» queda como enlace debajo. */
   .pase-del-turno__acciones a {
     width: 100%;
   }
 
+  .pase-del-turno__acciones .acciones-del-turno__enlaces {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .pase-del-turno__acciones .acciones-del-turno__enlaces a {
+    min-height: 2.75rem;
+    padding-inline: 0.55rem;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
   .pase-del-turno__acciones a + a {
-    min-height: 2.5rem;
     border: 0;
     background: none;
     text-decoration: underline;

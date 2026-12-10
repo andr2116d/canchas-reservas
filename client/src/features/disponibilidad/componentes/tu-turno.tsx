@@ -36,7 +36,7 @@ export function AccionesDelTurno({ contexto, fecha, elegido }: { contexto: Conte
     return (
       <div className="flex flex-col gap-2">
         <p className="tu-turno__detalle text-sm text-grava">Para reservar necesitas tu cuenta de jugador. Volverás a este mismo turno.</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="acciones-del-turno__enlaces flex flex-wrap gap-2">
           <Link href={conElTurno(RUTA_DE_ACCESO, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>Ingresar para reservar</Link>
           <Link href={conElTurno("/registro", elegidoEnLaDireccion)} className={BOTON_SECUNDARIO}>Crear cuenta</Link>
         </div>

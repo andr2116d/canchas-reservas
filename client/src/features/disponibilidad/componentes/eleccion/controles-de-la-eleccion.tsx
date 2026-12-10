@@ -21,16 +21,22 @@ export function ControlesDeLaEleccion(props: ControlesDeLaEleccionProps) {
   return (
     <div className="controles-de-la-eleccion">
       {mapa.tipos.length > 1 && (
-        <div role="group" aria-label="Tamaño de cancha" className="controles-de-la-eleccion__tamanos">
-          {mapa.tipos.map((t) => (
-            <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo} aria-label={`${NOMBRE_DEL_TIPO[t.tipo]}, ${canchasEnPalabras(t.canchas.length)}`} onClick={() => props.alElegirTipo(t.tipo)} className="controles-de-la-eleccion__tamano">
-              {NOMBRE_DEL_TIPO[t.tipo]}
-              <span>{canchasEnPalabras(t.canchas.length)}</span>
-            </button>
-          ))}
+        <div className="controles-de-la-eleccion__campo">
+          <span aria-hidden="true">Tipo de cancha</span>
+          <div role="group" aria-label="Tamaño de cancha" className="controles-de-la-eleccion__tamanos">
+            {mapa.tipos.map((t) => (
+              <button key={t.tipo} type="button" aria-pressed={t.tipo === tipo} aria-label={`${NOMBRE_DEL_TIPO[t.tipo]}, ${canchasEnPalabras(t.canchas.length)}`} onClick={() => props.alElegirTipo(t.tipo)} className="controles-de-la-eleccion__tamano">
+                {NOMBRE_DEL_TIPO[t.tipo]}
+                <span>{canchasEnPalabras(t.canchas.length)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
-      <SelectorDeFecha fecha={mapa.fecha} hoy={mapa.hoy} ultimaFecha={mapa.ultimaFecha} alElegir={props.alElegirFecha} />
+      <div className="controles-de-la-eleccion__campo controles-de-la-eleccion__fecha">
+        <span aria-hidden="true">Fecha</span>
+        <SelectorDeFecha fecha={mapa.fecha} hoy={mapa.hoy} ultimaFecha={mapa.ultimaFecha} alElegir={props.alElegirFecha} />
+      </div>
       <div className="controles-de-la-eleccion__vivo">
         <EstadoEnVivo conexion={conexion} cargando={cargando} />
       </div>

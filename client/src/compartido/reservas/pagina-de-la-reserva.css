@@ -28,18 +28,25 @@
 }
 
 .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
+  gap: 0.65rem;
+  padding-bottom: 1.15rem;
 }
 
 .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido h1 {
-  grid-column: 1 / -1;
+  font-size: clamp(2.6rem, 6vw, 4.25rem);
 }
 
 .pagina-de-la-reserva--entrada .pasos-de-la-reserva {
-  justify-self: end;
-  max-width: 15rem;
+  width: min(100%, 12rem);
+}
+
+@media (min-width: 768px) {
+  .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
+    flex-direction: row-reverse;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
 }
 
 .pagina-de-la-reserva--clara {
@@ -70,9 +77,6 @@
   color: var(--color-capitan);
 }
 
-.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__volver {
-  color: var(--color-tiza);
-}
 
 .encabezado-de-la-reserva__volver:hover {
   text-decoration: underline;

@@ -7,7 +7,6 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
 import { type EleccionInicial, useEleccionDelTurno } from "../../hooks/use-eleccion-del-turno";
-import { textoDeLasFranjas } from "../../utilidades/franjas-del-dia";
 import type { ContextoDelMapa } from "../tu-turno";
 import { CintaDeHoras } from "./cinta-de-horas";
 import { ControlesDeLaEleccion } from "./controles-de-la-eleccion";
@@ -64,13 +63,12 @@ function guiaDeLaCancha({ elegida, esSugerida }: Eleccion): string {
   return esSugerida ? `Te sugerimos la ${elegida.nombre}, la primera libre. Toca otra si la prefieres.` : `Elegiste la ${elegida.nombre}.`;
 }
 
-/** Las horas del día en la cinta, con el precio de cada franja una sola vez. */
-function HorasDelDia({ eleccion, inicioDeLaNoche }: { eleccion: Eleccion; inicioDeLaNoche: string }) {
+/** Las horas del día y sus precios, agrupados por franja. */
+function HorasDelDia({ eleccion }: { eleccion: Eleccion }) {
   return (
     <section aria-labelledby="horas-del-dia" className="eleccion-del-turno__horas">
       <div className="eleccion-del-turno__titulo">
-        <h2 id="horas-del-dia">¿A qué hora?</h2>
-        <p>{textoDeLasFranjas(eleccion.horas, inicioDeLaNoche)}</p>
+        <h2 id="horas-del-dia">Horario</h2>
       </div>
       {eleccion.empezados > 0 && <p className="eleccion-del-turno__nota">{empezadosEnPalabras(eleccion.empezados)}</p>}
       <CintaDeHoras horas={eleccion.horas} elegida={eleccion.hora?.desde} alElegir={eleccion.elegirHora} />
@@ -94,11 +92,11 @@ function EleccionDelTurno({ contexto, inicial, caracteristicas = {} }: ElegirTur
       {motivo && <Aviso texto={motivo} alVerElSiguiente={siguienteDia(mapa, eleccion.elegirFecha)} />}
       {!motivo && tipo?.estado === "CON_TURNOS" && (
         <div className="eleccion-del-turno__cuerpo">
-          <HorasDelDia eleccion={eleccion} inicioDeLaNoche={tipo.inicioDeLaNoche} />
+          <HorasDelDia eleccion={eleccion} />
           {hora && (
             <section aria-labelledby="canchas-del-dia" className="eleccion-del-turno__canchas">
               <div className="eleccion-del-turno__titulo">
-                <h2 id="canchas-del-dia">¿En qué cancha?</h2>
+                <h2 id="canchas-del-dia">Canchas</h2>
                 <p>{hora.libres} de {hora.total} libres a las {hora.desde}</p>
               </div>
               <ZonasDelLocal desde={hora.desde} canchas={eleccion.canchas} elegidaId={elegida?.id} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />

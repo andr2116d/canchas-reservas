@@ -29,7 +29,7 @@ export function ReservarEnElSitio({ parametros }: { parametros: Parametros }) {
   return (
     <div className="pagina-de-la-reserva pagina-de-la-reserva--entrada">
       <FondoDelPartido />
-      <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" volver={{ href: "/", texto: "Volver al inicio" }} />
+      <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" />
       <div className="envoltura-del-sitio pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando turnos…" />}>
           <EleccionDeLaVisita parametros={parametros} />
