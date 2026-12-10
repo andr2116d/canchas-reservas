@@ -13,9 +13,11 @@ export const metadata: Metadata = { title: "Confirma tu reserva · La Previa" };
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
 async function TurnoDeLaDireccion({ parametros }: { parametros: Parametros }) {
-  const [{ cancha, fecha, desde }, club] = await Promise.all([parametros, consultarElClub()]);
+  const [{ cancha, fecha, desde, turnos }, club] = await Promise.all([parametros, consultarElClub()]);
   const texto = (valor: unknown) => (typeof valor === "string" ? valor : "");
-  const turno = leerTurnoElegido(new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde) }));
+  const turno = leerTurnoElegido(
+    new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde), turnos: texto(turnos) }),
+  );
   const tipo = club.canchas.find(({ id }) => id === turno?.canchaId)?.tipo;
   const volver = { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
   const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion) };

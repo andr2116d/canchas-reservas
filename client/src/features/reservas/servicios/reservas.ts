@@ -23,6 +23,20 @@ export interface CanchaDeLaReserva {
   tieneIluminacion: boolean;
 }
 
+/** Cada turno seguido de la reserva con su precio y su parte del adelanto. */
+export interface TurnoDelResumen {
+  desde: string;
+  hasta: string;
+  precio: string;
+  adelanto: string;
+}
+
+/** Otra cancha del mismo tipo libre durante todo el rango pedido. */
+export interface OtraCanchaLibre {
+  id: number;
+  nombre: string;
+}
+
 /** Lo que se ve antes de separar el turno, con las reglas vigentes. */
 export interface ResumenDeReserva {
   cancha: CanchaDeLaReserva & { id: number };
@@ -30,6 +44,7 @@ export interface ResumenDeReserva {
   desde: string;
   hasta: string;
   inicio: string;
+  turnos?: TurnoDelResumen[];
   precio: string;
   adelanto: string;
   porcentajeDeAdelanto: number;
@@ -129,6 +144,7 @@ export interface PedidoDeReserva {
   canchaId: number;
   fecha: string;
   desde: string;
+  turnos?: number;
   precio: string;
   adelanto: string;
   adicionales: number[];

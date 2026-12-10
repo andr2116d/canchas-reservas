@@ -140,4 +140,85 @@ describe("ConfirmarReserva", () => {
       expect(navegar.replace).toHaveBeenCalledWith("/iniciar-sesion?cancha=1&fecha=2026-11-28&desde=19%3A00"),
     );
   });
+
+  it("con varios turnos muestra el desglose por hora, explica la regla turno por turno y envía turnos al separar", async () => {
+    vi.mocked(consultarResumen).mockResolvedValue({
+      tipo: "consultado",
+      resumen: resumenDePrueba({
+        desde: "18:00",
+        hasta: "20:00",
+        precio: "140.00",
+        adelanto: "70.00",
+        turnos: [
+          { desde: "18:00", hasta: "19:00", precio: "60.00", adelanto: "30.00" },
+          { desde: "19:00", hasta: "20:00", precio: "80.00", adelanto: "40.00" },
+        ],
+      }),
+    });
+    vi.mocked(separarTurno).mockResolvedValue({ tipo: "separada", codigo: "M2T4K9" });
+    const usuario = userEvent.setup();
+    render(<ConfirmarReserva turno={{ canchaId: 1, fecha: "2026-11-28", desde: "18:00", turnos: 2 }} local={LOCAL} />);
+
+    const turno = await screen.findByRole("region", { name: "Tu turno" });
+    expect(turno).toHaveTextContent("18:00–20:00");
+    expect(turno).toHaveTextContent("2 turnos seguidos");
+    const detalle = within(turno).getByRole("list", { name: "Detalle por turno" });
+    expect(detalle).toHaveTextContent("18:00–19:00");
+    expect(detalle).toHaveTextContent("S/ 60.00");
+    expect(detalle).toHaveTextContent("Adelanto: S/ 30.00");
+    expect(detalle).toHaveTextContent("19:00–20:00");
+    expect(detalle).toHaveTextContent("S/ 80.00");
+    expect(detalle).toHaveTextContent("Adelanto: S/ 40.00");
+
+    const cancelacion = screen.getByRole("region", { name: "Si cancelas" });
+    expect(cancelacion).toHaveTextContent(/cada turno sigue esta regla según cuánto falte para su propio inicio/i);
+
+    await usuario.click(screen.getByRole("button", { name: "Separar Cancha 1 · 18:00–20:00" }));
+    expect(separarTurno).toHaveBeenCalledWith({
+      canchaId: 1,
+      fecha: "2026-11-28",
+      desde: "18:00",
+      turnos: 2,
+      precio: "140.00",
+      adelanto: "70.00",
+      adicionales: [],
+    });
+  });
+
+  it("si una hora del bloque se ocupó y el server sugiere otras canchas, ofrece cambiar con un toque", async () => {
+    vi.mocked(consultarResumen).mockResolvedValue({
+      tipo: "no-disponible",
+      mensaje: "El turno de las 19:00 ya no está libre. Elige otro horario u otra cancha.",
+      otrasCanchas: [{ id: 3, nombre: "Cancha 3" }],
+    });
+    render(<ConfirmarReserva turno={{ canchaId: 1, fecha: "2026-11-28", desde: "18:00", turnos: 2 }} local={LOCAL} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("El turno de las 19:00 ya no está libre.");
+    expect(screen.getByRole("link", { name: "Probar en Cancha 3" })).toHaveAttribute(
+      "href",
+      "/inicio/reservar/confirmar?cancha=3&fecha=2026-11-28&desde=18%3A00&turnos=2",
+    );
+  });
+
+  it("si al pulsar separar se ocupa una hora, muestra el aviso y los enlaces a las canchas alternas", async () => {
+    vi.mocked(consultarResumen).mockResolvedValue({
+      tipo: "consultado",
+      resumen: resumenDePrueba({ desde: "18:00", hasta: "20:00", precio: "140.00", adelanto: "70.00" }),
+    });
+    vi.mocked(separarTurno).mockResolvedValue({
+      tipo: "rechazada",
+      mensaje: "El turno de las 19:00 ya no está libre. Elige otro horario u otra cancha.",
+      otrasCanchas: [{ id: 2, nombre: "Cancha 2" }],
+    });
+    const usuario = userEvent.setup();
+    render(<ConfirmarReserva turno={{ canchaId: 1, fecha: "2026-11-28", desde: "18:00", turnos: 2 }} local={LOCAL} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Separar Cancha 1 · 18:00–20:00" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("El turno de las 19:00 ya no está libre.");
+    expect(screen.getByRole("link", { name: "Probar en Cancha 2" })).toHaveAttribute(
+      "href",
+      "/inicio/reservar/confirmar?cancha=2&fecha=2026-11-28&desde=18%3A00&turnos=2",
+    );
+  });
 });

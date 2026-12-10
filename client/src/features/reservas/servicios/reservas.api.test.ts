@@ -35,6 +35,23 @@ describe("consultarResumen", () => {
 
     await expect(consultarResumen(TURNO)).resolves.toEqual({ tipo: "sin-sesion" });
   });
+
+  it("envía turnos cuando es mayor a uno y devuelve las canchas alternas ante un 409", async () => {
+    const fetch = responder(409, {
+      mensaje: "El turno de las 20:00 ya no está libre. Elige otro horario u otra cancha.",
+      errores: {},
+      datos: { ocupados: ["20:00"], otrasCanchas: [{ id: 5, nombre: "Cancha 5" }] },
+    });
+
+    const resultado = await consultarResumen({ ...TURNO, turnos: 2 });
+
+    expect(fetch.mock.calls[0][0]).toBe("/api/reservas/resumen?canchaId=3&fecha=2026-11-28&desde=19%3A00&turnos=2");
+    expect(resultado).toEqual({
+      tipo: "no-disponible",
+      mensaje: "El turno de las 20:00 ya no está libre. Elige otro horario u otra cancha.",
+      otrasCanchas: [{ id: 5, nombre: "Cancha 5" }],
+    });
+  });
 });
 
 describe("separarTurno", () => {
@@ -70,5 +87,22 @@ describe("separarTurno", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(separarTurno(PEDIDO)).resolves.toMatchObject({ tipo: "rechazada", mensaje: expect.stringContaining("conexión") });
+  });
+
+  it("envía turnos cuando hay varios y conserva las canchas alternas si alguna hora se ocupó", async () => {
+    const fetch = responder(409, {
+      mensaje: "El turno de las 20:00 ya no está libre. Elige otro horario u otra cancha.",
+      errores: {},
+      datos: { ocupados: ["20:00"], otrasCanchas: [{ id: 4, nombre: "Cancha 4" }] },
+    });
+
+    const resultado = await separarTurno({ ...PEDIDO, turnos: 2 });
+
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ ...PEDIDO, turnos: 2 });
+    expect(resultado).toEqual({
+      tipo: "rechazada",
+      mensaje: "El turno de las 20:00 ya no está libre. Elige otro horario u otra cancha.",
+      otrasCanchas: [{ id: 4, nombre: "Cancha 4" }],
+    });
   });
 });
