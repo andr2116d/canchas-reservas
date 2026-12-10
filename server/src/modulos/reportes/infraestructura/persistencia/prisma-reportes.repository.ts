@@ -25,6 +25,16 @@ function centimos(monto: Prisma.Decimal) {
   return monto.times(100).toNumber();
 }
 
+/** Lo que cuenta un pago o una devolución y el redondeo en efectivo que no pasó por la caja. */
+const MOVIMIENTO = { monto: true, redondeo: true } as const;
+
+function delMovimiento(fila: {
+  monto: Prisma.Decimal;
+  redondeo: Prisma.Decimal;
+}) {
+  return { centimos: centimos(fila.monto), redondeo: centimos(fila.redondeo) };
+}
+
 @Injectable()
 export class PrismaReportesRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -44,12 +54,16 @@ export class PrismaReportesRepository {
         }),
         this.prisma.pago.findMany({
           where: { registradoEn: rango },
-          select: { concepto: true, monto: true, reserva: { select: RESERVA } },
+          select: {
+            concepto: true,
+            ...MOVIMIENTO,
+            reserva: { select: RESERVA },
+          },
         }),
         this.prisma.devolucionEntregada.findMany({
           where: { entregadaEn: rango },
           select: {
-            monto: true,
+            ...MOVIMIENTO,
             cancelacion: { select: { reserva: { select: RESERVA } } },
           },
         }),
@@ -64,14 +78,14 @@ export class PrismaReportesRepository {
         pagado: pagadoDeLasFilas(pagos).centimos,
         motivo: cancelacion?.motivo,
       })),
-      pagos: pagos.map(({ concepto, monto, reserva }) => ({
+      pagos: pagos.map(({ concepto, reserva, ...fila }) => ({
         reserva: datosDelTurno(reserva),
         concepto,
-        centimos: centimos(monto),
+        ...delMovimiento(fila),
       })),
-      devoluciones: devoluciones.map(({ monto, cancelacion }) => ({
+      devoluciones: devoluciones.map(({ cancelacion, ...fila }) => ({
         reserva: datosDelTurno(cancelacion.reserva),
-        centimos: centimos(monto),
+        ...delMovimiento(fila),
       })),
     };
   }

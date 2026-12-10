@@ -20,7 +20,7 @@ describe('Consultar el dashboard en Postgres', () => {
   afterAll(() => app?.close());
   beforeEach(() => limpiarTablas(prisma));
 
-  it('cruza el saldo de cada turno con todos sus pagos y agrupa el cobro por fecha del movimiento', async () => {
+  it('cruza el saldo de cada turno con sus pagos, agrupa el cobro por fecha y separa el redondeo en efectivo', async () => {
     const { administrador, canchas } = await prepararElLocal(app);
     await unJugadorMas(app, 1);
     const titular = await prisma.usuario.findFirstOrThrow({
@@ -76,6 +76,15 @@ describe('Consultar el dashboard en Postgres', () => {
           monto: 40,
           registradoEn: momentoEnLima(hoy, '00:00'),
         },
+        // En efectivo se recibieron 19.90 por un saldo de 19.95.
+        {
+          ...datosDePago,
+          reservaId: fuera.id,
+          concepto: 'SALDO',
+          monto: 19.95,
+          redondeo: 0.05,
+          registradoEn: momentoEnLima(hoy, '13:00'),
+        },
       ],
     });
 
@@ -94,8 +103,9 @@ describe('Consultar el dashboard en Postgres', () => {
         'turnos-programados': 1,
         'ingreso-proyectado': 6000,
         'saldo-por-cobrar': 3000,
-        'ingreso-cobrado': 4000,
+        'ingreso-cobrado': 5990,
         'cargos-material': 1250,
+        'redondeo-a-favor': 5,
       },
       detalle: {
         indicador: 'saldo-por-cobrar',
@@ -104,7 +114,11 @@ describe('Consultar el dashboard en Postgres', () => {
     });
     const cobrado = await consultar('ingreso-cobrado');
     expect(cobrado.body.detalle.reservas).toMatchObject([
-      { codigo: fuera.codigo, aporte: 4000 },
+      { codigo: fuera.codigo, aporte: 5990 },
+    ]);
+    const redondeo = await consultar('redondeo-a-favor');
+    expect(redondeo.body.detalle.reservas).toMatchObject([
+      { codigo: fuera.codigo, aporte: 5 },
     ]);
   });
 });
