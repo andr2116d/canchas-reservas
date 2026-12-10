@@ -32,7 +32,7 @@ test.beforeAll(async ({ browser }) => {
   canchas = await prepararElLocal(browser);
   const administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
   // La verificación del banco puede tardar: el turno se retiene 15 minutos.
   expect((await guardarRegla(administracion.request, "/api/plazo-de-pago", { minutos: "15" })).ok()).toBe(true);
   await administracion.close();

@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // La regla de cancelación es una sola para el local: las pruebas que guardan van en orden y en un solo proyecto.
 test.describe.configure({ mode: "serial" });
@@ -47,9 +48,7 @@ test.describe("en escritorio", () => {
     await regla(page).getByRole("button", { name: "Guardar regla" }).click();
 
     await expect(rango(page, 2).getByText("Ingresa el porcentaje que se devuelve.")).toBeVisible();
-    const respuesta = await page.request.put("/api/cancelacion/regla", {
-      data: { rangos: [{ desdeHoras: "-1", porcentaje: "100", ofreceCredito: false }] },
-    });
+    const respuesta = await guardarRegla(page.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "-1", porcentaje: "100", ofreceCredito: false }] });
     expect(respuesta.status()).toBe(400);
   });
 

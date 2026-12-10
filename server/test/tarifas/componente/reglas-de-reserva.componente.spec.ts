@@ -234,7 +234,7 @@ describe('Componente de las reglas de reserva', () => {
       await api()
         .put('/api/cancelacion/regla')
         .set('Cookie', administrador)
-        .send(cuerpo)
+        .send({ ...cuerpo, versionLeida: null })
         .expect(400);
     });
 

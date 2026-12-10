@@ -8,6 +8,7 @@ import { altaPorRecepcion, campo, datosDeCliente, reservarPorRecepcion } from ".
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   canchaId = await canchaDePrueba(administracion.request, cancha);
-  const regla = await administracion.request.put("/api/cancelacion/regla", { data: REGLA });
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA);
   expect(regla.status(), await regla.text()).toBe(200);
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 13 : 12);
   recepcion = await browser.newContext();

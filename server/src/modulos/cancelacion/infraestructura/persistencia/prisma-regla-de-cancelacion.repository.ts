@@ -7,10 +7,12 @@ import {
   CIFRADOR,
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import { ReglaDeCancelacion } from '../../dominio/regla-de-cancelacion';
 import type {
+  DecidirRegla,
   ReglaDeCancelacionRepository,
   VersionDeLaRegla,
 } from '../../dominio/regla-de-cancelacion.repository';
@@ -20,11 +22,11 @@ const COMPLETA = {
   guardadaPor: { select: COLUMNAS_DEL_AUTOR },
 } as const satisfies Prisma.ReglaDeCancelacionInclude;
 
-// La más reciente primero; el id desempata dos guardados en el mismo milisegundo.
-const MAS_RECIENTE_PRIMERO = [
-  { guardadaEn: 'desc' },
-  { id: 'desc' },
-] as const satisfies Prisma.ReglaDeCancelacionOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.ReglaDeCancelacionOrderByWithRelationInput;
 
 type FilaDeLaRegla = Prisma.ReglaDeCancelacionGetPayload<{
   include: typeof COMPLETA;
@@ -42,7 +44,7 @@ export class PrismaReglaDeCancelacionRepository implements ReglaDeCancelacionRep
 
   async vigente(): Promise<VersionDeLaRegla | undefined> {
     const fila = await this.prisma.reglaDeCancelacion.findFirst({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: COMPLETA,
     });
     return fila ? this.aVersion(fila) : undefined;
@@ -50,38 +52,39 @@ export class PrismaReglaDeCancelacionRepository implements ReglaDeCancelacionRep
 
   async historial(): Promise<VersionDeLaRegla[]> {
     const filas = await this.prisma.reglaDeCancelacion.findMany({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: COMPLETA,
       take: LIMITE_DEL_HISTORIAL,
     });
     return filas.map((fila) => this.aVersion(fila));
   }
 
-  guardarSiCambia(
-    regla: ReglaDeCancelacion,
-    guardadaPorId: number,
-    guardadaEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDeLaRegla }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez: dos iguales al mismo tiempo no se duplican.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('regla_de_cancelacion'))::text`;
-      const actual = await tx.reglaDeCancelacion.findFirst({
-        orderBy: [...MAS_RECIENTE_PRIMERO],
-        include: COMPLETA,
-      });
-      if (actual && this.aVersion(actual).regla.igualA(regla)) {
-        return { cambio: false, version: this.aVersion(actual) };
-      }
-      const creada = await tx.reglaDeCancelacion.create({
-        data: {
-          guardadaPorId,
-          guardadaEn,
-          rangos: { create: [...regla.rangos] },
-        },
-        include: COMPLETA,
-      });
-      return { cambio: true, version: this.aVersion(creada) };
-    });
+  async guardarSegun(
+    decidir: DecidirRegla,
+    autor: { id: number; en: Date },
+  ): Promise<{ cambio: boolean; vigente: VersionDeLaRegla | undefined }> {
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'regla_de_cancelacion',
+        ultima: (tx) =>
+          tx.reglaDeCancelacion.findFirst({
+            orderBy: LA_ULTIMA_PRIMERO,
+            include: COMPLETA,
+          }),
+        agregar: (tx, regla: ReglaDeCancelacion) =>
+          tx.reglaDeCancelacion.create({
+            data: {
+              guardadaPorId: autor.id,
+              guardadaEn: autor.en,
+              rangos: { create: [...regla.rangos] },
+            },
+            include: COMPLETA,
+          }),
+      },
+      (fila) => decidir(fila && this.aVersion(fila)),
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private aVersion(fila: FilaDeLaRegla): VersionDeLaRegla {

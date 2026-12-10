@@ -1,5 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { ConsultarAdelantoUseCase } from '../modulos/adelanto/aplicacion/consultar-adelanto.use-case';
+import { ConsultarReglaDeCancelacionUseCase } from '../modulos/cancelacion/aplicacion/consultar-regla-de-cancelacion.use-case';
 import { ConsultarPlazoDePagoUseCase } from '../modulos/plazo-de-pago/aplicacion/consultar-plazo-de-pago.use-case';
 import { ConsultarTarifasUseCase } from '../modulos/tarifas/aplicacion/consultar-tarifas.use-case';
 
@@ -11,14 +12,16 @@ const versionDe = (consultada: { vigente?: { version: number } | null }) =>
  * Si alguien guarda otra mientras tanto, el comando falla y se vuelve a correr.
  */
 export async function versionesVigentes(app: INestApplicationContext) {
-  const [tarifas, adelanto, plazo] = await Promise.all([
+  const [tarifas, regla, adelanto, plazo] = await Promise.all([
     app.get(ConsultarTarifasUseCase).ejecutar(),
+    app.get(ConsultarReglaDeCancelacionUseCase).ejecutar(),
     app.get(ConsultarAdelantoUseCase).ejecutar(),
     app.get(ConsultarPlazoDePagoUseCase).ejecutar(),
   ]);
   return {
     tarifa: (tipo: string) =>
       versionDe(tarifas.tarifas.find((delTipo) => delTipo.tipo === tipo) ?? {}),
+    regla: versionDe(regla),
     adelanto: versionDe(adelanto),
     plazo: versionDe(plazo),
   };

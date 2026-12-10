@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { expect, type APIRequestContext } from "@playwright/test";
 import { enLaBase } from "../../soporte/base-de-pruebas";
 import { fechaDeLima } from "../../soporte/local-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 const LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codigoNuevo = () => Array.from({ length: 6 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
@@ -20,9 +21,7 @@ const turnos = [
 ] as const;
 
 export async function prepararDashboard(admin: APIRequestContext, recepcionistaId: number, jugadorId: number) {
-  const regla = await admin.put("/api/cancelacion/regla", {
-    data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] },
-  });
+  const regla = await guardarRegla(admin, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
   expect(regla.status(), await regla.text()).toBe(200);
   const cancha = await admin.post("/api/canchas", { data: { canchas: [{
     nombre: `Dashboard ${codigoNuevo()}`, tipo: "FUTBOL_5",

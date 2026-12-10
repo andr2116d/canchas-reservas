@@ -4,7 +4,7 @@ const CAMBIO_MIENTRAS_SE_EDITABA = 409;
 const TARIFA = /^\/api\/tarifas\/([A-Z_0-9]+)$/;
 
 /** Las rutas de las reglas que se guardan sobre la versión leída. */
-const CON_VERSIONES = [TARIFA, /^\/api\/plazo-de-pago$/, /^\/api\/adelanto$/, /^\/api\/ventana-de-llegada$/, /^\/api\/tope-de-turnos$/];
+const CON_VERSIONES = [TARIFA, /^\/api\/plazo-de-pago$/, /^\/api\/adelanto$/, /^\/api\/ventana-de-llegada$/, /^\/api\/tope-de-turnos$/, /^\/api\/cancelacion\/regla$/];
 
 export const tieneVersiones = (ruta: string) => CON_VERSIONES.some((patron) => patron.test(ruta));
 

@@ -16,6 +16,21 @@ interface ReglaConVersion {
 
 const REGLAS: ReglaConVersion[] = [
   {
+    nombre: 'la regla de cancelación',
+    ruta: '/api/cancelacion/regla',
+    valores: [100, 90, 80, 70, 60, 50, 40, 30].map((porcentaje) => ({
+      rangos: [
+        {
+          desdeHoras: '24',
+          porcentaje: String(porcentaje),
+          ofreceCredito: false,
+        },
+        { desdeHoras: '0', porcentaje: '0', ofreceCredito: false },
+      ],
+    })),
+    versiones: (prisma) => prisma.reglaDeCancelacion.count(),
+  },
+  {
     nombre: 'la tarifa de fútbol 7',
     ruta: '/api/tarifas/FUTBOL_7',
     valores: ['50', '55', '60', '65', '70', '75', '80', '85'].map(

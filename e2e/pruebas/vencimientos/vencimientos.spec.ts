@@ -41,7 +41,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 8 : 7);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
 });
 
 test.afterAll(() => administracion.close());

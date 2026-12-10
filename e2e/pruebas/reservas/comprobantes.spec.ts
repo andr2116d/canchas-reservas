@@ -4,6 +4,7 @@ import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // La emisión firma de verdad y envía al servicio de pruebas de SUNAT (server/.env con SUNAT_CERTIFICADO).
 test.skip(!process.env.SUNAT_CERTIFICADO, "Solo con el certificado de SUNAT en server/.env: sin él, el server no emite comprobantes.");
@@ -29,7 +30,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   canchas = await prepararElLocal(browser);
   const administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
   const { vigente } = (await (await administracion.request.get("/api/datos-del-local")).json()) as { vigente: unknown };
   if (!vigente) expect((await administracion.request.put("/api/datos-del-local", { data: DATOS_DEL_LOCAL })).ok()).toBe(true);
   await administracion.close();

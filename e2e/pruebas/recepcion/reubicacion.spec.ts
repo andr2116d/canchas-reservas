@@ -40,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const regla = await administracion.request.put("/api/cancelacion/regla", { data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] } });
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
   expect(regla.status(), await regla.text()).toBe(200);
   canchas = await prepararLasCanchas(administracion.request);
   recepcion = await browser.newContext();

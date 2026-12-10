@@ -7,6 +7,7 @@ import { abrirLaHora, cancha } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Cambia el horario del local: corre al final de todo y en orden.
 test.describe.configure({ mode: "serial" });
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   const regla = { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] };
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: regla })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", regla)).ok()).toBe(true);
   const jugador = await browser.newContext();
   await registrarPorApi(jugador.request);
   codigo = await separarPorApi(jugador.request, { canchaId: canchas["Disp Uno"], fecha, desde: "22:30" });

@@ -5,6 +5,7 @@ import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { altaPorRecepcion, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 const propia = "/api/recepcion/caja";
 const todas = "/api/administracion/caja/cierres";
@@ -20,9 +21,7 @@ test.beforeAll(async ({ browser }) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const regla = await administracion.request.put("/api/cancelacion/regla", {
-    data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] },
-  });
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
   expect(regla.status(), await regla.text()).toBe(200);
   const respuesta = await administracion.request.post("/api/canchas", {
     data: { canchas: [{ nombre: `Caja ${randomUUID().slice(0, 8)}`, tipo: "FUTBOL_5",

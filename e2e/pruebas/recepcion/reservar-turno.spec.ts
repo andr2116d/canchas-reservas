@@ -37,9 +37,9 @@ test.beforeAll(async ({ browser }, info) => {
   canchas = await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const regla = await administracion.request.put("/api/cancelacion/regla", { data: { rangos: [
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", { rangos: [
     { desdeHoras: "24", porcentaje: "100", ofreceCredito: true }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false },
-  ] } });
+  ] });
   expect(regla.ok()).toBe(true);
   recepcion = await browser.newContext();
   recepcionistaId = (await entrarComoRecepcion(await recepcion.newPage())).id;

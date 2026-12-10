@@ -115,7 +115,9 @@ async function guardarLasReglas(
     ),
     resultado(
       'Regla de cancelación',
-      await app.get(DefinirReglaDeCancelacionUseCase).ejecutar(cancelacion, id),
+      await app
+        .get(DefinirReglaDeCancelacionUseCase)
+        .ejecutar({ ...cancelacion, versionLeida: versiones.regla }, id),
     ),
     resultado(
       'Adelanto',
