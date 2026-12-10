@@ -2,6 +2,7 @@ import { prepararElClub as preparar } from '../../../../test/club/fabricas/club-
 import { unosDatosDelLocal } from '../../../../test/datos-del-local/fabricas/datos-del-local-validos';
 import { PorcentajeDeAdelanto } from '../../adelanto/api-adelanto';
 import { MinutosParaPagar } from '../../plazo-de-pago/api-plazo-de-pago';
+import { TopeDeTurnos } from '../../tope-de-turnos/api-tope-de-turnos';
 import { ReglaDeCancelacion } from '../../cancelacion/api-cancelacion';
 import { construirHorario } from '../../horario/api-horario';
 import { construirTarifa } from '../../tarifas/api-tarifas';
@@ -51,7 +52,7 @@ function unHorario(apertura: { lunes: string; sabado: string }) {
 }
 
 describe('Consultar lo que se muestra del club', () => {
-  it('sin nada guardado no inventa precios, horario, adelanto ni regla; el plazo y la llegada son los que rigen por defecto', async () => {
+  it('sin nada guardado no inventa precios, horario, adelanto ni regla; el plazo, la llegada y el tope son los que rigen por defecto', async () => {
     const { consultar } = preparar();
 
     await expect(consultar.ejecutar()).resolves.toEqual({
@@ -64,7 +65,18 @@ describe('Consultar lo que se muestra del club', () => {
       local: null,
       minutosParaPagar: 15,
       llegada: { minutosAntes: 30, minutosDespues: 15 },
+      turnosPorReserva: 4,
     });
+  });
+
+  it('da el tope de turnos seguidos que guardó administración', async () => {
+    const { consultar, topes } = preparar();
+    await topes.guardarSegun(() => TopeDeTurnos.restaurar(6), {
+      id: 1,
+      en: new Date(0),
+    });
+
+    expect((await consultar.ejecutar()).turnosPorReserva).toBe(6);
   });
 
   it('da el plazo para pagar y la ventana de llegada que guardó administración', async () => {

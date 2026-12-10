@@ -1,3 +1,7 @@
+import {
+  TopeDeTurnosModule,
+  TopeVigenteUseCase,
+} from '../tope-de-turnos/api-tope-de-turnos';
 import { Module } from '@nestjs/common';
 import {
   ADELANTO_REPOSITORY,
@@ -47,7 +51,10 @@ type ReglasDelClub = Pick<
 const REGLAS_DEL_CLUB = Symbol('REGLAS_DEL_CLUB');
 
 /** Lo que rige al separar un turno: el plazo para pagarlo y la ventana de llegada. */
-type CondicionesDeReserva = Pick<DependenciasDelClub, 'plazo' | 'llegada'>;
+type CondicionesDeReserva = Pick<
+  DependenciasDelClub,
+  'plazo' | 'llegada' | 'tope'
+>;
 const CONDICIONES_DE_RESERVA = Symbol('CONDICIONES_DE_RESERVA');
 
 /** Información pública del club para la portada y las páginas legales. */
@@ -59,6 +66,7 @@ const CONDICIONES_DE_RESERVA = Symbol('CONDICIONES_DE_RESERVA');
     CancelacionModule,
     DatosDelLocalModule,
     PlazoDePagoModule,
+    TopeDeTurnosModule,
   ],
   controllers: [ClubController],
   providers: [
@@ -83,8 +91,13 @@ const CONDICIONES_DE_RESERVA = Symbol('CONDICIONES_DE_RESERVA');
       useFactory: (
         plazo: PlazoVigenteUseCase,
         llegada: VentanaDeLlegadaUseCase,
-      ): CondicionesDeReserva => ({ plazo, llegada }),
-      inject: [PlazoVigenteUseCase, VentanaDeLlegadaUseCase],
+        tope: TopeVigenteUseCase,
+      ): CondicionesDeReserva => ({ plazo, llegada, tope }),
+      inject: [
+        PlazoVigenteUseCase,
+        VentanaDeLlegadaUseCase,
+        TopeVigenteUseCase,
+      ],
     },
     {
       provide: ConsultarElClubUseCase,

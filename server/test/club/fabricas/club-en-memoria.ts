@@ -2,6 +2,7 @@ import { DatosPublicosDelLocalUseCase } from '../../../src/modulos/datos-del-loc
 import { DefinirDatosDelLocalUseCase } from '../../../src/modulos/datos-del-local/aplicacion/definir-datos-del-local.use-case';
 import { VentanaDeLlegadaUseCase } from '../../../src/modulos/adelanto/api-adelanto';
 import { PlazoVigenteUseCase } from '../../../src/modulos/plazo-de-pago/api-plazo-de-pago';
+import { TopeVigenteUseCase } from '../../../src/modulos/tope-de-turnos/api-tope-de-turnos';
 import { ConsultarElClubUseCase } from '../../../src/modulos/club/aplicacion/consultar-el-club.use-case';
 import { EnMemoriaAdelantoRepository } from '../../adelanto/dobles/en-memoria-adelanto.repository';
 import { EnMemoriaVentanasDeLlegada } from '../../adelanto/dobles/en-memoria-ventanas-de-llegada';
@@ -11,6 +12,7 @@ import { EnMemoriaDatosDelLocalRepository } from '../../datos-del-local/dobles/e
 import { EnMemoriaHorarioRepository } from '../../horario/dobles/en-memoria-horario.repository';
 import { EnMemoriaPlazoDePagoRepository } from '../../plazo-de-pago/dobles/en-memoria-plazo-de-pago.repository';
 import { EnMemoriaTarifaRepository } from '../../tarifas/dobles/en-memoria-tarifa.repository';
+import { EnMemoriaTopeDeTurnosRepository } from '../../tope-de-turnos/dobles/en-memoria-tope-de-turnos.repository';
 import { CatalogoDePrueba } from '../dobles/catalogo-de-prueba';
 
 /** La consulta del club con todo en memoria, y cada repositorio para cargarle lo que la prueba necesita. */
@@ -23,6 +25,7 @@ export function prepararElClub() {
   const datosDelLocal = new EnMemoriaDatosDelLocalRepository();
   const plazos = new EnMemoriaPlazoDePagoRepository();
   const ventanas = new EnMemoriaVentanasDeLlegada();
+  const topes = new EnMemoriaTopeDeTurnosRepository();
   const consultar = new ConsultarElClubUseCase({
     tarifas,
     horarios,
@@ -32,6 +35,7 @@ export function prepararElClub() {
     local: new DatosPublicosDelLocalUseCase(datosDelLocal),
     plazo: new PlazoVigenteUseCase(plazos),
     llegada: new VentanaDeLlegadaUseCase(ventanas, new RelojDePrueba()),
+    tope: new TopeVigenteUseCase(topes),
   });
   const definirLocal = new DefinirDatosDelLocalUseCase(
     datosDelLocal,
@@ -47,5 +51,6 @@ export function prepararElClub() {
     definirLocal,
     plazos,
     ventanas,
+    topes,
   };
 }

@@ -6,6 +6,7 @@ import type {
   VentanaDeLlegadaUseCase,
 } from '../../adelanto/api-adelanto';
 import type { PlazoVigenteUseCase } from '../../plazo-de-pago/api-plazo-de-pago';
+import type { TopeVigenteUseCase } from '../../tope-de-turnos/api-tope-de-turnos';
 import type { DatosPublicosDelLocalUseCase } from '../../datos-del-local/api-datos-del-local';
 import type {
   RangoDeCancelacion,
@@ -50,6 +51,8 @@ export interface ClubPublico {
   minutosParaPagar: number;
   /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
   llegada: VentanaDeLlegada;
+  /** Cuántos turnos seguidos puede tener una reserva hecha en la web: el vigente o el de por defecto. */
+  turnosPorReserva: number;
 }
 
 /** Los datos del local tal como se muestran al público. */
@@ -73,6 +76,7 @@ export interface DependenciasDelClub {
   local: Pick<DatosPublicosDelLocalUseCase, 'vigentes'>;
   plazo: Pick<PlazoVigenteUseCase, 'ejecutar'>;
   llegada: Pick<VentanaDeLlegadaUseCase, 'consultar'>;
+  tope: Pick<TopeVigenteUseCase, 'ejecutar'>;
 }
 
 function diasQueAbre(horario: HorarioSemanal): DiaDelClub[] {
@@ -120,16 +124,18 @@ export class ConsultarElClubUseCase {
     };
   }
 
-  /** El plazo para pagar y la ventana de llegada que rigen para una reserva nueva. */
+  /** El plazo para pagar, la ventana de llegada y el tope de turnos que rigen para una reserva nueva. */
   private async condicionesDeReserva() {
-    const [plazo, llegada] = await Promise.all([
+    const [plazo, llegada, tope] = await Promise.all([
       this.de.plazo.ejecutar(),
       this.de.llegada.consultar(),
+      this.de.tope.ejecutar(),
     ]);
     const { minutosAntes, minutosDespues } = llegada.vigente ?? llegada.inicial;
     return {
       minutosParaPagar: plazo.valor,
       llegada: { minutosAntes, minutosDespues },
+      turnosPorReserva: tope.valor,
     };
   }
 
