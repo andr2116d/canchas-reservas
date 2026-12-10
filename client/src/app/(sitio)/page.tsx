@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
+import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { ArmaTuPartido } from "@/features/disponibilidad/componentes/partido/arma-tu-partido";
 import { ProveedorDelPartido } from "@/features/disponibilidad/componentes/partido/contexto-del-partido";
@@ -15,13 +16,14 @@ import { tituloDePrecios } from "@/features/portada/utilidades/cuenta-del-turno"
 
 /** Las secciones que dependen de lo que guardó administración: cada una resume su página. */
 async function SeccionesDelClub() {
-  const club = await consultarElClub();
+  const [club, sesion] = await Promise.all([consultarElClub(), sesionDeLaVisita()]);
   return (
     <>
       <MarcadorDelLocal club={club} />
       <section id="canchas" aria-labelledby="canchas-titulo" className="seccion-del-local">
         <PlanoDelLocal
           canchas={club.canchas}
+          conSesionDeJugador={sesion?.rol === "JUGADOR"}
           encabezado={<EncabezadoDeLaPortada id="canchas" antetitulo="Nuestras canchas" titulo="El local, desde arriba." bajada="Las libres se ven en verde vivo. Toca cualquier cancha para ver cuándo está libre y reservarla." oscura />}
         />
       </section>

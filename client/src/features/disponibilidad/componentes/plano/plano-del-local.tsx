@@ -62,6 +62,7 @@ function useCanchaDeLaTarjeta(tipos: TipoDelMapa[], elegido: TipoDeCancha | unde
 
 interface PlanoDelLocalProps {
   canchas: CanchaDelClub[];
+  conSesionDeJugador: boolean;
   /** El título de la sección: va sobre la maqueta, donde el otro tamaño se apaga. */
   encabezado: ReactNode;
 }
@@ -70,7 +71,7 @@ interface PlanoDelLocalProps {
  * El local como una maqueta a la hora elegida: de día con sol, al atardecer y de noche bajo los
  * reflectores. Debajo, la hora y la cancha que se ofrece. El orden es por nombre, no el del local real.
  */
-export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
+export function PlanoDelLocal({ canchas, conSesionDeJugador, encabezado }: PlanoDelLocalProps) {
   const vista = useVistaDelPartido(canchas);
   const { elegido, tipos, estados, hora } = vista;
   const tablero = useRef<HTMLDivElement>(null);
@@ -90,7 +91,7 @@ export function PlanoDelLocal({ canchas, encabezado }: PlanoDelLocalProps) {
       {vista.activa && (
         <>
           <TiempoDelPlano momento={vista.momento} estados={delElegido} />
-          <TarjetaDeLaCancha detalles={detalles} canchaId={tarjeta.id} esSugerida={tarjeta.esSugerida} />
+          <TarjetaDeLaCancha detalles={detalles} canchaId={tarjeta.id} esSugerida={tarjeta.esSugerida} conSesionDeJugador={conSesionDeJugador} />
         </>
       )}
     </div>
