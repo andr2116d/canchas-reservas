@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
-import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { FondoDelPartido } from "@/compartido/sitio/fondo-del-partido";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { contextoDeLaVisita } from "../../utilidades/contexto-de-la-visita";
@@ -21,7 +20,7 @@ async function EleccionDeLaVisita({ parametros }: { parametros: Parametros }) {
   const [club, sesion, valores] = await Promise.all([consultarElClub(), sesionDeLaVisita(), parametros]);
   const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
   const inicial = leerEleccionDeLaDireccion(soloTextos(valores));
-  return <ElegirTurno key={direccionDeLaEleccion(inicial)} contexto={contextoDeLaVisita(sesion)} inicial={inicial} caracteristicas={caracteristicas} />;
+  return <ElegirTurno contexto={contextoDeLaVisita(sesion)} inicial={inicial} caracteristicas={caracteristicas} />;
 }
 
 /** Página pública para elegir un turno, de noche de estadio: cualquiera mira; para reservar se entra con la cuenta. */

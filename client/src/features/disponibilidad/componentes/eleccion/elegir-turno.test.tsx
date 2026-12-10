@@ -126,6 +126,19 @@ describe("ElegirTurno", () => {
     expect(await screen.findByRole("group", { name: `Canchas a las ${desde}` })).toBeVisible();
   });
 
+  it("si el enlace cambia de día con la misma hora, parte de nuevo con lo que trae", async () => {
+    const usuario = userEvent.setup();
+    vi.mocked(consultarMapa).mockImplementation(async (fecha) => ({ tipo: "consultado", mapa: mapaDePrueba({ fecha: fecha ?? "2026-11-25" }) }));
+    const { rerender } = render(<ElegirTurno contexto="publico" inicial={{ fecha: "2026-11-25", desde: "17:00" }} />);
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar horario" }));
+    await usuario.click(within(horas()).getByRole("button", { name: /^18:00/ }));
+
+    rerender(<ElegirTurno contexto="publico" inicial={{ fecha: "2026-11-26", desde: "17:00" }} />);
+
+    expect(await screen.findByRole("group", { name: "Canchas a las 17:00" })).toBeVisible();
+    expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-26", expect.any(AbortSignal));
+  });
+
   it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {
     mostrar(mapaDePrueba(), "publico", { inicial: { desde: "17:00" } });
 

@@ -3,6 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
+import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
 import { diaLargo } from "@/compartido/ui/textos-del-local";
@@ -188,7 +189,10 @@ function EleccionDelTurno({ contexto, inicial, caracteristicas }: ElegirTurnoPro
   );
 }
 
-/** El día, la hora y la cancha en vivo. Cada visita con una hora en la dirección parte de esa hora. */
+/**
+ * El día, la hora y la cancha en vivo. Parte de nuevo cuando cambia lo que trae la dirección y,
+ * si trae una hora, también al volver a la página: Next la oculta sin desmontarla.
+ */
 export function ElegirTurno(props: ElegirTurnoProps) {
   const [visita, setVisita] = useState(0);
   const horaEnLaDireccion = props.inicial?.desde;
@@ -196,5 +200,5 @@ export function ElegirTurno(props: ElegirTurnoProps) {
     if (horaEnLaDireccion) return () => setVisita((anterior) => anterior + 1);
   }, [horaEnLaDireccion]);
 
-  return <EleccionDelTurno key={visita} {...props} />;
+  return <EleccionDelTurno key={`${direccionDeLaEleccion(props.inicial ?? {})}#${visita}`} {...props} />;
 }
