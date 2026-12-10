@@ -18,6 +18,7 @@ import type {
 } from '../../aplicacion/ausencia-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
 
 const CAMPOS = {
   id: true,
@@ -92,6 +93,12 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
   ) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Al volver a confirmarse ocupa su turno otra vez: espera a las demás de su cancha.
+        const reserva = await tx.reserva.findUnique({
+          where: { codigo },
+          select: { canchaId: true },
+        });
+        if (reserva) await esperarTurnoEnLaCancha(tx, reserva.canchaId);
         const fila = await this.bloquear(tx, codigo);
         exigir(this.aReserva(fila));
         const [vigente] = fila.ausencias;

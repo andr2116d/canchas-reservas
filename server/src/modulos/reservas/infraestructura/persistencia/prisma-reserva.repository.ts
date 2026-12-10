@@ -17,6 +17,7 @@ import type {
 } from '../../dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error';
 import { TurnosPendientesError } from '../../dominio/turnos-pendientes.error';
+import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
 import { exigirCanchaComoSeEligio } from './cancha-de-la-reserva';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { vencerPendientes } from './vencer-pendientes';
@@ -127,6 +128,7 @@ export class PrismaReservaRepository implements ReservaRepository {
   ): Promise<ReservaExpirada[]> {
     const { titularId, canchaId, inicio, fin, creadaEn } = reserva;
     await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${titularId} FOR UPDATE`;
+    await esperarTurnoEnLaCancha(tx, canchaId);
     await exigirCanchaComoSeEligio(tx, reserva);
     const expiradas = await vencerPendientes(
       tx,
