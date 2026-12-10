@@ -12,7 +12,7 @@ describe('cargo por material perdido o roto', () => {
     expect(total.enSoles()).toBe('0.00');
   });
 
-  it('cobra solo las unidades perdidas o rotas y suma en céntimos', () => {
+  it('cobra solo las unidades perdidas o rotas, cada línea a 10 céntimos hacia abajo', () => {
     const { subtotales, total } = calcularCargoPorMaterial([
       { entregadas: 4, devueltasEnBuenEstado: 2, precioPorUnidad },
       {
@@ -25,9 +25,9 @@ describe('cargo por material perdido o roto', () => {
     expect(subtotales.map((linea) => linea.unidadesConCargo)).toEqual([2, 1]);
     expect(subtotales.map((linea) => linea.subtotal.enSoles())).toEqual([
       '25.10',
-      '5.15',
+      '5.10',
     ]);
-    expect(total.enSoles()).toBe('30.25');
+    expect(total.enSoles()).toBe('30.20');
   });
 
   it.each([-1, 1.5, 5])(
