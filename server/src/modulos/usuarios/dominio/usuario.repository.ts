@@ -44,7 +44,7 @@ export interface DatosDelAlta {
 
 /** Puerto de persistencia de usuarios. */
 export interface UsuarioRepository {
-  /** Una persona puede tener una cuenta por rol con el mismo documento. */
+  /** Solo cuenta registros con acceso. El mismo documento puede tener una cuenta por rol. */
   existeConDocumento(
     documento: DocumentoIdentidad,
     rol: RolUsuario,

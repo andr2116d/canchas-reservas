@@ -4,7 +4,6 @@ import {
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
 import type { DocumentoIdentidad } from '../../../../compartido/dominio/documento-identidad.value-object';
-import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
@@ -13,7 +12,7 @@ import type {
   ClientesDeRecepcion,
 } from '../../aplicacion/clientes-de-recepcion.use-case';
 import type { Celular } from '../../../../compartido/dominio/celular.value-object';
-import { rechazarDuplicado } from './rechazar-duplicado';
+import { bloquearAltaDeJugador } from './cuentas-con-acceso';
 import {
   aColumnasPersonales,
   hashDeCelular,
@@ -27,6 +26,7 @@ const CAMPOS = {
   tipoDocumento: true,
   numeroDocumentoCifrado: true,
   celularCifrado: true,
+  contrasenaHash: true,
 } as const satisfies Prisma.UsuarioSelect;
 
 type Fila = Prisma.UsuarioGetPayload<{ select: typeof CAMPOS }>;
@@ -39,16 +39,11 @@ export class PrismaClientesDeRecepcionAdapter implements ClientesDeRecepcion {
   ) {}
 
   async buscarPorDocumento(documento: DocumentoIdentidad) {
-    const fila = await this.prisma.usuario.findUnique({
-      where: {
-        documentoHash_rol: {
-          documentoHash: hashDeDocumento(documento, this.cifrador),
-          rol: 'JUGADOR',
-        },
-      },
-      select: CAMPOS,
-    });
-    return fila ? this.aCliente(fila) : undefined;
+    const filas = await fichasPorDocumento(
+      this.prisma,
+      hashDeDocumento(documento, this.cifrador),
+    );
+    return filas.map((fila) => this.aCliente(fila));
   }
 
   async buscarPorCelular(celular: Celular): Promise<ClienteDeRecepcion[]> {
@@ -93,10 +88,15 @@ export class PrismaClientesDeRecepcionAdapter implements ClientesDeRecepcion {
     informadoPorId,
     ...datos
   }: AltaDeCliente) {
-    const existente = await this.buscarPorDocumento(numeroDocumento);
-    if (existente) return { cliente: existente, existente: true };
-    try {
-      const fila = await this.prisma.usuario.create({
+    const hash = hashDeDocumento(numeroDocumento, this.cifrador);
+    return this.prisma.$transaction(async (tx) => {
+      await bloquearAltaDeJugador(tx, hash);
+      const fichas = await fichasPorDocumento(tx, hash);
+      const existente =
+        fichas.find((fila) => fila.contrasenaHash === null) ?? fichas[0];
+      if (existente)
+        return { cliente: this.aCliente(existente), existente: true };
+      const fila = await tx.usuario.create({
         data: {
           ...aColumnasPersonales(
             { ...datos, documento: numeroDocumento },
@@ -112,23 +112,14 @@ export class PrismaClientesDeRecepcionAdapter implements ClientesDeRecepcion {
         select: CAMPOS,
       });
       return { cliente: this.aCliente(fila), existente: false };
-    } catch (error) {
-      const indice = indiceUnicoViolado(error);
-      if (
-        indice === 'usuario_documento_hash_rol_key' ||
-        indice === 'usuario_correo_hash_key'
-      ) {
-        const cliente = await this.buscarPorDocumento(numeroDocumento);
-        if (cliente) return { cliente, existente: true };
-      }
-      return rechazarDuplicado(error);
-    }
+    });
   }
 
   private aCliente(fila: Fila): ClienteDeRecepcion {
     const descifrar = (dato: string) => this.cifrador.descifrar(dato);
     return {
       id: fila.id,
+      tieneCuenta: fila.contrasenaHash !== null,
       nombre: `${descifrar(fila.nombresCifrado)} ${descifrar(fila.apellidosCifrado)}`,
       tipoDocumento: fila.tipoDocumento ?? '',
       numeroDocumento: fila.numeroDocumentoCifrado
@@ -136,4 +127,15 @@ export class PrismaClientesDeRecepcionAdapter implements ClientesDeRecepcion {
         : '',
     };
   }
+}
+
+function fichasPorDocumento(
+  base: Pick<Prisma.TransactionClient, 'usuario'>,
+  documentoHash: string,
+): Promise<Fila[]> {
+  return base.usuario.findMany({
+    where: { documentoHash, rol: 'JUGADOR' },
+    select: CAMPOS,
+    orderBy: { id: 'asc' },
+  });
 }

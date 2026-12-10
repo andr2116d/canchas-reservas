@@ -41,7 +41,7 @@ model Usuario {
   numeroDocumentoCifrado          String?                     @map("numero_documento_cifrado")
   documentoHash                   String?                     @map("documento_hash")
   correoCifrado                   String?                     @map("correo_cifrado")
-  correoHash                      String?                     @unique @map("correo_hash")
+  correoHash                      String?                     @map("correo_hash")
   celularCifrado                  String?                     @map("celular_cifrado")
   celularHash                     String?                     @map("celular_hash")
   contrasenaHash                  String?                     @map("contrasena_hash")
@@ -109,7 +109,7 @@ model Usuario {
   cierresDeCaja                   CierreDeCaja[]
   reaperturasDeCaja               ReaperturaDeCaja[]
 
-  @@unique([documentoHash, rol])
+  @@index([documentoHash, rol])
   @@index([rol, celularHash])
   @@map("usuario")
 }

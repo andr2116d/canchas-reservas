@@ -32,6 +32,7 @@ import {
   hashDeCorreo,
   hashDeDocumento,
 } from './usuario.mapper';
+import { CON_ACCESO } from './cuentas-con-acceso';
 
 /** Cuentas de recepción sobre PostgreSQL; cada cambio queda en la auditoría. */
 @Injectable()
@@ -49,6 +50,7 @@ export class PrismaRecepcionistaRepository implements RecepcionistaRepository {
     const correoHash = hashDeCorreo(correo, this.cifrador);
     const filas = await this.prisma.usuario.findMany({
       where: {
+        ...CON_ACCESO,
         OR: [{ documentoHash, rol: 'RECEPCIONISTA' }, { correoHash }],
       },
       select: {
