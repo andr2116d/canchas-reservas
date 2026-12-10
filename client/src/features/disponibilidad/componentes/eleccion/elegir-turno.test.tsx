@@ -33,7 +33,45 @@ describe("ElegirTurno", () => {
 
     const hora17 = await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { name: /^17:00/ });
     expect(hora17).toHaveAccessibleName("17:00 a 18:00 · S/ 60.00 · 1 de 2 canchas libres");
-    expect(hora17).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: /^Canchas a las/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Tu turno" })).not.toBeInTheDocument();
+  });
+
+  it("avanza al elegir la hora y permite cambiarla sin salir de la reserva", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(await screen.findByRole("button", { name: /^18:00 a 19:00/ }));
+    expect(canchas()).toHaveAccessibleName("Canchas a las 18:00");
+    expect(screen.getByRole("heading", { name: "Elige la cancha" })).toHaveFocus();
+    expect(screen.queryByRole("group", { name: "Hora de inicio" })).not.toBeInTheDocument();
+    expect(tuTurno()).toHaveTextContent("18:00–19:00");
+
+    await usuario.click(screen.getByRole("button", { name: "Cambiar horario" }));
+    expect(screen.getByRole("heading", { name: "Horario" })).toHaveFocus();
+    expect(within(horas()).getByRole("button", { name: /^18:00/ })).toHaveAttribute("aria-pressed", "true");
+
+    await usuario.click(within(horas()).getByRole("button", { name: /^17:00/ }));
+    expect(canchas()).toHaveAccessibleName("Canchas a las 17:00");
+    expect(tuTurno()).toHaveTextContent("17:00–18:00");
+  });
+
+  it("desde un enlace con hora abre las canchas de ese turno y deja corregirlo", async () => {
+    mostrar(mapaDePrueba(), "publico", { inicial: { desde: "18:00" } });
+
+    expect(await screen.findByRole("group", { name: "Canchas a las 18:00" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Hora de inicio" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cambiar horario" }));
+    expect(within(horas()).getByRole("button", { name: /^18:00/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("si la hora del enlace ya empezó, no ofrece reservar una hora distinta", async () => {
+    mostrar(mapaDePrueba({ ahora: "2026-11-25T21:30:00.000Z" }), "publico", { inicial: { desde: "16:00" } });
+
+    expect(await screen.findByText("Ese horario ya no está disponible.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Ingresar para reservar" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cambiar horario" }));
+    expect(horas()).toBeVisible();
   });
 
   it("agrupa las horas por franja, muestra sus precios y deja visibles las llenas", async () => {
@@ -58,18 +96,18 @@ describe("ElegirTurno", () => {
       <Activity mode={modo}><ElegirTurno contexto="publico" inicial={inicial} /></Activity>
     );
     const { rerender } = render(pagina("visible"));
+    if (inicial) await userEvent.click(await screen.findByRole("button", { name: "Cambiar horario" }));
     await userEvent.click(await screen.findByRole("button", { name: /^18:00 a 19:00/ }));
-    expect(within(horas()).getByRole("button", { pressed: true })).toHaveAccessibleName(/^18:00/);
+    expect(canchas()).toHaveAccessibleName("Canchas a las 18:00");
 
     rerender(pagina("hidden"));
     rerender(pagina("visible"));
 
-    const activa = await within(await screen.findByRole("group", { name: "Hora de inicio" })).findByRole("button", { pressed: true });
-    expect(activa).toHaveAccessibleName(new RegExp(`^${desde}`));
+    expect(await screen.findByRole("group", { name: `Canchas a las ${desde}` })).toBeVisible();
   });
 
   it("sugiere una cancha libre y la deja lista para reservar sin elegir nada más", async () => {
-    mostrar();
+    mostrar(mapaDePrueba(), "publico", { inicial: { desde: "17:00" } });
 
     const sugerida = await within(await screen.findByRole("group", { name: "Canchas a las 17:00" })).findByRole("button", { name: /Cancha 1/ });
     expect(sugerida).toHaveAttribute("aria-pressed", "true");
@@ -80,7 +118,7 @@ describe("ElegirTurno", () => {
   });
 
   it("sin cuenta, lleva a ingresar o crear la cuenta con el turno elegido", async () => {
-    mostrar();
+    mostrar(mapaDePrueba(), "publico", { inicial: { desde: "17:00" } });
 
     const ingresar = await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByRole("link", { name: "Ingresar para reservar" });
     expect(ingresar).toHaveAttribute("href", `/iniciar-sesion?${TURNO_EN_LA_DIRECCION}`);
@@ -88,7 +126,7 @@ describe("ElegirTurno", () => {
   });
 
   it("con la cuenta de jugador lleva a confirmar ese turno", async () => {
-    mostrar(mapaDePrueba(), "jugador");
+    mostrar(mapaDePrueba(), "jugador", { inicial: { desde: "17:00" } });
 
     const reservar = await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByRole("link", { name: "Reservar Cancha 1 · 17:00–18:00" });
     expect(reservar).toHaveAttribute("href", `/inicio/reservar/confirmar?${TURNO_EN_LA_DIRECCION}`);
@@ -107,7 +145,7 @@ describe("ElegirTurno", () => {
   });
 
   it("agrupa las canchas en techadas y al aire libre, como en el local", async () => {
-    mostrar(mapaDePrueba(), "publico", { caracteristicas: { 1: ["TECHADA"] } });
+    mostrar(mapaDePrueba(), "publico", { inicial: { desde: "17:00" }, caracteristicas: { 1: ["TECHADA"] } });
 
     const techadas = await within(await screen.findByRole("group", { name: /^Canchas a las/ })).findByRole("group", { name: "Techadas" });
     expect(within(techadas).getByRole("button", { name: /^Cancha 1,/ })).toBeInTheDocument();
@@ -115,7 +153,7 @@ describe("ElegirTurno", () => {
   });
 
   it("el pase dice cómo es la cancha elegida: su luz y sus detalles", async () => {
-    mostrar(mapaDePrueba(), "publico", { caracteristicas: { 1: ["TECHADA"] } });
+    mostrar(mapaDePrueba(), "publico", { inicial: { desde: "17:00" }, caracteristicas: { 1: ["TECHADA"] } });
 
     expect(await within(await screen.findByRole("complementary", { name: "Tu turno" })).findByText("Techada")).toBeInTheDocument();
     expect(within(tuTurno()).getByText("Con luz")).toBeInTheDocument();

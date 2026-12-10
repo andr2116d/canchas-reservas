@@ -1,10 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { Caracteristica } from "@/compartido/canchas/caracteristicas";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { sumarDias } from "@/compartido/ui/fecha-en-lima";
+import { diaLargo } from "@/compartido/ui/textos-del-local";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
 import { type EleccionInicial, useEleccionDelTurno } from "../../hooks/use-eleccion-del-turno";
 import type { ContextoDelMapa } from "../tu-turno";
@@ -26,6 +27,8 @@ const SIN_TURNOS = {
 } as const;
 
 type Eleccion = ReturnType<typeof useEleccionDelTurno>;
+type Horario = Pick<EleccionInicial, "fecha" | "tipo"> & { desde: string };
+type TituloDeLaVista = RefObject<HTMLHeadingElement | null>;
 
 /** Por qué no hay horas y, si hay un día siguiente que se puede consultar, el paso para verlo. */
 function Aviso({ texto, alVerElSiguiente }: { texto: string; alVerElSiguiente?: () => void }) {
@@ -64,52 +67,116 @@ function guiaDeLaCancha({ elegida, esSugerida }: Eleccion): string {
 }
 
 /** Las horas del día y sus precios, agrupados por franja. */
-function HorasDelDia({ eleccion }: { eleccion: Eleccion }) {
+function HorasDelDia({ eleccion, mapa, titulo, alElegir }: {
+  eleccion: Eleccion; mapa: MapaDelDia; titulo: TituloDeLaVista; alElegir: (desde: string) => void;
+}) {
+  const motivo = motivoSinHoras(eleccion);
+  const esperandoOtroDia = mapa.fecha !== eleccion.fechaElegida;
   return (
-    <section aria-labelledby="horas-del-dia" className="eleccion-del-turno__horas">
-      <div className="eleccion-del-turno__titulo">
-        <h2 id="horas-del-dia">Horario</h2>
-      </div>
-      {eleccion.empezados > 0 && <p className="eleccion-del-turno__nota">{empezadosEnPalabras(eleccion.empezados)}</p>}
-      <CintaDeHoras horas={eleccion.horas} elegida={eleccion.hora?.desde} alElegir={eleccion.elegirHora} />
-    </section>
+    <>
+      <ControlesDeLaEleccion
+        mapa={mapa} tipo={eleccion.tipo?.tipo} conexion={eleccion.conexion} cargando={eleccion.cargando}
+        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
+      />
+      <section aria-labelledby="horas-del-dia" className="eleccion-del-turno__horas">
+        <div className="eleccion-del-turno__titulo">
+          <h2 id="horas-del-dia" ref={titulo} tabIndex={-1}>Horario</h2>
+          {!motivo && !esperandoOtroDia && <p>Elige una hora para ver las canchas.</p>}
+        </div>
+        {esperandoOtroDia ? (!eleccion.error && <CargaDeContenido texto="Cargando horarios…" />) : motivo ? (
+          <Aviso texto={motivo} alVerElSiguiente={siguienteDia(mapa, eleccion.elegirFecha)} />
+        ) : (
+          <>
+            {eleccion.empezados > 0 && <p className="eleccion-del-turno__nota">{empezadosEnPalabras(eleccion.empezados)}</p>}
+            <CintaDeHoras horas={eleccion.horas} elegida={eleccion.desdeElegida} alElegir={alElegir} />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 
-function EleccionDelTurno({ contexto, inicial, caracteristicas = {} }: ElegirTurnoProps) {
-  const eleccion = useEleccionDelTurno(inicial);
-  const { mapa, tipo, hora, elegida } = eleccion;
-  if (!mapa) return eleccion.error ? <p role="alert" className="font-semibold text-error">{eleccion.error}</p> : <CargaDeContenido texto="Cargando turnos…" />;
+function CanchasDelHorario({ eleccion, mapa, horario, titulo, alVolver, contexto, caracteristicas = {} }: {
+  eleccion: Eleccion; mapa: MapaDelDia; horario: Horario; titulo: TituloDeLaVista; alVolver: () => void;
+} & Pick<ElegirTurnoProps, "contexto" | "caracteristicas">) {
+  const { hora, tipo, elegida } = eleccion;
+  const coincide = hora?.desde === horario.desde && (!horario.tipo || tipo?.tipo === horario.tipo)
+    && (!horario.fecha || mapa.fecha === horario.fecha);
+  const turno = coincide && tipo && hora ? { hora, tipo: tipo.tipo } : undefined;
 
-  const motivo = motivoSinHoras(eleccion);
   return (
-    <div className="eleccion-del-turno">
-      <ControlesDeLaEleccion
-        mapa={mapa} tipo={tipo?.tipo} conexion={eleccion.conexion} cargando={eleccion.cargando}
-        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
-      />
-      {eleccion.error && <p role="alert" className="font-semibold text-error">{eleccion.error}</p>}
-      {motivo && <Aviso texto={motivo} alVerElSiguiente={siguienteDia(mapa, eleccion.elegirFecha)} />}
-      {!motivo && tipo?.estado === "CON_TURNOS" && (
-        <div className="eleccion-del-turno__cuerpo">
-          <HorasDelDia eleccion={eleccion} />
-          {hora && (
-            <section aria-labelledby="canchas-del-dia" className="eleccion-del-turno__canchas">
-              <div className="eleccion-del-turno__titulo">
-                <h2 id="canchas-del-dia">Canchas</h2>
-                <p>{hora.libres} de {hora.total} libres a las {hora.desde}</p>
-              </div>
-              <ZonasDelLocal desde={hora.desde} canchas={eleccion.canchas} elegidaId={elegida?.id} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />
-              <p className="eleccion-del-turno__nota">{guiaDeLaCancha(eleccion)}</p>
-            </section>
-          )}
+    <>
+      <div className="eleccion-del-turno__retorno">
+        <button type="button" onClick={alVolver}>
+          <span aria-hidden="true">‹</span>
+          Cambiar horario
+        </button>
+        {turno && <p>{diaLargo(mapa.fecha)} · {NOMBRE_DEL_TIPO[turno.tipo]} · <strong>{turno.hora.desde}–{turno.hora.hasta}</strong></p>}
+      </div>
+      <div className="eleccion-del-turno__cuerpo">
+        <section aria-labelledby="canchas-del-dia" className="eleccion-del-turno__canchas">
+          <div className="eleccion-del-turno__titulo">
+            <h2 id="canchas-del-dia" ref={titulo} tabIndex={-1}>Elige la cancha</h2>
+            {turno && <p>{turno.hora.libres} de {turno.hora.total} libres</p>}
+          </div>
+          {turno ? (
+            <>
+              <ZonasDelLocal desde={turno.hora.desde} canchas={eleccion.canchas} elegidaId={elegida?.id} caracteristicas={caracteristicas} alElegir={eleccion.elegirCancha} />
+              <p aria-live="polite" className="eleccion-del-turno__nota">
+                {eleccion.aviso && !elegida ? eleccion.aviso : guiaDeLaCancha(eleccion)}
+              </p>
+            </>
+          ) : <p role="status" className="eleccion-del-turno__nota">Ese horario ya no está disponible.</p>}
+        </section>
+        {turno && elegida && (
           <PaseDelTurno
             contexto={contexto} fecha={mapa.fecha} aviso={eleccion.aviso}
-            elegido={hora && elegida && { tipo: tipo.tipo, turno: hora, cancha: elegida }}
-            detalles={elegida ? (caracteristicas[elegida.id] ?? []) : []}
-            sinTurno={hora ? "A esta hora no queda ninguna cancha libre. Prueba otra hora." : "Elige una hora con canchas libres."}
+            elegido={{ tipo: turno.tipo, turno: turno.hora, cancha: elegida }}
+            detalles={caracteristicas[elegida.id] ?? []}
           />
-        </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function EleccionDelTurno({ contexto, inicial, caracteristicas }: ElegirTurnoProps) {
+  const eleccion = useEleccionDelTurno(inicial);
+  const { mapa, tipo } = eleccion;
+  const [horario, fijarHorario] = useState<Horario | undefined>(() =>
+    inicial?.desde ? { fecha: inicial.fecha, tipo: inicial.tipo, desde: inicial.desde } : undefined);
+  const [huboCambio, indicarCambio] = useState(false);
+  const zonaDeEleccion = useRef<HTMLDivElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const vista = horario ? "canchas" : "horario";
+  useLayoutEffect(() => {
+    if (!huboCambio || !titulo.current || !zonaDeEleccion.current) return;
+    titulo.current.focus({ preventScroll: true });
+    const zona = zonaDeEleccion.current;
+    const margen = Number.parseFloat(getComputedStyle(zona).scrollMarginTop);
+    if (zona.getBoundingClientRect().top < margen || titulo.current.getBoundingClientRect().bottom > window.innerHeight - 84) {
+      zona.scrollIntoView?.({ block: "start", behavior: "instant" });
+    }
+  }, [vista, huboCambio]);
+
+  if (!mapa) return eleccion.error ? <p role="alert" className="font-semibold text-error">{eleccion.error}</p> : <CargaDeContenido texto="Cargando turnos…" />;
+
+  function avanzar(desde: string) {
+    eleccion.elegirHora(desde);
+    fijarHorario({ fecha: mapa?.fecha, tipo: tipo?.tipo, desde });
+    indicarCambio(true);
+  }
+
+  return (
+    <div ref={zonaDeEleccion} className="eleccion-del-turno" data-vista={vista} data-transicion={huboCambio || undefined}>
+      {eleccion.error && <p role="alert" className="font-semibold text-error">{eleccion.error}</p>}
+      {horario ? (
+        <CanchasDelHorario
+          eleccion={eleccion} mapa={mapa} horario={horario} titulo={titulo} contexto={contexto} caracteristicas={caracteristicas}
+          alVolver={() => { fijarHorario(undefined); indicarCambio(true); }}
+        />
+      ) : (
+        <HorasDelDia eleccion={eleccion} mapa={mapa} titulo={titulo} alElegir={avanzar} />
       )}
     </div>
   );

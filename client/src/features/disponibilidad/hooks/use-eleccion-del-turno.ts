@@ -78,13 +78,14 @@ export function useEleccionDelTurno(inicial: EleccionInicial = {}) {
   }
 
   return {
-    mapa, fechaElegida, cargando, error, conexion, aviso: aviso ?? avisoDeLaPedida, ...vista,
+    mapa, fechaElegida, cargando, error, conexion, aviso: aviso ?? avisoDeLaPedida, desdeElegida: eleccion.desde, ...vista,
     elegirTipo(tipo: TipoDeCancha) {
       setAviso(undefined);
       setPedida(undefined);
       setEleccion({ tipo });
     },
     elegirHora(desde: string) {
+      if (desde === eleccion.desde) return;
       setAviso(undefined);
       setEleccion({ ...eleccion, desde, canchaId: undefined });
     },

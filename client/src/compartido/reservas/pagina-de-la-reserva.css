@@ -40,6 +40,12 @@
   width: min(100%, 12rem);
 }
 
+@media (max-width: 359px) {
+  .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido h1 {
+    font-size: 2.2rem;
+  }
+}
+
 @media (min-width: 768px) {
   .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
     flex-direction: row-reverse;
