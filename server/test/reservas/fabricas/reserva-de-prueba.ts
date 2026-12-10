@@ -28,7 +28,7 @@ export async function reglaDePrueba(
   autorId: number,
 ): Promise<number> {
   const vigente = await prisma.reglaDeCancelacion.findFirst({
-    orderBy: { guardadaEn: 'desc' },
+    orderBy: { id: 'desc' },
   });
   if (vigente) return vigente.id;
   const nueva = await prisma.reglaDeCancelacion.create({

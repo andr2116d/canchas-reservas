@@ -24,7 +24,7 @@ const unCodigo = () => Array.from({ length: 6 }, () => LETRAS_DEL_CODIGO[Math.fl
 
 /** La regla de cancelación vigente; si nunca se guardó, guarda una que devuelve todo. */
 async function reglaVigente(cliente: Client, autorId: number): Promise<number> {
-  const vigente = await cliente.query<{ id: number }>("SELECT id FROM regla_de_cancelacion ORDER BY guardada_en DESC LIMIT 1");
+  const vigente = await cliente.query<{ id: number }>("SELECT id FROM regla_de_cancelacion ORDER BY id DESC LIMIT 1");
   if (vigente.rows[0]) return vigente.rows[0].id;
   const nueva = await cliente.query<{ id: number }>("INSERT INTO regla_de_cancelacion (guardada_por_id) VALUES ($1) RETURNING id", [autorId]);
   await cliente.query("INSERT INTO rango_de_cancelacion (regla_id, desde_horas, porcentaje, ofrece_credito) VALUES ($1, 0, 100, false)", [nueva.rows[0].id]);
@@ -84,7 +84,7 @@ export function datosDeReserva(codigo: string) {
     }>(
       `SELECT r.estado, r.canal, r.creada_por_id = r.titular_id AS "creadaPorElTitular", r.precio::text AS precio,
          r.porcentaje_de_adelanto AS porcentaje, r.adelanto::text AS adelanto, r.regla_de_cancelacion_id AS "reglaId",
-         (SELECT id FROM regla_de_cancelacion ORDER BY guardada_en DESC LIMIT 1) AS "reglaVigenteId",
+         (SELECT id FROM regla_de_cancelacion ORDER BY id DESC LIMIT 1) AS "reglaVigenteId",
          round(extract(epoch FROM r.vence_en - r.creado_en) / 60)::int AS "minutosDeRetencion",
          coalesce(array_agg(a.nombre) FILTER (WHERE a.nombre IS NOT NULL), '{}') AS adicionales
        FROM reserva r LEFT JOIN adicional_pedido p ON p.reserva_id = r.id LEFT JOIN adicional a ON a.id = p.adicional_id

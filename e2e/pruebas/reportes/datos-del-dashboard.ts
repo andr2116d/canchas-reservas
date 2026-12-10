@@ -32,7 +32,7 @@ export async function prepararDashboard(admin: APIRequestContext, recepcionistaI
 
   return enLaBase(async (db) => {
     const { rows: [reglaVigente] } = await db.query<{ id: number; autor_id: number }>(
-      'SELECT id, guardada_por_id AS autor_id FROM regla_de_cancelacion ORDER BY guardada_en DESC, id DESC LIMIT 1',
+      'SELECT id, guardada_por_id AS autor_id FROM regla_de_cancelacion ORDER BY id DESC LIMIT 1',
     );
     const reservas = new Map<(typeof turnos)[number][0], { id: number; codigo: string }>();
     for (const [indice, [clave, estado, dias]] of turnos.entries()) {

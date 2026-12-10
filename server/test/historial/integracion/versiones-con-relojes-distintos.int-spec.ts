@@ -18,13 +18,83 @@ interface Caso {
     en: Date,
     valor: number,
   ) => Promise<unknown>;
-  vigente: (cuerpo: {
-    vigente?: Record<string, number> | null;
-  }) => number | undefined;
-  campo: string;
+  vigente: (cuerpo: unknown) => number | undefined;
 }
 
+const SIETE_DIAS = [
+  'LUNES',
+  'MARTES',
+  'MIERCOLES',
+  'JUEVES',
+  'VIERNES',
+  'SABADO',
+  'DOMINGO',
+] as const;
+
 const CASOS: Caso[] = [
+  {
+    categoria: 'TARIFAS',
+    ruta: '/api/tarifas',
+    agregar: (prisma, guardadaPorId, guardadaEn, precio) =>
+      prisma.tarifaDeCancha.create({
+        data: {
+          tipoDeCancha: 'FUTBOL_5',
+          precioDia: precio,
+          precioNoche: 100,
+          duracionDelTurnoHoras: 1,
+          ofreceTurnoCorto: false,
+          guardadaPorId,
+          guardadaEn,
+        },
+      }),
+    vigente: (cuerpo) =>
+      Number(
+        (cuerpo as { tarifas: { vigente?: { precioDia: string } }[] })
+          .tarifas[0].vigente?.precioDia,
+      ),
+  },
+  {
+    categoria: 'CANCELACION',
+    ruta: '/api/cancelacion/regla',
+    agregar: (prisma, guardadaPorId, guardadaEn, porcentaje) =>
+      prisma.reglaDeCancelacion.create({
+        data: {
+          guardadaPorId,
+          guardadaEn,
+          rangos: {
+            create: [{ desdeHoras: 0, porcentaje, ofreceCredito: false }],
+          },
+        },
+      }),
+    vigente: (cuerpo) =>
+      (cuerpo as { vigente?: { rangos: { porcentaje: number }[] } }).vigente
+        ?.rangos[0].porcentaje,
+  },
+  {
+    categoria: 'HORARIO',
+    ruta: '/api/horario',
+    // 40 y 60 se guardan como la noche desde las 18:40 y desde las 19:00.
+    agregar: (prisma, guardadoPorId, guardadoEn, valor) =>
+      prisma.horarioDeAtencion.create({
+        data: {
+          minutoDeInicioDeLaNoche: valor === 40 ? 18 * 60 + 40 : 19 * 60,
+          guardadoPorId,
+          guardadoEn,
+          dias: {
+            create: SIETE_DIAS.map((dia) => ({
+              dia,
+              minutoDeApertura: 8 * 60,
+              minutoDeCierre: 22 * 60,
+            })),
+          },
+        },
+      }),
+    vigente: (cuerpo) =>
+      (cuerpo as { vigente?: { inicioDeLaNoche: string } }).vigente
+        ?.inicioDeLaNoche === '19:00'
+        ? 60
+        : 40,
+  },
   {
     categoria: 'ADELANTO',
     ruta: '/api/adelanto',
@@ -32,8 +102,8 @@ const CASOS: Caso[] = [
       prisma.adelantoMinimo.create({
         data: { porcentaje, guardadoPorId, guardadoEn },
       }),
-    vigente: (cuerpo) => cuerpo.vigente?.porcentaje,
-    campo: 'Porcentaje del turno',
+    vigente: (cuerpo) =>
+      (cuerpo as { vigente?: { porcentaje: number } }).vigente?.porcentaje,
   },
   {
     categoria: 'PLAZO_DE_PAGO',
@@ -42,8 +112,8 @@ const CASOS: Caso[] = [
       prisma.plazoDePago.create({
         data: { minutos, guardadoPorId, guardadoEn },
       }),
-    vigente: (cuerpo) => cuerpo.vigente?.minutos,
-    campo: 'Minutos para pagar',
+    vigente: (cuerpo) =>
+      (cuerpo as { vigente?: { minutos: number } }).vigente?.minutos,
   },
   {
     categoria: 'VENTANA_DE_LLEGADA',
@@ -52,8 +122,8 @@ const CASOS: Caso[] = [
       prisma.ventanaDeLlegada.create({
         data: { minutosAntes, minutosDespues: 15, guardadoPorId, guardadoEn },
       }),
-    vigente: (cuerpo) => cuerpo.vigente?.minutosAntes,
-    campo: 'Antes del inicio',
+    vigente: (cuerpo) =>
+      (cuerpo as { vigente?: { minutosAntes: number } }).vigente?.minutosAntes,
   },
 ];
 
@@ -97,15 +167,16 @@ describe.each(CASOS)(
       const edicion = (
         body.registros as {
           accion: string;
-          detalle: { campo: string; antes: string; despues: string }[];
+          detalle: { antes: string | null; despues: string | null }[];
         }[]
       ).find((registro) => registro.accion === 'EDICION');
-      expect(edicion?.detalle).toContainEqual(
-        expect.objectContaining({ campo: caso.campo }),
-      );
-      const cambio = edicion?.detalle.find((d) => d.campo === caso.campo);
-      expect(cambio?.antes).toMatch(/^40/);
-      expect(cambio?.despues).toMatch(/^60/);
+      // El cambio va de la versión agregada primero (40) a la última (60), aunque su hora sea anterior.
+      expect(
+        edicion?.detalle.some(
+          ({ antes, despues }) =>
+            /40/.test(antes ?? '') && /60|19:00/.test(despues ?? ''),
+        ),
+      ).toBe(true);
     });
   },
 );
