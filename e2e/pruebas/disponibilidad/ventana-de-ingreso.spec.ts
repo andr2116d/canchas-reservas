@@ -31,6 +31,21 @@ test("«Ingresar para reservar» abre la ventana sobre la página y Escape vuelv
   await expect(page).toHaveURL(/\/reservar\?/);
 });
 
+test("cambiar de ingreso a registro conserva el tamaño de la ventana y el turno", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+  const ingreso = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ingreso.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+  const medidas = await ingreso.boundingBox();
+
+  await ingreso.getByRole("link", { name: "Crea tu cuenta de jugador" }).click();
+
+  const registro = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
+  await expect(registro.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+  await expect.poll(() => registro.boundingBox()).toEqual(medidas);
+  await expect(registro.getByRole("button", { name: "Continuar" })).toBeInViewport();
+});
+
 test("se entra desde la ventana, sigue a confirmar el turno y la página responde", async ({ page, browser }) => {
   const jugador = await registrarPorApi((await browser.newContext()).request);
   await abrirDesdeTuTurno(page, "Ingresar para reservar");

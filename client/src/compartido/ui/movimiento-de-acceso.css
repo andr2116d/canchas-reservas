@@ -120,3 +120,32 @@ html:active-view-transition-type(cambio-de-acceso)::view-transition {
     animation: none !important;
   }
 }
+/* En el registro, el selector y el número se alinean en la misma fila. */
+.documento-en-registro fieldset label {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.4rem;
+  line-height: 1.12;
+}
+
+.documento-en-registro input[name="numeroDocumento"] {
+  height: 3.25rem;
+}
+
+@media (min-width: 360px) and (max-width: 639px) {
+  .documento-en-registro {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+  }
+
+  .documento-en-registro :is(legend, label[for="numeroDocumento"]) {
+    font-size: 0.78rem;
+    line-height: 1.25rem;
+  }
+
+  .documento-en-registro fieldset label {
+    font-size: 0.77rem;
+  }
+}
