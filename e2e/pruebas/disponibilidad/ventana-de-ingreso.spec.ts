@@ -58,17 +58,24 @@ test("con una cuenta del personal la ventana de reservar no deja entrar", async 
   await expect(ventana).toBeVisible();
 });
 
-test("una contraseña equivocada se avisa dentro de la ventana, sin cerrarla", async ({ page, browser }) => {
+test("una contraseña equivocada se avisa sin mover la ventana ni la página de atrás", async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const jugador = await registrarPorApi((await browser.newContext()).request);
   await abrirDesdeTuTurno(page, "Ingresar para reservar");
 
   const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toBeVisible();
   await ventana.getByLabel("Correo").fill(jugador.correo);
   await ventana.getByLabel("Contraseña", { exact: true }).fill("otra-clave-99");
-  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
+  const ingresar = ventana.getByRole("button", { name: "Iniciar sesión" });
+  await ingresar.scrollIntoViewIfNeeded();
+  const tituloDeAtras = page.locator("h1").filter({ hasText: "¿Cuándo juegan?" });
+  const posicion = await Promise.all([ventana.boundingBox(), ingresar.boundingBox(), tituloDeAtras.boundingBox()]);
+  await ingresar.click();
 
   await expect(ventana.getByRole("alert")).toContainText("Correo o contraseña incorrectos");
   await expect(ventana).toBeVisible();
+  expect(await Promise.all([ventana.boundingBox(), ingresar.boundingBox(), tituloDeAtras.boundingBox()])).toEqual(posicion);
 });
 
 test("«Crear cuenta» de «Tu turno» abre la ventana con la ficha, sin violar la política, y lleva a ingresar", async ({ page }) => {
