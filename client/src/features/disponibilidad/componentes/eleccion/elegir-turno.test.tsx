@@ -1,7 +1,7 @@
 import { Activity } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { mapaDePrueba } from "../../../../../test/features/disponibilidad/mapa-de-prueba";
 import { escucharCambios } from "@/compartido/disponibilidad/avisos-de-cambios";
 import type { MapaDelDia } from "../../servicios/disponibilidad";
@@ -54,6 +54,26 @@ describe("ElegirTurno", () => {
     await usuario.click(within(horas()).getByRole("button", { name: /^17:00/ }));
     expect(canchas()).toHaveAccessibleName("Canchas a las 17:00");
     expect(tuTurno()).toHaveTextContent("17:00–18:00");
+  });
+
+  it("si el título de las canchas queda bajo lo fijo de abajo, sube la elección para mostrarlo", async () => {
+    const usuario = userEvent.setup();
+    const desplazar = vi.fn();
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(600);
+    document.documentElement.style.scrollPaddingBottom = "100px";
+    onTestFinished(() => {
+      document.documentElement.style.scrollPaddingBottom = "";
+      vi.restoreAllMocks();
+    });
+    mostrar();
+    const hora18 = await screen.findByRole("button", { name: /^18:00 a 19:00/ });
+    const zona = hora18.closest<HTMLElement>(".eleccion-del-turno");
+    if (zona) zona.scrollIntoView = desplazar;
+    vi.spyOn(HTMLHeadingElement.prototype, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ y: 480, height: 30 }));
+
+    await usuario.click(hora18);
+
+    expect(desplazar).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
   });
 
   it("desde un enlace con hora abre las canchas de ese turno y deja corregirlo", async () => {

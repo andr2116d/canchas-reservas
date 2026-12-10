@@ -60,6 +60,12 @@ function motivoSinHoras(eleccion: Eleccion): string | undefined {
   return undefined;
 }
 
+/** Hasta dónde se ve la página sin que la tape lo fijo de abajo (la barra de pestañas y el pase). */
+function bordeVisibleDeAbajo(): number {
+  const relleno = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+  return window.innerHeight - (Number.isNaN(relleno) ? 0 : relleno);
+}
+
 /** Qué cancha queda elegida y por qué: la sugerida o la que se tocó. */
 function guiaDeLaCancha({ elegida, esSugerida }: Eleccion): string {
   if (!elegida) return "A esta hora no queda ninguna cancha libre. Elige otra hora.";
@@ -154,7 +160,7 @@ function EleccionDelTurno({ contexto, inicial, caracteristicas }: ElegirTurnoPro
     titulo.current.focus({ preventScroll: true });
     const zona = zonaDeEleccion.current;
     const margen = Number.parseFloat(getComputedStyle(zona).scrollMarginTop);
-    if (zona.getBoundingClientRect().top < margen || titulo.current.getBoundingClientRect().bottom > window.innerHeight - 84) {
+    if (zona.getBoundingClientRect().top < margen || titulo.current.getBoundingClientRect().bottom > bordeVisibleDeAbajo()) {
       zona.scrollIntoView?.({ block: "start", behavior: "instant" });
     }
   }, [vista, huboCambio]);
