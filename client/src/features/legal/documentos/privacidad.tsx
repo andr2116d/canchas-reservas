@@ -33,7 +33,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
           <thead><tr><th scope="col">Dato</th><th scope="col">Para qué</th></tr></thead>
           <tbody>
             <tr><td>Nombres y apellidos</td><td>Saber quién es el titular de la reserva.</td></tr>
-            <tr><td>Tipo y número de documento</td><td>Identificar al titular, llenar tus nombres desde tu DNI al registrarte y emitir el comprobante.</td></tr>
+            <tr><td>Tipo y número de documento</td><td>Identificar al titular, llenar tus nombres desde tu DNI al registrarte y emitir una boleta a tu nombre cuando corresponda.</td></tr>
             <tr><td>Validación de tu cuenta</td><td>Saber cuándo y quién de recepción comparó tus datos con tu documento físico. Solo lo miramos: no copiamos ni fotografiamos tu documento.</td></tr>
             <tr><td>Fecha de nacimiento</td><td>Comprobar que el titular tiene 18 años cumplidos.</td></tr>
             <tr><td>Correo y contraseña</td><td>Entrar a tu cuenta. De la contraseña solo guardamos una huella protegida.</td></tr>
@@ -75,7 +75,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             </tbody>
           </table>
         </div>
-        <p>Cada boleta, factura o nota de crédito electrónica lleva tu nombre y tu documento, o los datos de la empresa, y se envía a SUNAT, como manda la ley de comprobantes de pago.</p>
+        <p>Enviamos a SUNAT las boletas, facturas y notas de crédito electrónicas. La boleta a tu nombre incluye tus datos de identificación y la factura incluye los datos fiscales que indicas. Si eliges una boleta sin documento, esta se emite sin tu nombre ni tu documento. La nota de crédito conserva la identificación del comprobante original.</p>
         <p>Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela: nosotros no los vemos ni los guardamos.</p>
       </>
     ),

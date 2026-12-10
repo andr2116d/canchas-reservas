@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { MedioEnLinea, ObjetivoDelPago } from "../servicios/pago.api";
-import { type FacturaDelPago, SIN_FACTURA } from "../utilidades/factura-del-pago";
+import { type ComprobanteDelPlan, BOLETA_INICIAL } from "../utilidades/comprobante-del-plan";
 import type { DatosDeLosMedios } from "./cobrar-parte";
 
 /** Lo que se elige pagar: el objetivo, los medios con el monto de cada uno, la aceptación y el correo. */
@@ -13,11 +13,10 @@ export interface PlanElegido {
   acepta: boolean;
   /** Otro correo solo para este pago, si el de la cuenta no lo acepta la pasarela. */
   correo: string;
-  /** Boleta al titular o factura a una empresa. */
-  factura: FacturaDelPago;
+  comprobante: ComprobanteDelPlan;
 }
 
-const PLAN_INICIAL: PlanElegido = { objetivo: "ADELANTO", medios: ["TARJETA"], montos: {}, acepta: false, correo: "", factura: SIN_FACTURA };
+const PLAN_INICIAL: PlanElegido = { objetivo: "ADELANTO", medios: ["TARJETA"], montos: {}, acepta: false, correo: "", comprobante: BOLETA_INICIAL };
 const DATOS_VACIOS: DatosDeLosMedios = { tarjeta: { numero: "", vencimiento: "", cvv: "" }, yape: { celular: "", codigo: "" } };
 
 /** El plan elegido y los datos de cada medio; `alCambiar` limpia los errores mostrados. */

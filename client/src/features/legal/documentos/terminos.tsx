@@ -44,6 +44,16 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
     ),
   },
   {
+    id: "comprobantes",
+    titulo: "¿Qué comprobante puedo pedir?",
+    contenido: (
+      <>
+        <p>Al pagar en línea se propone una boleta a tu nombre con el documento de la cuenta. Puedes elegir una boleta sin documento cuando el importe de esa boleta sea de hasta S/ 700.00. Si supera ese monto o pides una boleta a tu nombre, debe llevar nombres, apellidos y tipo y número de documento.</p>
+        <p>También puedes pedir una factura con el RUC y el nombre o razón social antes de pagar. Descarga tus comprobantes desde el detalle de la reserva.</p>
+      </>
+    ),
+  },
+  {
     id: "redondeo",
     titulo: "¿Por qué los montos terminan en 0?",
     contenido: (

@@ -248,6 +248,34 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("button", { name: /Pagando…/ })).toBeDisabled();
   });
 
+  it("ofrece una boleta sin documento al pagar S/ 700.00 con una cuenta", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "700.00", TOTAL: "900.00" } }));
+    vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
+
+    expect(screen.getByRole("radio", { name: /Boleta a mi nombre/ })).toBeChecked();
+    await usuario.click(screen.getByRole("radio", { name: /Boleta sin documento/ }));
+    await aceptar(usuario);
+    await aprobar(usuario);
+
+    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ monto: "700.00", boletaSinDocumento: true }));
+    expect(vi.mocked(pagarReserva).mock.calls[0][1].factura).toBeUndefined();
+  });
+
+  it("avisa si la opción deja de aplicar al cambiar el monto, sin cambiar el comprobante elegido", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "700.00", TOTAL: "700.01" } }));
+    const sinDocumento = screen.getByRole("radio", { name: /Boleta sin documento/ });
+    await usuario.click(sinDocumento);
+    await usuario.click(screen.getByRole("radio", { name: /Total · S/ }));
+
+    expect(sinDocumento).toBeChecked();
+    expect(screen.getByText(/algún cobro supera S\/ 700.00/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeDisabled();
+    expect(pagarReserva).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole("radio", { name: /Boleta a mi nombre/ }));
+    expect(sinDocumento).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
+  });
+
   it("pide factura para una empresa: revisa el RUC y la envía con cada parte", async () => {
     const usuario = await mostrar();
     vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));

@@ -18,7 +18,7 @@ const TERMINOS: Punto[] = [
 ];
 
 const PRIVACIDAD: Punto[] = [
-  { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir tu comprobante, y tu fecha de nacimiento para comprobar tu edad." },
+  { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir la boleta a tu nombre cuando corresponde. La fecha de nacimiento sirve para comprobar tu edad." },
   { trazo: "documento", titulo: "Tu DNI, solo para buscar", texto: "Con tu DNI buscamos tus nombres en APIs Perú. No guardamos lo que responde." },
   { trazo: "decides", titulo: "Tú decides", texto: "Puedes pedir vincular reservas anteriores y decidir si recibes avisos por WhatsApp. Puedes ver, corregir o pedir borrar tus datos." },
 ];

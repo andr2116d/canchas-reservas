@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
 import { erroresDelPlan, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
-import { facturaDelPedido } from "../utilidades/factura-del-pago";
+import { comprobanteDelPedido, revisarBoletaSinDocumento } from "../utilidades/comprobante-del-plan";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
 import { type EstadoDeLaParte, cobrarPlan } from "./cobrar-plan";
@@ -63,9 +63,9 @@ export function usePagoEnLinea(codigo: string) {
   const { plan, datos } = eleccion;
   const falta = vista ? vista.falta[plan.objetivo] : "0.00";
   const partes = partesDelPlan(plan.medios, plan.montos, falta);
+  const boletaSinDocumento = revisarBoletaSinDocumento(plan.comprobante.tipo, partes, vista?.boletaSinDocumentoHasta);
   const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
   const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
-  const repartoValido = Object.keys(erroresDelReparto).length === 0;
   const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
   const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
   const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
@@ -82,12 +82,12 @@ export function usePagoEnLinea(codigo: string) {
   /** Revisa todo y cobra las partes en orden; `tokenDeDemostracion` simula la respuesta sin Culqi. */
   async function pagar(tokenDeDemostracion = "") {
     if (!vista || estado.enviando) return;
-    const encontrados = erroresAntesDePagar(plan, datos, vista, erroresDelReparto);
+    const encontrados = erroresAntesDePagar(plan, datos, vista, { ...erroresDelReparto, ...(boletaSinDocumento.error && { boletaSinDocumento: boletaSinDocumento.error }) });
     if (Object.keys(encontrados).length) return estado.setErrores(encontrados);
     estado.setEnviando(true);
     setError(undefined);
     estado.setEstados({});
-    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, factura: facturaDelPedido(plan.factura), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
+    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
     const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
     const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;
@@ -100,5 +100,5 @@ export function usePagoEnLinea(codigo: string) {
     mostrar(mensajeDelPlan(final));
   }
 
-  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido, erroresDelReparto, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
+  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido: Object.keys(erroresDelReparto).length === 0, erroresDelReparto, boletaSinDocumento, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
 }

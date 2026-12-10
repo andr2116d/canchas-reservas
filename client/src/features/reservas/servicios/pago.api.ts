@@ -18,6 +18,7 @@ export interface VistaDelPago {
   cobrosAprobados: number;
   maximoDeCobros: number;
   maximoConYape: string;
+  boletaSinDocumentoHasta: string;
   /** Lo que se paga con QR en una parte: va al final y completa lo que falta. */
   conQr: { minimo: string; maximo: string };
   /** Un QR que espera que se escanee: cuánto y hasta cuándo. */
@@ -45,6 +46,7 @@ export interface PedidoDePago {
   dispositivo?: string;
   /** Otro correo solo para este pago. */
   correo?: string;
+  boletaSinDocumento?: true;
   /** Si el comprobante va como factura a una empresa. */
   factura?: { ruc: string; razonSocial: string; direccion?: string };
 }

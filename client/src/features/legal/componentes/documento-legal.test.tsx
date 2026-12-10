@@ -88,7 +88,8 @@ describe("DocumentoLegal", () => {
   it("la privacidad dice que cada comprobante electrónico se envía a SUNAT y para qué se piden los datos de la factura", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
 
-    expect(screen.getByText(/se envía a SUNAT, como manda la ley de comprobantes de pago/)).toBeInTheDocument();
+    expect(screen.getByText(/Enviamos a SUNAT las boletas, facturas y notas de crédito/)).toHaveTextContent("se emite sin tu nombre ni tu documento");
+    expect(screen.getByText(/La nota de crédito conserva la identificación/)).toBeInTheDocument();
     expect(screen.getByText("Emitir la factura a nombre de la empresa.")).toBeInTheDocument();
   });
 

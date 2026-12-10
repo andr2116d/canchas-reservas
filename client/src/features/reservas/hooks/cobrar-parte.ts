@@ -1,6 +1,7 @@
 import { crearTokenDeTarjeta, crearTokenDeYape } from "../servicios/culqi.api";
 import { type ObjetivoDelPago, pagarReserva, type RespuestaDelPago, type VistaDelPago } from "../servicios/pago.api";
 import { huellaDelDispositivo } from "../servicios/verificacion-del-banco";
+import type { ComprobanteDelPedido } from "../utilidades/comprobante-del-plan";
 import type { ParteDelPlan } from "../utilidades/plan-de-pago";
 import type { DatosDeLaTarjeta } from "../utilidades/tarjeta";
 import type { DatosDeYape } from "../utilidades/yape";
@@ -24,8 +25,7 @@ export interface ContextoDelCobro {
   correo: string;
   otroCorreo: boolean;
   datos: DatosDeLosMedios;
-  /** La empresa a la que va la factura, si se pidió. */
-  factura?: { ruc: string; razonSocial: string; direccion?: string };
+  comprobante: ComprobanteDelPedido;
   /** En demostración, la respuesta que se simula; con Culqi no se usa. */
   tokenDeDemostracion: string;
   alVerificar: () => void;
@@ -68,7 +68,7 @@ export async function cobrarParte(parte: ParteDelPlan, contexto: ContextoDelCobr
     token,
     dispositivo,
     correo: otroCorreo ? correo : undefined,
-    factura: contexto.factura,
+    ...contexto.comprobante,
     aceptaCondiciones: acepta,
     versionDeCondiciones: vista.condiciones.version,
   });
