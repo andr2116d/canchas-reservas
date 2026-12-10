@@ -154,3 +154,43 @@ for (const ancho of [320, 820]) {
     await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toBeVisible();
   });
 }
+
+test("pasar varias veces entre ingreso y registro no recarga la página y conserva el turno", async ({ page }) => {
+  // Precargar la ventana hacía que Next pidiera todo dos veces y, a veces, recargara la página.
+  const precargas: string[] = [];
+  page.on("request", (pedido) => {
+    if (/\/(iniciar-sesion|registro)\b/.test(pedido.url()) && pedido.headers()["next-router-prefetch"]) precargas.push(pedido.url());
+  });
+  await abrirDesdeTuTurno(page, "Ingresar para reservar");
+  const ingreso = page.getByRole("dialog", { name: "Inicia sesión" });
+  const registro = page.getByRole("dialog", { name: "Crea tu cuenta de jugador" });
+  await expect(ingreso).toBeVisible();
+  // Una recarga completa borraría esta marca de la página.
+  await page.evaluate(() => Object.assign(window, { sinRecargar: true }));
+
+  for (let vuelta = 0; vuelta < 4; vuelta++) {
+    await ingreso.getByRole("link", { name: "Crea tu cuenta de jugador" }).click();
+    await expect(registro.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+    await expect(page).toHaveURL(/\/registro\?cancha=/);
+    await registro.getByRole("link", { name: "Inicia sesión" }).click();
+    await expect(ingreso.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+    await expect(page).toHaveURL(/\/iniciar-sesion\?cancha=/);
+  }
+
+  expect(await page.evaluate(() => "sinRecargar" in window)).toBe(true);
+  expect(precargas).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Inicia sesión" })).toBeVisible();
+  await expect(ingreso).toHaveCount(0);
+});
+
+test("con la sesión abierta en otra pestaña, la ventana lleva a confirmar el turno elegido", async ({ page }) => {
+  await abrirLaHora(page, MANANA, HORA);
+  await elegirCancha(page, "Disp Uno", HORA);
+  // Comparte las cookies de la página: como entrar desde otra pestaña antes de tocar el enlace.
+  await registrarPorApi(page.context().request);
+
+  await tuTurno(page).getByRole("link", { name: "Ingresar para reservar" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/inicio/reservar/confirmar\\?cancha=\\d+&fecha=${MANANA}&desde=06%3A30`), { timeout: 20_000 });
+});
