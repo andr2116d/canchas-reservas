@@ -48,6 +48,7 @@ export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiRese
         </section>
       )}
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
+      {reserva.soloConsulta && <p className="rounded-xl bg-tiza p-3 text-cancha">Reserva vinculada. Para hacer un cambio, acude a recepción.</p>}
       <PagosDeMiReserva reserva={reserva} />
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}

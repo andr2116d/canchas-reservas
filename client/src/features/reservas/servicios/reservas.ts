@@ -57,6 +57,7 @@ export type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
 /** Una reserva propia, con la hora del server para medir cuánto falta. */
 export interface MiReserva {
+  soloConsulta?: boolean;
   codigo: string;
   estado: EstadoDeReserva;
   cancha: CanchaDeLaReserva;

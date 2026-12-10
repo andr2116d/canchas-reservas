@@ -1,3 +1,4 @@
+import { AvisoDeReservasAnteriores } from "@/features/vinculacion-de-reservas/aviso-de-reservas-anteriores";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CargaDelPanel } from "@/compartido/marco/carga-del-panel";
@@ -12,6 +13,7 @@ export default function PaginaInicio() {
     <ContenidoDelJugador>
       <Suspense fallback={<CargaDelPanel />}>
         <Bienvenida />
+        <AvisoDeReservasAnteriores />
         <MiPrevia />
       </Suspense>
     </ContenidoDelJugador>
