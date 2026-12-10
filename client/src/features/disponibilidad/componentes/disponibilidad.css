@@ -65,6 +65,20 @@
   box-shadow: 0 0 0 3px rgb(23 87 63 / 0.18);
 }
 
+.celda-del-turno[data-bloque="inicio"] {
+  border-bottom-right-radius: 0.25rem;
+  border-bottom-left-radius: 0.25rem;
+}
+
+.celda-del-turno[data-bloque="medio"] {
+  border-radius: 0.25rem;
+}
+
+.celda-del-turno[data-bloque="fin"] {
+  border-top-left-radius: 0.25rem;
+  border-top-right-radius: 0.25rem;
+}
+
 .celda-del-turno[data-estado="PENDIENTE"] {
   border-color: #ecd6a6;
   background: repeating-linear-gradient(135deg, #fbf1dc 0 7px, #f6e6c4 7px 14px);

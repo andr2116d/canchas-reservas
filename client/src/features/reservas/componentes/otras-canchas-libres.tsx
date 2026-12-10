@@ -6,10 +6,12 @@ import type { OtraCanchaLibre } from "../servicios/reservas";
 interface OtrasCanchasLibresProps {
   turno: TurnoElegido;
   canchas?: OtraCanchaLibre[];
+  /** Destino del enlace; por defecto la confirmación del jugador. */
+  ruta?: string;
 }
 
 /** Enlaces de un toque a otras canchas del mismo tipo libres durante todo el horario pedido. */
-export function OtrasCanchasLibres({ turno, canchas }: OtrasCanchasLibresProps) {
+export function OtrasCanchasLibres({ turno, canchas, ruta = RUTA_DE_CONFIRMACION }: OtrasCanchasLibresProps) {
   if (!canchas || canchas.length === 0) return null;
   return (
     <div className="otras-canchas-libres">
@@ -20,7 +22,7 @@ export function OtrasCanchasLibres({ turno, canchas }: OtrasCanchasLibresProps) 
         {canchas.map((otra) => (
           <Link
             key={otra.id}
-            href={conElTurno(RUTA_DE_CONFIRMACION, { ...turno, canchaId: otra.id })}
+            href={conElTurno(ruta, { ...turno, canchaId: otra.id })}
             className={BOTON_SECUNDARIO}
           >
             Probar en {otra.nombre}

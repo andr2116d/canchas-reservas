@@ -28,8 +28,9 @@ export function registrarCliente(datos: DatosDeAlta) {
   return enviarJson<{ cliente: ClienteDeRecepcion; existente: boolean }>("/api/recepcion/clientes", "POST", datos);
 }
 
-export function consultarResumenDeRecepcion({ canchaId, fecha, desde }: TurnoElegido, titularId: number, senal: AbortSignal) {
+export function consultarResumenDeRecepcion({ canchaId, fecha, desde, turnos }: TurnoElegido, titularId: number, senal: AbortSignal) {
   const parametros = new URLSearchParams({ canchaId: String(canchaId), fecha, desde, titularId: String(titularId) });
+  if (turnos && turnos > 1) parametros.set("turnos", String(turnos));
   return enviarJson<ResumenDeRecepcion>(`/api/recepcion/reservas/resumen?${parametros}`, "GET", undefined, senal);
 }
 

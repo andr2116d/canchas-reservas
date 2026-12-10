@@ -40,10 +40,11 @@ export function MapaDeTurnos({ contexto }: { contexto: ContextoDelMapa }) {
   if (!mapa) return error ? <p role="alert" className="font-semibold text-error">{error}</p> : <CargaDeContenido texto="Cargando turnos…" />;
 
   const tipo = mapa.tipos.find((t) => t.tipo === tipoElegido) ?? mapa.tipos[0];
-  const cambiarFecha = (fecha: string) => {
-    turno.quitar();
-    elegirFecha(fecha);
-  };
+  const cambiarFecha = (fecha: string) => { turno.quitar(); elegirFecha(fecha); };
+  const elegidoEnTabla = turno.elegido && { desde: turno.elegido.turno.desde, canchaId: turno.elegido.cancha.id, horas: turno.horas };
+  const duracion = tipo?.estado === "CON_TURNOS"
+    ? { valor: turno.turnosElegidos, maximo: turno.maximoDeTurnos, duracionHoras: tipo.duracionDelTurnoHoras, alElegir: turno.elegirTurnos }
+    : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,17 +62,13 @@ export function MapaDeTurnos({ contexto }: { contexto: ContextoDelMapa }) {
           {tipo?.estado === "SIN_TARIFA" && <Aviso texto={`${NOMBRE_DEL_TIPO[tipo.tipo]} todavía no tiene precio: sus turnos aún no se pueden reservar.`} />}
           {tipo?.estado === "CON_TURNOS" && (
             <TablaDeTurnos
-              canchas={tipo.canchas}
-              turnos={tipo.turnos}
-              inicioDeLaNoche={tipo.inicioDeLaNoche}
-              duracionDelTurnoHoras={tipo.duracionDelTurnoHoras}
-              ahora={mapa.ahora}
-              elegido={turno.elegido && { desde: turno.elegido.turno.desde, canchaId: turno.elegido.cancha.id }}
-              alElegir={(t, cancha) => turno.elegir(tipo.tipo, t, cancha)}
+              canchas={tipo.canchas} turnos={tipo.turnos} inicioDeLaNoche={tipo.inicioDeLaNoche}
+              duracionDelTurnoHoras={tipo.duracionDelTurnoHoras} ahora={mapa.ahora}
+              elegido={elegidoEnTabla} alElegir={(t, cancha) => turno.elegir(tipo.tipo, t, cancha)}
             />
           )}
         </div>
-        <TuTurno contexto={contexto} fecha={mapa.fecha} porcentaje={mapa.adelanto} elegido={turno.elegido} aviso={turno.aviso} alCerrar={turno.quitar} />
+        <TuTurno contexto={contexto} fecha={mapa.fecha} porcentaje={mapa.adelanto} elegido={turno.elegido} duracion={duracion} aviso={turno.aviso} alCerrar={turno.quitar} />
       </div>
     </div>
   );

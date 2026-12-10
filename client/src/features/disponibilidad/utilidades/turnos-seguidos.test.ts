@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MapaDelDia, TipoDelMapa, TurnoDelMapa } from "../servicios/disponibilidad";
-import { bloqueDeLaCancha, bloquesPorJugar, canchasParaElBloque, maximoDeTurnosDesde } from "./turnos-seguidos";
+import { bloqueDeLaCancha, bloquesPorJugar, canchasParaElBloque, maximoDeTurnosDesde, maximoLibreDeLaCancha } from "./turnos-seguidos";
 
 const AHORA = "2026-12-10T16:00:00-05:00";
 
@@ -178,5 +178,19 @@ describe("bloqueDeLaCancha y maximoDeTurnosDesde", () => {
     expect(maximoDeTurnosDesde(tipo, "17:00", 2)).toBe(2);
     expect(maximoDeTurnosDesde(tipo, "19:00", 4)).toBe(1);
     expect(maximoDeTurnosDesde(tipo, "21:00", 4)).toBe(0);
+  });
+
+  it("calcula cuántos turnos contiguos y libres tiene una cancha específica sin tope web", () => {
+    const tipo = tipoConTurnos([
+      turno("16:00", "17:00"),
+      turno("17:00", "18:00"),
+      turno("18:00", "19:00", { canchas: [{ canchaId: 1, estado: "DISPONIBLE" }, { canchaId: 2, estado: "SIN_LUZ" }] }),
+      turno("19:00", "20:00", { canchas: [{ canchaId: 1, estado: "DISPONIBLE" }, { canchaId: 2, estado: "SIN_LUZ" }] }),
+      turno("20:00", "21:00", { canchas: [{ canchaId: 1, estado: "OCUPADO" }, { canchaId: 2, estado: "SIN_LUZ" }] }),
+    ]);
+
+    expect(maximoLibreDeLaCancha(tipo, "17:00", 1)).toBe(3);
+    expect(maximoLibreDeLaCancha(tipo, "17:00", 2)).toBe(1);
+    expect(maximoLibreDeLaCancha(tipo, "20:00", 1)).toBe(0);
   });
 });

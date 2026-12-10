@@ -16,7 +16,7 @@ export type ResultadoDeSeparar =
 
 const SIN_SESION = 401;
 
-function otrasCanchasDe(datos: Record<string, unknown> | undefined): OtraCanchaLibre[] | undefined {
+export function otrasCanchasDe(datos: Record<string, unknown> | undefined): OtraCanchaLibre[] | undefined {
   const lista = datos?.otrasCanchas;
   if (!Array.isArray(lista)) return undefined;
   const validas = lista.filter(

@@ -6,13 +6,13 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { useResumenDeReserva } from "../hooks/use-resumen-de-reserva";
 import { useSepararTurno } from "../hooks/use-separar-turno";
-import type { OtraCanchaLibre, ResumenDeReserva, TurnoDelResumen } from "../servicios/reservas";
+import type { OtraCanchaLibre, ResumenDeReserva } from "../servicios/reservas";
 import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
-import { enSoles } from "@/compartido/ui/textos-del-local";
 import { ventanaDeCheckIn } from "../utilidades/textos-de-la-reserva";
 import { AntesDeLlegar } from "./antes-de-llegar";
+import { DetalleDeTurnos } from "./detalle-de-turnos";
 import { MaterialDelLocal } from "./material-del-local";
 import { OtrasCanchasLibres } from "./otras-canchas-libres";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
@@ -42,27 +42,6 @@ export function TurnoNoDisponible({
       {turno && <OtrasCanchasLibres turno={turno} canchas={otrasCanchas} />}
       <Link href={volver} className={BOTON_PRINCIPAL}>Elegir otro turno</Link>
     </section>
-  );
-}
-
-/** Cada hora del bloque, con su precio y su parte del adelanto, al pie de la ficha. */
-function DetalleDeTurnos({ turnos }: { turnos?: TurnoDelResumen[] }) {
-  if (!turnos || turnos.length <= 1) return null;
-  return (
-    <div className="detalle-de-turnos">
-      <h3 className="detalle-de-turnos__titulo">Detalle por turno</h3>
-      <ol aria-label="Detalle por turno" className="detalle-de-turnos__lista">
-        {turnos.map((item) => (
-          <li key={item.desde} className="detalle-de-turnos__fila">
-            <strong className="tabular-nums">{item.desde}–{item.hasta}</strong>
-            <span className="detalle-de-turnos__montos tabular-nums">
-              <strong>{enSoles(item.precio)}</strong>
-              <span>Adelanto: {enSoles(item.adelanto)}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 

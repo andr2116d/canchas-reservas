@@ -127,6 +127,42 @@ export function maximoDeTurnosDesde(tipo: TipoDelMapa, desde: string, tope: numb
   return cantidad;
 }
 
+/** Cuántos turnos contiguos y libres tiene una cancha específica desde `desde`, sin tope web (máx. 24). */
+export function maximoLibreDeLaCancha(tipo: TipoDelMapa, desde: string, canchaId: number, limite = 24): number {
+  const todos = turnosDe(tipo);
+  const inicio = todos.findIndex((t) => t.desde === desde);
+  if (inicio < 0 || estadoEn(todos[inicio], canchaId) !== "DISPONIBLE") return 0;
+  let cantidad = 1;
+  while (
+    cantidad < limite &&
+    todos[inicio + cantidad]?.desde === todos[inicio + cantidad - 1].hasta &&
+    estadoEn(todos[inicio + cantidad], canchaId) === "DISPONIBLE"
+  ) {
+    cantidad++;
+  }
+  return cantidad;
+}
+
+/** Horas de inicio y montos de un bloque libre para una cancha específica del mapa. */
+export function bloqueLibreDeLaCancha(
+  tipo: TipoDelMapa,
+  pedido: { desde: string; canchaId: number; cantidad: number; porcentajeDeAdelanto: number | null },
+) {
+  const { desde, canchaId, cantidad, porcentajeDeAdelanto } = pedido;
+  const todos = turnosDe(tipo);
+  const inicio = todos.findIndex((t) => t.desde === desde);
+  const tramo = tramoContiguo(todos, inicio, cantidad);
+  const cancha = tipo.canchas.find((c) => c.id === canchaId);
+  if (!cancha || tramo.length === 0) return undefined;
+  if (evaluarCanchaEnTramo(tramo, cancha).estado !== "DISPONIBLE") return undefined;
+  const { precio, adelanto } = montosDelTramo(tramo, porcentajeDeAdelanto);
+  return {
+    cancha,
+    horas: tramo.map((t) => t.desde),
+    turno: { desde: tramo[0].desde, hasta: tramo[tramo.length - 1].hasta, precio, adelanto, turnos: cantidad },
+  };
+}
+
 /** Verifica en vivo si el bloque elegido sigue libre en esa cancha y devuelve sus montos totales. */
 export function bloqueDeLaCancha(mapa: MapaDelDia, elegido: TurnoElegido): BloqueLibreDeCancha | undefined {
   const cantidad = elegido.turnos ?? 1;
