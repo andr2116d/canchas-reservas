@@ -86,14 +86,14 @@ describe("AjusteDelTope", () => {
 
     expect(await screen.findByText("Turnos guardados. Rigen para las reservas nuevas; las ya hechas no cambian.")).toBeInTheDocument();
     expect(guardarTope).toHaveBeenCalledTimes(1);
-    expect(guardarTope).toHaveBeenCalledWith({ turnos: "6", versionLeida: 7 });
+    expect(guardarTope).toHaveBeenCalledWith({ turnos: "6" }, 7);
     expect(navegar.refresh).toHaveBeenCalled();
   });
 
   it("si otra persona lo cambió, lo dice junto al campo y el siguiente intento se guarda sobre la versión nueva", async () => {
     const usuario = userEvent.setup();
     vi.mocked(guardarTope)
-      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", turnos: 2, version: 9, errores: { turnos: conflicto } })
+      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 9, mensaje: conflicto, errores: { turnos: conflicto } })
       .mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 10 });
     mostrar();
 
@@ -106,7 +106,7 @@ describe("AjusteDelTope", () => {
 
     await usuario.click(guardar());
 
-    expect(guardarTope).toHaveBeenLastCalledWith({ turnos: "6", versionLeida: 9 });
+    expect(guardarTope).toHaveBeenLastCalledWith({ turnos: "6" }, 9);
   });
 
   it("sin conexión muestra un mensaje general y no pierde lo escrito", async () => {

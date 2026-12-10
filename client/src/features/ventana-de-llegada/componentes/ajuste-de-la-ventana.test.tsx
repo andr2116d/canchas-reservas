@@ -79,21 +79,21 @@ describe("AjusteDeLaVentana", () => {
 
   it("guarda los minutos, avisa que rige para las reservas nuevas y refresca", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: true });
+    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
     mostrar();
 
     await usuario.clear(despues());
     await usuario.type(despues(), "20");
     await usuario.click(guardar());
 
-    expect(guardarVentanaDeLlegada).toHaveBeenCalledWith({ minutosAntes: "30", minutosDespues: "20" });
+    expect(guardarVentanaDeLlegada).toHaveBeenCalledWith({ minutosAntes: "30", minutosDespues: "20" }, null);
     expect(await screen.findByRole("status")).toHaveTextContent("Ventana guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.");
     expect(navegar.refresh).toHaveBeenCalled();
   });
 
   it("guardar los mismos minutos avisa que no había cambios", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: false });
+    vi.mocked(guardarVentanaDeLlegada).mockResolvedValue({ tipo: "guardado", cambio: false, version: null });
     mostrar();
 
     await usuario.click(guardar());

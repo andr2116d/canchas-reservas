@@ -8,11 +8,11 @@ describe("guardarVentanaDeLlegada", () => {
   beforeEach(() => vi.resetAllMocks());
 
   it("envía los minutos escritos como números enteros", async () => {
-    vi.mocked(guardarVersion).mockResolvedValue({ tipo: "guardado", cambio: true });
+    vi.mocked(guardarVersion).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
 
     const resultado = await guardarVentanaDeLlegada({ minutosAntes: "30", minutosDespues: "0" });
 
     expect(guardarVersion).toHaveBeenCalledWith("/api/ventana-de-llegada", { minutosAntes: 30, minutosDespues: 0 });
-    expect(resultado).toEqual({ tipo: "guardado", cambio: true });
+    expect(resultado).toEqual({ tipo: "guardado", cambio: true, version: null });
   });
 });

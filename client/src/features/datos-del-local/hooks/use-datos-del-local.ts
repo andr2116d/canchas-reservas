@@ -28,7 +28,8 @@ export function useDatosDelLocal(vigente: VersionDelLocal | null) {
       correo: vigente?.correo ?? "",
       horarioDeOficina: vigente?.horarioDeOficina ?? HORARIO_DE_OFICINA_PROPUESTO,
     },
-    guardar: guardarDatosDelLocal,
+    // Los datos del local aún no se guardan sobre una versión leída.
+    guardar: (datos) => guardarDatosDelLocal(datos),
     mensajes: MENSAJES,
   });
 }

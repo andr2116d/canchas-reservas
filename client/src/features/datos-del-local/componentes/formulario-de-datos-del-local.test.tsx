@@ -144,7 +144,7 @@ describe("FormularioDeDatosDelLocal", () => {
 
   it("guarda, confirma con un aviso flotante y refresca", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarDatosDelLocal).mockResolvedValue({ tipo: "guardado", cambio: true });
+    vi.mocked(guardarDatosDelLocal).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
     mostrar();
 
     await usuario.click(guardar());

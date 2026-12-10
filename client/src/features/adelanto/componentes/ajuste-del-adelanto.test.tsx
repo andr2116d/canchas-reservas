@@ -84,21 +84,21 @@ describe("AjusteDelAdelanto", () => {
 
   it("guarda, avisa que rige para las reservas nuevas y refresca", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: true });
+    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
     mostrar();
 
     await usuario.clear(campo());
     await usuario.type(campo(), "40");
     await usuario.click(guardar());
 
-    expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "40" });
+    expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "40" }, null);
     expect(await screen.findByRole("status")).toHaveTextContent("Adelanto guardado. Rige para las reservas nuevas; las ya hechas no cambian.");
     expect(navegar.refresh).toHaveBeenCalled();
   });
 
   it("guardar el mismo valor avisa que no había cambios", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: false });
+    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: false, version: null });
     mostrar();
 
     await usuario.click(guardar());
