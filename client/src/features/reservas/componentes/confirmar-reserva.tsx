@@ -72,7 +72,10 @@ function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
       </div>
       <div className="confirmar-reserva__lateral">
         <MaterialDelLocal adicionales={resumen.adicionales} pedidos={pedidos} alternar={alternar} />
-        <AntesDeLlegar checkIn={ventanaDeCheckIn(resumen.desde, local.llegada)} direccion={local.direccion} />
+        <AntesDeLlegar
+          checkIn={ventanaDeCheckIn(resumen.desde, local.llegada, resumen.turnos?.at(-1)?.desde)}
+          direccion={local.direccion}
+        />
         <TotalDeLaReserva turno={turno} resumen={resumen} enviando={enviando} aviso={aviso} otrasCanchas={otrasCanchas} separar={() => void separar()} />
       </div>
     </div>

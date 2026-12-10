@@ -172,6 +172,7 @@ describe("ConfirmarReserva", () => {
 
     const cancelacion = screen.getByRole("region", { name: "Si cancelas" });
     expect(cancelacion).toHaveTextContent(/cada turno sigue esta regla según cuánto falte para su propio inicio/i);
+    expect(screen.getByRole("region", { name: "Antes de llegar" })).toHaveTextContent("Desde las 17:30 hasta las 19:15");
 
     await usuario.click(screen.getByRole("button", { name: "Separar Cancha 1 · 18:00–20:00" }));
     expect(separarTurno).toHaveBeenCalledWith({

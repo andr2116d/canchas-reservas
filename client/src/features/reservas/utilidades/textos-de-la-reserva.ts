@@ -42,8 +42,13 @@ export function tiempoRestante(segundos: number): string {
 const enMinutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
 const enHora = (minutos: number) => `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
 
-/** Desde y hasta qué hora se hace el check-in de un turno que empieza a `desde`, sin pasar a otro día. */
-export function ventanaDeCheckIn(desde: string, { minutosAntes, minutosDespues }: { minutosAntes: number; minutosDespues: number }) {
+/** Desde y hasta qué hora se hace el check-in (en varios turnos la tolerancia cuenta sobre el inicio del último). */
+export function ventanaDeCheckIn(
+  desde: string,
+  { minutosAntes, minutosDespues }: { minutosAntes: number; minutosDespues: number },
+  inicioDelUltimo = desde,
+) {
   const inicio = enMinutos(desde);
-  return { desde: enHora(Math.max(0, inicio - minutosAntes)), hasta: enHora(Math.min(24 * 60 - 1, inicio + minutosDespues)) };
+  const ultimo = Math.max(inicio, enMinutos(inicioDelUltimo));
+  return { desde: enHora(Math.max(0, inicio - minutosAntes)), hasta: enHora(Math.min(24 * 60 - 1, ultimo + minutosDespues)) };
 }
