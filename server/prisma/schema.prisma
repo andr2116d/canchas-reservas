@@ -622,6 +622,8 @@ model TurnoDeReserva {
   precio      Decimal             @db.Decimal(10, 2)
   /// La parte del adelanto que le toca, en proporción a su precio.
   adelanto    Decimal             @db.Decimal(10, 2)
+  /// Cuándo se liberó este turno sin empezar al finalizar antes sin devolución.
+  liberadoEn  DateTime?           @map("liberado_en") @db.Timestamptz(3)
   reserva     Reserva             @relation(fields: [reservaId], references: [id], onDelete: Cascade)
   cancelacion CancelacionDeTurno?
 
