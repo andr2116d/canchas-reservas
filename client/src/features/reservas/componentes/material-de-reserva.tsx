@@ -12,6 +12,7 @@ import {
   type CargoDeMaterial, type DetalleDeMaterial, type EntregaDeMaterial,
 } from "../servicios/material-de-reserva.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { enEfectivo } from "./campos-del-cobro";
 import { CAMPO_MATERIAL, DevolucionDeMaterial } from "./devolucion-de-material";
 
 export type GestionarMaterial = (operacion: () => Promise<RespuestaDeLaApi<unknown>>) => void;
@@ -70,11 +71,13 @@ function Entregas({ detalle, ejecutar }: { detalle: DetalleDeMaterial; ejecutar:
 function Cobro({ codigo, cargo, ejecutar }: { codigo: string; cargo: CargoDeMaterial; ejecutar: GestionarMaterial }) {
   const [metodo, fijarMetodo] = useState<keyof typeof METODOS_DE_COBRO | "">("");
   const electronico = metodo === "YAPE" || metodo === "PLIN";
+  // En efectivo, el cargo va a 10 céntimos hacia abajo, como lo cobra el server.
+  const efectivo = metodo === "EFECTIVO" ? enEfectivo({ monto: cargo.total, sentido: "COBRO" }) : { monto: cargo.total };
   function pagar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!metodo) return;
     const operacion = new FormData(evento.currentTarget).get("operacion");
-    ejecutar(() => cobrarMaterial(codigo, cargo.total, metodo, typeof operacion === "string" ? operacion : undefined));
+    ejecutar(() => cobrarMaterial(codigo, efectivo.monto, metodo, typeof operacion === "string" ? operacion : undefined));
   }
   return (
     <form onSubmit={pagar} className="grid gap-3">
@@ -91,6 +94,7 @@ function Cobro({ codigo, cargo, ejecutar }: { codigo: string; cargo: CargoDeMate
           <input name="operacion" className={CAMPO_MATERIAL} required maxLength={120} autoComplete="off" />
         </label>
       )}
+      <p role="status" className="text-sm font-medium text-botella empty:hidden">{efectivo.aviso}</p>
       <button type="submit" className={`${BOTON_PRINCIPAL} justify-self-start`}>Registrar cobro</button>
     </form>
   );

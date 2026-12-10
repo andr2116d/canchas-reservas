@@ -3,12 +3,34 @@
 import { useFormContext, useWatch } from "react-hook-form";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { EtiquetaDeCampo } from "@/compartido/formulario/etiqueta-de-campo";
+import { aCentimosExactos, enTextoDeSoles, haciaAbajo, haciaArriba } from "@/compartido/dinero/redondeo";
 import { filtrarMonto } from "@/compartido/formulario/filtrar-monto";
+import { enSoles } from "@/compartido/ui/textos-del-local";
 import { METODOS_DE_COBRO, type DatosDeCobro } from "../esquemas/recepcion.schema";
 
-export function CamposDelCobro({ ayuda }: { ayuda?: string }) {
+/** El monto exacto que se cobra o se devuelve: en efectivo se redondea a favor del cliente. */
+export interface MontoExacto {
+  monto: string;
+  sentido: "COBRO" | "DEVOLUCION";
+}
+
+/** Como el server: en efectivo, cuánto se cobra o se entrega con monedas y, si cambia, el aviso. */
+export function enEfectivo({ monto, sentido }: MontoExacto): { monto: string; aviso?: string } {
+  const exacto = aCentimosExactos(monto);
+  const conMonedas = sentido === "COBRO" ? haciaAbajo(exacto) : haciaArriba(exacto);
+  if (conMonedas === exacto) return { monto };
+  const verbo = sentido === "COBRO" ? "cobran" : "entregan";
+  const diferencia = enSoles(enTextoDeSoles(Math.abs(exacto - conMonedas)));
+  return {
+    monto: enTextoDeSoles(conMonedas),
+    aviso: `En efectivo se ${verbo} ${enSoles(enTextoDeSoles(conMonedas))}: los ${diferencia} se redondean a favor del cliente.`,
+  };
+}
+
+export function CamposDelCobro({ ayuda, exacto }: { ayuda?: string; exacto?: MontoExacto }) {
   const { control, register, formState: { errors } } = useFormContext<DatosDeCobro>();
   const metodo = useWatch({ control, name: "metodo" });
+  const redondeo = metodo === "EFECTIVO" && exacto ? enEfectivo(exacto).aviso : undefined;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -22,6 +44,7 @@ export function CamposDelCobro({ ayuda }: { ayuda?: string }) {
         {errors.metodo && <p id="metodo-error" role="alert" className="text-sm text-error">{errors.metodo.message}</p>}
       </div>
       {(metodo === "YAPE" || metodo === "PLIN") && <CampoDeTexto nombre="numeroOperacion" etiqueta="Número de operación" maxLength={120} autoComplete="off" />}
+      <p role="status" className="text-sm font-medium text-botella empty:hidden sm:col-span-2">{redondeo}</p>
     </div>
   );
 }

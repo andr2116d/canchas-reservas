@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aCentimosExactos, enTextoDeSoles, haciaAbajo, haciaArriba } from "@/compartido/dinero/redondeo";
 import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
 import { campoCon, camposDeDatosPersonales, reglaDeCorreoDeJugador, reglasDeDatosPersonales, TIPOS_DOCUMENTO, validarDocumento } from "@/compartido/formulario/reglas-de-datos-personales";
 import { VERSION_DE_LOS_DOCUMENTOS } from "@/compartido/legal/version-de-los-documentos";
@@ -26,10 +27,21 @@ export type DatosDeAlta = z.infer<ReturnType<typeof esquemaDeAlta>>;
 export type DatosDeBusqueda = z.infer<typeof esquemaDeBusqueda>;
 
 export const METODOS_DE_COBRO = { EFECTIVO: "Efectivo", YAPE: "Yape", PLIN: "Plin" } as const;
-const aCentimos = (monto: string) => Math.round(Number(monto.replace(",", ".")) * 100);
+const EN_MONEDAS = "En efectivo usa múltiplos de 10 céntimos: no hay monedas de 1 ni de 5 céntimos.";
 
-/** Un cobro o una devolución entre `minimo` y `maximo`; `mensajeDelMinimo` reemplaza al del adelanto. */
-export function esquemaDeCobro(minimo: string, maximo: string, mensajeDelMinimo?: string) {
+/** Los límites en céntimos: en efectivo, como el server, el cobro baja y la devolución sube a 10 céntimos. */
+function limites(minimo: string, maximo: string, sentido: "COBRO" | "DEVOLUCION", efectivo: boolean) {
+  const [desde, hasta] = [aCentimosExactos(minimo), aCentimosExactos(maximo)];
+  if (!efectivo) return { desde, hasta };
+  if (sentido === "DEVOLUCION") return { desde, hasta: haciaArriba(hasta) };
+  return { desde: haciaAbajo(desde), hasta: haciaAbajo(hasta) };
+}
+
+/**
+ * Un cobro o una devolución entre `minimo` y `maximo`; `mensajeDelMinimo` reemplaza al del adelanto.
+ * En efectivo solo se aceptan montos que se dan con monedas, redondeados a favor del cliente.
+ */
+export function esquemaDeCobro(minimo: string, maximo: string, mensajeDelMinimo?: string, sentido: "COBRO" | "DEVOLUCION" = "COBRO") {
   return z.object({
     cobrar: z.boolean(),
     monto: z.string(),
@@ -38,11 +50,14 @@ export function esquemaDeCobro(minimo: string, maximo: string, mensajeDelMinimo?
   }).superRefine((datos, contexto) => {
     if (!datos.cobrar) return;
     const marcar = (campo: string, message: string) => contexto.addIssue({ code: "custom", path: [campo], message });
-    const problema = /^0+(?:[.,]0{1,2})?$/.test(datos.monto.trim()) ? undefined : reglaDeMonto(datos.monto);
-    const importe = aCentimos(datos.monto);
+    const efectivo = datos.metodo === "EFECTIVO";
+    const importe = aCentimosExactos(datos.monto);
+    const vacio = /^0+(?:[.,]0{1,2})?$/.test(datos.monto.trim());
+    const problema = vacio ? undefined : (reglaDeMonto(datos.monto) ?? (efectivo && importe !== haciaAbajo(importe) ? EN_MONEDAS : undefined));
+    const { desde, hasta } = limites(minimo, maximo, sentido, efectivo);
     if (problema) marcar("monto", problema);
-    else if (importe < aCentimos(minimo)) marcar("monto", mensajeDelMinimo ?? (minimo === maximo ? `Falta cobrar ${enSoles(((aCentimos(minimo) - importe) / 100).toFixed(2))}.` : `El adelanto mínimo es ${enSoles(minimo)}.`));
-    else if (importe > aCentimos(maximo)) marcar("monto", `Corrige el monto. El máximo es ${enSoles(maximo)}.`);
+    else if (importe < desde) marcar("monto", mensajeDelMinimo ?? (minimo === maximo ? `Falta cobrar ${enSoles(enTextoDeSoles(desde - importe))}.` : `El adelanto mínimo es ${enSoles(enTextoDeSoles(desde))}.`));
+    else if (importe > hasta) marcar("monto", `Corrige el monto. El máximo es ${enSoles(enTextoDeSoles(hasta))}.`);
     if (!datos.metodo) marcar("metodo", "Elige el método de pago.");
     if (datos.metodo === "YAPE" || datos.metodo === "PLIN") {
       const numero = datos.numeroOperacion.trim();

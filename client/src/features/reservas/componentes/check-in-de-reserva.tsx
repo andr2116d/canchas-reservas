@@ -56,7 +56,7 @@ function ConfirmarCheckIn({ detalle, alRegistrar }: { detalle: CobroPendiente; a
       <MontosDelCheckIn detalle={detalle} />
       <FormProvider {...formulario}>
         <form noValidate className="flex flex-col gap-4" onSubmit={enviar}>
-          {cobrar ? <CamposDelCobro ayuda="Registra el saldo exacto del turno." /> : <p className="text-sm font-semibold text-botella">El turno está pagado. Puedes registrar la llegada sin cobro.</p>}
+          {cobrar ? <CamposDelCobro ayuda="Registra el saldo exacto del turno." exacto={{ monto: detalle.saldo, sentido: "COBRO" }} /> : <p className="text-sm font-semibold text-botella">El turno está pagado. Puedes registrar la llegada sin cobro.</p>}
           <ErrorGeneral mensaje={error} />
           <button type="submit" className={`${BOTON_PRINCIPAL} self-start`} disabled={isSubmitting}><TextoDeEnvio enviando={isSubmitting} texto={cobrar ? "Cobrar y hacer check-in" : "Hacer check-in"} textoAlEnviar="Registrando…" /></button>
         </form>
