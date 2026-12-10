@@ -10,8 +10,8 @@ const navegar = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegar }));
 vi.mock("../servicios/adelanto.api", () => ({ guardarAdelanto: vi.fn() }));
 
-const VIGENTE = { porcentaje: 50, guardadaEn: "2026-11-24T15:10:00.000Z", guardadaPor: "Valeria León" };
-const ANTERIOR = { porcentaje: 40, guardadaEn: "2026-11-23T15:10:00.000Z", guardadaPor: "Valeria León" };
+const VIGENTE = { porcentaje: 50, version: 6, guardadaEn: "2026-11-24T15:10:00.000Z", guardadaPor: "Valeria León" };
+const ANTERIOR = { porcentaje: 40, version: 5, guardadaEn: "2026-11-23T15:10:00.000Z", guardadaPor: "Valeria León" };
 
 function mostrar(consultado: Partial<AdelantoConsultado> = {}) {
   render(<AjusteDelAdelanto consultado={{ vigente: VIGENTE, historial: [VIGENTE, ANTERIOR], propuesta: 50, ...consultado }} />, { wrapper: ProveedorDeAvisos });
@@ -82,18 +82,44 @@ describe("AjusteDelAdelanto", () => {
     expect(guardarAdelanto).not.toHaveBeenCalled();
   });
 
-  it("guarda, avisa que rige para las reservas nuevas y refresca", async () => {
+  it("guarda sobre la versión vigente, avisa que rige para las reservas nuevas y refresca", async () => {
     const usuario = userEvent.setup();
-    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: true, version: null });
+    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: true, version: 7 });
     mostrar();
 
     await usuario.clear(campo());
     await usuario.type(campo(), "40");
     await usuario.click(guardar());
 
-    expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "40" }, null);
+    expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "40" }, 6);
     expect(await screen.findByRole("status")).toHaveTextContent("Adelanto guardado. Rige para las reservas nuevas; las ya hechas no cambian.");
     expect(navegar.refresh).toHaveBeenCalled();
+  });
+
+  it("sin adelanto guardado, el primero se guarda sobre la versión vacía", async () => {
+    const usuario = userEvent.setup();
+    vi.mocked(guardarAdelanto).mockResolvedValue({ tipo: "guardado", cambio: true, version: 1 });
+    mostrar({ vigente: undefined, historial: [] });
+
+    await usuario.click(guardar());
+
+    expect(guardarAdelanto).toHaveBeenCalledWith({ porcentaje: "50" }, null);
+  });
+
+  it("si otra persona cambió el adelanto, lo dice junto al campo sin perder lo escrito", async () => {
+    const usuario = userEvent.setup();
+    const conflicto = "El adelanto cambió mientras se editaba: ahora es de 30 %. Revísalo y guarda otra vez.";
+    vi.mocked(guardarAdelanto).mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 8, mensaje: conflicto, errores: { porcentaje: conflicto } }).mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 9 });
+    mostrar();
+
+    await usuario.clear(campo());
+    await usuario.type(campo(), "40");
+    await usuario.click(guardar());
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    expect(campo()).toHaveValue("40");
+    await usuario.click(guardar());
+
+    expect(guardarAdelanto).toHaveBeenLastCalledWith({ porcentaje: "40" }, 8);
   });
 
   it("guardar el mismo valor avisa que no había cambios", async () => {

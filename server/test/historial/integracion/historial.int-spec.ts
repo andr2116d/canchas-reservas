@@ -11,6 +11,7 @@ import {
   sesionDeAdministrador,
   sesionDeJugador,
 } from '../../compartido/soporte/sesiones-de-prueba';
+import { guardarSobreLaVigente } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 interface Registro {
   id: string;
@@ -102,8 +103,15 @@ describe('Historial de cambios', () => {
   });
 
   it('cada versión del adelanto mínimo entra como importante, con el valor anterior y el nuevo', async () => {
-    await comoAdministrador('put', '/api/adelanto', { porcentaje: '40' });
-    await comoAdministrador('put', '/api/adelanto', { porcentaje: '50' });
+    for (const porcentaje of ['40', '50']) {
+      const guardado = await guardarSobreLaVigente(
+        app,
+        administrador,
+        '/api/adelanto',
+        { porcentaje },
+      );
+      expect(guardado.status).toBe(200);
+    }
 
     const { registros } = await consultar({ categoria: 'ADELANTO' });
 

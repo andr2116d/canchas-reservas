@@ -56,6 +56,7 @@ export function prepararElLocal({
     }),
   });
   adelantos.versiones.push({
+    id: 1,
     guardadoEn: new Date(0),
     guardadoPor: 'Valeria León',
     porcentaje: PorcentajeDeAdelanto.crear('50'),

@@ -58,7 +58,10 @@ async function definirLasReglas(guardar: Guardar) {
     duracionDelTurno: '1',
     ofreceTurnoCorto: false,
   });
-  await guardar('put', '/api/adelanto', { porcentaje: '50' });
+  await guardar('put', '/api/adelanto', {
+    porcentaje: '50',
+    versionLeida: null,
+  });
   await guardar('put', '/api/cancelacion/regla', {
     rangos: [
       { desdeHoras: '24', porcentaje: '100', ofreceCredito: true },

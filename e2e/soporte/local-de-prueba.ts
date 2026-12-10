@@ -2,6 +2,7 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { quitarTarifaDe } from "./base-de-pruebas";
 import { registrarPorApi } from "./jugador-de-prueba";
 import { entrarComoAdministrador } from "./sesiones-de-prueba";
+import { guardarRegla } from "./reglas-de-prueba";
 
 const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DOMINGO"];
 const CANCHAS = [
@@ -56,7 +57,7 @@ export async function prepararElLocal(navegador: Browser): Promise<CanchasDelLoc
     dias: DIAS.map((dia) => ({ dia, abierto: true, abre: "00:30", cierra: "23:30" })),
   });
   await guardar(admin, "put", "/api/tarifas/FUTBOL_5", { precioDia: "60", precioNoche: "80", duracionDelTurno: "1", ofreceTurnoCorto: false });
-  await guardar(admin, "put", "/api/adelanto", { porcentaje: "50" });
+  expect((await guardarRegla(admin.request, "/api/adelanto", { porcentaje: "50" })).ok()).toBe(true);
   await quitarTarifaDe("futbol_7");
   const canchas = await prepararCanchas(admin);
   await contexto.close();

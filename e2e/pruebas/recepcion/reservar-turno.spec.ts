@@ -7,6 +7,7 @@ import { abrirElDia, celda, tuTurno } from "../../soporte/mapa-de-prueba";
 import { altaPorRecepcion, buscarDocumento, campo, cobrosDeReserva, datosDeCliente, datosDelAviso, llenarAlta, pedirDesdeRecepcion, reservarPorRecepcion, rutaDeReservaEnRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -116,12 +117,12 @@ test("6. muestra precio con IGV, adelanto mínimo y regla, con precio proporcion
 
 test("7. la reserva guarda el precio, porcentaje y versión vigentes al crearla", async () => {
   const { codigo } = await reservarPorRecepcion(api(), turno("08:30"), await alta(), efectivo);
-  await administracion.request.put("/api/adelanto", { data: { porcentaje: "60" } });
+  expect((await guardarRegla(administracion.request, "/api/adelanto", { porcentaje: "60" })).ok()).toBe(true);
   try {
     const guardada = await datosDeReserva(codigo);
     expect(guardada).toMatchObject({ precio: "60.00", porcentaje: 50, adelanto: "30.00", reglaId: guardada.reglaVigenteId });
   } finally {
-    await administracion.request.put("/api/adelanto", { data: { porcentaje: "50" } });
+    expect((await guardarRegla(administracion.request, "/api/adelanto", { porcentaje: "50" })).ok()).toBe(true);
   }
 });
 

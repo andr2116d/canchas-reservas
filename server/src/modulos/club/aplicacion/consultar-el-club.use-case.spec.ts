@@ -156,6 +156,7 @@ describe('Consultar lo que se muestra del club', () => {
     );
     adelantos.versiones.push({
       ...GUARDADO,
+      id: 1,
       porcentaje: PorcentajeDeAdelanto.crear('33'),
     });
 
@@ -231,6 +232,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, adelantos, reglas } = preparar();
     adelantos.versiones.push({
       ...GUARDADO,
+      id: 1,
       porcentaje: PorcentajeDeAdelanto.crear('50'),
     });
     reglas.versiones.push({

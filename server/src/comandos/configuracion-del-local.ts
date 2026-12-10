@@ -1,6 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Correo } from '../compartido/dominio/correo.value-object';
 import { PrismaService } from '../compartido/infraestructura/prisma/prisma.service';
+import { ConsultarAdelantoUseCase } from '../modulos/adelanto/aplicacion/consultar-adelanto.use-case';
 import {
   type DatosDelAdelanto,
   DefinirAdelantoUseCase,
@@ -38,7 +39,7 @@ export interface ConfiguracionDelLocal {
   tarifas: Record<string, DatosDeTarifa>;
   horario: DatosDelHorario;
   cancelacion: DatosDeLaRegla;
-  adelanto: DatosDelAdelanto;
+  adelanto: Omit<DatosDelAdelanto, 'versionLeida'>;
   plazoDePago: Omit<DatosDelPlazo, 'versionLeida'>;
 }
 
@@ -83,6 +84,9 @@ const versionDelPlazo = async (app: INestApplicationContext) =>
   (await app.get(ConsultarPlazoDePagoUseCase).ejecutar()).vigente?.version ??
   null;
 
+const versionDelAdelanto = async (app: INestApplicationContext) =>
+  (await app.get(ConsultarAdelantoUseCase).ejecutar()).vigente?.version ?? null;
+
 const resultado = (regla: string, { cambio }: { cambio: boolean }) =>
   `${regla}: ${cambio ? 'guardada' : 'ya estaba así'}.`;
 
@@ -117,9 +121,13 @@ export async function configurarElLocal(
     ),
     resultado(
       'Adelanto',
-      await app
-        .get(DefinirAdelantoUseCase)
-        .ejecutar(configuracion.adelanto, id),
+      await app.get(DefinirAdelantoUseCase).ejecutar(
+        {
+          ...configuracion.adelanto,
+          versionLeida: await versionDelAdelanto(app),
+        },
+        id,
+      ),
     ),
     resultado(
       'Plazo para pagar',

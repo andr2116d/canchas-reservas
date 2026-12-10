@@ -23,6 +23,14 @@ const REGLAS: ReglaConVersion[] = [
     ),
     versiones: (prisma) => prisma.plazoDePago.count(),
   },
+  {
+    nombre: 'el adelanto mínimo',
+    ruta: '/api/adelanto',
+    valores: ['20', '25', '30', '35', '40', '45', '55', '60'].map(
+      (porcentaje) => ({ porcentaje }),
+    ),
+    versiones: (prisma) => prisma.adelantoMinimo.count(),
+  },
 ];
 
 describe.each(REGLAS)('Guardar $nombre a la vez', (regla) => {

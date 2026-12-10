@@ -89,7 +89,10 @@ describe('Lo que se muestra del club', () => {
       duracionDelTurno: '1',
       ofreceTurnoCorto: false,
     });
-    await comoAdministrador('put', '/api/adelanto', { porcentaje: '50' });
+    await comoAdministrador('put', '/api/adelanto', {
+      porcentaje: '50',
+      versionLeida: null,
+    });
     await comoAdministrador('put', '/api/cancelacion/regla', {
       rangos: [
         { desdeHoras: '24', porcentaje: '100', ofreceCredito: true },

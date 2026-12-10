@@ -72,7 +72,10 @@ describe('Disponibilidad pública', () => {
       duracionDelTurno: '1',
       ofreceTurnoCorto: false,
     });
-    await comoAdministrador('put', '/api/adelanto', { porcentaje: '50' });
+    await comoAdministrador('put', '/api/adelanto', {
+      porcentaje: '50',
+      versionLeida: null,
+    });
     const { body } = await comoAdministrador('post', '/api/canchas', {
       canchas: [
         unaCanchaValida({ nombre: 'Cancha 1' }),
