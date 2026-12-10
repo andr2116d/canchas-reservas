@@ -81,6 +81,7 @@ model Usuario {
   cambiosDeAdicionales            CambioDeAdicional[]
   adelantosGuardados              AdelantoMinimo[]
   plazosDePagoGuardados           PlazoDePago[]
+  topesDeTurnosGuardados          TopeDeTurnos[]
   datosDelLocalGuardados          DatosDelLocal[]
   reservasComoTitular             Reserva[]                   @relation("ReservasComoTitular")
   reservasCreadas                 Reserva[]                   @relation("ReservasCreadas")
@@ -470,6 +471,19 @@ model PlazoDePago {
 
   @@index([guardadoEn])
   @@map("plazo_de_pago")
+}
+
+/// Cuántos turnos seguidos puede tener una reserva hecha en la web. Cada guardado es una versión.
+model TopeDeTurnos {
+  id            Int      @id @default(autoincrement())
+  /// Entero de 1 a 24: en un día no caben más turnos de una hora.
+  turnos        Int      @db.SmallInt
+  guardadoPorId Int      @map("guardado_por_id")
+  guardadoEn    DateTime @default(now()) @map("guardado_en") @db.Timestamptz(3)
+  guardadoPor   Usuario  @relation(fields: [guardadoPorId], references: [id])
+
+  @@index([guardadoEn])
+  @@map("tope_de_turnos")
 }
 
 /// Los 11 distritos de la provincia de Trujillo, donde está el local.
