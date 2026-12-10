@@ -15,6 +15,7 @@ import { esquemaDeAlta, esquemaDeBusqueda, type DatosDeAlta, type DatosDeBusqued
 import { buscarClientes, mensajeDeRecepcion, registrarCliente, type ClienteDeRecepcion } from "../servicios/recepcion.api";
 import { CamposDeBusquedaDeCliente } from "./campos-de-busqueda-de-cliente";
 import { CampoDeFechaDeNacimiento } from "@/compartido/formulario/campo-de-fecha";
+import { tipoDeFicha } from "../utilidades/ficha-del-cliente";
 
 export function identidad(cliente: ClienteDeRecepcion) {
   const tipo = cliente.tipoDocumento === "DNI" ? "DNI" : "Carné de extranjería";
@@ -121,7 +122,7 @@ export function ElegirCliente({ alElegir, dominioCorporativo }: { alElegir: Sele
             <li key={cliente.id}>
               <button type="button" className={`${BOTON_SECUNDARIO} flex-wrap gap-x-2`} onClick={() => alElegir(cliente)}>
                 {identidad(cliente)}
-                <span className="text-xs text-grava">{cliente.tieneCuenta ? "Cuenta web" : "Sin cuenta"}</span>
+                <span className="text-xs text-grava">{tipoDeFicha(cliente.tieneCuenta)}</span>
               </button>
             </li>
           ))}

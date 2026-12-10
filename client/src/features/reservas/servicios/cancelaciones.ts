@@ -43,6 +43,6 @@ export interface ReservaAfectada {
 
 /** Un cliente encontrado y sus reservas por jugar. */
 export interface ClienteConReservas {
-  cliente: { nombre: string; tipoDocumento: string; numeroDocumento: string };
+  cliente: { nombre: string; tipoDocumento: string; numeroDocumento: string; tieneCuenta: boolean };
   proximas: ReservaEnMiLista[];
 }
