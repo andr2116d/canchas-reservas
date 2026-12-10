@@ -136,7 +136,7 @@ describe('Consultar lo que se muestra del club', () => {
     ]);
   });
 
-  it('da el adelanto de un turno de día y de uno de noche, redondeado a céntimos', async () => {
+  it('da el adelanto de un turno de día y de uno de noche, a 10 céntimos hacia abajo', async () => {
     const { consultar, tarifas, adelantos } = preparar();
     tarifas.versiones.push(
       unaTarifa({ precioDia: '80', precioNoche: '95.50' }),
@@ -149,7 +149,7 @@ describe('Consultar lo que se muestra del club', () => {
     const [tarifa] = (await consultar.ejecutar()).tarifas;
 
     expect(tarifa.adelantoDia).toBe('26.40');
-    expect(tarifa.adelantoNoche).toBe('31.52');
+    expect(tarifa.adelantoNoche).toBe('31.50');
   });
 
   it('dice que la tarifa cruza la noche si algún turno del horario empieza de día y termina de noche', async () => {

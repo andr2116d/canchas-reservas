@@ -32,10 +32,11 @@ describe('PorcentajeDeAdelanto', () => {
     expect(mitad.adelantoDe(precio('80')).enSoles()).toBe('40.00');
   });
 
-  it('redondea el adelanto a céntimos', () => {
+  it('redondea el adelanto a 10 céntimos hacia abajo, a favor del cliente', () => {
     const tercio = PorcentajeDeAdelanto.crear('33');
 
-    expect(tercio.adelantoDe(precio('83.33')).enSoles()).toBe('27.50');
+    expect(tercio.adelantoDe(precio('83.30')).enSoles()).toBe('27.40');
+    expect(PorcentajeDeAdelanto.crear('50').adelantoDe(precio('83.30')).enSoles()).toBe('41.60');
   });
 
   it('con 100 % el adelanto es el precio completo', () => {
@@ -44,10 +45,16 @@ describe('PorcentajeDeAdelanto', () => {
     expect(total.adelantoDe(precio('49.90')).enSoles()).toBe('49.90');
   });
 
-  it('nunca pide menos de un céntimo', () => {
+  it('nunca pide menos de 10 céntimos, la moneda más chica', () => {
     const minimo = PorcentajeDeAdelanto.crear('1');
 
-    expect(minimo.adelantoDe(precio('0.01')).enSoles()).toBe('0.01');
+    expect(minimo.adelantoDe(precio('5.00')).enSoles()).toBe('0.10');
+  });
+
+  it('nunca pide más que el precio, aunque el precio tenga céntimos sueltos', () => {
+    const minimo = PorcentajeDeAdelanto.crear('1');
+
+    expect(minimo.adelantoDe(precio('0.05')).enSoles()).toBe('0.05');
   });
 
   it('compara por valor', () => {
