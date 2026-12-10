@@ -74,11 +74,31 @@ export function cobrosDeReserva(codigo: string) {
 export type EstadoParaCheckIn = "confirmada" | "pendiente_de_pago" | "pendiente_de_validacion" | "cancelada" | "expirada" | "ausente" | "en_juego" | "finalizada";
 
 export function moverParaCheckIn(codigo: string, comienzo: Date, estado: EstadoParaCheckIn = "confirmada") {
-  return enLaBase((db) => db.query(
-    `UPDATE reserva SET inicio = $2, fin = $2::timestamptz + interval '1 hour', estado = $3::text::estado_de_reserva,
-      vence_en = CASE WHEN $3::text = 'pendiente_de_pago' THEN now() + interval '15 minutes' END
-    WHERE codigo = $1`, [codigo, comienzo, estado],
-  ));
+  return enLaBase(async (db) => {
+    await db.query("BEGIN");
+    try {
+      const { rows } = await db.query<{ id: number; inicio: Date }>(
+        "SELECT id, inicio FROM reserva WHERE codigo = $1 FOR UPDATE", [codigo],
+      );
+      const deltaMs = comienzo.getTime() - rows[0].inicio.getTime();
+      await db.query(
+        `UPDATE reserva SET inicio = inicio + ($2::double precision * interval '1 millisecond'),
+          fin = fin + ($2::double precision * interval '1 millisecond'),
+          estado = $3::text::estado_de_reserva,
+          vence_en = CASE WHEN $3::text = 'pendiente_de_pago' THEN now() + interval '15 minutes' END
+        WHERE id = $1`, [rows[0].id, deltaMs, estado],
+      );
+      await db.query(
+        `UPDATE turno_de_reserva SET inicio = inicio + ($2::double precision * interval '1 millisecond'),
+          fin = fin + ($2::double precision * interval '1 millisecond')
+        WHERE reserva_id = $1`, [rows[0].id, deltaMs],
+      );
+      await db.query("COMMIT");
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
+    }
+  });
 }
 
 export function limpiarReservaDeRecepcion(codigo: string) {
