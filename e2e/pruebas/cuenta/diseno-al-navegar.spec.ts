@@ -91,3 +91,19 @@ test("recepción conserva el espacio de Mi cuenta al volver desde disponibilidad
   await comprobarEncabezado(page, "Mi cuenta");
   await saltarAlContenido(page);
 });
+
+test("Canchas vuelve a mostrar el título compartido al cambiar de pestaña con la página desplazada", async ({ page }) => {
+  await entrarComoAdministrador(page);
+  await page.setViewportSize({ width: 320, height: 540 });
+  await page.getByRole("button", { name: "Descartar aviso" }).click();
+  await page.getByRole("navigation", { name: "Secciones", exact: true }).getByRole("link", { name: "Canchas", exact: true }).click();
+  const pestanas = page.getByRole("navigation", { name: "Secciones de canchas" });
+  const mantenimiento = pestanas.getByRole("link", { name: "Mantenimiento" });
+  await expect(mantenimiento).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 70));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(70);
+
+  await mantenimiento.click();
+  await expect(mantenimiento).toHaveAttribute("aria-current", "page");
+  await comprobarEncabezado(page, "Canchas");
+});
