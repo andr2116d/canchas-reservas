@@ -19,6 +19,14 @@ describe("PaginaDePreguntas", () => {
     expect(within(screen.getByRole("region", { name: "Pagar" })).getByText("¿Cómo pago?")).toBeInTheDocument();
   });
 
+  it("explica por qué los montos terminan en 0 y que el redondeo es a favor del jugador", () => {
+    render(<PaginaDePreguntas club={club} />);
+
+    const pagar = screen.getByRole("region", { name: "Pagar" });
+    expect(within(pagar).getByText("¿Por qué los montos terminan en 0?")).toBeInTheDocument();
+    expect(within(pagar).getByText(/no hay monedas de 1 ni de 5 céntimos/)).toHaveTextContent("en efectivo, un saldo de S/ 29.75 se paga con S/ 29.70");
+  });
+
   it("responde con las reglas que guardó administración: plazo, adelanto, llegada, cancelación y material", () => {
     render(<PaginaDePreguntas club={{ ...club, minutosParaPagar: 20, llegada: { minutosAntes: 20, minutosDespues: 10 } }} />);
 

@@ -1,7 +1,7 @@
 import type { ClubPublico } from "@/compartido/club/servicios/club";
 import { Pregunta } from "./pregunta";
 
-/** Medios de pago, adelanto o total, pago en partes, topes, crédito y la seguridad de la tarjeta. */
+/** Medios de pago, adelanto o total, pago en partes, topes, redondeo, crédito y la seguridad de la tarjeta. */
 export function PreguntasDePagar({ adelanto }: Pick<ClubPublico, "adelanto">) {
   return (
     <>
@@ -13,6 +13,9 @@ export function PreguntasDePagar({ adelanto }: Pick<ClubPublico, "adelanto">) {
       </Pregunta>
       <Pregunta titulo="¿Hay montos mínimos o máximos?">
         <p>Con Yape, hasta S/ 2000 por cobro. El QR completa lo que falta, entre S/ 6 y S/ 500, y necesita al menos 2 minutos del plazo para pagar.</p>
+      </Pregunta>
+      <Pregunta titulo="¿Por qué los montos terminan en 0?">
+        <p>Porque no hay monedas de 1 ni de 5 céntimos. Los montos van en múltiplos de 10 céntimos y se redondean a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba. Con tarjeta, Yape o QR se cobran los céntimos exactos; en efectivo, un saldo de S/ 29.75 se paga con S/ 29.70.</p>
       </Pregunta>
       <Pregunta titulo="¿Puedo pagar con mi crédito?">
         <p>Sí. Si tienes crédito de una cancelación, se descuenta primero, hasta cubrir el adelanto. Lo ves en «Mis reservas» y no vence.</p>

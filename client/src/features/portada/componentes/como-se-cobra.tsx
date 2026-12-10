@@ -15,7 +15,7 @@ function Cifra({ cifra, children }: { cifra: string; children: string }) {
   );
 }
 
-/** Cómo se paga un turno: adelanto o total, en partes, los topes de cada medio y que el precio no cambia. */
+/** Cómo se paga un turno: adelanto o total, en partes, los topes de cada medio, el redondeo y que el precio no cambia. */
 export function ComoSeCobra({ adelanto }: Pick<ClubPublico, "adelanto">) {
   return (
     <section aria-labelledby="como-se-cobra-titulo" className="tarjeta-del-sitio flex flex-col gap-6">
@@ -26,7 +26,7 @@ export function ComoSeCobra({ adelanto }: Pick<ClubPublico, "adelanto">) {
         <Cifra cifra="S/ 2000">por cobro con Yape, como máximo.</Cifra>
         <Cifra cifra="S/ 6 a S/ 500">con QR, que completa lo que falta pagar.</Cifra>
       </dl>
-      <p className="text-grava">El precio no cambia mientras reservas: si la tarifa cambia antes de que confirmes, te mostramos el monto nuevo antes de separar. Los datos de tu tarjeta van directo a Culqi, la pasarela de pagos.</p>
+      <p className="text-grava">El precio no cambia mientras reservas: si la tarifa cambia antes de que confirmes, te mostramos el monto nuevo antes de separar. Los montos van en múltiplos de 10 céntimos, redondeados a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba. Los datos de tu tarjeta van directo a Culqi, la pasarela de pagos.</p>
     </section>
   );
 }

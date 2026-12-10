@@ -36,6 +36,7 @@ describe("PaginaDePrecios", () => {
     const cobro = screen.getByRole("region", { name: "Cómo se cobra" });
     expect(cobro).toHaveTextContent("50 %del turno para separarlo, o pagas el total.");
     expect(cobro).toHaveTextContent("S/ 2000por cobro con Yape");
+    expect(cobro).toHaveTextContent("Los montos van en múltiplos de 10 céntimos, redondeados a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba.");
   });
 
   it("al cancelar dice en soles lo que vuelve del adelanto de un turno real", () => {
