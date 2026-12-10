@@ -12,7 +12,7 @@ export type ContextoDelMapa = "publico" | "jugador" | "recepcion";
 
 export interface TurnoParaMostrar {
   tipo: TipoDeCancha;
-  turno: Pick<TurnoDelMapa, "desde" | "hasta" | "precio" | "adelanto">;
+  turno: Pick<TurnoDelMapa, "desde" | "hasta" | "precio" | "adelanto"> & { turnos?: number };
   cancha: CanchaDelMapa;
 }
 
@@ -32,7 +32,7 @@ interface TuTurnoProps {
 /** Qué se puede hacer con el turno elegido según quién mira: ingresar, crear la cuenta o reservarlo. */
 export function AccionesDelTurno({ contexto, fecha, elegido }: { contexto: ContextoDelMapa; fecha: string; elegido: TurnoParaMostrar }) {
   const { turno, cancha } = elegido;
-  const elegidoEnLaDireccion = { canchaId: cancha.id, fecha, desde: turno.desde };
+  const elegidoEnLaDireccion = { canchaId: cancha.id, fecha, desde: turno.desde, ...(turno.turnos && turno.turnos > 1 && { turnos: turno.turnos }) };
   if (contexto === "publico") {
     return (
       <div className="flex flex-col gap-2">

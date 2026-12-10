@@ -170,4 +170,44 @@ describe("useEleccionDelTurno", () => {
     await waitFor(() => expect(result.current.error).toBe("No hay conexión con el servidor."));
     expect(result.current.mapa).toBeUndefined();
   });
+
+  it("permite elegir varios turnos seguidos, acotados al tope, y calcula el rango y precio del bloque", async () => {
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
+    const { result } = renderHook(() => useEleccionDelTurno({ desde: "17:00", turnos: 5 }, 3));
+    await waitFor(() => expect(result.current.mapa).toBeDefined());
+
+    expect(result.current.turnosElegidos).toBe(3);
+    expect(result.current.elegida).toBeUndefined();
+
+    act(() => result.current.elegirTurnos(2));
+
+    expect(result.current.turnosElegidos).toBe(2);
+    expect(result.current.hora).toMatchObject({ desde: "17:00", hasta: "19:00", precio: "140.00", adelanto: "70.00", libres: 1 });
+    expect(result.current.elegida?.nombre).toBe("Cancha 1");
+  });
+
+  it("si al subir la cantidad de turnos la cancha elegida se ocupa en la hora nueva, sugiere otra y avisa", async () => {
+    const mapa = conEstado("17:00", 2, "DISPONIBLE");
+    const { result } = await elegir({ desde: "17:00", canchaId: 2 }, mapa);
+    expect(result.current.elegida?.nombre).toBe("Cancha 2");
+
+    act(() => result.current.elegirTurnos(2));
+
+    expect(result.current.elegida?.nombre).toBe("Cancha 1");
+    expect(result.current.aviso).toBe("La Cancha 2 no está libre para 2 turnos seguidos. Te dejamos la Cancha 1.");
+  });
+
+  it("si se ocupa la segunda hora del bloque en vivo, avisa y suelta la cancha", async () => {
+    const { result } = await elegir({ desde: "17:00", canchaId: 1, turnos: 2 });
+    expect(result.current.elegida?.nombre).toBe("Cancha 1");
+
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: conEstado("18:00", 1, "OCUPADO") });
+    act(() => avisar());
+
+    await waitFor(() =>
+      expect(result.current.aviso).toBe("La Cancha 1 se ocupó. Para 2 turnos desde las 17:00 ya no quedan canchas libres."),
+      ESPERA_DE_LA_CONSULTA,
+    );
+    expect(result.current.elegida).toBeUndefined();
+  });
 });

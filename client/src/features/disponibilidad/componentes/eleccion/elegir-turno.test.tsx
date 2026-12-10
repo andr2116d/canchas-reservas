@@ -238,4 +238,54 @@ describe("ElegirTurno", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No hay conexión con el servidor.");
   });
+
+  it("permite elegir varios turnos seguidos desde Horario, actualiza el mapa y lleva turnos en el enlace", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba(), "jugador", { topeDeTurnos: 4 });
+
+    const selector = await screen.findByRole("group", { name: "Turnos seguidos" });
+    await usuario.click(within(selector).getByRole("button", { name: /^2 turnos/ }));
+
+    const bloque17 = within(horas()).getByRole("button", { name: /^17:00 a 19:00/ });
+    expect(bloque17).toBeEnabled();
+    expect(bloque17).toHaveAccessibleName("17:00 a 19:00 · S/ 140.00 · 1 de 2 canchas libres · termina de noche");
+    expect(within(horas()).getByRole("button", { name: /^20:00/ })).toBeDisabled();
+
+    await usuario.click(bloque17);
+
+    expect(tuTurno()).toHaveTextContent("17:00–19:00");
+    expect(tuTurno()).toHaveTextContent("2 turnos seguidos");
+    expect(tuTurno()).toHaveTextContent("S/ 140.00");
+    const reservar = within(tuTurno()).getByRole("link", { name: "Reservar Cancha 1 · 17:00–19:00" });
+    expect(reservar).toHaveAttribute("href", `/inicio/reservar/confirmar?${TURNO_EN_LA_DIRECCION}&turnos=2`);
+  });
+
+  it("deja ajustar la duración desde Elige la cancha y muestra desde qué hora se bloquea cada cancha", async () => {
+    const usuario = userEvent.setup();
+    const mapa = mapaDePrueba();
+    const tipo = mapa.tipos[0];
+    if (tipo.estado === "CON_TURNOS") tipo.turnos[1].canchas[1].estado = "DISPONIBLE";
+    mostrar(mapa, "publico", { inicial: { desde: "17:00" }, topeDeTurnos: 4 });
+
+    await screen.findByRole("group", { name: /^Canchas a las 17:00/ });
+    const selector = screen.getByRole("group", { name: "Turnos seguidos" });
+    await usuario.click(within(selector).getByRole("button", { name: /^2 turnos/ }));
+
+    expect(tuTurno()).toHaveTextContent("17:00–19:00");
+    const cancha2 = within(canchas()).getByRole("button", { name: "Cancha 2, sin luz a las 18:00" });
+    expect(cancha2).toBeDisabled();
+    expect(within(cancha2).getByText("Sin luz a las 18:00")).toBeVisible();
+  });
+
+  it("oculta el selector de turnos cuando el tope es uno y usa un contador compacto si pasa de seis", async () => {
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
+    const { rerender } = render(<ElegirTurno contexto="publico" topeDeTurnos={1} />);
+    await screen.findByRole("group", { name: "Hora de inicio" });
+    expect(screen.queryByRole("group", { name: "Turnos seguidos" })).not.toBeInTheDocument();
+
+    rerender(<ElegirTurno contexto="publico" topeDeTurnos={10} />);
+    const selector = await screen.findByRole("group", { name: "Turnos seguidos" });
+    expect(within(selector).getByRole("button", { name: "Sumar un turno" })).toBeEnabled();
+    expect(within(selector).getByRole("button", { name: "Quitar un turno" })).toBeDisabled();
+  });
 });

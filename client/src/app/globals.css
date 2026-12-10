@@ -12,6 +12,7 @@
 @import "../features/historial/componentes/historial.css";
 @import "../features/disponibilidad/componentes/disponibilidad.css";
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
+@import "../features/disponibilidad/componentes/eleccion/selector-de-turnos.css";
 @import "../features/disponibilidad/componentes/eleccion/cinta-de-horas.css";
 @import "../features/disponibilidad/componentes/eleccion/zonas-del-local.css";
 @import "../compartido/reservas/pagina-de-la-reserva.css";

@@ -20,7 +20,14 @@ async function EleccionDeLaVisita({ parametros }: { parametros: Parametros }) {
   const [club, sesion, valores] = await Promise.all([consultarElClub(), sesionDeLaVisita(), parametros]);
   const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
   const inicial = leerEleccionDeLaDireccion(soloTextos(valores));
-  return <ElegirTurno contexto={contextoDeLaVisita(sesion)} inicial={inicial} caracteristicas={caracteristicas} />;
+  return (
+    <ElegirTurno
+      contexto={contextoDeLaVisita(sesion)}
+      inicial={inicial}
+      caracteristicas={caracteristicas}
+      topeDeTurnos={club.turnosPorReserva}
+    />
+  );
 }
 
 /** Página pública para elegir un turno, de noche de estadio: cualquiera mira; para reservar se entra con la cuenta. */

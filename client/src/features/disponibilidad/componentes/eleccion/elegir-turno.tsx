@@ -13,6 +13,7 @@ import type { ContextoDelMapa } from "../tu-turno";
 import { CintaDeHoras } from "./cinta-de-horas";
 import { ControlesDeLaEleccion } from "./controles-de-la-eleccion";
 import { PaseDelTurno } from "./pase-del-turno";
+import { SelectorDeTurnos } from "./selector-de-turnos";
 import { ZonasDelLocal } from "./zonas-del-local";
 
 export interface ElegirTurnoProps {
@@ -20,6 +21,8 @@ export interface ElegirTurnoProps {
   inicial?: EleccionInicial;
   /** Los detalles de cada cancha por su id, como «Techada»; salen de los datos del club. */
   caracteristicas?: Partial<Record<number, Caracteristica[]>>;
+  /** Tope de turnos seguidos por reserva que fijó administración. */
+  topeDeTurnos?: number;
 }
 
 const SIN_TURNOS = {
@@ -68,8 +71,12 @@ function bordeVisibleDeAbajo(): number {
 }
 
 /** Qué cancha queda elegida y por qué: la sugerida o la que se tocó. */
-function guiaDeLaCancha({ elegida, esSugerida }: Eleccion): string {
-  if (!elegida) return "A esta hora no queda ninguna cancha libre. Elige otra hora.";
+function guiaDeLaCancha({ elegida, esSugerida, turnosElegidos }: Eleccion): string {
+  if (!elegida) {
+    return turnosElegidos > 1
+      ? `No quedan canchas libres para ${turnosElegidos} turnos seguidos a esta hora. Prueba con menos turnos o elige otra hora.`
+      : "A esta hora no queda ninguna cancha libre. Elige otra hora.";
+  }
   return esSugerida ? `Te sugerimos la ${elegida.nombre}, la primera libre. Toca otra si la prefieres.` : `Elegiste la ${elegida.nombre}.`;
 }
 
@@ -79,11 +86,13 @@ function HorasDelDia({ eleccion, mapa, titulo, alElegir }: {
 }) {
   const motivo = motivoSinHoras(eleccion);
   const esperandoOtroDia = mapa.fecha !== eleccion.fechaElegida;
+  const duracionHoras = eleccion.tipo?.estado === "CON_TURNOS" ? eleccion.tipo.duracionDelTurnoHoras : 1;
   return (
     <>
       <ControlesDeLaEleccion
-        mapa={mapa} tipo={eleccion.tipo?.tipo} conexion={eleccion.conexion} cargando={eleccion.cargando}
-        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha}
+        mapa={mapa} tipo={eleccion.tipo?.tipo} turnos={eleccion.turnosElegidos} topeDeTurnos={eleccion.topeDeTurnos}
+        duracionHoras={duracionHoras} conexion={eleccion.conexion} cargando={eleccion.cargando}
+        alElegirTipo={eleccion.elegirTipo} alElegirFecha={eleccion.elegirFecha} alElegirTurnos={eleccion.elegirTurnos}
       />
       <section aria-labelledby="horas-del-dia" className="eleccion-del-turno__horas">
         <div className="eleccion-del-turno__titulo">
@@ -109,7 +118,8 @@ function CanchasDelHorario({ eleccion, mapa, horario, titulo, alVolver, contexto
   const { hora, tipo, elegida } = eleccion;
   const coincide = hora?.desde === horario.desde && (!horario.tipo || tipo?.tipo === horario.tipo)
     && (!horario.fecha || mapa.fecha === horario.fecha);
-  const turno = coincide && tipo && hora ? { hora, tipo: tipo.tipo } : undefined;
+  const turno = coincide && tipo && hora?.caben ? { hora, tipo: tipo.tipo } : undefined;
+  const duracionHoras = tipo?.estado === "CON_TURNOS" ? tipo.duracionDelTurnoHoras : 1;
 
   return (
     <>
@@ -119,6 +129,12 @@ function CanchasDelHorario({ eleccion, mapa, horario, titulo, alVolver, contexto
           Cambiar horario
         </button>
         {turno && <p>{diaLargo(mapa.fecha)} · {NOMBRE_DEL_TIPO[turno.tipo]} · <strong>{turno.hora.desde}–{turno.hora.hasta}</strong></p>}
+        {coincide && eleccion.topeDeTurnos > 1 && (
+          <SelectorDeTurnos
+            valor={eleccion.turnosElegidos} tope={eleccion.topeDeTurnos} maximoDisponible={eleccion.maximoParaLaHora}
+            duracionHoras={duracionHoras} compacto alElegir={eleccion.elegirTurnos}
+          />
+        )}
       </div>
       <div className="eleccion-del-turno__cuerpo">
         <section aria-labelledby="canchas-del-dia" className="eleccion-del-turno__canchas">
@@ -147,8 +163,8 @@ function CanchasDelHorario({ eleccion, mapa, horario, titulo, alVolver, contexto
   );
 }
 
-function EleccionDelTurno({ contexto, inicial, caracteristicas }: ElegirTurnoProps) {
-  const eleccion = useEleccionDelTurno(inicial);
+function EleccionDelTurno({ contexto, inicial, caracteristicas, topeDeTurnos = 4 }: ElegirTurnoProps) {
+  const eleccion = useEleccionDelTurno(inicial, topeDeTurnos);
   const { mapa, tipo } = eleccion;
   const [horario, fijarHorario] = useState<Horario | undefined>(() =>
     inicial?.desde ? { fecha: inicial.fecha, tipo: inicial.tipo, desde: inicial.desde } : undefined);

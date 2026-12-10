@@ -95,6 +95,12 @@
     font-size: 1.6rem;
   }
 
+  .pase-del-turno .ficha-del-partido__turnos {
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.72rem;
+  }
+
   .pase-del-turno .ficha-del-partido__cancha {
     margin: 0;
     font-size: 0.95rem;

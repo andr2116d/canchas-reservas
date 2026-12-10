@@ -31,6 +31,10 @@
   gap: 0.5rem;
 }
 
+.cinta-de-horas__rejilla--bloque {
+  grid-template-columns: repeat(auto-fill, minmax(5.7rem, 1fr));
+}
+
 .cinta-de-horas__hora {
   display: flex;
   flex-direction: column;

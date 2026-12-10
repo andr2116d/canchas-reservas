@@ -21,7 +21,7 @@ export function PaseDelTurno({ contexto, fecha, elegido, detalles, aviso }: Pase
     <aside aria-label="Tu turno" className="pase-del-turno">
       {aviso && <p aria-live="polite" className="pase-del-turno__aviso">{aviso}</p>}
       <FichaDelPartido
-        tipo={elegido.tipo} fecha={fecha} desde={elegido.turno.desde} hasta={elegido.turno.hasta}
+        tipo={elegido.tipo} fecha={fecha} desde={elegido.turno.desde} hasta={elegido.turno.hasta} turnos={elegido.turno.turnos}
         cancha={elegido.cancha} detalles={detalles.map((detalle) => TEXTO_DE_CARACTERISTICA[detalle])}
       />
       <div className="pase-del-turno__cuenta">
