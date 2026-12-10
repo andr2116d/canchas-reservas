@@ -7,7 +7,7 @@ export default function VinculacionesEnRecepcion() {
     <>
       <EncabezadoDeSeccion titulo="Vincular reservas anteriores"
         descripcion="Revisa el documento físico y pide la clave que aparece en Mis reservas."
-        accion={<Link className="font-bold underline" href="/recepcion">Volver a Agenda</Link>} />
+        accion={<Link className="inline-flex min-h-11 items-center font-bold text-capitan underline underline-offset-4" href="/recepcion">Volver a Agenda</Link>} />
       <AutorizarVinculacion />
     </>
   );
