@@ -19,6 +19,7 @@ import type {
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
+import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
 const CAMPOS = {
   id: true,
@@ -27,6 +28,7 @@ const CAMPOS = {
   estado: true,
   inicio: true,
   fin: true,
+  turnos: ULTIMO_TURNO,
   venceEn: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   cancha: { select: { nombre: true } },
@@ -145,10 +147,12 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
     pagos,
     ventanaDeLlegada,
     ausencias,
+    turnos,
     ...resto
   }: Fila): ReservaParaAusencia {
     return {
       ...resto,
+      inicioDelUltimoTurno: inicioDelUltimoTurno(turnos, resto.inicio),
       ventana: ventanaDeLlegada,
       cancha: cancha.nombre,
       cliente: nombreDelAutor(this.cifrador, titular),

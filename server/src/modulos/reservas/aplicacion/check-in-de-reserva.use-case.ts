@@ -38,6 +38,8 @@ export interface ReservaParaCheckIn {
   estado: EstadoDeReserva;
   inicio: Date;
   fin: Date;
+  /** Inicio del último turno de la reserva; con un solo turno coincide con `inicio`. */
+  inicioDelUltimoTurno?: Date;
   venceEn: Date | null;
   precio: Monto;
   pagado: Monto;
@@ -113,6 +115,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
   const { desde, hasta } = limitesDeLlegada(
     reserva.inicio,
     reserva.ventana ?? undefined,
+    reserva.inicioDelUltimoTurno,
   );
   if (ahora < desde)
     throw new ConflictoError(

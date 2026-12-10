@@ -9,6 +9,7 @@ import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
 const CAMPOS = {
   id: true,
@@ -16,6 +17,7 @@ const CAMPOS = {
   estado: true,
   inicio: true,
   fin: true,
+  turnos: ULTIMO_TURNO,
   venceEn: true,
   precio: true,
   checkInEn: true,
@@ -37,10 +39,12 @@ function aReserva({
   ventanaDeLlegada,
   ausencias,
   titular,
+  turnos,
   ...resto
 }: Fila): ReservaParaCheckIn {
   return {
     ...resto,
+    inicioDelUltimoTurno: inicioDelUltimoTurno(turnos, resto.inicio),
     titular: {
       id: titular.id,
       identidadValidada: titular.identidadValidadaEn !== null,

@@ -149,6 +149,7 @@ function llegadaDe(reserva: ReservaDeLaAgenda, ahora: Date) {
   const { desde, hasta } = limitesDeLlegada(
     reserva.inicio,
     reserva.ventanaDeLlegada ?? undefined,
+    reserva.inicioDelUltimoTurno,
   );
   const tardia = Boolean(reserva.ausenciaCorregida) && ahora < reserva.fin;
   return {

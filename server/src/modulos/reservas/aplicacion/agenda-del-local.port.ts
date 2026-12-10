@@ -18,6 +18,8 @@ export interface ReservaDeLaAgenda {
   estado: EstadoDeReserva;
   inicio: Date;
   fin: Date;
+  /** Inicio del último turno de la reserva; con un solo turno coincide con `inicio`. */
+  inicioDelUltimoTurno?: Date;
   venceEn: Date | null;
   checkInEn?: Date | null;
   ventanaDeLlegada?: VentanaDeLlegada | null;
