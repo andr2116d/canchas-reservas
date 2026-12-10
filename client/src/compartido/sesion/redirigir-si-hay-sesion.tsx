@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { destinoDeSesion } from "./destino-de-sesion";
+import { IrAlDestinoConElTurno } from "./ir-al-destino-con-el-turno";
 import { consultarSesionEnServidor } from "./sesion.servidor";
 import { destinoConTurno, leerTurnoElegido } from "./turno-elegido";
 
@@ -17,4 +18,14 @@ export async function RedirigirSiHaySesion({ parametros }: { parametros: Paramet
   const enTexto = (valor: unknown) => (typeof valor === "string" ? valor : "");
   const turno = leerTurnoElegido(new URLSearchParams({ cancha: enTexto(cancha), fecha: enTexto(fecha), desde: enTexto(desde) }));
   redirect(destinoConTurno(destinoDeSesion(sesion), turno));
+}
+
+/**
+ * Como `RedirigirSiHaySesion`, para la ventana sobre la página: si la página leyera la búsqueda de
+ * la dirección, Next predeciría la ventana con otra búsqueda, pediría todo dos veces y, con dos
+ * cambios seguidos, recargaría la página entera. El turno se lee en el navegador.
+ */
+export async function RedirigirSiHaySesionDesdeLaVentana() {
+  const sesion = await consultarSesionEnServidor((await cookies()).toString());
+  return sesion ? <IrAlDestinoConElTurno destino={destinoDeSesion(sesion)} /> : null;
 }

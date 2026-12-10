@@ -12,6 +12,7 @@ import { proximaHoraLibre } from "../../utilidades/plano-del-local";
 import { canchasALaHora, type HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { usePartido } from "../partido/contexto-del-partido";
 import type { Detalles } from "./cancha-del-plano";
+import { EnlaceQueAbreLaVentana } from "@/compartido/sesion/enlace-que-abre-la-ventana";
 
 /** Cómo se llama cada estado en la tarjeta y por qué esa cancha no se reserva a esa hora. */
 const POR_QUE_NO: Record<Exclude<EstadoDelTurno, "DISPONIBLE">, [string, string]> = {
@@ -50,9 +51,15 @@ function ParaReservar({ mapa, tipo, hora, cancha, conSesionDeJugador }: {
         <span>{hora.adelanto ? `separas con ${enSoles(hora.adelanto)}` : "Adelanto por definir"}</span>
       </div>
       {nota && <p className="tarjeta-de-la-cancha__nota">{nota}</p>}
-      <Link href={href} className="tarjeta-de-la-cancha__reservar">
-        Reservar {cancha.nombre}
-      </Link>
+      {conSesionDeJugador ? (
+        <Link href={href} className="tarjeta-de-la-cancha__reservar">
+          Reservar {cancha.nombre}
+        </Link>
+      ) : (
+        <EnlaceQueAbreLaVentana href={href} className="tarjeta-de-la-cancha__reservar">
+          Reservar {cancha.nombre}
+        </EnlaceQueAbreLaVentana>
+      )}
     </>
   );
 }

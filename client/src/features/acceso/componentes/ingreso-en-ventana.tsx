@@ -17,7 +17,7 @@ export function IngresoEnVentana({ lateral }: { lateral: ReactNode }) {
           {/* La ventana es solo del flujo de reservar: el personal no reserva. */}
           <FormularioDeAcceso soloJugador />
           <p className="mt-4 text-sm text-grava">
-            ¿Primera vez en La Previa? <EnlaceConElTurno href="/registro" replace className={ENLACE}>Crea tu cuenta de jugador</EnlaceConElTurno>
+            ¿Primera vez en La Previa? <EnlaceConElTurno href="/registro" className={ENLACE}>Crea tu cuenta de jugador</EnlaceConElTurno>
           </p>
         </div>
       </div>

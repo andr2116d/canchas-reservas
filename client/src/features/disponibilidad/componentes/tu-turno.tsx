@@ -5,6 +5,7 @@ import { conElTurno, RUTA_DE_CONFIRMACION } from "@/compartido/sesion/turno-eleg
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
 import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import type { CanchaDelMapa, TurnoDelMapa } from "../servicios/disponibilidad";
+import { EnlaceQueAbreLaVentana } from "@/compartido/sesion/enlace-que-abre-la-ventana";
 
 /** Quién mira el mapa: cambia lo que se puede hacer con el turno elegido. */
 export type ContextoDelMapa = "publico" | "jugador" | "recepcion";
@@ -37,8 +38,8 @@ export function AccionesDelTurno({ contexto, fecha, elegido }: { contexto: Conte
       <div className="flex flex-col gap-2">
         <p className="tu-turno__detalle text-sm text-grava">Tu elección se conserva al ingresar o crear una cuenta.</p>
         <div className="acciones-del-turno__enlaces flex flex-wrap gap-2">
-          <Link href={conElTurno(RUTA_DE_ACCESO, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>Ingresar para reservar</Link>
-          <Link href={conElTurno("/registro", elegidoEnLaDireccion)} className={BOTON_SECUNDARIO}>Crear cuenta</Link>
+          <EnlaceQueAbreLaVentana href={conElTurno(RUTA_DE_ACCESO, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>Ingresar para reservar</EnlaceQueAbreLaVentana>
+          <EnlaceQueAbreLaVentana href={conElTurno("/registro", elegidoEnLaDireccion)} className={BOTON_SECUNDARIO}>Crear cuenta</EnlaceQueAbreLaVentana>
         </div>
       </div>
     );
