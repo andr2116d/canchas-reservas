@@ -52,6 +52,11 @@ const HORA_EN_LIMA = new Intl.DateTimeFormat('es-PE', {
   hourCycle: 'h23',
 });
 
+/** La hora de Lima de un instante, como «19:00». */
+export function horaEnLima(instante: string): string {
+  return HORA_EN_LIMA.format(new Date(instante));
+}
+
 /** Rango en hora de Lima, como «mar 24 nov 2026, 10:30 – 14:00». */
 export function rangoEnLima(inicio: string, fin: string): string {
   const [desde, hasta] = [new Date(inicio), new Date(fin)];

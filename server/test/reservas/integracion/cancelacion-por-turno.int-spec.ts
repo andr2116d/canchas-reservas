@@ -78,6 +78,29 @@ describe('Cancelar hora por hora una reserva de varios turnos', () => {
     expect(cancelacion.devolucionEnDinero.toFixed(2)).toBe('30.00');
   });
 
+  it('el historial dice el rango que siguió cada hora', async () => {
+    const reserva = await escenario.reservaEn(23.5, 'CONFIRMADA', 2);
+    await escenario.pagar(reserva.id, '60.00');
+    await api()
+      .post(delJugador(reserva.codigo))
+      .set('Cookie', escenario.jugador)
+      .send({ forma: 'DINERO', totalADevolver: '30.00' })
+      .expect(200);
+
+    const { body } = await api()
+      .get('/api/historial')
+      .query({ categoria: 'RESERVAS', accion: 'CANCELACION' })
+      .set('Cookie', escenario.local.administrador)
+      .expect(200);
+
+    const regla = (
+      body.registros[0].detalle as { campo: string; despues: string }[]
+    ).find(({ campo }) => campo === 'Regla aplicada');
+    expect(regla?.despues).toMatch(
+      /^Versión \d+ · hora por hora: \d{2}:\d{2} desde 0 h, 0 % · \d{2}:\d{2} desde 24 h, 100 %$/,
+    );
+  });
+
   it('lo pagado que no cubre el adelanto se reparte entre las horas en proporción a su parte', async () => {
     const reserva = await escenario.reservaEn(23.5, 'PENDIENTE_DE_PAGO', 2);
     await escenario.pagar(reserva.id, '45.00');

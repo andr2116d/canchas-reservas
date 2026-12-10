@@ -1,5 +1,10 @@
 import type { Accion } from './categorias-del-historial';
-import { enSoles, type LineaDeDetalle, rangoEnLima } from './linea-de-detalle';
+import {
+  enSoles,
+  horaEnLima,
+  type LineaDeDetalle,
+  rangoEnLima,
+} from './linea-de-detalle';
 
 const NOMBRE_DEL_CANAL: Record<string, string> = {
   web: 'Web',
@@ -170,6 +175,22 @@ const MOTIVOS: Record<string, string> = {
   FALLA_DEL_LOCAL: 'Falla del local',
 };
 
+/** El rango que siguió cada hora; con una sola, el de la cancelación como siempre. */
+function reglaAplicada(detalle: Record<string, unknown>): string | null {
+  const regla = entero(detalle.regla);
+  if (!regla) return null;
+  const porTurno = Array.isArray(detalle.porTurno)
+    ? (detalle.porTurno as Record<string, unknown>[])
+    : [];
+  if (porTurno.length < 2)
+    return `Versión ${regla} · desde ${entero(detalle.desdeHoras)} h, ${entero(detalle.porcentaje)} %`;
+  const horas = porTurno.map(
+    (turno) =>
+      `${horaEnLima(texto(turno.inicio) ?? '')} desde ${entero(turno.desdeHoras)} h, ${entero(turno.porcentaje)} %`,
+  );
+  return `Versión ${regla} · hora por hora: ${horas.join(' · ')}`;
+}
+
 /** Una cancelación: la reserva, la regla que aplicó, lo pagado y su reparto. */
 export function detalleDeCancelacion(
   detalle: Record<string, unknown>,
@@ -178,11 +199,6 @@ export function detalleDeCancelacion(
     const monto = texto(valor);
     return monto && enSoles(monto);
   };
-  const [regla, desde, porcentaje] = [
-    entero(detalle.regla),
-    entero(detalle.desdeHoras),
-    entero(detalle.porcentaje),
-  ];
   const linea = (campo: string, despues: string | null) => ({
     campo,
     antes: null,
@@ -193,10 +209,7 @@ export function detalleDeCancelacion(
     linea('Motivo', MOTIVOS[texto(detalle.motivo) ?? ''] ?? null),
     linea('Qué falló', texto(detalle.descripcion)),
     ...detalleDeReserva(detalle),
-    linea(
-      'Regla aplicada',
-      regla && `Versión ${regla} · desde ${desde} h, ${porcentaje} %`,
-    ),
+    linea('Regla aplicada', reglaAplicada(detalle)),
     linea('Pagado', soles(detalle.pagado)),
     linea(
       'Compensación',
