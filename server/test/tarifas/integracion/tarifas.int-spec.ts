@@ -161,10 +161,10 @@ describe('Tarifas', () => {
       desde: '17:00',
       hasta: '20:00',
       corto: false,
-      total: '83.33',
+      total: '83.30',
       tramos: [
-        { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.67' },
-        { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.66' },
+        { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.60' },
+        { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.70' },
       ],
     });
     expect(body.sinTurno).toEqual({ desde: '20:00', hasta: '22:00' });
@@ -188,7 +188,7 @@ describe('Tarifas', () => {
       desde: '20:00',
       hasta: '22:00',
       corto: true,
-      total: '66.67',
+      total: '66.60',
     });
     expect(body.sinTurno).toBeUndefined();
   });

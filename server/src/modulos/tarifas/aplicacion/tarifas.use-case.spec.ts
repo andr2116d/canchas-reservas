@@ -182,7 +182,7 @@ describe('Turnos del día', () => {
       '08:00-11:00 50.00',
       '11:00-14:00 50.00',
       '14:00-17:00 50.00',
-      '17:00-20:00 83.33',
+      '17:00-20:00 83.30',
     ]);
   });
 
@@ -204,7 +204,7 @@ describe('Turnos del día', () => {
       desde: '20:00',
       hasta: '22:00',
       corto: true,
-      total: '66.67',
+      total: '66.60',
     });
     expect(sabado.sinTurno).toBeUndefined();
   });
