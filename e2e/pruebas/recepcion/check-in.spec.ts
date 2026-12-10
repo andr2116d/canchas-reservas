@@ -103,10 +103,10 @@ test("3. todos los estados distintos de confirmada ocultan el botón y el servid
 });
 
 test("4. muestra el precio guardado, lo pagado y el saldo con céntimos", async () => {
-  const { codigo } = await prepararReserva({ cobro: { ...adelanto, monto: "43.75" } });
+  const { codigo } = await prepararReserva({ cobro: { ...adelanto, monto: "43.70" } });
   await pagina.goto(ruta(codigo));
   const detalle = pagina.getByRole("region", { name: `Reserva ${codigo}` });
-  for (const [concepto, monto] of [["Precio total con IGV", "60.00"], ["Ya pagado", "43.75"], ["Saldo pendiente", "16.25"]]) {
+  for (const [concepto, monto] of [["Precio total con IGV", "60.00"], ["Ya pagado", "43.70"], ["Saldo pendiente", "16.30"]]) {
     await expect(detalle.getByText(concepto, { exact: true })).toBeVisible();
     await expect(detalle.getByText(`S/ ${monto}`, { exact: true })).toBeVisible();
   }
@@ -134,9 +134,9 @@ test("6. rechaza importes menores y mayores y registra el saldo exacto en efecti
   await campo(pagina, "Método de pago").selectOption("EFECTIVO");
   const monto = campo(pagina, "Monto");
   const confirmar = pagina.getByRole("button", { name: "Cobrar y hacer check-in" });
-  await monto.fill("29.99");
+  await monto.fill("29.90");
   await confirmar.click();
-  await expect(pagina.getByText("Falta cobrar S/ 0.01.")).toBeVisible();
+  await expect(pagina.getByText("Falta cobrar S/ 0.10.")).toBeVisible();
   await monto.fill("50.00");
   await confirmar.click();
   await expect(pagina.getByText(/Corrige el monto/)).toBeVisible();

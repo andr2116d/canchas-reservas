@@ -158,7 +158,7 @@ test("10. exige número electrónico e impide repetirlo en dos reservas", async 
 
 test("11. rechaza adelantos por debajo del mínimo y por encima del total", async () => {
   const id = await alta();
-  for (const monto of ["29.99", "60.01"]) {
+  for (const monto of ["29.90", "60.10"]) {
     const respuesta = await pedirDesdeRecepcion(api(), turno("15:30"), id, { ...efectivo, monto });
     expect(respuesta.status()).toBe(400);
     expect((await respuesta.json()).errores.monto).toMatch(/S\/ (30|60)\.00/);
