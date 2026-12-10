@@ -83,16 +83,24 @@ function HorasDeLaFranja({ horas, elegida, alElegir, deshabilitadas }: {
   );
 }
 
-/** Lo que resulta de lo elegido y el paso siguiente: elegir la cancha en la página de reservar. */
-function Resultado({ cambiandoDia }: { cambiandoDia: boolean }) {
-  const partido = usePartido();
-  const { mapa, tipo, hora, elegida, cargando } = partido;
-  if (!mapa || !tipo) return null;
-  const espera = cambiandoDia ? (
+/** Mientras llega otro día, el botón espera; si la consulta falló, deja volver a intentarla. */
+function EsperaDelDia({ fecha }: { fecha: string }) {
+  const { cargando, error, elegirFecha } = usePartido();
+  if (!cargando && error)
+    return <button type="button" onClick={() => elegirFecha(fecha)} className={ESTILO_DE_ELEGIR}>Volver a intentar</button>;
+  return (
     <button type="button" disabled aria-busy={cargando} className={`${ESTILO_DE_ELEGIR} opacity-60`}>
       <TextoDeEnvio enviando={cargando} texto="Elegir cancha" textoAlEnviar="Buscando turnos libres…" />
     </button>
-  ) : undefined;
+  );
+}
+
+/** Lo que resulta de lo elegido y el paso siguiente: elegir la cancha en la página de reservar. */
+function Resultado({ cambiandoDia }: { cambiandoDia: boolean }) {
+  const partido = usePartido();
+  const { mapa, tipo, hora, elegida, fechaElegida } = partido;
+  if (!mapa || !tipo) return null;
+  const espera = cambiandoDia && fechaElegida ? <EsperaDelDia fecha={fechaElegida} /> : undefined;
   const siguiente = sumarDias(mapa.fecha, 1);
   const verElSiguiente = siguiente <= mapa.ultimaFecha && (
     <button type="button" onClick={() => partido.elegirFecha(siguiente)} className="boton-del-sitio boton-del-sitio--vidrio w-fit">Ver el día siguiente</button>

@@ -138,6 +138,20 @@ describe("ArmaTuPartido", () => {
     expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
   });
 
+  it("si falla la consulta de otro día, lo dice y deja volver a intentarlo", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await panel();
+    vi.mocked(consultarMapa).mockResolvedValueOnce({ tipo: "error", mensaje: "No hay conexión con el servidor." });
+
+    await usuario.click(await screen.findByRole("button", { name: /26 de noviembre/i }));
+
+    expect(await within(await panel()).findByRole("alert")).toHaveTextContent("No hay conexión con el servidor.");
+    vi.mocked(consultarMapa).mockResolvedValueOnce({ tipo: "consultado", mapa: mapaDePrueba({ fecha: "2026-11-26" }) });
+    await usuario.click(screen.getByRole("button", { name: "Volver a intentar" }));
+    expect(await screen.findByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining("fecha=2026-11-26"));
+  });
+
   it("si no se pudo consultar lo dice dentro del panel", async () => {
     vi.mocked(consultarMapa).mockResolvedValue({ tipo: "error", mensaje: "No hay conexión con el servidor." });
     render(<ProveedorDelPartido><ArmaTuPartido /></ProveedorDelPartido>);
