@@ -53,6 +53,24 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/en hasta 3 partes/i)).toBeInTheDocument();
   });
 
+  it("los términos explican que los montos van en múltiplos de 10 céntimos, redondeados a favor del jugador", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByRole("heading", { name: "¿Por qué los montos terminan en 0?" })).toBeInTheDocument();
+    expect(screen.getByText(/ya no circulan monedas de 1 ni de 5 céntimos/i)).toHaveTextContent(/lo que pagas, hacia abajo; lo que se te devuelve, hacia arriba/);
+    expect(screen.getByText(/un turno que vale S\/ 83.33 cuesta S\/ 83.30/)).toBeInTheDocument();
+    expect(screen.getByText(/entregas S\/ 29.70 y los 5 céntimos quedan a tu favor/)).toBeInTheDocument();
+  });
+
+  it("la política de cancelaciones dice que lo devuelto se redondea a 10 céntimos a tu favor", () => {
+    const club = clubDePrueba();
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(club)} />);
+
+    expect(screen.getByText(/Si el porcentaje deja céntimos sueltos, se redondea hacia arriba a 10 céntimos/)).toHaveTextContent(
+      "el 50 % de un adelanto de S/ 41.70 es S/ 20.85 y recibes S/ 20.90",
+    );
+  });
+
   it("los términos explican el check-in y que recepción valida la cuenta con el documento", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
 

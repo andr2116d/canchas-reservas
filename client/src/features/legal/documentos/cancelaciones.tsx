@@ -80,6 +80,7 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
           <p>Depende de cuánto antes del inicio del turno confirmes la cancelación:</p>
           <TablaDeLaRegla cancelacion={cancelacion} />
           <p>El límite exacto cuenta a tu favor: si la regla dice «24 horas antes o más» y cancelas justo 24 horas antes, recibes ese porcentaje.</p>
+          <p>Si el porcentaje deja céntimos sueltos, se redondea hacia arriba a 10 céntimos, sin pasar de lo que pagaste: el 50 % de un adelanto de S/ 41.70 es S/ 20.85 y recibes S/ 20.90.</p>
         </>
       ),
     },

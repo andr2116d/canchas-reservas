@@ -43,6 +43,16 @@ const APARTADOS_FIJOS: ApartadoLegal[] = [
     ),
   },
   {
+    id: "redondeo",
+    titulo: "¿Por qué los montos terminan en 0?",
+    contenido: (
+      <>
+        <p>En el Perú ya no circulan monedas de 1 ni de 5 céntimos. Por eso los montos van en múltiplos de 10 céntimos y, cuando una cuenta deja céntimos sueltos, se redondea siempre a tu favor: lo que pagas, hacia abajo; lo que se te devuelve, hacia arriba, sin pasar de lo que pagaste. Por ejemplo, un turno que vale S/ 83.33 cuesta S/ 83.30.</p>
+        <p>Con tarjeta, Yape o QR se cobran los céntimos exactos. Si en el local pagas en efectivo un saldo de S/ 29.75, entregas S/ 29.70 y los 5 céntimos quedan a tu favor; tu reserva lo muestra.</p>
+      </>
+    ),
+  },
+  {
     id: "cancelar",
     titulo: "¿Puedo cancelar?",
     contenido: (
