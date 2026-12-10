@@ -19,6 +19,7 @@ const CAMPOS = {
   checkInEn: true,
   fin: true,
   precio: true,
+  turnos: { select: { inicio: true, fin: true }, orderBy: { inicio: 'asc' } },
   pagos: PAGOS_DEL_TURNO,
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
@@ -39,6 +40,7 @@ function aReserva(fila: Fila): ReservaParaFinalizar {
     venceEn: fila.venceEn,
     checkInEn: fila.checkInEn,
     fin: fila.fin,
+    turnos: fila.turnos,
     saldo: saldoDeLaReserva(aMonto(fila.precio), pagadoDeLasFilas(fila.pagos)),
     materialSinDevolver: fila._count.materialesEntregados > 0 && !devolucion,
     cargoAceptadoPorCobrar: cargoAceptado ? aMonto(devolucion.total) : null,
@@ -73,8 +75,22 @@ export class PrismaFinalizacionDeReservaAdapter implements RegistroDeFinalizacio
       const cierre = decidir(aReserva(fila));
       await tx.reserva.update({
         where: { id: fila.id, estado: 'EN_JUEGO' },
-        data: { ...cierre, estado: 'FINALIZADA', finalizadaPorId: autor },
+        data: {
+          finReal: cierre.finReal,
+          finalizadaEn: cierre.finalizadaEn,
+          estado: 'FINALIZADA',
+          finalizadaPorId: autor,
+        },
       });
+      if (cierre.turnosLiberados.length > 0) {
+        await tx.turnoDeReserva.updateMany({
+          where: {
+            reservaId: fila.id,
+            inicio: { in: cierre.turnosLiberados.map((turno) => turno.inicio) },
+          },
+          data: { liberadoEn: cierre.finalizadaEn },
+        });
+      }
       return cierre;
     });
   }

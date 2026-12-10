@@ -64,6 +64,7 @@ describe('Finalización del turno', () => {
     expect(decidirCierre(unaReservaEnJuego(), ANTES_DEL_FIN)).toEqual({
       finReal: ANTES_DEL_FIN,
       finalizadaEn: ANTES_DEL_FIN,
+      turnosLiberados: [],
     });
     expect(
       revisarCierre(unaReservaEnJuego(), ANTES_DEL_FIN).puedeEditarHora,
@@ -78,6 +79,7 @@ describe('Finalización del turno', () => {
     ).toEqual({
       finReal: new Date(terminaron),
       finalizadaEn: DESPUES_DEL_FIN,
+      turnosLiberados: [],
     });
   });
 
@@ -109,5 +111,100 @@ describe('Finalización del turno', () => {
           'La hora real solo se puede indicar después del fin programado y con un check-in registrado.',
       }),
     );
+  });
+
+  describe('cuando se van antes y liberan turnos sin empezar', () => {
+    const H1_INICIO = new Date('2026-12-05T00:00:00Z');
+    const H2_INICIO = new Date('2026-12-05T01:00:00Z');
+    const H3_INICIO = new Date('2026-12-05T02:00:00Z');
+    const H3_FIN = new Date('2026-12-05T03:00:00Z');
+    const TRES_TURNOS = [
+      { inicio: H1_INICIO, fin: H2_INICIO },
+      { inicio: H2_INICIO, fin: H3_INICIO },
+      { inicio: H3_INICIO, fin: H3_FIN },
+    ];
+
+    it('lista todos los turnos e identifica como liberables solo los que aún no empezaron', () => {
+      const revision = revisarCierre(
+        unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+        ANTES_DEL_FIN,
+      );
+
+      expect(revision.turnos).toEqual([
+        { inicio: H1_INICIO, fin: H2_INICIO, sinEmpezar: false },
+        { inicio: H2_INICIO, fin: H3_INICIO, sinEmpezar: true },
+        { inicio: H3_INICIO, fin: H3_FIN, sinEmpezar: true },
+      ]);
+      expect(revision.turnosPorLiberar).toEqual([
+        { inicio: H2_INICIO, fin: H3_INICIO },
+        { inicio: H3_INICIO, fin: H3_FIN },
+      ]);
+    });
+
+    it('al marcar que se fueron antes libera los turnos sin empezar con la hora actual', () => {
+      const cierre = decidirCierre(
+        unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+        ANTES_DEL_FIN,
+        { liberarTurnos: true, liberarDesde: H2_INICIO.toISOString() },
+      );
+
+      expect(cierre).toEqual({
+        finReal: ANTES_DEL_FIN,
+        finalizadaEn: ANTES_DEL_FIN,
+        turnosLiberados: [
+          { inicio: H2_INICIO, fin: H3_INICIO },
+          { inicio: H3_INICIO, fin: H3_FIN },
+        ],
+      });
+    });
+
+    it('sin marcar liberación cierra normal sin liberar ningún turno', () => {
+      const cierre = decidirCierre(
+        unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+        ANTES_DEL_FIN,
+      );
+
+      expect(cierre.turnosLiberados).toEqual([]);
+    });
+
+    it('rechaza liberar si todos los turnos ya empezaron', () => {
+      const yaEnElUltimo = new Date('2026-12-05T02:05:00Z');
+      expect(() =>
+        decidirCierre(
+          unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+          yaEnElUltimo,
+          { liberarTurnos: true },
+        ),
+      ).toThrow(ConflictoError);
+    });
+
+    it('rechaza si mientras se confirmaba empezó el turno que se iba a liberar', () => {
+      const pasoLaHora = new Date('2026-12-05T01:01:00Z');
+      expect(() =>
+        decidirCierre(
+          unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+          pasoLaHora,
+          { liberarTurnos: true, liberarDesde: H2_INICIO.toISOString() },
+        ),
+      ).toThrow(ConflictoError);
+    });
+
+    it('no permite mezclar liberación con una hora real manual ni mandar liberarDesde sin liberar', () => {
+      expect(() =>
+        decidirCierre(
+          unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+          ANTES_DEL_FIN,
+          { liberarTurnos: true, horaManual: '2026-12-05T00:30:00.000Z' },
+        ),
+      ).toThrow(ReglaInvalidaError);
+
+      expect(() =>
+        decidirCierre(
+          unaReservaEnJuego({ fin: H3_FIN, turnos: TRES_TURNOS }),
+          ANTES_DEL_FIN,
+          { liberarTurnos: false, liberarDesde: H2_INICIO.toISOString() },
+        ),
+      ).toThrow(ReglaInvalidaError);
+    });
   });
 });

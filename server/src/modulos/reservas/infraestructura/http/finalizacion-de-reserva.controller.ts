@@ -23,6 +23,10 @@ export class FinalizacionDeReservaController {
     @Body() datos: FinalizacionDeReservaDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
-    return this.finalizar.registrar(codigo, sesion.usuarioId, datos.finReal);
+    return this.finalizar.registrar(codigo, sesion.usuarioId, {
+      horaManual: datos.finReal,
+      liberarTurnos: datos.liberarTurnos,
+      liberarDesde: datos.liberarDesde,
+    });
   }
 }

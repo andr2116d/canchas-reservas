@@ -231,4 +231,40 @@ describe('Detalle de una ausencia y de su corrección', () => {
       ],
     });
   });
+
+  it('la finalización con salida anticipada detalla las horas liberadas y que no hubo devolución', () => {
+    const descrito = describirRegistro({
+      categoria: 'RESERVAS',
+      accion: 'FINALIZACION',
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: {
+        turnosLiberados: [
+          {
+            inicio: '2026-11-28T19:00:00-05:00',
+            fin: '2026-11-28T20:00:00-05:00',
+          },
+          {
+            inicio: '2026-11-28T20:00:00-05:00',
+            fin: '2026-11-28T21:00:00-05:00',
+          },
+        ],
+      },
+    });
+
+    expect(descrito).toEqual({
+      sujeto: 'Reserva 7K3Q9X',
+      detalle: [
+        {
+          campo: 'Horas liberadas',
+          antes: null,
+          despues: '19:00 – 20:00 · 20:00 – 21:00',
+        },
+        {
+          campo: 'Devolución',
+          antes: null,
+          despues: 'Ninguna (se fueron antes)',
+        },
+      ],
+    });
+  });
 });

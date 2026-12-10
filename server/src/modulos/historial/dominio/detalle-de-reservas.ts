@@ -246,12 +246,37 @@ function detalleDeCompensacion(
   ];
 }
 
+/** Cuando se cierran horas sin empezar, detalla qué horas quedaron libres y que no hubo devolución. */
+function detalleDeFinalizacion(
+  detalle: Record<string, unknown>,
+): LineaDeDetalle[] {
+  const liberados = Array.isArray(detalle.turnosLiberados)
+    ? (detalle.turnosLiberados as Record<string, unknown>[])
+    : [];
+  const rangos = liberados
+    .map((turno) => {
+      const [inicio, fin] = [texto(turno.inicio), texto(turno.fin)];
+      return inicio && fin ? `${horaEnLima(inicio)} – ${horaEnLima(fin)}` : null;
+    })
+    .filter((rango): rango is string => rango !== null);
+  if (rangos.length === 0) return [];
+  return [
+    { campo: 'Horas liberadas', antes: null, despues: rangos.join(' · ') },
+    {
+      campo: 'Devolución',
+      antes: null,
+      despues: 'Ninguna (se fueron antes)',
+    },
+  ];
+}
+
 /** El detalle de cada acción sobre una reserva. */
 export function detalleDeReservas(
   accion: Accion,
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'FINALIZACION') return detalleDeFinalizacion(detalle);
   if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
   if (accion === 'REUBICACION') return detalleDeReubicacion(detalle);
   if (accion === 'DEVOLUCION_ENTREGADA' || accion === 'CREDITO_HABILITADO')
