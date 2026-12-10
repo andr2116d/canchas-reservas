@@ -13,7 +13,8 @@ export interface DatosDelLocal {
   horarioDeOficina: HorarioDeOficina;
 }
 
-export type VersionDelLocal = DatosDelLocal & { guardadaEn: string; guardadaPor: string };
+/** Los datos vigentes, con la versión sobre la que se edita el siguiente guardado. */
+export type VersionDelLocal = DatosDelLocal & { version: number; guardadaEn: string; guardadaPor: string };
 
 export interface DatosDelLocalConsultados {
   /** Falta si todavía no se guardaron. */

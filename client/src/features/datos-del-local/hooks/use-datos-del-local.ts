@@ -14,7 +14,7 @@ const MENSAJES = {
   sinCambios: "No había cambios: los datos del local siguen igual.",
 };
 
-/** Edita los datos del local; sin datos guardados, empieza con el formulario vacío. */
+/** Edita los datos del local sobre su versión vigente; sin datos guardados, empieza con el formulario vacío. */
 export function useDatosDelLocal(vigente: VersionDelLocal | null) {
   return useFormularioDeVersion({
     esquema: esquemaDeDatosDelLocal,
@@ -28,8 +28,8 @@ export function useDatosDelLocal(vigente: VersionDelLocal | null) {
       correo: vigente?.correo ?? "",
       horarioDeOficina: vigente?.horarioDeOficina ?? HORARIO_DE_OFICINA_PROPUESTO,
     },
-    // Los datos del local aún no se guardan sobre una versión leída.
-    guardar: (datos) => guardarDatosDelLocal(datos),
+    guardar: guardarDatosDelLocal,
     mensajes: MENSAJES,
+    version: vigente?.version ?? null,
   });
 }

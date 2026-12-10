@@ -7,6 +7,7 @@ import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prue
 import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
 import { conDesafio } from '../../desafios/fabricas/desafio-resuelto';
 import { unaHojaValida } from '../fabricas/datos-de-hoja';
+import { guardarSobreLaVigente } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 describe('Proveedor de cada hoja', () => {
   let app: NestExpressApplication;
@@ -21,12 +22,17 @@ describe('Proveedor de cada hoja', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const guardarLocal = (cambios = {}) =>
-    api()
-      .put('/api/datos-del-local')
-      .set('Cookie', administrador)
-      .send(unosDatosDelLocal(cambios))
-      .expect(200);
+  const guardarLocal = async (cambios = {}) =>
+    expect(
+      (
+        await guardarSobreLaVigente(
+          app,
+          administrador,
+          '/api/datos-del-local',
+          unosDatosDelLocal(cambios),
+        )
+      ).status,
+    ).toBe(200);
   const registrarHoja = async () => {
     const hoja = await conDesafio(app, unaHojaValida());
     return (

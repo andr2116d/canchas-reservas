@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../soporte/limpiar-tablas';
+import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
 import { sesionDeAdministrador } from '../soporte/sesiones-de-prueba';
 
 /** Una regla del local que se guarda sobre la versión leída, con valores distintos para probarla. */
@@ -25,6 +26,14 @@ const SIETE_DIAS = [
 ];
 
 const REGLAS: ReglaConVersion[] = [
+  {
+    nombre: 'los datos del local',
+    ruta: '/api/datos-del-local',
+    valores: [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+      unosDatosDelLocal({ fijo: `04412345${n}` }),
+    ),
+    versiones: (prisma) => prisma.datosDelLocal.count(),
+  },
   {
     nombre: 'el horario',
     ruta: '/api/horario',

@@ -22,7 +22,7 @@ describe('Datos del local guardados a la vez', () => {
     request(app.getHttpServer())
       .put('/api/datos-del-local')
       .set('Cookie', administrador)
-      .send(datos);
+      .send({ ...datos, versionLeida: null });
 
   it('el mismo guardado enviado cinco veces a la vez crea una sola versión', async () => {
     const respuestas = await Promise.all(
@@ -34,13 +34,18 @@ describe('Datos del local guardados a la vez', () => {
     expect(await prisma.datosDelLocal.count()).toBe(1);
   });
 
-  it('dos guardados distintos a la vez quedan como dos versiones, sin perder ninguno', async () => {
-    const respuestas = await Promise.all([
+  it('dos guardados distintos sobre la misma versión: uno se guarda y el otro recibe su versión, sin pisarlo', async () => {
+    const [a, b] = await Promise.all([
       definir(unosDatosDelLocal()),
       definir(unosDatosDelLocal({ fijo: '044123456' })),
     ]);
 
-    expect(respuestas.map((r) => r.status)).toEqual([200, 200]);
-    expect(await prisma.datosDelLocal.count()).toBe(2);
+    expect([a.status, b.status].sort((x, y) => x - y)).toEqual([200, 409]);
+    const ganador = a.status === 200 ? a : b;
+    const perdedor = a.status === 409 ? a : b;
+    expect(perdedor.body.datos).toEqual({
+      version: ganador.body.vigente.version,
+    });
+    expect(await prisma.datosDelLocal.count()).toBe(1);
   });
 });

@@ -8,7 +8,8 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import type { EntradaDelLocal } from '../../dominio/datos-del-local';
+import { VersionLeida } from '../../../../compartido/infraestructura/http/version-leida';
+import type { PedidoDelLocal } from '../../aplicacion/definir-datos-del-local.use-case';
 
 const TEXTO = { message: 'Envía este dato como texto.' };
 // Tope previo al dominio: nadie manda un texto enorme para gastar el servidor.
@@ -28,7 +29,7 @@ class HorarioDeOficinaDto {
 }
 
 /** Cuerpo de `PUT /api/datos-del-local`; las reglas de cada dato las valida el dominio. */
-export class DefinirDatosDelLocalDto implements EntradaDelLocal {
+export class DefinirDatosDelLocalDto implements PedidoDelLocal {
   @IsString(TEXTO) @TOPE(200) razonSocial: string;
   @IsString(TEXTO) @TOPE(20) ruc: string;
   @IsString(TEXTO) @TOPE(200) direccion: string;
@@ -41,4 +42,8 @@ export class DefinirDatosDelLocalDto implements EntradaDelLocal {
   @ValidateNested()
   @Type(() => HorarioDeOficinaDto)
   horarioDeOficina: HorarioDeOficinaDto;
+
+  /** Vacía (null) si todavía no había datos guardados. */
+  @VersionLeida()
+  versionLeida: number | null;
 }

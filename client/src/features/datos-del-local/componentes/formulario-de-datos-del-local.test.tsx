@@ -19,6 +19,7 @@ const VIGENTE: VersionDelLocal = {
   fijo: null,
   correo: "contacto@laprevia.pe",
   horarioDeOficina: { dias: ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"], abre: "08:00", cierra: "16:00" },
+  version: 3,
   guardadaEn: "2026-11-29T15:10:00.000Z",
   guardadaPor: "Valeria León",
 };
@@ -149,9 +150,24 @@ describe("FormularioDeDatosDelLocal", () => {
 
     await usuario.click(guardar());
 
-    expect(guardarDatosDelLocal).toHaveBeenCalledWith(expect.objectContaining({ ruc: "20131312955", fijo: "" }));
+    expect(guardarDatosDelLocal).toHaveBeenCalledWith(expect.objectContaining({ ruc: "20131312955", fijo: "" }), 3);
     expect(await screen.findByRole("status")).toHaveTextContent("Datos del local guardados.");
     expect(navegar.refresh).toHaveBeenCalled();
+  });
+
+  it("si otra persona cambió los datos, lo dice para todo el formulario, conserva lo escrito y reintenta sobre la versión nueva", async () => {
+    const conflicto = "Los datos del local cambiaron mientras se editaban: otra persona guardó otros. Revísalos y guarda otra vez.";
+    vi.mocked(guardarDatosDelLocal)
+      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 4, mensaje: conflicto, errores: {} })
+      .mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 5 });
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.click(guardar());
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    await usuario.click(guardar());
+
+    expect(vi.mocked(guardarDatosDelLocal).mock.lastCall?.[1]).toBe(4);
   });
 
   it("muestra junto a su campo lo que rechaza el server", async () => {

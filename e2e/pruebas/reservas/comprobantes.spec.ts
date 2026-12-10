@@ -32,7 +32,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   await entrarComoAdministrador(await administracion.newPage());
   expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
   const { vigente } = (await (await administracion.request.get("/api/datos-del-local")).json()) as { vigente: unknown };
-  if (!vigente) expect((await administracion.request.put("/api/datos-del-local", { data: DATOS_DEL_LOCAL })).ok()).toBe(true);
+  if (!vigente) expect((await guardarRegla(administracion.request, "/api/datos-del-local", DATOS_DEL_LOCAL)).ok()).toBe(true);
   await administracion.close();
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 26 : 25);
 });

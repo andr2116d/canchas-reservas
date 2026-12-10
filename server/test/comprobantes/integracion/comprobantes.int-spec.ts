@@ -30,7 +30,7 @@ describe('Comprobantes electrónicos de los pagos en línea', () => {
     await request(app.getHttpServer())
       .put('/api/datos-del-local')
       .set('Cookie', administrador)
-      .send(unosDatosDelLocal())
+      .send({ ...unosDatosDelLocal(), versionLeida: null })
       .expect(200);
     reserva = await escenario.reservaEn(72, 'PENDIENTE_DE_PAGO');
   });

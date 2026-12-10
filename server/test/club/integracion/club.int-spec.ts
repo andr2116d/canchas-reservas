@@ -141,7 +141,7 @@ describe('Lo que se muestra del club', () => {
     await api()
       .put('/api/datos-del-local')
       .set('Cookie', administrador)
-      .send(unosDatosDelLocal())
+      .send({ ...unosDatosDelLocal(), versionLeida: null })
       .expect(200);
 
     const { body } = await api().get('/api/club').expect(200);

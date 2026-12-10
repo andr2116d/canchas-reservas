@@ -261,7 +261,10 @@ describe('Consultar lo que se muestra del club', () => {
 
   it('muestra los datos del local vigentes, con la dirección completa y sin su versión', async () => {
     const { consultar, definirLocal } = preparar();
-    await definirLocal.ejecutar(unosDatosDelLocal({ fijo: '044123456' }), 9);
+    await definirLocal.ejecutar(
+      { ...unosDatosDelLocal({ fijo: '044123456' }), versionLeida: null },
+      9,
+    );
 
     expect((await consultar.ejecutar()).local).toEqual({
       razonSocial: 'Inversiones La Previa S.A.C.',

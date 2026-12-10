@@ -1,6 +1,6 @@
-import type { DatosDelLocal } from '../../../src/modulos/datos-del-local/dominio/datos-del-local';
 import type {
   DatosDelLocalRepository,
+  DecidirDatos,
   VersionDelLocal,
 } from '../../../src/modulos/datos-del-local/dominio/datos-del-local.repository';
 
@@ -16,22 +16,17 @@ export class EnMemoriaDatosDelLocalRepository implements DatosDelLocalRepository
     return Promise.resolve(this.versiones.find((v) => v.id === id));
   }
 
-  async guardarSiCambia(
-    datos: DatosDelLocal,
-    guardadoPorId: number,
-    guardadoEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDelLocal }> {
+  async guardarSegun(decidir: DecidirDatos, autor: { id: number; en: Date }) {
     const actual = await this.vigente();
-    if (actual && datos.camposQueCambian(actual.datos).length === 0) {
-      return { cambio: false, version: actual };
-    }
+    const datos = decidir(actual);
+    if (!datos) return { cambio: false, vigente: actual };
     const version = {
       id: this.versiones.length + 1,
       datos,
-      guardadoEn,
-      guardadoPor: `Administración ${guardadoPorId}`,
+      guardadoEn: autor.en,
+      guardadoPor: `Administración ${autor.id}`,
     };
     this.versiones.push(version);
-    return { cambio: true, version };
+    return { cambio: true, vigente: version };
   }
 }
