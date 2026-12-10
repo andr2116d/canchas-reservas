@@ -11,7 +11,7 @@ interface Punto {
 const TERMINOS: Punto[] = [
   { trazo: "titular", titulo: "Tu cuenta es tuya", texto: "El titular de la reserva debe tener 18 años cumplidos. Usa tus datos reales y cuida tu contraseña." },
   { trazo: "documento", titulo: "Tu DNI se valida en la cancha", texto: "En tu primer check-in, recepción mira tu documento para validar tu cuenta. No lo copia." },
-  { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar. Separas con el adelanto o pagas todo en el plazo que se muestra; si no, la reserva vence." },
+  { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar, redondeado a tu favor a 10 céntimos. Separas con el adelanto o pagas todo en el plazo; si no, la reserva vence." },
   { trazo: "reloj", titulo: "Cancelar tiene reglas claras", texto: "Lo que vuelve depende de con cuánta anticipación cancelas, y lo ves en soles antes de pagar." },
   { trazo: "balon", titulo: "El material se cuida", texto: "Si algo prestado se pierde o se rompe, se cobra el precio por unidad que ves antes, solo si lo aceptas." },
   { trazo: "escudo", titulo: "Si el local falla, eliges", texto: "Devolución del 100 %, reprogramar sin costo o crédito para otra reserva." },
