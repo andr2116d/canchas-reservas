@@ -37,6 +37,7 @@ async function bloqueo(canchaId: number, desde: string, hasta: string) {
 }
 
 test.beforeAll(async ({ browser }) => {
+  test.setTimeout(60_000);
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
@@ -73,13 +74,13 @@ test("1. recepción reubica una reserva confirmada o pendiente de pago, con un m
   expect((await filaDe(pendiente)).estado).toBe("pendiente_de_pago");
 });
 
-test("1. el server rechaza las reservas que no esperan su turno ni lo juegan", async () => {
+test("1. el server rechaza las reservas en juego y las que no están pendientes de pago ni confirmadas", async () => {
   const codigo = await reservar({ canchaId: canchas.A });
-  for (const estado of ["cancelada", "expirada", "ausente", "finalizada", "pendiente_de_validacion"]) {
+  for (const estado of ["en_juego", "cancelada", "expirada", "ausente", "finalizada", "pendiente_de_validacion"]) {
     await ponerEstado(codigo, estado);
     const respuesta = await reubicar(codigo, { canchaId: canchas.B, motivo: MOTIVO });
     expect(respuesta.status()).toBe(409);
-    expect((await respuesta.json()).message).toContain("Solo se reubica una reserva pendiente de pago, confirmada o en juego.");
+    expect((await respuesta.json()).message).toContain("Solo se reubica una reserva pendiente de pago o confirmada.");
   }
   expect(await canchaDe(codigo)).toBe(canchas.A);
 });
@@ -212,7 +213,26 @@ test("5. dos reservas que pasan a la misma cancha libre a la vez dejan solo una"
   expect(enLaCancha).toHaveLength(1);
 });
 
-test("seguridad. exige sesión de recepción, rechaza campos de más y códigos que no existen", async ({ browser }) => {
+test("10. administración reubica y la cancelación por falla del local ofrece «Reubicar en otra cancha»", async () => {
+  const codigo = await reservar({ canchaId: canchas.A });
+  const admin = await administracion.newPage();
+  try {
+    await admin.goto(`/administracion/reservas/${codigo}/cancelacion?motivo=FALLA_DEL_LOCAL`);
+    const enlace = admin.getByRole("link", { name: "Reubicar en otra cancha" });
+    await expect(enlace).toBeVisible();
+    await enlace.click();
+    await expect(admin).toHaveURL(`/administracion/reservas/${codigo}/reubicacion`);
+    await admin.getByRole("radio", { name: /Reubicar B/ }).check();
+    await admin.getByRole("textbox", { name: /Motivo/ }).fill(MOTIVO);
+    await admin.getByRole("button", { name: "Reubicar reserva" }).click();
+    await expect(admin.getByRole("heading", { name: "Reserva reubicada" })).toBeVisible();
+    expect(await canchaDe(codigo)).toBe(canchas.B);
+  } finally {
+    await admin.close();
+  }
+});
+
+test("seguridad. exige sesión del personal, rechaza al jugador, campos de más y códigos que no existen", async ({ browser }) => {
   const contexto = await browser.newContext();
   try {
     const codigo = await reservar({ canchaId: canchas.A });
@@ -222,8 +242,6 @@ test("seguridad. exige sesión de recepción, rechaza campos de más y códigos 
     await registrarPorApi(contexto.request);
     expect((await opciones(codigo, contexto)).status()).toBe(403);
     expect((await reubicar(codigo, dato, contexto)).status()).toBe(403);
-    expect((await opciones(codigo, administracion)).status()).toBe(403);
-    expect((await reubicar(codigo, dato, administracion)).status()).toBe(403);
     const extra = await reubicar(codigo, { ...dato, estado: "CANCELADA" });
     expect(extra.status()).toBe(400);
     expect(await extra.json()).toMatchObject({ statusCode: 400, message: expect.any(String), errores: { estado: expect.any(String) } });
