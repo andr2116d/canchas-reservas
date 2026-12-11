@@ -68,7 +68,7 @@ function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
         </section>
         <PlazosDeCancelacion
           plazos={resumen.plazos} adelanto={resumen.adelanto} turnos={resumen.turnos}
-          nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado."
+          nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, se retiene el adelanto y se devuelve lo pagado por encima."
         />
       </div>
       <div className="confirmar-reserva__lateral">

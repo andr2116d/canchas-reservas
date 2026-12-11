@@ -54,7 +54,7 @@ const VARIOS_TURNOS_Y_SALIDA: ApartadoLegal[] = [
   },
 ];
 
-/** Lo pagado de más vuelve al cancelar; si no se presenta, no se devuelve nada (antes de pagar, Ley 29571). */
+/** Lo pagado de más vuelve siempre, tanto al cancelar como si no te presentas (antes de pagar, Ley 29571). */
 const SI_PAGASTE_DE_MAS_O_NO_LLEGAS: ApartadoLegal[] = [
   {
     id: "excedente",
@@ -64,7 +64,7 @@ const SI_PAGASTE_DE_MAS_O_NO_LLEGAS: ApartadoLegal[] = [
   {
     id: "ausencia",
     titulo: "¿Y si no me presento?",
-    contenido: <p>Si no te presentas dentro de la tolerancia de llegada, no se devuelve lo pagado: ni el adelanto ni lo que hayas pagado por encima, y el saldo pendiente no se cobra. En reservas de varios turnos, la tolerancia llega hasta después del inicio del último turno, pero las horas que ya pasaron se cobran igual. Si no vas a llegar, cancela antes de que empiece el turno.</p>,
+    contenido: <p>Si no te presentas dentro de la tolerancia de llegada, se retiene el adelanto que guardó tu reserva y se devuelve lo que hayas pagado por encima, igual que al cancelar tarde; el saldo pendiente no se cobra. Lo cobrado en línea con tarjeta o Yape vuelve solo a ese medio, lo pagado con crédito vuelve a tu crédito y lo pagado en el local se devuelve en recepción (hasta en 15 días hábiles). En reservas de varios turnos, la tolerancia llega hasta después del inicio del último turno, pero las horas que ya pasaron no se devuelven.</p>,
   },
 ];
 

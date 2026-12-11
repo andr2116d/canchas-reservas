@@ -1,4 +1,5 @@
 import { enviarJson } from "@/compartido/api/enviar-json";
+import type { LineaASuMedio } from "@/compartido/reservas/cancelacion";
 
 interface DatosDelTurno {
   codigo: string;
@@ -7,8 +8,11 @@ interface DatosDelTurno {
   fecha: string;
   desde: string;
   hasta: string;
-  /** Lo pagado, que no se devuelve si el cliente no se presenta. */
+  adelanto: string;
   pagado: string;
+  retenido: string;
+  porDevolver: string;
+  lineas: LineaASuMedio[] | null;
 }
 
 export type DetalleDeLaAusencia =
