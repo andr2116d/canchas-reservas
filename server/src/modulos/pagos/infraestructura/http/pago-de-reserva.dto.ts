@@ -13,6 +13,7 @@ import {
   DocumentoDeBoletaDto,
   FacturaDto,
 } from '../../../../compartido/infraestructura/http/comprobante-pedido.dto';
+import { leerPagoConQr } from '../pasarela/modo-de-la-pasarela';
 import {
   MEDIOS_EN_LINEA,
   type MedioEnLinea,
@@ -23,7 +24,12 @@ import {
 export { DocumentoDeBoletaDto, FacturaDto };
 
 const OBJETIVO = { message: 'Elige si pagas el adelanto o el total.' };
-const MEDIO = { message: 'Elige cómo pagar: tarjeta, Yape o QR.' };
+const MEDIO = {
+  message: () =>
+    leerPagoConQr(process.env)
+      ? 'Elige cómo pagar: tarjeta, Yape o QR.'
+      : 'Elige cómo pagar: tarjeta o Yape.',
+};
 const MONTO = { message: 'Ingresa el monto en soles, por ejemplo 50 o 49.90.' };
 const TOKEN = { message: 'Vuelve a ingresar los datos del pago.' };
 const ACEPTA = { message: 'Acepta la regla de cancelación de esta reserva.' };

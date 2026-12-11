@@ -16,7 +16,7 @@ import { EnMemoriaTopeDeTurnosRepository } from '../../tope-de-turnos/dobles/en-
 import { CatalogoDePrueba } from '../dobles/catalogo-de-prueba';
 
 /** La consulta del club con todo en memoria, y cada repositorio para cargarle lo que la prueba necesita. */
-export function prepararElClub() {
+export function prepararElClub(opciones?: { pagoConQr?: boolean }) {
   const tarifas = new EnMemoriaTarifaRepository();
   const horarios = new EnMemoriaHorarioRepository();
   const adelantos = new EnMemoriaAdelantoRepository();
@@ -36,6 +36,7 @@ export function prepararElClub() {
     plazo: new PlazoVigenteUseCase(plazos),
     llegada: new VentanaDeLlegadaUseCase(ventanas, new RelojDePrueba()),
     tope: new TopeVigenteUseCase(topes),
+    pagoConQr: opciones?.pagoConQr,
   });
   const definirLocal = new DefinirDatosDelLocalUseCase(
     datosDelLocal,

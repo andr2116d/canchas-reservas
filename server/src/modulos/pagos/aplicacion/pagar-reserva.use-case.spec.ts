@@ -29,7 +29,7 @@ const unPedido = (cambios: Partial<PedidoDePago> = {}): PedidoDePago => ({
   ...cambios,
 });
 
-function preparar(reserva = unaReservaPorPagar()) {
+function preparar(reserva = unaReservaPorPagar(), pagoConQr = true) {
   const cuentas = new CuentasDePagoEnMemoria([reserva]);
   const pasarela = new PasarelaDePrueba();
   const avisos = new AvisosDePagoDePrueba();
@@ -41,6 +41,7 @@ function preparar(reserva = unaReservaPorPagar()) {
     avisos,
     reloj,
     version: VERSION,
+    pagoConQr,
   });
   return { caso, cuentas, pasarela, avisos, reserva };
 }
@@ -117,6 +118,16 @@ describe('PagarReservaUseCase', () => {
     await caso.ejecutar(7, '7K3Q9X', unPedido());
 
     expect(reserva.versionAceptada).toBe(VERSION);
+  });
+
+  it('rechaza el pago con QR cuando está desactivado sin abrir orden en la pasarela', async () => {
+    const { caso, pasarela, cuentas } = preparar(unaReservaPorPagar(), false);
+
+    await expect(
+      caso.ejecutar(7, '7K3Q9X', unPedido({ medio: 'BILLETERA', token: '' })),
+    ).rejects.toThrow(ReglaInvalidaError);
+    expect(pasarela.ordenes).toEqual([]);
+    expect(cuentas.intentos).toEqual([]);
   });
 
   it('si la pasarela no responde, el cobro queda en curso y se pide revisar después', async () => {
