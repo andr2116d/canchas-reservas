@@ -40,6 +40,7 @@ export class PrismaAnunciosDelLocalAdapter implements AnunciosDelLocal {
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
       select: {
         codigo: true,
+        canchaId: true,
         estado: true,
         creadoEn: true,
         inicio: true,

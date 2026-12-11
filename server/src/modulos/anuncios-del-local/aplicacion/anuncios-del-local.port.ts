@@ -6,6 +6,7 @@ export const ANUNCIOS_DEL_LOCAL = Symbol('ANUNCIOS_DEL_LOCAL');
 export interface TurnoConSusDatos extends TurnoParaAnunciar {
   nombre: string;
   cancha: string;
+  canchaId: number;
 }
 
 /** Las reservas que pueden tener algo que anunciar y el registro de lo que ya se anunció. */

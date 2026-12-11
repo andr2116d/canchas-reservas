@@ -5,6 +5,7 @@ import {
 } from '../../../../test/anuncios-del-local/dobles/anuncios-en-memoria';
 import type { TurnoConSusDatos } from './anuncios-del-local.port';
 import { AnunciarEnElLocalUseCase } from './anunciar-en-el-local.use-case';
+import type { MapaDelDia, EstadoDelTurno } from '../../disponibilidad/api-disponibilidad';
 
 const AHORA = new Date('2026-12-07T01:01:00.000Z'); // 20:01 en Lima
 
@@ -20,18 +21,33 @@ function unTurno(cambios: Partial<TurnoConSusDatos> = {}): TurnoConSusDatos {
     confirmadaEn: null,
     nombre: 'Valeria',
     cancha: 'Cancha 3',
+    canchaId: 3,
     ...cambios,
   };
 }
 
-function preparar(turnos = [unTurno()], altavoz = new AltavozDePrueba()) {
+function preparar(turnos = [unTurno()], altavoz = new AltavozDePrueba(), mapa?: MapaDelDia) {
   const anuncios = new AnunciosEnMemoria(turnos);
+  const reloj = new RelojDePrueba(AHORA);
   const caso = new AnunciarEnElLocalUseCase(
     anuncios,
     altavoz,
-    new RelojDePrueba(AHORA),
+    reloj,
+    { ejecutar: async () => mapa! },
   );
-  return { caso, anuncios, altavoz };
+  return { caso, anuncios, altavoz, reloj };
+}
+
+function mapaConSiguiente(estado: EstadoDelTurno): MapaDelDia {
+  return {
+    ahora: AHORA, fecha: '2026-12-06', hoy: '2026-12-06', ultimaFecha: '2027-01-05',
+    adelanto: 50, local: 'ABIERTO', proximoCambio: null,
+    tipos: [{ tipo: 'FUTBOL_5', estado: 'CON_TURNOS', duracionDelTurnoHoras: 1, inicioDeLaNoche: '18:00',
+      canchas: [{ id: 3, nombre: 'Cancha 3', tieneIluminacion: true }],
+      turnos: [{ inicio: new Date('2026-12-07T02:00:00Z'), desde: '21:00', hasta: '22:00', corto: false,
+        franja: 'NOCHE', precio: '80.00', adelanto: '40.00', canchas: [{ canchaId: 3, estado }] }],
+    }],
+  };
 }
 
 describe('AnunciarEnElLocalUseCase', () => {
@@ -83,5 +99,32 @@ describe('AnunciarEnElLocalUseCase', () => {
     await caso.ejecutar();
 
     expect(anuncios.registro.size).toBe(0);
+  });
+
+  it.each(['DISPONIBLE', 'OCUPADO', 'PENDIENTE', 'MANTENIMIENTO', 'SIN_LUZ', 'YA_EMPEZO'] as const)(
+    'elige si invita a continuar cuando el siguiente turno está %s',
+    async (estado) => {
+      const { caso, altavoz, reloj } = preparar([unTurno()], undefined, mapaConSiguiente(estado));
+      reloj.avanzarMinutos(54);
+      await caso.ejecutar();
+      await caso.ejecutar();
+      expect(altavoz.dichos).toHaveLength(1);
+      expect(altavoz.dichos[0].includes('acérquense a recepción')).toBe(estado === 'DISPONIBLE');
+    },
+  );
+
+  it('si se prolonga después del primer fin, anuncia también el fin nuevo una sola vez', async () => {
+    const turnos = [unTurno()];
+    const { caso, altavoz, reloj } = preparar(turnos, undefined, mapaConSiguiente('DISPONIBLE'));
+    reloj.avanzarMinutos(60);
+    await caso.ejecutar();
+    turnos[0] = { ...turnos[0], fin: new Date('2026-12-07T03:00:00Z') };
+    reloj.avanzarMinutos(54);
+    await caso.ejecutar();
+    reloj.avanzarMinutos(6);
+    await caso.ejecutar();
+    await caso.ejecutar();
+    expect(altavoz.dichos.filter((frase) => frase.startsWith('Terminó el turno'))).toHaveLength(2);
+    expect(altavoz.dichos.filter((frase) => frase.startsWith('Faltan cinco minutos'))).toHaveLength(1);
   });
 });

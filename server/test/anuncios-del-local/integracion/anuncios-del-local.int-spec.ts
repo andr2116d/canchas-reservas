@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { fechaEnLima, momentoEnLima, sumarAFecha } from '../../../src/compartido/dominio/momento-en-lima';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { ALTAVOZ_DEL_LOCAL } from '../../../src/modulos/anuncios-del-local/aplicacion/altavoz-del-local.port';
 import { AnunciarEnElLocalUseCase } from '../../../src/modulos/anuncios-del-local/aplicacion/anunciar-en-el-local.use-case';
@@ -124,7 +125,7 @@ describe('Anuncios del local', () => {
   it('anuncia la reserva confirmada cuando su pago en línea la confirma', async () => {
     const reserva = await guardarReserva(prisma, {
       canchaId: cancha.id,
-      inicio: new Date(Date.now() + 26 * 3_600_000).toISOString(),
+      inicio: momentoEnLima(sumarAFecha(fechaEnLima(new Date()), { dias: 1 }), '18:00').toISOString(),
     });
     await prisma.reserva.update({
       where: { id: reserva.id },
