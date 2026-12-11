@@ -23,6 +23,12 @@ variable "correo_remitente" {
   default     = "no-responder@laprevia.pe"
 }
 
+variable "dominio_de_correo" {
+  description = "Dominio o subdominio verificado por DNS en SES (no requiere buzón ni cambia la URL web)."
+  type        = string
+  default     = ""
+}
+
 variable "verificar_remitente" {
   description = "Pide a SES verificar el remitente: AWS le envía un enlace. Solo con un buzón real."
   type        = bool

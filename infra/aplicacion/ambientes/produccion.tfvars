@@ -1,5 +1,7 @@
-ambiente = "produccion"
-red      = "10.20.0.0/16"
+ambiente          = "produccion"
+red               = "10.20.0.0/16"
+dominio_de_correo = "laprevia.andr2116d.online"
+correo_remitente  = "no-responder@laprevia.andr2116d.online"
 tamano = {
   cpu_api        = 512
   memoria_api    = 1024
