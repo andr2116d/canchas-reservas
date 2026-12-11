@@ -127,6 +127,13 @@ async function quitarComprobantesDePrueba(db: Client, codigo: string) {
 }
 
 async function limpiarMovimientosDePrueba(db: Client, codigo: string) {
+  await db.query("ALTER TABLE devolucion_de_ausencia DISABLE TRIGGER devolucion_de_ausencia_solo_se_agrega");
+  await db.query(`DELETE FROM devolucion_de_ausencia_en_cierre_de_caja WHERE devolucion_id IN (
+    SELECT d.id FROM devolucion_de_ausencia d JOIN ausencia_de_reserva a ON a.id = d.ausencia_id
+    JOIN reserva r ON r.id = a.reserva_id WHERE r.codigo = $1)`, [codigo]);
+  await db.query(`DELETE FROM devolucion_de_ausencia WHERE ausencia_id IN (
+    SELECT a.id FROM ausencia_de_reserva a JOIN reserva r ON r.id = a.reserva_id WHERE r.codigo = $1)`, [codigo]);
+  await db.query("ALTER TABLE devolucion_de_ausencia ENABLE TRIGGER devolucion_de_ausencia_solo_se_agrega");
   await db.query("DELETE FROM ausencia_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
   // Las reubicaciones y recortes no se borran en el sistema: la prueba suelta la protección solo para limpiar.
   await db.query("ALTER TABLE reubicacion_de_reserva DISABLE TRIGGER reubicacion_de_reserva_no_cambia");

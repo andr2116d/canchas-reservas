@@ -116,8 +116,8 @@ test("5 y 6. al marcarla desde la agenda pasa a Ausente, retiene lo pagado y no 
   await pagina.goto("/recepcion");
   await fila(pagina, codigo).getByRole("link", { name: "Marcar ausente" }).click();
   await expect(pagina).toHaveURL(rutaDeRecepcion(codigo));
-  await expect(pagina.getByRole("region", { name: `Reserva ${codigo}` }).getByText("S/ 30.00", { exact: true })).toBeVisible();
-  await expect(pagina.getByText(/lo pagado no se devuelve y el saldo no se cobra/)).toBeVisible();
+  await expect(pagina.getByRole("region", { name: `Reserva ${codigo}` }).getByText("S/ 30.00", { exact: true }).first()).toBeVisible();
+  await expect(pagina.getByText(/Se retiene el adelanto pagado y el saldo pendiente no se cobra/)).toBeVisible();
   await pagina.getByRole("button", { name: "Marcar ausente" }).click();
   await expect(pagina.getByRole("heading", { name: "Ausencia registrada" })).toBeVisible();
   expect(await estadoEnLaBase(codigo)).toBe("ausente");
@@ -126,15 +126,15 @@ test("5 y 6. al marcarla desde la agenda pasa a Ausente, retiene lo pagado y no 
   await expect(fila(pagina, codigo)).toContainText("Ausente");
 });
 
-test("8. la página de cancelaciones y la confirmación avisan antes de pagar que no presentarse no devuelve lo pagado", async ({ browser }) => {
+test("8. la página de cancelaciones y la confirmación avisan antes de pagar que en ausencia se retiene el adelanto y se devuelve el excedente", async ({ browser }) => {
   await pagina.goto("/legal/cancelaciones");
-  await expect(pagina.getByText(/Si no te presentas dentro de la tolerancia de llegada, no se devuelve lo pagado/)).toBeVisible();
+  await expect(pagina.getByText(/Si no te presentas dentro de la tolerancia de llegada, se retiene el adelanto que guardó tu reserva y se devuelve lo que hayas pagado por encima/)).toBeVisible();
   const jugador = await browser.newContext();
   try {
     await registrarPorApi(jugador.request);
     const vista = await jugador.newPage();
     await vista.goto(rutaDeConfirmacion({ canchaId, fecha: fechaDeLima(9), desde: "10:30" }));
-    await expect(vista.getByText(/Si no te presentas, no se devuelve lo pagado\./)).toBeVisible();
+    await expect(vista.getByText(/Si no te presentas, se retiene el adelanto y se devuelve lo pagado por encima\./)).toBeVisible();
   } finally {
     await jugador.close();
   }
@@ -215,6 +215,31 @@ test("14. la ausencia y la corrección quedan en el historial como importantes, 
   expect(await historial("AUSENCIA")).toEqual(expect.arrayContaining([expect.objectContaining({ sujeto, importante: true, autor: expect.objectContaining({ id: recepcionistaId }) })]));
   const [correccion] = (await historial("CORRECCION_DE_AUSENCIA")).filter((registro) => registro.sujeto === sujeto);
   expect(correccion.detalle).toEqual(expect.arrayContaining([expect.objectContaining({ campo: "Motivo", despues: MOTIVO })]));
+});
+
+test("15. si pagó más que el adelanto en el local, al marcar ausencia aparece en Por devolver y se registra la devolución", async () => {
+  const titular = (await altaPorRecepcion(recepcion.request)).cliente.id;
+  const { codigo } = await reservarPorRecepcion(
+    recepcion.request,
+    { canchaId, fecha: fechaDeLima(8), desde: "09:30" },
+    titular,
+    { monto: "60.00", metodo: "EFECTIVO" },
+  );
+  creadas.push(codigo);
+  await moverParaCheckIn(codigo, haceMinutos(20), "confirmada");
+
+  await pagina.goto(rutaDeRecepcion(codigo));
+  await expect(pagina.getByText(/Se retiene el adelanto \(S\/ 30\.00\), se devuelve lo pagado por encima \(S\/ 30\.00\)/)).toBeVisible();
+  await pagina.getByRole("button", { name: "Marcar ausente" }).click();
+  await expect(pagina.getByRole("heading", { name: "Ausencia registrada" })).toBeVisible();
+
+  await pagina.goto("/recepcion/cancelaciones");
+  const tarjeta = pagina.locator("article").filter({ hasText: codigo });
+  await expect(tarjeta).toContainText("Excedente por ausencia");
+  await expect(tarjeta).toContainText("Falta entregar S/ 30.00 de S/ 30.00");
+  await tarjeta.getByRole("button", { name: "Registrar devolución" }).click();
+  await pagina.getByRole("dialog").getByRole("button", { name: "Registrar devolución" }).click();
+  await expect(pagina.locator("article").filter({ hasText: codigo })).toHaveCount(0);
 });
 
 test("seguridad. exige sesión, rechaza al jugador y campos que el server no declara", async ({ browser }) => {
