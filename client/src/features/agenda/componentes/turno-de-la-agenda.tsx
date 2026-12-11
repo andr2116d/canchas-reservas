@@ -46,9 +46,12 @@ function Estado({ turno }: { turno: TurnoDeLaAgenda }) {
   );
 }
 
+const SIN_SALDO_POR_COBRAR = new Set<TurnoDeLaAgenda["estado"]>(["CANCELADA", "EXPIRADA", "AUSENTE"]);
+
 /** Lo pagado y el saldo. Una confirmada con saldo resalta cuánto falta cobrar; sin saldo, dice «Pagada». */
 function Cobro({ turno }: { turno: TurnoDeLaAgenda }) {
   const confirmada = turno.estado === "CONFIRMADA";
+  const muestraSaldo = !SIN_SALDO_POR_COBRAR.has(turno.estado);
   return (
     <span className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm lg:order-4 lg:col-span-1 lg:flex-col lg:items-start">
       <dl className="flex gap-x-4 tabular-nums lg:grid lg:grid-cols-[auto_auto] lg:gap-x-3">
@@ -56,10 +59,12 @@ function Cobro({ turno }: { turno: TurnoDeLaAgenda }) {
           <dt className="text-grava">Pagado</dt>
           <dd className="font-semibold text-tinta lg:text-right">{enSoles(turno.pagado)}</dd>
         </div>
-        <div className="flex gap-1.5 lg:contents">
-          <dt className="text-grava">Saldo</dt>
-          <dd className="font-semibold text-tinta lg:text-right">{enSoles(turno.saldo)}</dd>
-        </div>
+        {muestraSaldo && (
+          <div className="flex gap-1.5 lg:contents">
+            <dt className="text-grava">Saldo</dt>
+            <dd className="font-semibold text-tinta lg:text-right">{enSoles(turno.saldo)}</dd>
+          </div>
+        )}
       </dl>
       {confirmada && turno.pagada && <span className="w-fit rounded-full bg-[#e3f2e8] px-2.5 py-0.5 text-xs font-bold text-[#1f7a4d]">Pagada</span>}
       {confirmada && !turno.pagada && <span className="w-fit rounded-full bg-[#fbf1dc] px-2.5 py-0.5 text-xs font-bold text-[#7a4d00]">Falta cobrar {enSoles(turno.saldo)}</span>}
