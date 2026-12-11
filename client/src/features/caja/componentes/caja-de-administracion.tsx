@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ListaDePestanas } from "@/compartido/ui/lista-de-pestanas";
+import { IncidenciasDeCaja } from "./incidencias-de-caja";
 import { PagosConBilletera } from "./pagos-con-billetera";
+import { listarIncidenciasDeCaja } from "../incidencias.api";
 import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
@@ -198,22 +200,40 @@ function CierresDeCaja() {
   );
 }
 
-const PESTANAS = [
-  { valor: "cierres", texto: "Cierres" },
-  { valor: "billeteras", texto: "Pagos con billetera" },
-] as const;
+type PestanaDeCaja = "cierres" | "billeteras" | "problemas";
 
-/** Permite revisar cierres y conciliar abonos recibidos por Yape o Plin. */
+/** Permite revisar cierres, conciliar abonos con Yape o Plin y resolver incidencias de pagos y comprobantes. */
 export function CajaDeAdministracion() {
-  const [activa, elegir] = useState<typeof PESTANAS[number]["valor"]>("cierres");
+  const [activa, elegir] = useState<PestanaDeCaja>("cierres");
+  const [totalIncidencias, fijarTotalIncidencias] = useState(0);
+
+  useEffect(() => {
+    const controlador = new AbortController();
+    void listarIncidenciasDeCaja(controlador.signal).then((respuesta) => {
+      if (!controlador.signal.aborted && respuesta.tipo === "aceptado") {
+        fijarTotalIncidencias(respuesta.cuerpo.total);
+      }
+    });
+    return () => controlador.abort();
+  }, []);
+
+  const pestanas = [
+    { valor: "cierres" as const, texto: "Cierres" },
+    { valor: "billeteras" as const, texto: "Pagos con billetera" },
+    { valor: "problemas" as const, texto: "Con problemas", contador: totalIncidencias },
+  ];
+
   return (
     <div className="grid gap-4">
-      <ListaDePestanas etiqueta="Caja" pestanas={PESTANAS} activa={activa} alElegir={elegir} />
+      <ListaDePestanas etiqueta="Caja" pestanas={pestanas} activa={activa} alElegir={elegir} />
       <div role="tabpanel" id="panel-cierres" aria-labelledby="pestana-cierres" hidden={activa !== "cierres"}>
         <CierresDeCaja />
       </div>
       <div role="tabpanel" id="panel-billeteras" aria-labelledby="pestana-billeteras" hidden={activa !== "billeteras"}>
         {activa === "billeteras" && <PagosConBilletera />}
+      </div>
+      <div role="tabpanel" id="panel-problemas" aria-labelledby="pestana-problemas" hidden={activa !== "problemas"}>
+        {activa === "problemas" && <IncidenciasDeCaja alCambiarTotal={fijarTotalIncidencias} />}
       </div>
     </div>
   );

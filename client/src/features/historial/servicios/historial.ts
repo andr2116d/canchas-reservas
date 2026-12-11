@@ -40,7 +40,10 @@ export type Accion =
   | "CREDITO_HABILITADO"
   | "CIERRE_DE_CAJA"
   | "REAPERTURA_DE_CAJA"
-  | "CORRECCION_DE_CAJA";
+  | "CORRECCION_DE_CAJA"
+  | "DEVOLUCION_EN_LINEA"
+  | "REINTENTO_DE_DEVOLUCION"
+  | "REINTENTO_DE_COMPROBANTE";
 
 export interface LineaDeDetalle {
   campo: string;
@@ -135,6 +138,9 @@ export const ACCIONES: { valor: Accion; texto: string }[] = [
   { valor: "CIERRE_DE_CAJA", texto: "Cierre de caja" },
   { valor: "REAPERTURA_DE_CAJA", texto: "Reapertura de caja" },
   { valor: "CORRECCION_DE_CAJA", texto: "Corrección de caja" },
+  { valor: "DEVOLUCION_EN_LINEA", texto: "Devolución en línea" },
+  { valor: "REINTENTO_DE_DEVOLUCION", texto: "Reintento de devolución" },
+  { valor: "REINTENTO_DE_COMPROBANTE", texto: "Reintento de comprobante" },
 ];
 
 /** Las acciones que puede tener cada categoría, para no ofrecer combinaciones vacías. */
@@ -166,7 +172,14 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "AUSENCIA", "CORRECCION_DE_AUSENCIA", "REUBICACION", "RECORTE_DE_TURNOS", "AMPLIACION_DE_RESERVA", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL", "COBRO_DE_MATERIAL", "FINALIZACION", "CANCELACION", "DEVOLUCION_ENTREGADA", "CREDITO_HABILITADO"],
   VENTANA_DE_LLEGADA: ["ALTA", "EDICION"],
   DATOS_DEL_LOCAL: ["ALTA", "EDICION"],
-  CAJA: ["CIERRE_DE_CAJA", "REAPERTURA_DE_CAJA", "CORRECCION_DE_CAJA"],
+  CAJA: [
+    "CIERRE_DE_CAJA",
+    "REAPERTURA_DE_CAJA",
+    "CORRECCION_DE_CAJA",
+    "DEVOLUCION_EN_LINEA",
+    "REINTENTO_DE_DEVOLUCION",
+    "REINTENTO_DE_COMPROBANTE",
+  ],
 };
 
 export const TEXTO_DE_CATEGORIA = Object.fromEntries(CATEGORIAS.map(({ valor, texto }) => [valor, texto])) as Record<Categoria, string>;
