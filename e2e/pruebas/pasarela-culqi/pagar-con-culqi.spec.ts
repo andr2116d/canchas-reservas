@@ -10,8 +10,9 @@ import { guardarRegla } from "../../soporte/reglas-de-prueba";
 // Contra el sandbox de Culqi, con las llaves de prueba de server/.env y sin cobrar dinero:
 // E2E_CULQI=1 npx playwright test --project culqi
 test.skip(!process.env.E2E_CULQI, "Solo contra el sandbox de Culqi (E2E_CULQI=1 y --project culqi).");
-// Un proceso de pruebas comparte el local y ejecuta un pedido a Culqi a la vez.
-test.describe.configure({ timeout: 60_000 });
+// Un proceso de pruebas comparte el local y ejecuta un pedido a Culqi a la vez; el tiempo alcanza
+// para volver a enviar si el sandbox no responde.
+test.describe.configure({ timeout: 120_000 });
 
 // Tarjetas y Yape de prueba que publica Culqi en su documentación.
 const APROBADA = { numero: "4111111111111111", vence: "0930", cvv: "123" };
@@ -63,7 +64,27 @@ async function escribirTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
 }
 
 const pagarTodo = (pagina: Page) => pagina.getByRole("button", { name: /^Pagar S\/ / }).click();
-const formulario = (pagina: Page) => pagina.frameLocator('iframe[title="Formulario de pago de Culqi"]');
+const MARCO_DE_CULQI = 'iframe[title="Formulario de pago de Culqi"]';
+const formulario = (pagina: Page) => pagina.frameLocator(MARCO_DE_CULQI);
+
+/**
+ * Envía el formulario de Culqi. Si su sandbox no crea el token (CCKT-408, o un bloqueo sin cabeceras
+ * CORS tras muchos pedidos con la misma tarjeta), muestra «Ups! Algo salió mal» sin cerrar el
+ * formulario: como haría quien paga, se acepta el aviso y se vuelve a enviar.
+ */
+async function enviarEnCulqi(pagina: Page, boton: RegExp) {
+  const marco = formulario(pagina);
+  for (let intento = 1; intento <= 3; intento++) {
+    await marco.getByRole("button", { name: boton }).click();
+    const resultado = await Promise.race([
+      pagina.locator(MARCO_DE_CULQI).waitFor({ state: "detached", timeout: 45_000 }).then(() => "enviado"),
+      marco.getByRole("heading", { name: "Ups! Algo salió mal" }).waitFor({ timeout: 45_000 }).then(() => "sin respuesta"),
+    ]).catch(() => "sin cambios");
+    if (resultado !== "sin respuesta") return;
+    await marco.getByRole("button", { name: "Aceptar" }).click();
+  }
+  throw new Error("El sandbox de Culqi no creó el token en tres intentos: revisa la consola de su marco.");
+}
 
 async function pagarConTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
   if (ES_CHECKOUT) {
@@ -79,7 +100,7 @@ async function pagarTarjetaEnCheckout(pagina: Page, tarjeta: typeof APROBADA) {
   await marco.getByPlaceholder("#### #### #### ####").pressSequentially(tarjeta.numero);
   await marco.getByPlaceholder("MM/AA").pressSequentially(tarjeta.vence);
   await marco.getByPlaceholder("CVV").pressSequentially(tarjeta.cvv);
-  await marco.getByRole("button", { name: /^Pagar/ }).click();
+  await enviarEnCulqi(pagina, /^Pagar/);
 }
 
 async function pagarYapeEnCheckout(pagina: Page) {
@@ -88,7 +109,7 @@ async function pagarYapeEnCheckout(pagina: Page) {
   await marco.getByPlaceholder("000 000 000").pressSequentially(YAPE.celular);
   for (const [posicion, digito] of [...YAPE.codigo].entries())
     await marco.getByPlaceholder("0", { exact: true }).nth(posicion).pressSequentially(digito);
-  await marco.getByRole("button", { name: /Yapear/ }).click();
+  await enviarEnCulqi(pagina, /Yapear/);
 }
 
 test("pagar el adelanto con una tarjeta aprobada confirma la reserva", async ({ browser }) => {
