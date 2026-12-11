@@ -128,7 +128,7 @@ test("5 y 6. al marcarla desde la agenda pasa a Ausente, retiene lo pagado y no 
 
 test("8. la página de cancelaciones y la confirmación avisan antes de pagar que no presentarse no devuelve lo pagado", async ({ browser }) => {
   await pagina.goto("/legal/cancelaciones");
-  await expect(pagina.getByText(/Si no te presentas, no se devuelve lo pagado/)).toBeVisible();
+  await expect(pagina.getByText(/Si no te presentas dentro de la tolerancia de llegada, no se devuelve lo pagado/)).toBeVisible();
   const jugador = await browser.newContext();
   try {
     await registrarPorApi(jugador.request);
