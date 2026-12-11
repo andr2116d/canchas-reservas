@@ -13,8 +13,9 @@ import type { PiezasDeRecuperacion } from './piezas-de-recuperacion';
  * - Jugador activo: recibe por correo un enlace de un solo uso; los anteriores dejan de servir.
  * - Recepcionista activa: su correo institucional no tiene buzón, así que se avisa a
  *   administración para que le restablezca la contraseña en persona.
- * - Cualquier otro caso (sin cuenta, inactiva o administrador): no pasa nada. La recuperación
- *   de la cuenta de administración sigue por acordar y no se resuelve aquí.
+ * - Administrador activo: si hay correo de respaldo configurado, recibe allí el enlace de un solo
+ *   uso; si no, no pasa nada y se usa el comando del servidor.
+ * - Cualquier otro caso (sin cuenta o inactiva): no pasa nada.
  */
 export class PedirRecuperacionUseCase {
   constructor(
@@ -35,6 +36,14 @@ export class PedirRecuperacionUseCase {
       await this.avisarAAdministracion(cuenta.usuarioId);
     } else if (cuenta.rol === 'JUGADOR') {
       await this.enviarEnlace(cuenta.usuarioId, correo.direccion);
+    } else if (
+      cuenta.rol === 'ADMINISTRADOR' &&
+      this.piezas.correoDeRecuperacionAdmin
+    ) {
+      await this.enviarEnlace(
+        cuenta.usuarioId,
+        this.piezas.correoDeRecuperacionAdmin,
+      );
     }
   }
 

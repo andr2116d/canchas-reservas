@@ -15,12 +15,18 @@ const hasheador = {
     Promise.resolve(`hash(${contrasena.texto})`),
 };
 
-function armar() {
+function armar(
+  correoDeRecuperacionAdmin: string | null = null,
+  rol: 'JUGADOR' | 'ADMINISTRADOR' = 'JUGADOR',
+) {
   const recuperacion = new EnMemoriaRecuperacionRepository();
   const reloj = new RelojDePrueba();
   const correos: Correo[] = [];
   const generador = new GeneradorDeCodigoDePrueba();
-  recuperacion.correos.set(7, 'valeria@gmail.com');
+  recuperacion.cuentas.set(7, {
+    correo: rol === 'ADMINISTRADOR' ? 'admin@laprevia.pe' : 'valeria@gmail.com',
+    rol,
+  });
   const caso = new CambiarConEnlaceUseCase(
     {
       recuperacion,
@@ -32,6 +38,7 @@ function armar() {
         },
       } as unknown as EnviarCorreoUseCase,
       reloj,
+      correoDeRecuperacionAdmin,
     },
     hasheador,
   );
@@ -121,6 +128,31 @@ describe('CambiarConEnlaceUseCase', () => {
     await expect(caso.ejecutar('inventado', 'nueva2026')).rejects.toThrow(
       ENLACE_INVALIDO,
     );
+
+    expect(correos).toEqual([]);
+  });
+
+  it('para administración envía el aviso de cambio al correo de respaldo, nunca al corporativo', async () => {
+    const { caso, recuperacion, correos, darEnlace } = armar(
+      'respaldo@gmail.com',
+      'ADMINISTRADOR',
+    );
+    await darEnlace();
+
+    await caso.ejecutar('codigo-1', 'nueva2026');
+
+    expect(recuperacion.contrasenasCambiadas).toEqual([
+      { usuarioId: 7, hash: 'hash(nueva2026)' },
+    ]);
+    expect(correos).toHaveLength(1);
+    expect(correos[0].para).toBe('respaldo@gmail.com');
+  });
+
+  it('para administración sin correo de respaldo cambia la contraseña sin enviar al correo corporativo', async () => {
+    const { caso, correos, darEnlace } = armar(null, 'ADMINISTRADOR');
+    await darEnlace();
+
+    await caso.ejecutar('codigo-1', 'nueva2026');
 
     expect(correos).toEqual([]);
   });

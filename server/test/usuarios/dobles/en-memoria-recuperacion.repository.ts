@@ -1,8 +1,10 @@
 import type { GeneradorDeCodigoDeRecuperacion } from '../../../src/modulos/usuarios/aplicacion/generador-de-codigo-de-recuperacion.port';
 import type {
   CambioConEnlace,
+  CuentaRecuperada,
   EnlaceNuevo,
   RecuperacionRepository,
+  RestablecimientoDeAdministrador,
 } from '../../../src/modulos/usuarios/dominio/recuperacion.repository';
 
 export interface EnlaceGuardado extends EnlaceNuevo {
@@ -15,8 +17,9 @@ export class EnMemoriaRecuperacionRepository implements RecuperacionRepository {
   readonly enlaces: EnlaceGuardado[] = [];
   readonly pedidosDelPersonal: number[] = [];
   readonly contrasenasCambiadas: { usuarioId: number; hash: string }[] = [];
-  /** Correo de cada cuenta, por su id. */
-  readonly correos = new Map<number, string>();
+  readonly restablecimientosDeAdmin: RestablecimientoDeAdministrador[] = [];
+  /** Datos de cada cuenta habilitada para enlace, por su id. */
+  readonly cuentas = new Map<number, CuentaRecuperada>();
 
   reemplazarEnlace(enlace: EnlaceNuevo): Promise<void> {
     for (const previo of this.enlaces) {
@@ -41,7 +44,7 @@ export class EnMemoriaRecuperacionRepository implements RecuperacionRepository {
     codigoHash,
     contrasenaHashNueva,
     ahora,
-  }: CambioConEnlace): Promise<string | undefined> {
+  }: CambioConEnlace): Promise<CuentaRecuperada | undefined> {
     const enlace = this.vigente(codigoHash, ahora);
     if (!enlace) return Promise.resolve(undefined);
     enlace.usadoEn = ahora;
@@ -49,7 +52,14 @@ export class EnMemoriaRecuperacionRepository implements RecuperacionRepository {
       usuarioId: enlace.usuarioId,
       hash: contrasenaHashNueva,
     });
-    return Promise.resolve(this.correos.get(enlace.usuarioId));
+    return Promise.resolve(this.cuentas.get(enlace.usuarioId));
+  }
+
+  restablecerAdministrador(
+    cambio: RestablecimientoDeAdministrador,
+  ): Promise<boolean> {
+    this.restablecimientosDeAdmin.push(cambio);
+    return Promise.resolve(true);
   }
 
   private vigente(codigoHash: string, ahora: Date): EnlaceGuardado | undefined {
