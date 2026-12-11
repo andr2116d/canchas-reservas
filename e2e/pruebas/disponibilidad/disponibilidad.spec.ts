@@ -139,7 +139,7 @@ test("en el celular se ve y se usa sin salirse de la pantalla", async ({ page, i
   await elegirCancha(page, "Disp Uno", "12:30");
   await expect(tuTurno(page)).toBeInViewport();
   const ingresar = tuTurno(page).getByRole("link", { name: "Ingresar para reservar" });
-  const crear = tuTurno(page).getByRole("link", { name: "Crear cuenta" });
+  const crear = tuTurno(page).getByRole("link", { name: "Crear cuenta", exact: true });
   await expect(ingresar).toBeInViewport();
   await expect(crear).toBeInViewport();
   const [primario, secundario] = await Promise.all([ingresar.boundingBox(), crear.boundingBox()]);

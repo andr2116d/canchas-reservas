@@ -91,7 +91,7 @@ test("sin sesión, ingresar o crear la cuenta vuelve al mismo turno, y recargar 
   const nuevo = await (await browser.newContext()).newPage();
   await abrirLaHora(nuevo, fecha, "09:30");
   await elegirCancha(nuevo, "Disp Uno", "09:30");
-  await tuTurno(nuevo).getByRole("link", { name: "Crear cuenta" }).click();
+  await tuTurno(nuevo).getByRole("link", { name: "Crear cuenta", exact: true }).click();
   await expect(nuevo.getByRole("dialog", { name: "Crea tu cuenta de jugador" })).toBeVisible();
   await llenarRegistro(nuevo, unJugadorNuevo());
   await nuevo.getByRole("checkbox", { name: /acepto los términos/i }).check();
