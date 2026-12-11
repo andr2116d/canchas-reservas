@@ -42,6 +42,8 @@ describe('Compensaciones', () => {
       importe: '30.00',
       pendiente: '30.00',
       estado: 'PENDIENTE',
+      devolverHasta: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      diasHabilesRestantes: expect.any(Number),
       motivo: 'A_PEDIDO_DEL_CLIENTE',
       metodoDelPago: 'EFECTIVO',
     });
