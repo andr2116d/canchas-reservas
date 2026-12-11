@@ -1,4 +1,5 @@
 import { crearTokenDeTarjeta, crearTokenDeYape } from "../servicios/culqi.api";
+import type { MedioDeCheckout, ResultadoDeCheckout } from "../servicios/checkout-de-culqi";
 import { type ObjetivoDelPago, pagarReserva, type RespuestaDelPago, type VistaDelPago } from "../servicios/pago.api";
 import { huellaDelDispositivo } from "../servicios/verificacion-del-banco";
 import type { ComprobanteDelPedido } from "../utilidades/comprobante-del-plan";
@@ -29,15 +30,30 @@ export interface ContextoDelCobro {
   /** En demostración, la respuesta que se simula; con Culqi no se usa. */
   tokenDeDemostracion: string;
   alVerificar: () => void;
+  abrirFormulario?: (parte: { medio: MedioDeCheckout; monto: string }) => Promise<ResultadoDeCheckout>;
+  sigueActivo?: () => boolean;
 }
 
 type Credencial = { tipo: "token"; token: string; dispositivo?: string } | { tipo: "error"; mensaje: string };
 
-/** El token de la pasarela para la parte: con QR no hay, la orden la crea el server. */
+async function credencialDeCheckout(parte: { medio: MedioDeCheckout; monto: string }, contexto: ContextoDelCobro, llave: string): Promise<Credencial> {
+  const resultado = await contexto.abrirFormulario?.(parte);
+  if (resultado?.tipo === "token") return {
+    tipo: "token", token: resultado.id,
+    dispositivo: parte.medio === "TARJETA" ? await huellaDelDispositivo(llave) : undefined,
+  };
+  if (resultado?.tipo === "error") return resultado;
+  const medio = parte.medio === "TARJETA" ? "tarjeta" : "Yape";
+  return { tipo: "error", mensaje: `No se pagó la parte con ${medio}. Lo ya pagado queda: pulsa Pagar para lo que falta.` };
+}
+
+/** El identificador de la parte. El QR y la confirmación solo con crédito no requieren formulario. */
 async function credencialDe({ medio, monto }: ParteDelPlan, contexto: ContextoDelCobro): Promise<Credencial> {
   const llave = contexto.vista.credenciales?.llavePublica;
   if (!llave) return { tipo: "token", token: contexto.tokenDeDemostracion };
-  if (medio === "BILLETERA") return { tipo: "token", token: "" };
+  if (medio === "BILLETERA" || monto === "0.00") return { tipo: "token", token: "" };
+  if (contexto.vista.credenciales?.formulario === "CHECKOUT_CUSTOM")
+    return credencialDeCheckout({ medio, monto }, contexto, llave);
   if (medio === "YAPE") {
     const token = await crearTokenDeYape(llave, { ...contexto.datos.yape, monto });
     return token.tipo === "error" ? token : { tipo: "token", token: token.id };
@@ -57,8 +73,10 @@ function leerRespuesta(respuesta: RespuestaDelPago): ResultadoDeLaParte {
 
 /** Crea el token del medio, pide el cobro de la parte y, si el banco lo pide, verifica la tarjeta. */
 export async function cobrarParte(parte: ParteDelPlan, contexto: ContextoDelCobro): Promise<ResultadoDeLaParte> {
+  if (contexto.sigueActivo?.() === false) return { tipo: "rechazada", mensaje: NO_APROBADO };
   const credencial = await credencialDe(parte, contexto);
   if (credencial.tipo === "error") return { tipo: "rechazada", mensaje: credencial.mensaje };
+  if (contexto.sigueActivo?.() === false) return { tipo: "rechazada", mensaje: NO_APROBADO };
   const { codigo, vista, objetivo, acepta, correo, otroCorreo } = contexto;
   const { token, dispositivo } = credencial;
   const respuesta = await pagarReserva(codigo, {

@@ -9,6 +9,7 @@ import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../util
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
 import { type EstadoDeLaParte, cobrarPlan } from "./cobrar-plan";
 import { useQrPorPagar } from "./use-qr-por-pagar";
+import { useCheckoutDelPago } from "./use-checkout-del-pago";
 import { usePlanElegido } from "./use-plan-elegido";
 import { useVistaDelPago } from "./use-vista-del-pago";
 
@@ -67,6 +68,32 @@ function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaD
   return { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo };
 }
 
+type AvisoDelPago = ReturnType<typeof mensajeDelPlan>;
+
+/** Conserva cada cobro confirmado aunque se interrumpa el resto del plan. */
+async function cobrarLoElegido(contexto: ContextoDelCobro, partes: ParteDelPlan[], {
+  estado, eleccion, mostrar,
+}: { estado: ReturnType<typeof useEstadoDelPago>; eleccion: ReturnType<typeof usePlanElegido>; mostrar: (aviso: AvisoDelPago) => void }) {
+  estado.setEnviando(true);
+  estado.setEstados({});
+  const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
+  try {
+    const final = await cobrarPlan(partes, {
+      cobrarParte: (parte) => cobrarParte(parte, contexto),
+      alAvanzar: (medio, avance) => { if (contexto.sigueActivo?.()) alAvanzar(medio, avance); },
+    });
+    if (contexto.sigueActivo?.()) mostrar(mensajeDelPlan(final));
+  } catch {
+    if (contexto.sigueActivo?.()) mostrar({ error: "No se pudo continuar el pago. Revisa lo que falta antes de intentarlo de nuevo." });
+  } finally {
+    estado.setEnviando(false);
+    estado.setVerificando(false);
+    eleccion.olvidarCodigos();
+    estado.setCobradas((anteriores) => [...anteriores, ...cobradas]);
+    eleccion.quitarMedios(cobradas.map(({ medio }) => medio));
+  }
+}
+
 /**
  * El pago en línea con un solo botón: se elige el adelanto o el total y cómo repartirlo entre
  * tarjeta, Yape y QR; al pagar se cobra cada parte en orden y se detiene en la que falle. Lo ya
@@ -74,6 +101,7 @@ function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaD
  */
 export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
   const avisar = useAvisar();
+  const checkout = useCheckoutDelPago(codigo);
   const estado = useEstadoDelPago();
   const { vista, error, setError } = useVistaDelPago(codigo, estado.vuelta);
   const eleccion = usePlanElegido(() => {
@@ -82,7 +110,7 @@ export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
   });
   const { datos } = eleccion;
   const { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo } = derivarPlan(eleccion, vista);
-  const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
+  const mostrar = ({ aviso, error: motivo, errores }: AvisoDelPago) => {
     if (aviso) {
       avisar(aviso);
       alActualizar?.();
@@ -101,21 +129,21 @@ export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
     if (!vista || estado.enviando) return;
     const encontrados = erroresAntesDePagar(plan, datos, vista, { ...erroresDelReparto, ...(boletaSinDocumento.error && { boletaSinDocumento: boletaSinDocumento.error }) });
     if (Object.keys(encontrados).length) return estado.setErrores(encontrados);
-    estado.setEnviando(true);
+    const senal = checkout.iniciarPlan();
+    if (!senal) return;
     setError(undefined);
-    estado.setEstados({});
-    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante, invitada), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
-    const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
+    const llave = vista.credenciales?.llavePublica;
+    const contexto: ContextoDelCobro = {
+      codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos,
+      comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante, invitada),
+      tokenDeDemostracion, alVerificar: () => estado.setVerificando(true),
+      abrirFormulario: llave ? (parte) => checkout.abrir(parte, { partes, llave, correo }) : undefined,
+      sigueActivo: () => !senal.aborted,
+    };
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
-    const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;
-    const final = await cobrarPlan(aCobrar, { cobrarParte: (parte) => cobrarParte(parte, contexto), alAvanzar });
-    estado.setEnviando(false);
-    estado.setVerificando(false);
-    eleccion.olvidarCodigos();
-    estado.setCobradas((anteriores) => [...anteriores, ...cobradas]);
-    eleccion.quitarMedios(cobradas.map(({ medio }) => medio));
-    mostrar(mensajeDelPlan(final));
+    const aCobrar: ParteDelPlan[] = falta === "0.00" ? [{ medio: "TARJETA", monto: "0.00" }] : partes;
+    await cobrarLoElegido(contexto, aCobrar, { estado, eleccion, mostrar }).finally(checkout.terminarPlan);
   }
 
-  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido: Object.keys(erroresDelReparto).length === 0, erroresDelReparto, boletaSinDocumento, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
+  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido: Object.keys(erroresDelReparto).length === 0, erroresDelReparto, boletaSinDocumento, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar, checkout };
 }

@@ -12,6 +12,8 @@ const enDesarrollo = process.env.NODE_ENV !== "production";
 // del dispositivo con scripts, imágenes y ventanas de ThreatMetrix y de Niubiz, y una hoja de
 // animaciones de cdnjs: se permite solo su carpeta o archivo, y las ventanas por dominio (no leen la página).
 const CULQI_TOKENS = "https://secure.culqi.com";
+const CULQI_CHECKOUT = "https://js.culqi.com/checkout-js";
+const MARCO_DE_CULQI = "https://checkoutview.culqi.com";
 const CULQI_3DS = "https://3ds.culqi.com";
 // Al terminar el desafío del banco, la ventana pasa por la API de Culqi antes de volver al sitio.
 const CULQI_VUELTA_DEL_BANCO = "https://api.culqi.com/cybersource_challenge_returned";
@@ -25,12 +27,12 @@ const ANIMACIONES_DE_3DS = "https://cdnjs.cloudflare.com/ajax/libs/animate.css/4
 const RUTA_DE_VUELTA_DEL_BANCO = "/verificacion-del-banco";
 const POLITICA_DE_CONTENIDO = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${CULQI_3DS} ${HUELLA_ANTIFRAUDE}${enDesarrollo ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${CULQI_CHECKOUT} ${CULQI_3DS} ${HUELLA_ANTIFRAUDE}${enDesarrollo ? " 'unsafe-eval'" : ""}`,
   `style-src 'self' 'unsafe-inline' ${ANIMACIONES_DE_3DS}`,
   `img-src 'self' data: blob: ${HUELLA_ANTIFRAUDE}`,
   "font-src 'self'",
   `connect-src 'self' ${CULQI_TOKENS} ${CULQI_3DS} ${HUELLA_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}${enDesarrollo ? " ws:" : ""}`,
-  `frame-src 'self' ${CULQI_3DS} ${CULQI_VUELTA_DEL_BANCO} ${VENTANAS_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}`,
+  `frame-src 'self' ${MARCO_DE_CULQI} ${CULQI_3DS} ${CULQI_VUELTA_DEL_BANCO} ${VENTANAS_ANTIFRAUDE} ${VERIFICACION_DEL_BANCO}`,
   "object-src 'none'",
   "base-uri 'self'",
   `form-action 'self' ${VERIFICACION_DEL_BANCO}`,

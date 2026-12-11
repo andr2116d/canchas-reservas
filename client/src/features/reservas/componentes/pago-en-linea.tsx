@@ -12,6 +12,7 @@ import { CamposDeTarjeta } from "./pago/campos-de-tarjeta";
 import { CamposDeYape } from "./pago/campos-de-yape";
 import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
 import { CorreoDelPago } from "./pago/correo-del-pago";
+import { FormularioDeCulqi } from "./pago/formulario-de-culqi";
 import { PlanDelPago } from "./pago/plan-del-pago";
 import { ProgresoDelPago } from "./pago/progreso-del-pago";
 import { QrPorPagar } from "./pago/qr-por-pagar";
@@ -51,11 +52,14 @@ function BotonDePagar({ pago }: { pago: Pago }) {
 
 /** Los datos de cada medio elegido que van directo a la pasarela; en demostración no se piden. */
 function DatosDeLosMedios({ pago }: { pago: Pago }) {
-  const { vista, plan, datos, errores, partes } = pago;
+  const { vista, plan, datos, errores, partes, checkout } = pago;
+  const custom = vista?.credenciales?.formulario === "CHECKOUT_CUSTOM";
+  const conCheckout = Boolean(checkout.parte) || plan.medios.some((medio) => medio !== "BILLETERA");
   return (
     <>
-      {vista?.credenciales && plan.medios.includes("YAPE") && <CamposDeYape valor={datos.yape} errores={errores} alCambiar={(yape) => pago.cambiarDatos({ yape })} />}
-      {vista?.credenciales && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} monto={partes.find(({ medio }) => medio === "TARJETA")?.monto} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
+      {custom && conCheckout && <FormularioDeCulqi id={checkout.id} parte={checkout.parte} cerrar={checkout.cancelar} />}
+      {vista?.credenciales && !custom && plan.medios.includes("YAPE") && <CamposDeYape valor={datos.yape} errores={errores} alCambiar={(yape) => pago.cambiarDatos({ yape })} />}
+      {vista?.credenciales && !custom && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} monto={partes.find(({ medio }) => medio === "TARJETA")?.monto} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
       {plan.medios.includes("BILLETERA") && <AvisoDelQr />}
     </>
   );

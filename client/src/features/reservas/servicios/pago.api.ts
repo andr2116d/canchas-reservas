@@ -29,7 +29,7 @@ export interface VistaDelPago {
   /** En demostración no se cobra dinero: se simula la respuesta de la pasarela. */
   modo: "DEMOSTRACION" | "CULQI";
   /** Lo público de la pasarela para crear los tokens aquí; en demostración no hay. */
-  credenciales: { llavePublica: string } | null;
+  credenciales: { llavePublica: string; formulario?: "PROPIO" | "CHECKOUT_CUSTOM" } | null;
   /** El correo de la cuenta, que piden los tokens. */
   correo: string;
   /** El tope de largo del correo de la pasarela; `null` si no tiene. */

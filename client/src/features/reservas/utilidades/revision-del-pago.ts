@@ -20,7 +20,7 @@ export function erroresAntesDePagar(plan: PlanElegido, datos: DatosDeLosMedios, 
   const correo = pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(plan.correo, vista.largoMaximoDelCorreo) : undefined;
   if (correo) encontrados.correo = correo;
   Object.assign(encontrados, erroresDeLaFactura(plan.comprobante, vista.invitada === true));
-  if (!vista.credenciales) return encontrados;
+  if (!vista.credenciales || vista.credenciales.formulario === "CHECKOUT_CUSTOM") return encontrados;
   if (plan.medios.includes("TARJETA")) Object.assign(encontrados, erroresDeLaTarjeta(datos.tarjeta, new Date()));
   if (plan.medios.includes("YAPE")) Object.assign(encontrados, erroresDeYape(datos.yape));
   return encontrados;
