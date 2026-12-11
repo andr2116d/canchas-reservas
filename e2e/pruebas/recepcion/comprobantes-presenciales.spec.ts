@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { canchaDePrueba } from "../../soporte/check-in-de-prueba";
+import { aplicarVentana, canchaDePrueba, VENTANA_AMPLIA } from "../../soporte/check-in-de-prueba";
+import { enLaBase } from "../../soporte/base-de-pruebas";
 import { adjuntarFotoDePago, operacionDePrueba } from "../../soporte/evidencia-de-pago";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
-import { buscarDocumento, campo, rutaDeReservaEnRecepcion } from "../../soporte/recepcion-de-prueba";
+import { buscarDocumento, campo, moverParaCheckIn, reservarPorRecepcion, rutaDeReservaEnRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
@@ -110,5 +111,84 @@ test("recepción adjunta la foto de Yape, emite la factura, administración veri
   } finally {
     await contextoAdmin.close();
     await contextoRecepcion.close();
+  }
+});
+
+async function sembrarTurnoEnJuego(recepcion: Page, canchaId: number, titularId: number) {
+  const mapa = await (await recepcion.request.get("/api/disponibilidad")).json();
+  const turnos = (mapa.tipos.find((tipo: { tipo: string }) => tipo.tipo === "FUTBOL_5").turnos as
+    { desde: string; hasta: string; inicio: string; precio: string }[]);
+  const ahora = Date.parse(mapa.ahora);
+  const finDe = (hasta: string) => Date.parse(`${mapa.fecha}T${hasta}:00-05:00`);
+  const siguiente = turnos.find((t) => finDe(t.hasta) > ahora);
+  expect(siguiente).toBeDefined();
+  const primerInicio = new Date(Math.max(finDe("00:00"), Math.min(ahora, Date.parse(siguiente!.inicio)) - 60 * 60_000));
+  const { codigo } = await reservarPorRecepcion(recepcion.request, { canchaId, fecha: fechaDeLima(8), desde: "12:30" },
+    titularId, { metodo: "EFECTIVO", monto: "60.00" });
+  await moverParaCheckIn(codigo, new Date(Date.parse(siguiente!.inicio) - 60 * 60_000));
+  await enLaBase(async (db) => {
+    await db.query("BEGIN");
+    try {
+      await db.query(`UPDATE reserva SET inicio = $2, estado = 'en_juego',
+        check_in_en = $2, check_in_por_id = creada_por_id WHERE codigo = $1`, [codigo, primerInicio]);
+      await db.query(`UPDATE turno_de_reserva SET inicio = $2
+        WHERE reserva_id = (SELECT id FROM reserva WHERE codigo = $1)`, [codigo, primerInicio]);
+      await db.query("COMMIT");
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
+    }
+  });
+  return { codigo, fecha: String(mapa.fecha), siguiente: siguiente! };
+}
+
+test("recepción continúa la misma reserva en juego y el comprobante del turno nuevo aparece en las tres vistas", async ({ browser, page }, info) => {
+  test.setTimeout(65_000);
+  await prepararElLocal(browser);
+  const admin = await browser.newPage();
+  const recepcion = await browser.newPage({ viewport: info.project.name.includes("celular") ? { width: 320, height: 720 } : undefined });
+  try {
+    await entrarComoAdministrador(admin);
+    const cancha = await configurarElLocal(admin);
+    await aplicarVentana(admin.request, VENTANA_AMPLIA);
+    const { vigente: horario } = await (await admin.request.get("/api/horario")).json();
+    const ajuste = await guardarRegla(admin.request, "/api/horario", {
+      inicioDeLaNoche: "18:00", dias: horario.dias.map(({ dia }: { dia: string }) => ({ dia, abierto: true, abre: "00:30", cierra: "24:00" })),
+    });
+    expect(ajuste.ok(), await ajuste.text()).toBe(true);
+    const tarifa = await guardarRegla(admin.request, "/api/tarifas/FUTBOL_5", {
+      precioDia: "60", precioNoche: "80", duracionDelTurno: "1", ofreceTurnoCorto: true,
+    });
+    expect(tarifa.ok(), await tarifa.text()).toBe(true);
+    const jugador = await registrarPorApi(page.request);
+    await entrarComoRecepcion(recepcion);
+    const clientes = await recepcion.request.post("/api/recepcion/clientes/buscar", {
+      data: { tipoDocumento: "DNI", numeroDocumento: jugador.numeroDocumento },
+    });
+    expect(clientes.ok(), await clientes.text()).toBe(true);
+    const [titular] = await clientes.json();
+    const { codigo, fecha, siguiente } = await sembrarTurnoEnJuego(recepcion, cancha, titular.id);
+    await recepcion.goto(`/recepcion?fecha=${fecha}`);
+    const fila = recepcion.getByRole("listitem").filter({ hasText: codigo });
+    await fila.getByRole("link", { name: "Continuar turno" }).click();
+    await expect(recepcion.getByText(`${siguiente.desde} a ${siguiente.hasta}`, { exact: true })).toBeVisible();
+    await campo(recepcion, "Método de pago").selectOption("EFECTIVO");
+    await verificarAncho(recepcion);
+    await recepcion.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await recepcion.screenshot({ path: info.outputPath("continuar-turno.png"), fullPage: true });
+    await recepcion.getByRole("button", { name: "Registrar pago y continuar" }).click();
+    await expect(recepcion.getByText(`Reserva ${codigo} ampliada hasta las ${siguiente.hasta}.`)).toBeVisible();
+    await expect(recepcion.getByRole("link", { name: /Abrir PDF para imprimir/ })).toHaveCount(2);
+    await page.goto(`/inicio/mis-reservas/${codigo}`);
+    const pdfs = page.getByRole("link", { name: "Descargar PDF", exact: true });
+    await expect(pdfs).toHaveCount(2);
+    const pdf = await page.request.get((await pdfs.last().getAttribute("href"))!);
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    await admin.goto(`/administracion/agenda?fecha=${fecha}`);
+    const ampliada = admin.getByRole("listitem").filter({ hasText: codigo });
+    await ampliada.getByRole("button", { name: "Comprobantes", exact: true }).click();
+    await expect(admin.getByRole("dialog").getByRole("link", { name: /Abrir PDF para imprimir/ })).toHaveCount(2);
+  } finally {
+    await Promise.all([admin.close(), recepcion.close()]);
   }
 });
