@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BarraDePlazo, diasHabilesQueQuedan, nivelPorDiasRestantes } from "@/compartido/ui/barra-de-plazo";
 import { BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
 import { TarjetaFlotante } from "@/compartido/ui/tarjeta-flotante";
 import { enSoles } from "@/compartido/ui/textos-del-local";
@@ -14,6 +15,16 @@ import { HabilitarCredito } from "./habilitar-credito";
 import { RegistrarDevolucion } from "./registrar-devolucion";
 import { avisoEnLugarDeLaLista, TarjetaDelCliente } from "./tarjeta-del-cliente";
 
+const DIAS_PARA_DEVOLVER = 15;
+
+/** Cuánto queda de los 15 días hábiles que promete la política para devolver. */
+function PlazoParaDevolver({ devolverHasta, diasHabilesRestantes: quedan }: Pick<CompensacionPendiente, "devolverHasta" | "diasHabilesRestantes">) {
+  const [, mes, dia] = devolverHasta.split("-");
+  const texto = quedan < 0
+    ? `Venció el ${dia}/${mes}, hace ${-quedan} ${quedan === -1 ? "día hábil" : "días hábiles"}`
+    : `${diasHabilesQueQuedan(quedan)} para devolver, hasta el ${dia}/${mes}`;
+  return <BarraDePlazo texto={texto} nivel={nivelPorDiasRestantes(quedan)} usados={DIAS_PARA_DEVOLVER - quedan} total={DIAS_PARA_DEVOLVER} />;
+}
 
 function Compensacion({ compensacion, alAtender, alDevolver }: { compensacion: CompensacionPendiente; alAtender: () => void; alDevolver: (codigo: string) => void }) {
   const [abierta, setAbierta] = useState(false);
@@ -39,6 +50,7 @@ function Compensacion({ compensacion, alAtender, alDevolver }: { compensacion: C
       <p className="font-semibold text-tinta">
         {enDinero ? `Devolución en dinero · Falta entregar ${enSoles(compensacion.pendiente)} de ${enSoles(compensacion.importe)}` : `Crédito para otra reserva · ${enSoles(compensacion.importe)}`}
       </p>
+      <PlazoParaDevolver devolverHasta={compensacion.devolverHasta} diasHabilesRestantes={compensacion.diasHabilesRestantes} />
       {enDinero && compensacion.metodoDelPago && <p className="text-sm text-grava">{`Pagó ${COMO_SE_PAGO[compensacion.metodoDelPago]}: se devuelve por el mismo medio cuando es posible.`}</p>}
       <button type="button" onClick={() => setAbierta(true)} className={`${BOTON_SECUNDARIO} self-start`}>{enDinero ? "Registrar devolución" : "Habilitar crédito"}</button>
       {enDinero ? (
