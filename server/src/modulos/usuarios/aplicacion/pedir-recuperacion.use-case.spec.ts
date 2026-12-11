@@ -30,7 +30,10 @@ function cuenta(
   };
 }
 
-function armar(cuentaDelCorreo?: CredencialesGuardadas) {
+function armar(
+  cuentaDelCorreo?: CredencialesGuardadas,
+  correoDeRecuperacionAdmin: string | null = null,
+) {
   const recuperacion = new EnMemoriaRecuperacionRepository();
   const reloj = new RelojDePrueba();
   const correos: Correo[] = [];
@@ -49,6 +52,7 @@ function armar(cuentaDelCorreo?: CredencialesGuardadas) {
         },
       } as unknown as EnviarCorreoUseCase,
       reloj,
+      correoDeRecuperacionAdmin,
     },
     {
       alRol: (rol: string, tipo: string, referencia: string) => {
@@ -129,6 +133,37 @@ describe('PedirRecuperacionUseCase', () => {
         referencia: '7',
       },
     ]);
+  });
+
+  it('a un administrador activo le envía el enlace al correo de respaldo si está configurado', async () => {
+    const { caso, recuperacion, reloj, correos, avisos } = armar(
+      cuenta('ADMINISTRADOR'),
+      'respaldo@gmail.com',
+    );
+
+    await caso.ejecutar('admin@laprevia.pe');
+
+    const [enlace] = recuperacion.enlaces;
+    expect(enlace.usuarioId).toBe(7);
+    expect(enlace.venceEn.getTime() - reloj.ahora().getTime()).toBe(
+      30 * 60 * 1000,
+    );
+    expect(correos).toHaveLength(1);
+    expect(correos[0].para).toBe('respaldo@gmail.com');
+    expect(correos[0].texto).toContain(`${URL}/restablecer-contrasena#codigo-1`);
+    expect(avisos).toEqual([]);
+  });
+
+  it('un administrador inactivo no recibe enlace aunque haya correo de respaldo', async () => {
+    const { caso, recuperacion, correos } = armar(
+      cuenta('ADMINISTRADOR', 'INACTIVO'),
+      'respaldo@gmail.com',
+    );
+
+    await caso.ejecutar('admin@laprevia.pe');
+
+    expect(recuperacion.enlaces).toEqual([]);
+    expect(correos).toEqual([]);
   });
 
   it('rechaza un correo con formato inválido', async () => {

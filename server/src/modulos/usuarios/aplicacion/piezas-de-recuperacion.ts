@@ -11,4 +11,6 @@ export interface PiezasDeRecuperacion {
   generador: GeneradorDeCodigoDeRecuperacion;
   correos: EnviarCorreoUseCase;
   reloj: Reloj;
+  /** Correo externo opcional de respaldo para recuperación de administración. */
+  correoDeRecuperacionAdmin?: string | null;
 }

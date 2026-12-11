@@ -23,6 +23,7 @@
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "personal:crear-administrador": "ts-node --transpile-only src/modulos/usuarios/infraestructura/comandos/crear-administrador.ts",
+    "personal:restablecer-admin": "ts-node --transpile-only src/modulos/usuarios/infraestructura/comandos/restablecer-administrador.ts",
     "local:configurar": "ts-node --transpile-only src/comandos/configurar-el-local.ts",
     "whatsapp:plantillas": "ts-node --transpile-only src/comandos/crear-plantillas-de-whatsapp.ts",
     "altavoz:probar": "ts-node --transpile-only src/comandos/probar-el-altavoz.ts",

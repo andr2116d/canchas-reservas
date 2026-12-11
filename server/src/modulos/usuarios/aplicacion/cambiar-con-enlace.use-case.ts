@@ -27,13 +27,19 @@ export class CambiarConEnlaceUseCase {
     if (!(await recuperacion.sirveElEnlace(codigoHash, ahora)))
       throw enlaceInvalido();
     // El cambio vuelve a comprobar el enlace al gastarlo: dos pedidos a la vez aplican uno solo.
-    const correo = await recuperacion.cambiarConEnlace({
+    const cuenta = await recuperacion.cambiarConEnlace({
       codigoHash,
       contrasenaHashNueva: await this.hasheador.hashear(contrasena),
       ahora,
     });
-    if (!correo) throw enlaceInvalido();
-    await correos.ejecutar(correoDeContrasenaCambiada(correo));
+    if (!cuenta) throw enlaceInvalido();
+    const destino =
+      cuenta.rol === 'ADMINISTRADOR'
+        ? this.piezas.correoDeRecuperacionAdmin
+        : cuenta.correo;
+    if (destino) {
+      await correos.ejecutar(correoDeContrasenaCambiada(destino));
+    }
   }
 }
 

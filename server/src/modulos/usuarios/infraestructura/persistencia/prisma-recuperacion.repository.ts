@@ -7,8 +7,10 @@ import { PrismaService } from '../../../../compartido/infraestructura/prisma/pri
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
   CambioConEnlace,
+  CuentaRecuperada,
   EnlaceNuevo,
   RecuperacionRepository,
+  RestablecimientoDeAdministrador,
 } from '../../dominio/recuperacion.repository';
 
 @Injectable()
@@ -63,13 +65,18 @@ export class PrismaRecuperacionRepository implements RecuperacionRepository {
         usadoEn: null,
         reemplazadoEn: null,
         venceEn: { gt: ahora },
-        usuario: { rol: 'JUGADOR', estado: 'ACTIVO' },
+        usuario: {
+          rol: { in: ['JUGADOR', 'ADMINISTRADOR'] },
+          estado: 'ACTIVO',
+        },
       },
     });
     return vigentes > 0;
   }
 
-  cambiarConEnlace(cambio: CambioConEnlace): Promise<string | undefined> {
+  cambiarConEnlace(
+    cambio: CambioConEnlace,
+  ): Promise<CuentaRecuperada | undefined> {
     return this.prisma.$transaction(async (base) => {
       const cuenta = await buscarCuentaDelEnlace(base, cambio.codigoHash);
       if (!cuenta) return undefined;
@@ -77,7 +84,43 @@ export class PrismaRecuperacionRepository implements RecuperacionRepository {
         return undefined;
       }
       await aplicarCambio(base, cuenta.usuarioId, cambio);
-      return this.cifrador.descifrar(cuenta.correoCifrado);
+      return {
+        correo: this.cifrador.descifrar(cuenta.correoCifrado),
+        rol: cuenta.rol,
+      };
+    });
+  }
+
+  restablecerAdministrador({
+    usuarioId,
+    hash,
+    venceEn,
+    ahora,
+  }: RestablecimientoDeAdministrador): Promise<boolean> {
+    return this.prisma.$transaction(async (base) => {
+      const { count } = await base.usuario.updateMany({
+        where: { id: usuarioId, rol: 'ADMINISTRADOR', estado: 'ACTIVO' },
+        data: {
+          contrasenaHash: hash,
+          requiereCambiarContrasena: true,
+          contrasenaTemporalVenceEn: venceEn,
+        },
+      });
+      if (count !== 1) return false;
+      await base.sesion.deleteMany({ where: { usuarioId } });
+      await base.enlaceDeRecuperacion.updateMany({
+        where: { usuarioId, usadoEn: null, reemplazadoEn: null },
+        data: { reemplazadoEn: ahora },
+      });
+      await base.registroAuditoria.create({
+        data: {
+          accion: 'RESTABLECIMIENTO_DE_CONTRASENA',
+          usuarioAfectadoId: usuarioId,
+          ejecutadoPorId: usuarioId,
+          ocurridoEn: ahora,
+        },
+      });
+      return true;
     });
   }
 }
@@ -86,9 +129,10 @@ interface CuentaDelEnlace {
   enlaceId: number;
   usuarioId: number;
   correoCifrado: string;
+  rol: 'JUGADOR' | 'ADMINISTRADOR';
 }
 
-/** La cuenta a la que pertenece el enlace, solo si es de un jugador activo con correo. */
+/** La cuenta a la que pertenece el enlace, solo si está activa y habilitada para enlace. */
 async function buscarCuentaDelEnlace(
   base: Prisma.TransactionClient,
   codigoHash: string,
@@ -104,7 +148,7 @@ async function buscarCuentaDelEnlace(
   const usuario = enlace?.usuario;
   if (
     !enlace ||
-    usuario?.rol !== 'JUGADOR' ||
+    (usuario?.rol !== 'JUGADOR' && usuario?.rol !== 'ADMINISTRADOR') ||
     usuario.estado !== 'ACTIVO' ||
     !usuario.correoCifrado
   ) {
@@ -114,6 +158,7 @@ async function buscarCuentaDelEnlace(
     enlaceId: enlace.id,
     usuarioId: enlace.usuarioId,
     correoCifrado: usuario.correoCifrado,
+    rol: usuario.rol,
   };
 }
 

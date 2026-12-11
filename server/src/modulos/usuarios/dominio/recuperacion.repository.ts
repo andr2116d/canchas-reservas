@@ -14,6 +14,18 @@ export interface CambioConEnlace {
   ahora: Date;
 }
 
+export interface CuentaRecuperada {
+  correo: string;
+  rol: 'JUGADOR' | 'ADMINISTRADOR';
+}
+
+export interface RestablecimientoDeAdministrador {
+  usuarioId: number;
+  hash: string;
+  venceEn: Date;
+  ahora: Date;
+}
+
 /** Puerto de los enlaces de recuperación de contraseña y su auditoría. */
 export interface RecuperacionRepository {
   /**
@@ -32,10 +44,20 @@ export interface RecuperacionRepository {
   sirveElEnlace(codigoHash: string, ahora: Date): Promise<boolean>;
 
   /**
-   * Si el enlace sirve (no usado, no reemplazado, no vencido y de un jugador activo), lo
-   * gasta, cambia la contraseña, cierra todas sus sesiones y lo deja en la auditoría.
-   * Dos cambios a la vez con el mismo enlace: solo uno se aplica. Devuelve el correo de la
+   * Si el enlace sirve (no usado, no reemplazado, no vencido y de una cuenta activa habilitada),
+   * lo gasta, cambia la contraseña, cierra todas sus sesiones y lo deja en la auditoría.
+   * Dos cambios a la vez con el mismo enlace: solo uno se aplica. Devuelve los datos de la
    * cuenta, o nada si el enlace no sirve.
    */
-  cambiarConEnlace(cambio: CambioConEnlace): Promise<string | undefined>;
+  cambiarConEnlace(
+    cambio: CambioConEnlace,
+  ): Promise<CuentaRecuperada | undefined>;
+
+  /**
+   * Asigna una contraseña temporal a una cuenta activa de administración, cierra sus sesiones,
+   * anula sus enlaces abiertos y lo deja en la auditoría en una sola transacción.
+   */
+  restablecerAdministrador(
+    cambio: RestablecimientoDeAdministrador,
+  ): Promise<boolean>;
 }

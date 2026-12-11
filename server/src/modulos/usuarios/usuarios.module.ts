@@ -50,32 +50,11 @@ import {
 } from './aplicacion/clientes-de-recepcion.use-case';
 import { ClientesDeRecepcionController } from './infraestructura/http/clientes-de-recepcion.controller';
 import { PrismaClientesDeRecepcionAdapter } from './infraestructura/persistencia/prisma-clientes-de-recepcion.adapter';
-import { AvisarUseCase } from '../avisos/aplicacion/avisar.use-case';
 import { AvisosModule } from '../avisos/avisos.module';
-import { EnviarCorreoUseCase } from '../correo/aplicacion/enviar-correo.use-case';
 import { CorreoModule } from '../correo/correo.module';
-import { CambiarConEnlaceUseCase } from './aplicacion/cambiar-con-enlace.use-case';
-import {
-  GENERADOR_DE_CODIGO_DE_RECUPERACION,
-  type GeneradorDeCodigoDeRecuperacion,
-} from './aplicacion/generador-de-codigo-de-recuperacion.port';
-import { PedirRecuperacionUseCase } from './aplicacion/pedir-recuperacion.use-case';
-import {
-  PIEZAS_DE_RECUPERACION,
-  type PiezasDeRecuperacion,
-} from './aplicacion/piezas-de-recuperacion';
-import {
-  RECUPERACION_REPOSITORY,
-  type RecuperacionRepository,
-} from './dominio/recuperacion.repository';
-import {
-  leerUrlPublica,
-  URL_PUBLICA,
-} from '../../compartido/infraestructura/configuracion/url-publica';
-import { LimiteDeRecuperaciones } from './infraestructura/http/limite-de-recuperaciones';
+import { RestablecerAdministradorUseCase } from './aplicacion/restablecer-administrador.use-case';
 import { RecuperacionController } from './infraestructura/http/recuperacion.controller';
-import { PrismaRecuperacionRepository } from './infraestructura/persistencia/prisma-recuperacion.repository';
-import { CryptoGeneradorDeCodigoDeRecuperacionAdapter } from './infraestructura/seguridad/crypto-generador-de-codigo-de-recuperacion.adapter';
+import { PROVIDERS_DE_RECUPERACION } from './recuperacion.providers';
 
 import { DesafiosModule } from '../desafios/api-desafios';
 import { PROVIDERS_DE_IDENTIDAD } from './identidad.providers';
@@ -98,59 +77,16 @@ import { IdentidadDeClientesController } from './infraestructura/http/identidad-
     ConsultasDeDniController,
     IdentidadDeClientesController,
   ],
-  exports: [RegistrarPersonalUseCase, ClientesDeRecepcionUseCase],
+  exports: [
+    RegistrarPersonalUseCase,
+    RestablecerAdministradorUseCase,
+    ClientesDeRecepcionUseCase,
+  ],
   providers: [
     ...PROVIDERS_DE_RECEPCIONISTAS,
     ...PROVIDERS_DE_IDENTIDAD,
+    ...PROVIDERS_DE_RECUPERACION,
     LimiteDeInicios,
-    LimiteDeRecuperaciones,
-    { provide: URL_PUBLICA, useFactory: () => leerUrlPublica(process.env) },
-    {
-      provide: RECUPERACION_REPOSITORY,
-      useClass: PrismaRecuperacionRepository,
-    },
-    {
-      provide: GENERADOR_DE_CODIGO_DE_RECUPERACION,
-      useClass: CryptoGeneradorDeCodigoDeRecuperacionAdapter,
-    },
-    {
-      provide: PIEZAS_DE_RECUPERACION,
-      useFactory: (
-        recuperacion: RecuperacionRepository,
-        generador: GeneradorDeCodigoDeRecuperacion,
-        correos: EnviarCorreoUseCase,
-        reloj: Reloj,
-      ): PiezasDeRecuperacion => ({ recuperacion, generador, correos, reloj }),
-      inject: [
-        RECUPERACION_REPOSITORY,
-        GENERADOR_DE_CODIGO_DE_RECUPERACION,
-        EnviarCorreoUseCase,
-        RELOJ,
-      ],
-    },
-    {
-      provide: PedirRecuperacionUseCase,
-      useFactory: (
-        accesos: AccesoRepository,
-        piezas: PiezasDeRecuperacion,
-        avisos: AvisarUseCase,
-        urlPublica: string,
-      ) => new PedirRecuperacionUseCase(accesos, piezas, avisos, urlPublica),
-      inject: [
-        ACCESO_REPOSITORY,
-        PIEZAS_DE_RECUPERACION,
-        AvisarUseCase,
-        URL_PUBLICA,
-      ],
-    },
-    {
-      provide: CambiarConEnlaceUseCase,
-      useFactory: (
-        piezas: PiezasDeRecuperacion,
-        hasheador: HasheadorContrasena,
-      ) => new CambiarConEnlaceUseCase(piezas, hasheador),
-      inject: [PIEZAS_DE_RECUPERACION, HASHEADOR_CONTRASENA],
-    },
     ClientesDeRecepcionUseCase,
     {
       provide: CLIENTES_DE_RECEPCION,
