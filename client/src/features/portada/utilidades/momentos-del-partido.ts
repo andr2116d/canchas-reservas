@@ -22,13 +22,13 @@ export function enTiempo(minutos: number): string {
 function siNoPuedesIr(cancelacion: ClubPublico["cancelacion"]): MomentoDelPartido {
   const mayor = cancelacion?.[0];
   if (!mayor || mayor.porcentaje === 0) {
-    return { nombre: "Si no puedes ir", texto: "Cancelas desde tu cuenta antes de que empiece el turno. Lo pagado por encima del adelanto se devuelve siempre." };
+    return { nombre: "Si no puedes ir", texto: "Cancelas desde tu reserva antes de que empiece el turno. Lo pagado por encima del adelanto se devuelve siempre." };
   }
   const resto = cancelacion.length > 1 ? " Con menos tiempo, según la regla de cancelación." : "";
   return {
     nombre: "Si no puedes ir",
     cifra: mayor.desdeHoras === 0 ? "Hasta el inicio" : `${mayor.desdeHoras} h antes`,
-    texto: `te devolvemos el ${mayor.porcentaje} % del adelanto si cancelas desde tu cuenta.${resto}`,
+    texto: `te devolvemos el ${mayor.porcentaje} % del adelanto si cancelas desde tu reserva.${resto}`,
   };
 }
 

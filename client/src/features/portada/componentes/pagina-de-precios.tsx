@@ -13,7 +13,7 @@ export function PaginaDePrecios({ club }: { club: ClubPublico }) {
   return (
     <div className="flex flex-col gap-6">
       <MarcadorDePrecios tarifas={club.tarifas} horario={club.horario} />
-      <ComoSeCobra adelanto={club.adelanto} />
+      <ComoSeCobra adelanto={club.adelanto} turnosPorReserva={club.turnosPorReserva} />
       <TurnoQueCruzaLaNoche tarifas={club.tarifas} />
       <div className="grid items-start gap-6 md:grid-cols-2">
         <CancelacionEnSoles cancelacion={club.cancelacion} tarifas={club.tarifas} />
