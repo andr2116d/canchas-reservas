@@ -1,4 +1,4 @@
-import { saldoDeLaReserva } from '../dominio/cuentas-de-la-reserva';
+import { saldoDeLaReserva, seCobraElSaldo } from '../dominio/cuentas-de-la-reserva';
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
@@ -114,7 +114,8 @@ function aTurno(
   disponibles: AccionesDisponibles,
 ): TurnoDeLaAgenda {
   const estado = estadoALaVista(reserva, ahora);
-  const saldo = saldoDeLaReserva(reserva.precio, pagado);
+  const cobraSaldo = seCobraElSaldo(estado);
+  const saldo = cobraSaldo ? saldoDeLaReserva(reserva.precio, pagado) : SIN_PAGOS;
   const llegoEn = llegoAntesDelTurno(reserva, ahora);
   return {
     codigo: reserva.codigo,
@@ -127,7 +128,7 @@ function aTurno(
     adelanto: reserva.adelanto.enSoles(),
     pagado: pagado.enSoles(),
     saldo: saldo.enSoles(),
-    pagada: saldo.centimos === 0,
+    pagada: cobraSaldo && saldo.centimos === 0,
     venceEn: estado === 'PENDIENTE_DE_PAGO' ? reserva.venceEn : null,
     sinLlegar: disponibles.sinLlegar,
     llegoEn,
