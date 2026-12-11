@@ -8,6 +8,7 @@ export type MedioEnLinea = "TARJETA" | "YAPE" | "BILLETERA";
 /** Lo que falta pagar de una reserva propia y las condiciones para pagarla en línea. */
 export interface VistaDelPago {
   codigo: string;
+  invitada?: true;
   estado: string;
   precio: string;
   adelanto: string;
@@ -46,7 +47,9 @@ export interface PedidoDePago {
   dispositivo?: string;
   /** Otro correo solo para este pago. */
   correo?: string;
-  boletaSinDocumento?: true;
+  boletaSinDocumento?: boolean;
+  /** En una reserva sin cuenta, el documento para emitir una boleta identificada. */
+  documentoDeBoleta?: { tipo: "DNI" | "CARNE_EXTRANJERIA"; numero: string };
   /** Si el comprobante va como factura a una empresa. */
   factura?: { ruc: string; razonSocial: string; direccion?: string };
 }

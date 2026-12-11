@@ -22,11 +22,14 @@ const DATOS_VACIOS: DatosDeLosMedios = { tarjeta: { numero: "", vencimiento: "",
 /** El plan elegido y los datos de cada medio; `alCambiar` limpia los errores mostrados. */
 export function usePlanElegido(alCambiar: () => void) {
   const [plan, setPlan] = useState(PLAN_INICIAL);
+  const [comprobanteTocado, setComprobanteTocado] = useState(false);
   const [datos, setDatos] = useState(DATOS_VACIOS);
   return {
     plan,
+    comprobanteTocado,
     datos,
     cambiar(cambios: Partial<PlanElegido>) {
+      if (cambios.comprobante) setComprobanteTocado(true);
       setPlan((actual) => ({ ...actual, ...cambios }));
       alCambiar();
     },

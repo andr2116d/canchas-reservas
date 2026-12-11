@@ -86,6 +86,7 @@ export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
         comprobante={plan.comprobante}
         topeSinDocumento={vista.boletaSinDocumentoHasta}
         permiteSinDocumento={pago.boletaSinDocumento.disponible}
+        invitada={vista.invitada}
         errores={{ ...errores, boletaSinDocumento: pago.boletaSinDocumento.error ?? errores.boletaSinDocumento }}
         alCambiar={(comprobante) => pago.cambiar({ comprobante })}
       />}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
-import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
+import type { MedioEnLinea, ResultadoDelPago, VistaDelPago } from "../servicios/pago.api";
 import { erroresDelPlan, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
 import { comprobanteDelPedido, revisarBoletaSinDocumento } from "../utilidades/comprobante-del-plan";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
@@ -47,6 +47,26 @@ function useEstadoDelPago() {
   return { estados, setEstados, avanzar, errores, setErrores, enviando, setEnviando, verificando, setVerificando, vuelta, recargar, cobradas, setCobradas };
 }
 
+/** Calcula las partes, el comprobante por defecto y los errores del reparto según la vista actual. */
+function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaDelPago) {
+  const falta = vista ? vista.falta[eleccion.plan.objetivo] : "0.00";
+  const partes = partesDelPlan(eleccion.plan.medios, eleccion.plan.montos, falta);
+  const invitada = vista?.invitada === true;
+  const puede = revisarBoletaSinDocumento("BOLETA_SIN_DOCUMENTO", partes, vista?.boletaSinDocumentoHasta).disponible;
+  const tipo = !eleccion.comprobanteTocado && invitada
+    ? (puede ? "BOLETA_SIN_DOCUMENTO" : "BOLETA_IDENTIFICADA")
+    : eleccion.plan.comprobante.tipo;
+  const plan = tipo === eleccion.plan.comprobante.tipo
+    ? eleccion.plan
+    : { ...eleccion.plan, comprobante: { ...eleccion.plan.comprobante, tipo } };
+  const boletaSinDocumento = revisarBoletaSinDocumento(plan.comprobante.tipo, partes, vista?.boletaSinDocumentoHasta);
+  const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
+  const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
+  const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
+  const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
+  return { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo };
+}
+
 /**
  * El pago en línea con un solo botón: se elige el adelanto o el total y cómo repartirlo entre
  * tarjeta, Yape y QR; al pagar se cobra cada parte en orden y se detiene en la que falle. Lo ya
@@ -60,14 +80,8 @@ export function usePagoEnLinea(codigo: string) {
     estado.setErrores({});
     setError(undefined);
   });
-  const { plan, datos } = eleccion;
-  const falta = vista ? vista.falta[plan.objetivo] : "0.00";
-  const partes = partesDelPlan(plan.medios, plan.montos, falta);
-  const boletaSinDocumento = revisarBoletaSinDocumento(plan.comprobante.tipo, partes, vista?.boletaSinDocumentoHasta);
-  const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
-  const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
-  const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
-  const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
+  const { datos } = eleccion;
+  const { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo } = derivarPlan(eleccion, vista);
   const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
     if (aviso) avisar(aviso);
     setError(motivo);
@@ -87,7 +101,7 @@ export function usePagoEnLinea(codigo: string) {
     estado.setEnviando(true);
     setError(undefined);
     estado.setEstados({});
-    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
+    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante, invitada), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
     const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
     const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;
