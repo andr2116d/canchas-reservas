@@ -27,6 +27,7 @@ export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
           devolucionEnDinero: true,
           devolucionEnCredito: true,
           devolucionPorLaPasarela: true,
+          devolucionAlCredito: true,
         },
       }),
     ]);
@@ -38,7 +39,8 @@ export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
           (_sum.devolucionEnCredito ? aMonto(_sum.devolucionEnCredito).centimos : 0) +
           (_sum.devolucionPorLaPasarela
             ? aMonto(_sum.devolucionPorLaPasarela).centimos
-            : 0),
+            : 0) +
+          (_sum.devolucionAlCredito ? aMonto(_sum.devolucionAlCredito).centimos : 0),
       ]),
     );
     return new Map(

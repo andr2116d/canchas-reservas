@@ -34,17 +34,17 @@ function unaCompensacion(codigo: string, forma: 'DINERO' | 'CREDITO') {
   };
 }
 
-function preparar() {
+function preparar(ahora = new Date('2026-12-02T15:00:00Z')) {
   const registro = new CompensacionesDePrueba([
     unaCompensacion('DNR234', 'DINERO'),
     unaCompensacion('CRD234', 'CREDITO'),
   ]);
   const avisos = new AvisosDeCompensacionDePrueba();
-  const reloj = new RelojDePrueba(new Date('2026-12-02T15:00:00Z'));
+  const reloj = new RelojDePrueba(ahora);
   return {
     registro,
     avisos,
-    consultar: new ConsultarCompensacionesUseCase(registro),
+    consultar: new ConsultarCompensacionesUseCase(registro, reloj),
     devolver: new RegistrarDevolucionUseCase(registro, avisos, reloj),
     acreditar: new HabilitarCreditoUseCase(registro, avisos, reloj),
   };
@@ -67,6 +67,24 @@ describe('Atender las compensaciones', () => {
       estado: 'PENDIENTE',
       metodoDelPago: 'YAPE',
     });
+  });
+
+  it('dice hasta qué día hay que devolver: 15 días hábiles desde la cancelación, y cuántos quedan', async () => {
+    // Cancelada el martes 1/12: del miércoles 2/12 al martes 22/12 hay 15 días de lunes a viernes.
+    const { porDevolver } = await preparar().consultar.pendientes();
+
+    expect(porDevolver[0]).toMatchObject({
+      devolverHasta: '2026-12-22',
+      diasHabilesRestantes: 14,
+    });
+  });
+
+  it('pasado el plazo da los días hábiles de atraso en negativo', async () => {
+    const { consultar } = preparar(new Date('2026-12-24T15:00:00Z'));
+
+    const { porDevolver } = await consultar.pendientes();
+
+    expect(porDevolver[0].diasHabilesRestantes).toBe(-2);
   });
 
   it('registra una devolución en partes y avisa al titular', async () => {

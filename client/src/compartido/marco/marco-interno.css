@@ -191,16 +191,23 @@
 
 .barra-de-vidrio__secciones {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-/* En celular, las secciones bajan a su propia fila y se deslizan de lado. */
+/* En celular, las secciones bajan a su propia fila y se envuelven para que ninguna quede oculta. */
 @media (max-width: 767px) {
   .barra-de-vidrio__secciones {
     order: 3;
     flex-basis: 100%;
+    gap: 0.2rem 0.15rem;
+  }
+
+  .barra-de-vidrio__seccion {
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -215,13 +222,14 @@
   }
 }
 
-/* Desde 1120 px, una sola fila fija: marca, secciones (que se encogen y deslizan si hace falta) y acciones. */
+/* Desde 1120 px, una sola fila fija: marca, secciones y acciones. */
 @media (min-width: 1120px) {
   .barra-de-vidrio__fila {
     flex-wrap: nowrap;
   }
 
   .barra-de-vidrio__secciones {
+    flex-wrap: nowrap;
     min-width: 0;
   }
 }
@@ -250,6 +258,7 @@
 }
 
 .barra-de-vidrio__seccion[aria-current="page"],
+.barra-de-vidrio__seccion[data-actual],
 .barra-de-vidrio__cuenta[aria-current="page"] {
   background: var(--acento);
   color: var(--sobre-acento);
@@ -277,8 +286,16 @@
   outline-offset: 2px;
 }
 
-/* En celular, «Mi cuenta» queda como ícono: el nombre sigue disponible para lectores de pantalla. */
+/* En celular, «Mi cuenta» queda como ícono y la fila superior conserva una sola línea incluso en 320 px. */
 @media (max-width: 479px) {
+  .barra-de-vidrio__fila {
+    gap: 0.35rem 0.5rem;
+  }
+
+  .barra-de-vidrio__cuenta {
+    padding: 0 0.55rem;
+  }
+
   .barra-de-vidrio__cuenta span {
     position: absolute;
     width: 1px;
@@ -286,6 +303,11 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .sello-del-rol {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -353,8 +375,26 @@
   color: var(--sobre-acento);
 }
 
-.barra-de-vidrio__cuenta[aria-expanded="true"] .menu-de-la-cuenta__flecha {
+.barra-de-vidrio__cuenta[aria-expanded="true"] .menu-de-la-cuenta__flecha,
+.barra-de-vidrio__seccion[aria-expanded="true"] .menu-de-la-cuenta__flecha {
   rotate: 180deg;
+}
+
+.menu-de-configuracion {
+  position: relative;
+}
+
+@media (max-width: 639px) {
+  .menu-de-configuracion {
+    position: static;
+  }
+
+  .menu-de-configuracion__panel {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    transform-origin: top center;
+  }
 }
 
 .menu-de-la-cuenta__flecha {

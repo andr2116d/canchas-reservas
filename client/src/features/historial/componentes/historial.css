@@ -315,7 +315,7 @@
   border-radius: 999px;
   padding: 0.1rem 0.55rem;
   background: var(--color-tiza);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--color-grava);
 }
@@ -327,7 +327,7 @@
 
 .detalle-del-registro summary {
   width: fit-content;
-  margin-top: 0.35rem;
+  padding-block: 0.3rem;
   cursor: pointer;
   border-radius: 0.4rem;
   font-size: 0.8rem;

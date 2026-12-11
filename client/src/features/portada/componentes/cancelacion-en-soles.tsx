@@ -40,7 +40,7 @@ export function CancelacionEnSoles({ cancelacion, tarifas }: Pick<ClubPublico, "
       <ul className="flex flex-col gap-2">
         <li>Con varios turnos seguidos, cada hora se mide según cuánto falta para su propio inicio.</li>
         <li>Lo que pagaste por encima del adelanto se devuelve siempre.</li>
-        <li>Con cuenta eliges cómo: a los medios con que pagaste, en recepción o como crédito, si la regla lo ofrece. Si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste.</li>
+        <li>Con cuenta eliges cómo: a los medios con que pagaste, en recepción o como crédito, si la regla lo ofrece. Lo pagado con tarjeta o con crédito no se entrega en recepción. Si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste.</li>
         <li>Se devuelve en un máximo de 15 días hábiles; cuánto tarda en verse depende de tu banco.</li>
       </ul>
       <Link href="/legal/cancelaciones" className="font-bold text-botella underline">Ver la política completa</Link>

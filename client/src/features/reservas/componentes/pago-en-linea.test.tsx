@@ -5,9 +5,11 @@ import { ProveedorDeAvisos } from "@/compartido/ui/avisos-flotantes";
 import { miReservaDePrueba } from "../../../../test/features/reservas/mi-reserva-de-prueba";
 import { vistaDelPagoDePrueba } from "../../../../test/features/reservas/vista-del-pago-de-prueba";
 import { consultarPago, pagarReserva, type ResultadoDelPago, type VistaDelPago } from "../servicios/pago.api";
+import { consultarRuc } from "../servicios/consulta-de-ruc.api";
 import { PagoEnLinea } from "./pago-en-linea";
 
 vi.mock("../servicios/pago.api", async (original) => ({ ...(await original()), consultarPago: vi.fn(), pagarReserva: vi.fn(), verificarQr: vi.fn() }));
+vi.mock("../servicios/consulta-de-ruc.api", () => ({ consultarRuc: vi.fn() }));
 
 const RESERVA = miReservaDePrueba({
   plazos: [
@@ -152,13 +154,16 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
   });
 
-  it("detiene todo el reparto cuando los medios editables superan el saldo y permite corregirlo", async () => {
+  it("no deja pasar el saldo entre los medios editables y detiene el reparto cuando ya lo cubren", async () => {
     const usuario = await mostrar();
     await medio(usuario, "Yape");
     await medio(usuario, "QR");
     await usuario.type(screen.getByLabelText("Con Yape"), "15.75");
     const tarjeta = screen.getByLabelText("Con tarjeta");
-    await usuario.type(tarjeta, "25");
+    await usuario.click(tarjeta);
+    await usuario.paste("25");
+    expect(tarjeta).not.toHaveValue("25");
+    await usuario.type(tarjeta, "24.25");
     const aprobarPago = screen.getByRole("button", { name: /Simular pago aprobado/ });
 
     expect(screen.getByLabelText("Con QR")).toHaveValue("0.00");
@@ -276,21 +281,20 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
   });
 
-  it("pide factura para una empresa: revisa el RUC y la envía con cada parte", async () => {
+  it("pide factura para una empresa: revisa el RUC, llena la razón social y la envía con cada parte", async () => {
     const usuario = await mostrar();
     vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
+    vi.mocked(consultarRuc).mockResolvedValue({ tipo: "encontrado", razonSocial: "Deportes del Norte S.A.C.", direccion: null, condicion: "HABIDO" });
     await aceptar(usuario);
     await usuario.click(screen.getByRole("radio", { name: /Factura para una empresa/ }));
     await usuario.type(screen.getByLabelText(/^RUC/), "20131312956");
-
     await aprobar(usuario);
     expect(screen.getByText("El RUC no es válido: revisa sus dígitos.")).toBeInTheDocument();
     expect(pagarReserva).not.toHaveBeenCalled();
     await usuario.clear(screen.getByLabelText(/^RUC/));
     await usuario.type(screen.getByLabelText(/^RUC/), "20131312955");
-    await usuario.type(screen.getByLabelText(/^Razón social/), "Deportes del Norte S.A.C.");
+    expect(await screen.findByDisplayValue("Deportes del Norte S.A.C.")).toHaveAttribute("readonly");
     await aprobar(usuario);
-
     expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ factura: { ruc: "20131312955", razonSocial: "Deportes del Norte S.A.C." } }));
   });
 });

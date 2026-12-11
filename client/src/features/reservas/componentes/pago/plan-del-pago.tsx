@@ -5,7 +5,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlanElegido } from "../../hooks/use-pago-en-linea";
 import type { MedioEnLinea, ObjetivoDelPago, VistaDelPago } from "../../servicios/pago.api";
 import { aCentimos } from "../../utilidades/parte-del-pago";
-import { ORDEN_DE_LOS_MEDIOS, type ParteDelPlan } from "../../utilidades/plan-de-pago";
+import { mediosEnLinea, type ParteDelPlan } from "../../utilidades/plan-de-pago";
 import { BarraDeLaVaca } from "./barra-de-la-vaca";
 import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
 
@@ -23,9 +23,13 @@ interface PlanDelPagoProps {
 
 /** El adelanto o el total, con el monto en grande: es lo primero que se decide. */
 function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetivo: ObjetivoDelPago; alCambiar: PlanDelPagoProps["alCambiar"] }) {
+  const saldoEnCaja = aCentimos(vista.falta.TOTAL) - aCentimos(vista.falta.ADELANTO);
+  const detalleDelAdelanto = saldoEnCaja > 0
+    ? `Los ${enSoles((saldoEnCaja / 100).toFixed(2))} restantes se pagan solo en caja al llegar.`
+    : "El turno queda pagado por completo.";
   const opciones = [
-    { valor: "ADELANTO" as const, nombre: "Adelanto", detalle: "El resto lo pagas en el local." },
-    { valor: "TOTAL" as const, nombre: "Total", detalle: "No pagas nada en el local." },
+    { valor: "ADELANTO" as const, nombre: "Adelanto", detalle: detalleDelAdelanto },
+    { valor: "TOTAL" as const, nombre: "Total", detalle: "No pagas nada en caja al llegar." },
   ];
   return (
     <fieldset className="plan-del-pago__bloque">
@@ -34,7 +38,7 @@ function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetiv
         {opciones.map(({ valor, nombre, detalle }) => (
           <label key={valor} className="plan-del-pago__objetivo">
             <input
-              type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor })} className="sr-only"
+              type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor, montos: {} })} className="sr-only"
               aria-label={`${nombre} · ${enSoles(vista.falta[valor])}`} aria-describedby={`detalle-del-${valor.toLowerCase()}`}
             />
             <span aria-hidden="true" className="plan-del-pago__nombre">{nombre}</span>
@@ -47,18 +51,23 @@ function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetiv
   );
 }
 
-function Medios({ plan, restantes, minimoConQr, falta, error, alCambiar }: Pick<PlanDelPagoProps, "plan" | "restantes" | "alCambiar"> & { minimoConQr: string; falta: string; error?: string }) {
-  const qrSinSaldo = aCentimos(falta) < aCentimos(minimoConQr);
+function Medios({ plan, restantes, conQr, falta, error, alCambiar }: Pick<PlanDelPagoProps, "plan" | "restantes" | "alCambiar"> & { conQr: VistaDelPago["conQr"]; falta: string; error?: string }) {
+  const disponibles = mediosEnLinea(Boolean(conQr));
+  const maxEnPantalla = Math.min(restantes, disponibles.length);
+  const qrSinSaldo = conQr !== null && aCentimos(falta) < aCentimos(conQr.minimo);
+  const ayuda = restantes <= 0
+    ? ""
+    : maxEnPantalla > 1
+      ? `Hasta ${maxEnPantalla} medios, cobrados juntos con un solo botón.`
+      : "Te queda un pago: elige un medio.";
   const alternar = (medio: MedioEnLinea) =>
     alCambiar({ medios: plan.medios.includes(medio) ? plan.medios.filter((otro) => otro !== medio) : [...plan.medios, medio] });
   return (
     <fieldset className="plan-del-pago__bloque" aria-describedby="medios-del-pago-ayuda medios-del-pago-error">
-      <legend className="plan-del-pago__pregunta">{restantes > 1 ? "¿Hacen la vaca? Combinen medios" : "¿Con qué pagas?"}</legend>
-      <p id="medios-del-pago-ayuda" className="text-sm text-grava">
-        {restantes > 1 ? `Hasta ${restantes} medios, cobrados juntos con un solo botón.` : "Te queda un pago: elige un medio."}
-      </p>
+      <legend className="plan-del-pago__pregunta">{maxEnPantalla > 1 ? "¿Hacen la vaca? Combinen medios" : "¿Con qué pagas?"}</legend>
+      <p id="medios-del-pago-ayuda" className="text-sm text-grava empty:hidden">{ayuda}</p>
       <div className="plan-del-pago__medios">
-        {ORDEN_DE_LOS_MEDIOS.map((medio) => (
+        {disponibles.map((medio) => (
           <label key={medio} className="plan-del-pago__medio" data-medio={medio}>
             <input
               type="checkbox" name="medios" value={medio} checked={plan.medios.includes(medio)}
@@ -70,9 +79,11 @@ function Medios({ plan, restantes, minimoConQr, falta, error, alCambiar }: Pick<
           </label>
         ))}
       </div>
-      <p id="qr-sin-saldo" aria-live="polite" className="text-sm text-grava empty:hidden">
-        {qrSinSaldo ? `El QR requiere al menos ${enSoles(minimoConQr)}. Usa tarjeta o Yape.` : ""}
-      </p>
+      {conQr && (
+        <p id="qr-sin-saldo" aria-live="polite" className="text-sm text-grava empty:hidden">
+          {qrSinSaldo ? `El QR requiere al menos ${enSoles(conQr.minimo)}. Usa tarjeta o Yape.` : ""}
+        </p>
+      )}
       <p id="medios-del-pago-error" aria-live="polite" className="text-sm font-medium text-error empty:hidden">{error}</p>
     </fieldset>
   );
@@ -95,13 +106,29 @@ function Monto({ parte, esLaUltima, error, alCambiar }: { parte: ParteDelPlan; e
 
 /** Cuánto pone cada medio: la barra que se reparte y una fila por medio; el último completa lo que falta. */
 function Reparto({ plan, partes, falta, repartoValido, errores, alCambiar }: Omit<PlanDelPagoProps, "vista" | "restantes"> & { falta: string }) {
+  const dosMedios = partes.length === 2 && partes[1].medio === "TARJETA";
+  function cambiarMonto(medio: MedioEnLinea, monto: string) {
+    const total = aCentimos(falta);
+    const actual = partes.find((parte) => parte.medio === medio)?.monto ?? "";
+    const otros = dosMedios ? 0 : partes.slice(0, -1)
+      .filter((parte) => parte.medio !== medio)
+      .reduce((suma, parte) => suma + (aCentimos(parte.monto) || 0), 0);
+    const centimos = aCentimos(monto);
+    if (Number.isFinite(centimos) && centimos + otros > total) return;
+    const borrandoElTotal = actual.startsWith(monto) && monto.length === actual.length - 1 && aCentimos(actual) === total;
+    if (Number.isFinite(centimos) && centimos === total && !borrandoElTotal) {
+      alCambiar({ medios: [medio], montos: {} });
+      return;
+    }
+    alCambiar({ montos: dosMedios ? { [medio]: monto } : { ...plan.montos, [medio]: monto } });
+  }
   return (
     <div className="plan-del-pago__bloque">
       <BarraDeLaVaca partes={repartoValido ? partes : []} falta={falta} />
       {partes.length > 1 && (
         <ol className="plan-del-pago__partes">
           {partes.map((parte, indice) => (
-            <Monto key={parte.medio} parte={parte} esLaUltima={indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => alCambiar({ montos: { ...plan.montos, [parte.medio]: monto } })} />
+            <Monto key={parte.medio} parte={parte} esLaUltima={!dosMedios && indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => cambiarMonto(parte.medio, monto)} />
           ))}
         </ol>
       )}
@@ -120,7 +147,7 @@ export function PlanDelPago({ vista, plan, partes, restantes, repartoValido, err
       <p className="text-sm text-grava">Los montos van en múltiplos de 10 céntimos, redondeados a tu favor.</p>
       {vista.credito !== "0.00" && <p className="text-sm">{`Usamos primero tu crédito: ${enSoles(vista.credito)}.`}</p>}
       {sinCobro && <p className="text-sm">Tu crédito cubre lo elegido: no se cobra nada.</p>}
-      {!sinCobro && <Medios plan={plan} restantes={restantes} minimoConQr={vista.conQr.minimo} falta={falta} error={errores.medios} alCambiar={alCambiar} />}
+      {!sinCobro && <Medios plan={plan} restantes={restantes} conQr={vista.conQr} falta={falta} error={errores.medios} alCambiar={alCambiar} />}
       {!sinCobro && <Reparto plan={plan} partes={partes} falta={falta} repartoValido={repartoValido} errores={errores} alCambiar={alCambiar} />}
     </div>
   );

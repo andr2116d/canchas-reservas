@@ -247,6 +247,7 @@ function laCancelacion(cancelacion: CancelacionGuardada | null) {
     canceladaEn: cancelacion.canceladaEn,
     retenido: cancelacion.retenido.enSoles(),
     devueltoASusMedios: cancelacion.devolucionPorLaPasarela.enSoles(),
+    devueltoAlCredito: cancelacion.devolucionAlCredito.enSoles(),
     compensacion:
       importe.centimos > 0
         ? {

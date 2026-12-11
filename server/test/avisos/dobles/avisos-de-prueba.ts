@@ -14,6 +14,15 @@ export class AvisosDePrueba {
     return Promise.resolve();
   }
 
+  /** La base deja uno solo por cuenta, tipo y referencia: aquí se anota igual que `alRol`. */
+  alRolUnaVez(
+    rol: RolUsuario,
+    tipo: TipoDeAviso,
+    referencia: string,
+  ): Promise<void> {
+    return this.alRol(rol, tipo, referencia);
+  }
+
   a(usuarioId: number, tipo: TipoDeAviso, referencia: string): Promise<void> {
     this.enviados.push({ para: usuarioId, tipo, referencia });
     return Promise.resolve();

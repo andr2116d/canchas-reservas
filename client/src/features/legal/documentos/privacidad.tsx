@@ -53,7 +53,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
   {
     id: "base",
     titulo: "¿Con qué derecho los usamos?",
-    contenido: <p>Con tu consentimiento, que das al crear tu cuenta o al separar una reserva sin cuenta, y porque los necesitamos para darte el servicio que reservas. Los avisos por WhatsApp te llegan solo si los aceptas aparte en tu cuenta, y puedes apagarlos cuando quieras. No los usamos para publicidad sin que lo aceptes aparte.</p>,
+    contenido: <p>Con tu consentimiento, que das al crear tu cuenta o al separar una reserva sin cuenta, y porque los necesitamos para darte el servicio que reservas. Al registrarte aceptas recibir los avisos de tus reservas por correo y WhatsApp, y puedes apagar WhatsApp cuando quieras en Mi cuenta. No usamos tus datos para publicidad sin que lo aceptes aparte.</p>,
   },
   {
     id: "reservas-anteriores",
@@ -78,10 +78,10 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             <thead><tr><th scope="col">Quién</th><th scope="col">Para qué</th><th scope="col">Dónde guarda los datos</th></tr></thead>
             <tbody>
               <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td>En el Perú y en el extranjero, según la <a href="https://culqi.com/static/files/proteccion_de_datos_personales.pdf" target="_blank" rel="noopener noreferrer">política de privacidad de Culqi</a></td></tr>
-              <tr><td>APIs Perú, consulta de DNI</td><td>Buscar tus nombres y apellidos cuando te registras con DNI. Recibe solo el número de tu DNI; no guardamos lo que responde.</td><td><DatoPendiente texto="se confirma con APIs Perú" /></td></tr>
+              <tr><td>APIs Perú, consulta de DNI y RUC</td><td>Buscar tus nombres y apellidos cuando te registras con DNI, y la razón social y la dirección fiscal cuando pides factura con RUC. Recibe solo el número de tu DNI o de tu RUC; no guardamos lo que responde, solo los datos de la factura que confirmas.</td><td><DatoPendiente texto="se confirma con APIs Perú" /></td></tr>
               <tr><td>Amazon Web Services</td><td>Alojar la web y guardar, con cifrado, la base de datos y las fotos de comprobantes de recepción.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas, los códigos y enlaces privados de reservas sin cuenta, tus reclamos y los códigos de vinculación que pidas.</td><td>Estados Unidos</td></tr>
-              <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas, solo si lo aceptas en tu cuenta. Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva. Si pides verificar una vinculación, recibe el celular y el código de verificación.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>
+              <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas (activos al crear tu cuenta; puedes apagarlos cuando quieras en Mi cuenta). Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva. Si pides verificar una vinculación, recibe el celular y el código de verificación.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>
               <tr><td>Voice Monkey y Amazon Alexa</td><td>Reproducir los avisos del partido en el altavoz del local. Algunos avisos incluyen tu primer nombre, la cancha y la hora del turno.</td><td><DatoPendiente texto="se confirma con los proveedores" /></td></tr>
             </tbody>
           </table>

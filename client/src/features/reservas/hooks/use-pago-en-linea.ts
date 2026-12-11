@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import type { MedioEnLinea, ResultadoDelPago, VistaDelPago } from "../servicios/pago.api";
-import { erroresDelPlan, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
+import { erroresDelPlan, mediosEnLinea, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
 import { comprobanteDelPedido, revisarBoletaSinDocumento } from "../utilidades/comprobante-del-plan";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
@@ -51,17 +51,17 @@ function useEstadoDelPago() {
 /** Calcula las partes, el comprobante por defecto y los errores del reparto según la vista actual. */
 function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaDelPago) {
   const falta = vista ? vista.falta[eleccion.plan.objetivo] : "0.00";
-  const partes = partesDelPlan(eleccion.plan.medios, eleccion.plan.montos, falta);
+  const conQr = Boolean(vista?.conQr);
+  const medios = eleccion.plan.medios.filter((medio) => mediosEnLinea(conQr).includes(medio));
+  const partes = partesDelPlan(medios, eleccion.plan.montos, falta, conQr);
   const invitada = vista?.invitada === true;
   const puede = revisarBoletaSinDocumento("BOLETA_SIN_DOCUMENTO", partes, vista?.boletaSinDocumentoHasta).disponible;
   const tipo = !eleccion.comprobanteTocado && invitada
     ? (puede ? "BOLETA_SIN_DOCUMENTO" : "BOLETA_IDENTIFICADA")
     : eleccion.plan.comprobante.tipo;
-  const plan = tipo === eleccion.plan.comprobante.tipo
-    ? eleccion.plan
-    : { ...eleccion.plan, comprobante: { ...eleccion.plan.comprobante, tipo } };
+  const plan = { ...eleccion.plan, medios, comprobante: { ...eleccion.plan.comprobante, tipo } };
   const boletaSinDocumento = revisarBoletaSinDocumento(plan.comprobante.tipo, partes, vista?.boletaSinDocumentoHasta);
-  const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
+  const restantes = vista ? Math.max(0, vista.maximoDeCobros - vista.cobrosAprobados) : 0;
   const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
   const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
   const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
@@ -137,7 +137,7 @@ export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
       codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos,
       comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante, invitada),
       tokenDeDemostracion, alVerificar: () => estado.setVerificando(true),
-      abrirFormulario: llave ? (parte) => checkout.abrir(parte, { partes, llave, correo }) : undefined,
+      abrirFormulario: llave ? (parte) => checkout.abrir(parte, { partes, llave, correo, conQr: Boolean(vista.conQr) }) : undefined,
       sigueActivo: () => !senal.aborted,
     };
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.

@@ -62,6 +62,9 @@ export const ACCIONES = [
   'CIERRE_DE_CAJA',
   'REAPERTURA_DE_CAJA',
   'CORRECCION_DE_CAJA',
+  'DEVOLUCION_EN_LINEA',
+  'REINTENTO_DE_DEVOLUCION',
+  'REINTENTO_DE_COMPROBANTE',
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number];

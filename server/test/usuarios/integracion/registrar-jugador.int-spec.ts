@@ -24,18 +24,19 @@ describe('POST /api/jugadores', () => {
     request(app.getHttpServer()).post(RUTA).send(cuerpo);
 
   describe('registro exitoso', () => {
-    it('guarda la versión aceptada, el momento y el canal del registro', async () => {
+    it('guarda la versión aceptada, el momento, el canal y activa avisos por WhatsApp', async () => {
       const respuesta = await registrar({
         ...unJugadorValido(),
-        versionLegalAceptada: '2026-12-11',
+        versionLegalAceptada: '2026-12-11-2',
       });
 
       expect(respuesta.status).toBe(201);
       const usuario = await prisma.usuario.findFirstOrThrow();
       expect(usuario).toMatchObject({
-        versionLegalAceptada: '2026-12-11',
+        versionLegalAceptada: '2026-12-11-2',
         canalAceptacionLegal: 'web',
         aceptacionLegalEn: expect.any(Date),
+        avisosPorWhatsappDesde: usuario.aceptacionLegalEn,
       });
     });
 

@@ -10,6 +10,7 @@ import {
   type AusenciaMarcada,
   AusenciaDeReservaUseCase,
   type CorreccionDeAusencia,
+  type PlanDeAusencia,
   type RegistroDeAusencias,
   type ReservaParaAusencia,
 } from './ausencia-de-reserva.use-case';
@@ -32,8 +33,11 @@ function unaReserva(
     ventana: null,
     cancha: 'Cancha 1',
     cliente: 'Lucía Ramos Vega',
+    adelanto: Monto.crear('80'),
     pagado: Monto.crear('80'),
+    pagos: [{ intentoId: null, medio: 'EFECTIVO', monto: Monto.crear('80') }],
     ausenteDesde: null,
+    devolucionIniciada: false,
     ...cambios,
   };
 }
@@ -41,33 +45,29 @@ function unaReserva(
 /** Guarda una sola reserva en memoria, como la base: marca y corrige si la regla lo permite. */
 class RegistroEnMemoria implements RegistroDeAusencias {
   readonly correcciones: { motivo: string; corregidaPorId: number }[] = [];
-
   constructor(public reserva: ReservaParaAusencia | undefined) {}
-
   buscar(codigo: string) {
-    return Promise.resolve(
-      this.reserva?.codigo === codigo ? this.reserva : undefined,
-    );
+    return Promise.resolve(this.reserva?.codigo === codigo ? this.reserva : undefined);
   }
-
   marcar(
     _codigo: string,
     _marcadaPorId: number,
     marcadaEn: Date,
-    decidir: (reserva: ReservaParaAusencia) => AusenciaMarcada | undefined,
+    decidir: (r: ReservaParaAusencia) => AusenciaMarcada | { tipo: 'marcar'; plan: PlanDeAusencia },
   ) {
     const reserva = this.reserva!;
-    const previa = decidir(reserva);
-    if (previa) return Promise.resolve({ ...previa, titularId: 7 });
+    const decision = decidir(reserva);
+    if (decision.tipo !== 'marcar')
+      return Promise.resolve({ ...decision, titularId: 7, devuelveEnRecepcion: false });
     this.reserva = { ...reserva, estado: 'AUSENTE', ausenteDesde: marcadaEn };
     return Promise.resolve({
       tipo: 'marcada' as const,
       codigo: reserva.codigo,
       marcadaEn,
       titularId: reserva.titularId,
+      devuelveEnRecepcion: decision.plan.devolucionEnDinero.centimos > 0,
     });
   }
-
   corregir(
     codigo: string,
     { corregidaPorId, corregidaEn, motivo }: CorreccionDeAusencia,
@@ -75,11 +75,7 @@ class RegistroEnMemoria implements RegistroDeAusencias {
   ) {
     exigir(this.reserva!);
     this.correcciones.push({ motivo, corregidaPorId });
-    this.reserva = {
-      ...this.reserva!,
-      estado: 'CONFIRMADA',
-      ausenteDesde: null,
-    };
+    this.reserva = { ...this.reserva!, estado: 'CONFIRMADA', ausenteDesde: null };
     return Promise.resolve({ tipo: 'corregida' as const, codigo, corregidaEn });
   }
 }
@@ -104,7 +100,11 @@ describe('AusenciaDeReservaUseCase', () => {
       fecha: '2026-11-22',
       desde: '04:30',
       hasta: '05:30',
+      adelanto: '80.00',
       pagado: '80.00',
+      retenido: '80.00',
+      porDevolver: '0.00',
+      lineas: null,
     });
   });
 

@@ -20,11 +20,14 @@ type Resultado = { titulo: string; texto: string };
 
 /** El turno que se marca o se corrige: así el personal confirma que es la reserva correcta. */
 function DatosDelTurno({ detalle }: { detalle: DetalleDeLaAusencia }) {
+  const tieneDevolucion = Number(detalle.porDevolver) > 0;
   const datos = [
     ["Cliente", detalle.cliente],
     ["Cancha", detalle.cancha],
     ["Turno", `${diaLargo(detalle.fecha)}, ${detalle.desde}–${detalle.hasta}`],
     ["Pagado", enSoles(detalle.pagado)],
+    ["Adelanto retenido", enSoles(detalle.retenido)],
+    ...(tieneDevolucion ? [["A devolver", enSoles(detalle.porDevolver)]] : []),
   ];
   return (
     <dl className="grid grid-cols-1 gap-2 rounded-xl bg-tiza p-4 sm:grid-cols-2">
@@ -61,9 +64,14 @@ function MarcarAusente({ detalle, alTerminar }: { detalle: DetalleDeLaAusencia; 
       ? { titulo: "Ausencia registrada", texto: `Reserva ${detalle.codigo} · Marcada a las ${hora}. Le avisamos al cliente.` }
       : { titulo: "La ausencia ya estaba registrada", texto: `Reserva ${detalle.codigo} · Marcada a las ${hora}.` });
   };
+  const tieneDevolucion = Number(detalle.porDevolver) > 0;
   return (
     <>
-      <p>El cliente no llegó dentro de la tolerancia. Al marcarlo ausente, lo pagado no se devuelve y el saldo no se cobra.</p>
+      <p>
+        {tieneDevolucion
+          ? `El cliente no llegó dentro de la tolerancia. Se retiene el adelanto (${enSoles(detalle.retenido)}), se devuelve lo pagado por encima (${enSoles(detalle.porDevolver)}) y el saldo pendiente no se cobra.`
+          : "El cliente no llegó dentro de la tolerancia. Se retiene el adelanto pagado y el saldo pendiente no se cobra."}
+      </p>
       <ErrorGeneral mensaje={error} />
       <button type="button" className={`${BOTON_PRINCIPAL} self-start`} disabled={enviando} onClick={() => void marcar()}>
         <TextoDeEnvio enviando={enviando} texto="Marcar ausente" textoAlEnviar="Registrando…" />

@@ -147,6 +147,20 @@ export class EnMemoriaHojaRepository implements HojaRepository {
     });
   }
 
+  sinResponderHasta(fecha: string) {
+    return Promise.resolve(
+      this.guardadas
+        .filter(
+          ({ hoja }) =>
+            hoja.estado !== 'RESPONDIDA' && hoja.fechaLimite <= fecha,
+        )
+        .map(({ numero, hoja }) => ({
+          numero: numero.texto,
+          fechaLimite: hoja.fechaLimite,
+        })),
+    );
+  }
+
   buscar(numero: NumeroDeHoja) {
     const g = this.guardadas.find((x) => mismoNumero(x.numero, numero));
     return Promise.resolve(g && copia(g.hoja));

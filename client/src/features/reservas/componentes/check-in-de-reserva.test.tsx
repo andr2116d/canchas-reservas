@@ -24,6 +24,15 @@ function conDetalle(identidadValidada: boolean, tipo: DetalleDelCheckIn["tipo"] 
 describe("CheckInDeReserva", () => {
   afterEach(() => vi.clearAllMocks());
 
+  it("antes de la ventana avisa desde cuándo se puede, sin mostrarlo como error", async () => {
+    consultarCheckInSimulado.mockResolvedValue({ tipo: "rechazado", estado: 409, mensaje: "El check-in se puede hacer desde las 15:30.", errores: {} });
+    render(<CheckInDeReserva codigo="ABC234" />);
+
+    expect(await screen.findByRole("status")).toHaveTextContent("El check-in se puede hacer desde las 15:30.");
+    expect(screen.getByRole("heading", { name: "Reserva ABC234" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("junto al check-in ofrece validar la cuenta del titular si falta", async () => {
     conDetalle(false);
     render(<CheckInDeReserva codigo="ABC234" />);

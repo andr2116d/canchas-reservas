@@ -5,8 +5,10 @@ import { direccionLegible } from "@/compartido/club/utilidades/direccion-legible
 import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
 import { leerTurnoElegido } from "@/compartido/sesion/turno-elegido";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
-import { ConfirmarReserva, TurnoNoDisponible } from "@/features/reservas/componentes/confirmar-reserva";
+import { ConfirmarReserva } from "@/features/reservas/componentes/confirmar-reserva";
+import { SinTurnoElegido } from "@/features/reservas/componentes/sin-turno-elegido";
 
 export const metadata: Metadata = { title: "Confirma tu reserva · La Previa" };
 
@@ -19,8 +21,8 @@ async function TurnoDeLaDireccion({ parametros }: { parametros: Parametros }) {
     new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde), turnos: texto(turnos) }),
   );
   const tipo = club.canchas.find(({ id }) => id === turno?.canchaId)?.tipo;
-  const volver = { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
-  const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion) };
+  const volver = turno && { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
+  const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion), pagoConQr: club.pagoConQr };
   return (
     <>
       <EncabezadoDeLaReserva paso={2} titulo="Tu pase al partido" volver={volver} />
@@ -28,7 +30,7 @@ async function TurnoDeLaDireccion({ parametros }: { parametros: Parametros }) {
         {turno ? (
           <ConfirmarReserva turno={turno} local={local} />
         ) : (
-          <TurnoNoDisponible mensaje="No sabemos qué turno quieres reservar. Elígelo en el mapa." />
+          <SinTurnoElegido explicacion="Elige el día, la hora y la cancha para continuar." enlace={{ destino: RUTA_DE_RESERVAR, texto: "Elegir turno" }} />
         )}
       </div>
     </>

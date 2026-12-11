@@ -53,6 +53,8 @@ export interface ClubPublico {
   llegada: VentanaDeLlegada;
   /** Cuántos turnos seguidos puede tener una reserva hecha en la web: el vigente o el de por defecto. */
   turnosPorReserva: number;
+  /** Si el entorno permite pagar en línea con QR. */
+  pagoConQr: boolean;
 }
 
 /** Los datos del local tal como se muestran al público. */
@@ -77,6 +79,7 @@ export interface DependenciasDelClub {
   plazo: Pick<PlazoVigenteUseCase, 'ejecutar'>;
   llegada: Pick<VentanaDeLlegadaUseCase, 'consultar'>;
   tope: Pick<TopeVigenteUseCase, 'ejecutar'>;
+  pagoConQr?: boolean;
 }
 
 function diasQueAbre(horario: HorarioSemanal): DiaDelClub[] {
@@ -121,6 +124,7 @@ export class ConsultarElClubUseCase {
       adicionales,
       local,
       ...condiciones,
+      pagoConQr: this.de.pagoConQr ?? true,
     };
   }
 

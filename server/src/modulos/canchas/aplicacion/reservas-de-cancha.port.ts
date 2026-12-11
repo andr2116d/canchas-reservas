@@ -5,6 +5,8 @@ export interface ReservaAfectada {
   inicio: Date;
   fin: Date;
   titular: string;
+  codigo?: string;
+  titularId?: number;
 }
 
 /** Una cancha y un rango en que se busca si hay reservas. */

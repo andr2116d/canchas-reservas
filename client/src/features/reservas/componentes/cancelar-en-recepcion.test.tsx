@@ -19,7 +19,7 @@ function mostrar(motivo?: "FALLA_DEL_LOCAL") {
   vi.mocked(preverEnRecepcion).mockImplementation((_codigo, elegido) =>
     Promise.resolve({ tipo: "prevista", prevision: elegido === "FALLA_DEL_LOCAL" ? POR_FALLA : A_PEDIDO }),
   );
-  render(<CancelarEnRecepcion codigo="7K3Q9X" motivoInicial={motivo} volverA="/recepcion" />, { wrapper: ProveedorDeAvisos });
+  render(<CancelarEnRecepcion codigo="7K3Q9X" motivoInicial={motivo} volverA="/recepcion" reubicarEn="/recepcion/reservas/7K3Q9X/reubicacion" />, { wrapper: ProveedorDeAvisos });
   return userEvent.setup();
 }
 
@@ -36,14 +36,16 @@ describe("CancelarEnRecepcion", () => {
     expect(await screen.findByText(/El adelanto se retiene: no hay nada que devolver/)).toBeInTheDocument();
   });
 
-  it("por una falla del local pide qué falló y ofrece dinero o crédito por el 100 %", async () => {
+  it("por una falla del local pide qué falló y ofrece reubicar, dinero o crédito por el 100 %", async () => {
     const usuario = mostrar();
     await screen.findByRole("region", { name: "Reserva 7K3Q9X" });
+    expect(screen.queryByRole("link", { name: "Reubicar en otra cancha" })).not.toBeInTheDocument();
 
     await usuario.click(screen.getByRole("radio", { name: /Falla del local/ }));
 
     expect(preverEnRecepcion).toHaveBeenLastCalledWith("7K3Q9X", "FALLA_DEL_LOCAL");
     expect(await screen.findByText(/Por una falla del local se devuelve el 100 % de lo pagado/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reubicar en otra cancha" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/reubicacion");
     expect(screen.getByLabelText(/^Qué falló/)).toBeInTheDocument();
   });
 

@@ -19,3 +19,31 @@ output "variables_de_github" {
     URL_PUBLICA        = local.url_publica
   }
 }
+
+output "registros_dns_del_correo" {
+  description = "Registros DNS (DKIM, MAIL FROM/SPF y DMARC) para verificar el subdominio de correo en SES."
+  value = var.dominio_de_correo == "" ? [] : concat(
+    [for token in aws_sesv2_email_identity.dominio[0].dkim_signing_attributes[0].tokens : {
+      tipo   = "CNAME"
+      nombre = "${token}._domainkey.${var.dominio_de_correo}"
+      valor  = "${token}.dkim.amazonses.com"
+    }],
+    [
+      {
+        tipo   = "MX"
+        nombre = "correo.${var.dominio_de_correo}"
+        valor  = "10 feedback-smtp.${var.region}.amazonses.com"
+      },
+      {
+        tipo   = "TXT"
+        nombre = "correo.${var.dominio_de_correo}"
+        valor  = "v=spf1 include:amazonses.com ~all"
+      },
+      {
+        tipo   = "TXT"
+        nombre = "_dmarc.${var.dominio_de_correo}"
+        valor  = "v=DMARC1; p=none;"
+      },
+    ]
+  )
+}

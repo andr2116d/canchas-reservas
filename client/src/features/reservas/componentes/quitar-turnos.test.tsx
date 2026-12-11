@@ -61,6 +61,7 @@ describe("QuitarTurnos", () => {
         devolucionEnDinero: "0.00",
         devolucionEnCredito: "0.00",
         devolucionPorLaPasarela: "0.00",
+        devolucionAlCredito: "0.00",
         entregadoEnElActo: false,
         cobradoEnElActo: "0.00",
       },
@@ -105,6 +106,7 @@ describe("QuitarTurnos", () => {
         devolucionEnDinero: "80.00",
         devolucionEnCredito: "0.00",
         devolucionPorLaPasarela: "0.00",
+        devolucionAlCredito: "0.00",
         entregadoEnElActo: true,
         cobradoEnElActo: "0.00",
       },
@@ -124,5 +126,35 @@ describe("QuitarTurnos", () => {
       entregaEnElActo: { metodo: "EFECTIVO" },
     }));
     expect(await screen.findByText(/Devolución entregada en el acto/)).toBeInTheDocument();
+  });
+
+  it("con tarjeta no ofrece todo en recepción, pero lo pagado con QR se entrega ahí sin preguntar", async () => {
+    const usuario = userEvent.setup();
+    vi.mocked(preverRecorte).mockResolvedValue({
+      tipo: "prevista",
+      prevision: unaPrevision({
+        pagadoAntes: "320.00",
+        aDevolver: "80.00",
+        saldoRestante: "0.00",
+        formas: ["A_SUS_MEDIOS"],
+        aSusMedios: [
+          { medio: "TARJETA", monto: "50.00", vuelveSolo: true },
+          { medio: "BILLETERA", monto: "30.00", vuelveSolo: false },
+        ],
+      }),
+    });
+    vi.mocked(confirmarRecorte).mockResolvedValue({ tipo: "error", mensaje: "Sin respuesta" });
+
+    render(<QuitarTurnos codigo="7K3Q9X" rutaDeVuelta="/recepcion" />);
+
+    await usuario.click(await screen.findByRole("radio", { name: /Entregar ahora en recepción/i }));
+    expect(screen.queryByRole("radio", { name: /^En recepción/i })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /Confirmar y liberar/i }));
+
+    expect(confirmarRecorte).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({
+      forma: "A_SUS_MEDIOS",
+      restoEn: "DINERO",
+      entregaEnElActo: { metodo: "EFECTIVO" },
+    }));
   });
 });

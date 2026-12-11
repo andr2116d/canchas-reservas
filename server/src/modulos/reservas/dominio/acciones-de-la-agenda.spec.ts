@@ -18,13 +18,12 @@ describe('accionesPermitidas', () => {
     ]);
   });
 
-  it('una en juego se gestiona, quita turnos, continúa, se finaliza o se reubica', () => {
+  it('una en juego se gestiona, quita turnos, continúa o se finaliza, pero no se reubica', () => {
     expect(accionesPermitidas('EN_JUEGO')).toEqual([
       'GESTIONAR_MATERIAL',
       'QUITAR_TURNOS',
       'CONTINUAR_TURNO',
       'FINALIZAR',
-      'REUBICAR',
     ]);
   });
 

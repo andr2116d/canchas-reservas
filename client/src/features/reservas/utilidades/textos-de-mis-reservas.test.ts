@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerPaginaDelHistorial, partesDelDia, quedaPorCerrar } from "./textos-de-mis-reservas";
+import { leerPaginaDelHistorial, partesDelDia, quedaPorCerrar, turnoTerminado } from "./textos-de-mis-reservas";
 
 describe("textos de mis reservas", () => {
   it("parte una fecha del local en día de la semana, número y mes", () => {
@@ -11,6 +11,18 @@ describe("textos de mis reservas", () => {
     expect(quedaPorCerrar("EN_JUEGO")).toBe(true);
     expect(quedaPorCerrar("FINALIZADA")).toBe(false);
     expect(quedaPorCerrar("EXPIRADA")).toBe(false);
+  });
+
+  it("un turno terminó cuando la hora del server pasó su fin en Lima", () => {
+    const turno = { fecha: "2026-11-28", hasta: "20:00" };
+    expect(turnoTerminado(turno, "2026-11-29T00:59:00.000Z")).toBe(false);
+    expect(turnoTerminado(turno, "2026-11-29T01:00:00.000Z")).toBe(true);
+  });
+
+  it("un turno que termina a medianoche lo hace al empezar el día siguiente", () => {
+    const turno = { fecha: "2026-11-28", hasta: "24:00" };
+    expect(turnoTerminado(turno, "2026-11-29T04:59:00.000Z")).toBe(false);
+    expect(turnoTerminado(turno, "2026-11-29T05:00:00.000Z")).toBe(true);
   });
 
   it.each([

@@ -1,11 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { CobroDto } from '../../../../compartido/infraestructura/http/cobro.dto';
+import { idDeRuta } from '../../../../compartido/infraestructura/http/id-de-ruta.pipe';
 import { BuscarClienteDto } from '../../../usuarios/api-usuarios';
 import {
   RequerirPermiso,
   SesionDeLaSolicitud,
   type SesionValida,
 } from '../../../sesiones/api-sesiones';
+import { CompensacionNoEncontradaError } from '../../dominio/compensacion-no-encontrada.error';
 import {
   ConsultarCompensacionesUseCase,
   HabilitarCreditoUseCase,
@@ -54,6 +56,17 @@ export class CompensacionesController {
       sesion.usuarioId,
       entrega,
     );
+  }
+
+  @Post('ausencias/:id/devoluciones')
+  @HttpCode(200)
+  registrarDevolucionDeAusencia(
+    @Param('id', idDeRuta(() => new CompensacionNoEncontradaError()))
+    id: number,
+    @Body() entrega: CobroDto,
+    @SesionDeLaSolicitud() sesion: SesionValida,
+  ) {
+    return this.devolver.ejecutarDeAusencia(id, sesion.usuarioId, entrega);
   }
 
   @Post(':codigo/credito')

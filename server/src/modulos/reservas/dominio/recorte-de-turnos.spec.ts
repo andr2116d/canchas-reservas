@@ -96,7 +96,7 @@ describe('Recorte de últimos turnos', () => {
     expect(conCredito).toMatchObject({
       retenido: '0.00',
       aDevolver: '80.00',
-      formas: ['A_SUS_MEDIOS', 'DINERO', 'CREDITO'],
+      formas: ['A_SUS_MEDIOS', 'CREDITO'],
     });
     expect(conCredito.aSusMedios).toEqual([
       { medio: 'TARJETA', monto: '80.00', vuelveSolo: true },
@@ -107,7 +107,7 @@ describe('Recorte de últimos turnos', () => {
     const sinCredito = preverRecorte(reserva, 2, mixto);
     expect(sinCredito.retenido).toBe('20.00');
     expect(sinCredito.aDevolver).toBe('140.00');
-    expect(sinCredito.formas).toEqual(['A_SUS_MEDIOS', 'DINERO']);
+    expect(sinCredito.formas).toEqual(['A_SUS_MEDIOS']);
   });
 
   it('permite entregar la devolución en recepción en el acto solo si el titular tiene identidad validada', () => {
@@ -139,6 +139,48 @@ describe('Recorte de últimos turnos', () => {
       metodo: 'EFECTIVO',
       monto: soles('80.00'),
       redondeo: Monto.desdeCentimos(0),
+    });
+  });
+
+  it('lo que vuelve a una tarjeta no se entrega en recepción; lo pagado en el local sí', () => {
+    const reserva = cuatroHoras({
+      estado: 'EN_JUEGO',
+      pagado: soles('320.00'),
+      pagos: [
+        { intentoId: null, medio: 'EFECTIVO', monto: soles('240.00') },
+        { intentoId: 7, medio: 'TARJETA', monto: soles('80.00') },
+      ],
+    });
+    const pedido = { cantidad: 2, totalADevolver: '80.00', retenido: '80.00' };
+
+    expect(preverRecorte(reserva, 2, hora('09:50')).formas).toEqual(['A_SUS_MEDIOS']);
+    expect(() =>
+      decidirRecorte(reserva, hora('09:50'), { ...pedido, forma: 'DINERO' }),
+    ).toThrow(ReglaInvalidaError);
+    expect(
+      decidirRecorte(reserva, hora('09:50'), { ...pedido, forma: 'A_SUS_MEDIOS' })
+        .devolucionesPorLaPasarela,
+    ).toEqual([{ intentoId: 7, medio: 'TARJETA', monto: soles('80.00') }]);
+  });
+
+  it('lo pagado con crédito vuelve solo al crédito, nunca en recepción', () => {
+    const reserva = cuatroHoras({
+      estado: 'EN_JUEGO',
+      pagado: soles('320.00'),
+      pagos: [
+        { intentoId: null, medio: 'EFECTIVO', monto: soles('240.00') },
+        { intentoId: null, medio: 'CREDITO', monto: soles('80.00') },
+      ],
+    });
+    const pedido = { cantidad: 2, totalADevolver: '80.00', retenido: '80.00' };
+
+    expect(preverRecorte(reserva, 2, hora('09:50')).formas).toEqual(['A_SUS_MEDIOS']);
+    expect(
+      decidirRecorte(reserva, hora('09:50'), { ...pedido, forma: 'A_SUS_MEDIOS' }),
+    ).toMatchObject({
+      devolucionAlCredito: soles('80.00'),
+      devolucionEnDinero: Monto.desdeCentimos(0),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
     });
   });
 

@@ -12,6 +12,7 @@ import {
   type DatosParaBloquear,
   leerPedidoDeBloqueo,
 } from './leer-pedido-de-bloqueo';
+import type { AvisosDeBloqueo } from './avisos-de-bloqueo.port';
 import type { ReservasDeCancha } from './reservas-de-cancha.port';
 import {
   aVistaDeBloqueo,
@@ -31,6 +32,7 @@ export interface DependenciasDelBloqueo {
   bloqueos: Pick<BloqueoRepository, 'chocan' | 'registrar'>;
   reservas: Pick<ReservasDeCancha, 'enRangos'>;
   reloj: Reloj;
+  avisos?: Pick<AvisosDeBloqueo, 'emergenciaEnReservas'>;
 }
 
 export interface ResultadoDelBloqueo {
@@ -63,7 +65,11 @@ export class BloquearCanchasUseCase {
       });
     const nombres = await this.canchasOperativas(canchaIds);
     await this.exigirSinCruces(canchaIds, rangos, ahora);
-    const afectadas = await this.reservasAfectadas(canchaIds, rangos, nombres);
+    const { vistas: afectadas, paraAviso } = await this.reservasAfectadas(
+      canchaIds,
+      rangos,
+      nombres,
+    );
     const programado = datos.tipo === 'PROGRAMADO';
     if (afectadas.length > 0 && programado) throw chocaConReservas(afectadas);
     const nuevos = canchaIds.flatMap((canchaId) =>
@@ -81,6 +87,9 @@ export class BloquearCanchasUseCase {
       autoria: { ejecutadoPorId: administradorId, ocurridoEn: ahora },
       sinReservas: programado,
     });
+    if (!programado && paraAviso.length > 0) {
+      await this.dependencias.avisos?.emergenciaEnReservas(paraAviso);
+    }
     return {
       bloqueos: guardados.map((bloqueo) =>
         aVistaDeBloqueo(
@@ -146,15 +155,30 @@ export class BloquearCanchasUseCase {
     canchaIds: number[],
     rangos: Rango[],
     nombres: Map<number, string>,
-  ): Promise<VistaDeReservaAfectada[]> {
+  ): Promise<{
+    vistas: VistaDeReservaAfectada[];
+    paraAviso: { codigo: string; titularId: number }[];
+  }> {
     const consultas = canchaIds.flatMap((canchaId) =>
       rangos.map(({ inicio, fin }) => ({ canchaId, inicio, fin })),
     );
-    const reservas = await this.dependencias.reservas.enRangos(consultas);
-    return reservas
-      .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
-      .map((reserva) =>
-        aVistaDeReservaAfectada(reserva, nombres.get(reserva.canchaId)!),
-      );
+    const reservas = (await this.dependencias.reservas.enRangos(consultas)).sort(
+      (a, b) => a.inicio.getTime() - b.inicio.getTime(),
+    );
+    const vistas = reservas.map((reserva) =>
+      aVistaDeBloqueoAfectada(reserva, nombres.get(reserva.canchaId)!),
+    );
+    const vistasPorCodigo = new Map<string, number>();
+    for (const reserva of reservas) {
+      if (reserva.codigo && reserva.titularId !== undefined) {
+        vistasPorCodigo.set(reserva.codigo, reserva.titularId);
+      }
+    }
+    const paraAviso = [...vistasPorCodigo.entries()].map(
+      ([codigo, titularId]) => ({ codigo, titularId }),
+    );
+    return { vistas, paraAviso };
   }
 }
+
+const aVistaDeBloqueoAfectada = aVistaDeReservaAfectada;

@@ -17,6 +17,13 @@ export const MEDIOS_EN_LINEA: readonly MedioEnLinea[] = [
 ];
 
 export const MAXIMO_DE_COBROS = 3;
+export const MAXIMO_DE_COBROS_SIN_QR = 2;
+/** Cuántos cobros aprobados admite la reserva: 3 con QR, 2 solo con tarjeta y Yape. */
+export const maximoDeCobros = (pagoConQr = true) =>
+  pagoConQr ? MAXIMO_DE_COBROS : MAXIMO_DE_COBROS_SIN_QR;
+
+export const QR_NO_DISPONIBLE =
+  'El pago con QR no está disponible por ahora. Paga con tarjeta o Yape.';
 // Tope que Culqi fija a cada pago con Yape.
 export const MAXIMO_POR_COBRO_CON_YAPE = Monto.desdeCentimos(200_000);
 // Lo que Culqi admite por pago con billeteras (docs.culqi.com, «Billeteras móviles»).
@@ -57,6 +64,7 @@ export interface ParteDelPago {
   medio: MedioEnLinea;
   falta: Monto;
   cobrosAprobados: number;
+  pagoConQr?: boolean;
 }
 
 /**
@@ -77,26 +85,28 @@ function validarParteConQr({ monto, falta }: ParteDelPago): void {
     );
 }
 
-/** Hasta 3 cobros aprobados sin pasar de lo que falta; el tercero lo completa. */
+/** Hasta 3 cobros aprobados con QR (o 2 sin QR) sin pasar de lo que falta; el último lo completa. */
 export function validarParte(parte: ParteDelPago): void {
-  const { monto, medio, falta, cobrosAprobados } = parte;
+  const { monto, medio, falta, cobrosAprobados, pagoConQr = true } = parte;
+  if (!pagoConQr && medio === 'BILLETERA')
+    throw new ValorInvalidoError(QR_NO_DISPONIBLE);
   if (falta.centimos === 0)
     throw new ValorInvalidoError('La reserva ya no tiene nada por pagar.');
-  if (cobrosAprobados >= MAXIMO_DE_COBROS)
+  const maximo = maximoDeCobros(pagoConQr);
+  if (cobrosAprobados >= maximo)
     throw new ValorInvalidoError(
-      `Ya se hicieron los ${MAXIMO_DE_COBROS} pagos permitidos.`,
+      `Ya se hicieron los ${maximo} pagos permitidos.`,
     );
   if (monto.centimos > falta.centimos)
     throw new ValorInvalidoError(
       `El monto no puede pasar de S/ ${falta.enSoles()}, lo que falta pagar.`,
     );
-  if (
-    cobrosAprobados === MAXIMO_DE_COBROS - 1 &&
-    monto.centimos < falta.centimos
-  )
+  if (cobrosAprobados === maximo - 1 && monto.centimos < falta.centimos) {
+    const ordinal = maximo === 2 ? 'segundo' : 'tercer';
     throw new ValorInvalidoError(
-      `El tercer pago debe completar lo que falta: S/ ${falta.enSoles()}.`,
+      `El ${ordinal} pago debe completar lo que falta: S/ ${falta.enSoles()}.`,
     );
+  }
   if (medio === 'YAPE' && monto.centimos > MAXIMO_POR_COBRO_CON_YAPE.centimos)
     throw new ValorInvalidoError(
       `Con Yape se paga como máximo S/ ${MAXIMO_POR_COBRO_CON_YAPE.enSoles()} por vez.`,

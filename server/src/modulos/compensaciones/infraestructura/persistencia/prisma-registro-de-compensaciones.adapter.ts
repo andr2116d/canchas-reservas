@@ -30,6 +30,10 @@ import type {
   RegistroDeCompensaciones,
 } from '../../dominio/registro-de-compensaciones.repository';
 import {
+  ausenciasPendientes,
+  entregarDevolucionDeAusencia,
+} from './compensaciones-de-ausencias';
+import {
   entregarDevolucionDeRecorte,
   recortesPendientes,
 } from './compensaciones-de-recortes';
@@ -109,7 +113,7 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
   ) {}
 
   async pendientes(): Promise<CompensacionEnLista[]> {
-    const [filas, deRecortes] = await Promise.all([
+    const [filas, deRecortes, deAusencias] = await Promise.all([
       this.prisma.cancelacionDeReserva.findMany({
         where: {
           OR: [
@@ -122,6 +126,7 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
         take: TOPE_DE_PENDIENTES,
       }),
       recortesPendientes(this.prisma, this.cifrador),
+      ausenciasPendientes(this.prisma, this.cifrador),
     ]);
     const deCancelaciones = filas
       .map((fila) => ({ fila, compensacion: aCompensacion(fila) }))
@@ -139,7 +144,7 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
           ? metodoDelLocal(fila.reserva.pagos[0].metodo)
           : null,
       }));
-    return [...deCancelaciones, ...deRecortes].sort(
+    return [...deCancelaciones, ...deRecortes, ...deAusencias].sort(
       (a, b) => a.canceladaEn.getTime() - b.canceladaEn.getTime(),
     );
   }
@@ -202,6 +207,23 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
     );
     await intentarEmitirDeDevolucion(this.comprobantes, {
       recorteId: devolucionId,
+    });
+    return atendida;
+  }
+
+  async registrarDevolucionDeAusencia(
+    ausenciaId: number,
+    quien: { personalId: number; en: Date },
+    decidir: (compensacion: CompensacionPorAtender) => Cobro,
+  ): Promise<CompensacionAtendida & { codigo: string }> {
+    const { atendida, devolucionId } = await entregarDevolucionDeAusencia(
+      this.prisma,
+      ausenciaId,
+      quien,
+      decidir,
+    );
+    await intentarEmitirDeDevolucion(this.comprobantes, {
+      ausenciaId: devolucionId,
     });
     return atendida;
   }

@@ -6,14 +6,14 @@ import { PreguntasDeReservar } from "./preguntas/preguntas-de-reservar";
 import { PreguntasDeReclamos, PreguntasDeTuCuenta } from "./preguntas/preguntas-de-tu-cuenta";
 import { PreguntasDeCanchasYMaterial, PreguntasDelPartido } from "./preguntas/preguntas-del-partido";
 
-type DatosDeLasPreguntas = Pick<ClubPublico, "minutosParaPagar" | "llegada" | "adelanto" | "cancelacion" | "adicionales" | "turnosPorReserva">;
+type DatosDeLasPreguntas = Pick<ClubPublico, "minutosParaPagar" | "llegada" | "adelanto" | "cancelacion" | "adicionales" | "turnosPorReserva" | "pagoConQr">;
 
 /** Los temas en el orden en que se viven: de reservar a reclamar, cada uno con sus preguntas. */
 function temas(club: DatosDeLasPreguntas) {
   return [
     { id: "reservar", titulo: "Reservar", preguntas: <PreguntasDeReservar minutosParaPagar={club.minutosParaPagar} turnosPorReserva={club.turnosPorReserva} /> },
-    { id: "pagar", titulo: "Pagar", preguntas: <PreguntasDePagar adelanto={club.adelanto} /> },
-    { id: "cancelar", titulo: "Cancelar y devoluciones", preguntas: <PreguntasDeCancelar cancelacion={club.cancelacion} /> },
+    { id: "pagar", titulo: "Pagar", preguntas: <PreguntasDePagar adelanto={club.adelanto} pagoConQr={club.pagoConQr !== false} /> },
+    { id: "cancelar", titulo: "Cancelar y devoluciones", preguntas: <PreguntasDeCancelar cancelacion={club.cancelacion} pagoConQr={club.pagoConQr !== false} /> },
     { id: "el-dia-del-partido", titulo: "El día del partido", preguntas: <PreguntasDelPartido llegada={club.llegada} /> },
     { id: "canchas-y-material", titulo: "Canchas y material", preguntas: <PreguntasDeCanchasYMaterial adicionales={club.adicionales} /> },
     { id: "tu-cuenta", titulo: "Tu cuenta y tus datos", preguntas: <PreguntasDeTuCuenta /> },

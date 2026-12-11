@@ -69,9 +69,9 @@ const ATENCIONES = [RegistrarDevolucionUseCase, HabilitarCreditoUseCase];
     },
     {
       provide: ConsultarCompensacionesUseCase,
-      useFactory: (registro: RegistroDeCompensaciones) =>
-        new ConsultarCompensacionesUseCase(registro),
-      inject: [REGISTRO_DE_COMPENSACIONES],
+      useFactory: (registro: RegistroDeCompensaciones, reloj: Reloj) =>
+        new ConsultarCompensacionesUseCase(registro, reloj),
+      inject: [REGISTRO_DE_COMPENSACIONES, RELOJ],
     },
     { provide: RESERVAS_AFECTADAS, useClass: PrismaReservasAfectadasAdapter },
     {

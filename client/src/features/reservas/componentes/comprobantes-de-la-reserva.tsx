@@ -16,7 +16,7 @@ const ESTADO: Record<ComprobanteDeLaReserva["estado"], string> = {
   RECHAZADO: "Rechazado por SUNAT",
 };
 
-const ENLACE = "font-bold text-botella underline underline-offset-4";
+const ENLACE = "inline-block py-0.5 font-bold text-botella underline underline-offset-4";
 
 /** Los comprobantes electrónicos de la reserva (boletas, facturas y notas de crédito) para descargar. */
 export function ComprobantesDeLaReserva({ codigo, pagado }: { codigo: string; pagado: string }) {

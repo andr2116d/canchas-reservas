@@ -11,7 +11,7 @@ describe('esReubicable', () => {
   it.each<[EstadoDeReserva, boolean]>([
     ['PENDIENTE_DE_PAGO', true],
     ['CONFIRMADA', true],
-    ['EN_JUEGO', true],
+    ['EN_JUEGO', false],
     ['PENDIENTE_DE_VALIDACION', false],
     ['EXPIRADA', false],
     ['CANCELADA', false],

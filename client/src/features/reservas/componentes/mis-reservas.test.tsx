@@ -37,10 +37,12 @@ describe("MisReservas", () => {
     expect(within(await seccion("Próximas")).getByRole("link")).toHaveTextContent("Pagada");
   });
 
-  it("un turno ya terminado que el local no cerró lo dice en el historial", async () => {
-    mostrar(misReservasDePrueba({ proximas: [], historial: { reservas: [unaReservaEnMiLista({ estado: "CONFIRMADA" })], total: 1, pagina: 1, porPagina: 10 } }));
+  it("un turno ya terminado que el local no cerró queda por cerrar en recepción, no en juego", async () => {
+    mostrar(misReservasDePrueba({ proximas: [], historial: { reservas: [unaReservaEnMiLista({ estado: "EN_JUEGO" })], total: 1, pagina: 1, porPagina: 10 } }));
 
-    expect(within(await seccion("Historial")).getByRole("link")).toHaveTextContent("El local aún no la cierra");
+    const enlace = within(await seccion("Historial")).getByRole("link");
+    expect(enlace).toHaveTextContent("Por cerrar en recepción");
+    expect(enlace).not.toHaveTextContent("En juego");
   });
 
   it("sin reservas lo dice y ofrece ir al mapa de turnos", async () => {

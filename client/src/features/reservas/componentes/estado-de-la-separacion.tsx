@@ -4,6 +4,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { MiReserva } from "../servicios/reservas";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { tiempoRestante } from "../utilidades/textos-de-la-reserva";
+import { POR_CERRAR, turnoTerminado } from "../utilidades/textos-de-mis-reservas";
 import { CancelacionDeLaReserva } from "./cancelacion-de-la-reserva";
 import { CancelarReserva } from "./cancelar-reserva";
 import { PagoEnLinea } from "./pago-en-linea";
@@ -20,6 +21,13 @@ const TITULO_DEL_ESTADO: Record<MiReserva["estado"], string> = {
   AUSENTE: "Marcamos tu reserva como ausente",
   FINALIZADA: "Reserva finalizada",
 };
+
+/** El título según el estado; en juego pasado su fin, falta que recepción cierre el turno. */
+function tituloDelEstado(reserva: MiReserva, vencida: boolean) {
+  if (vencida) return TITULO_DEL_ESTADO.EXPIRADA;
+  if (reserva.estado === "EN_JUEGO" && turnoTerminado(reserva, reserva.ahora)) return POR_CERRAR;
+  return TITULO_DEL_ESTADO[reserva.estado];
+}
 
 function Codigo({ codigo }: { codigo: string }) {
   return (
@@ -81,7 +89,7 @@ export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea, alActual
   return (
     <section aria-labelledby="titulo-estado" className={`${TARJETA} total-de-la-reserva flex flex-col gap-4`}>
       <h2 id="titulo-estado" className="font-titular text-3xl font-black text-cancha">
-        {vencida ? TITULO_DEL_ESTADO.EXPIRADA : TITULO_DEL_ESTADO[reserva.estado]}
+        {tituloDelEstado(reserva, vencida)}
       </h2>
       {/* Confirmada, el código va en el talón del pase. */}
       {reserva.estado !== "CONFIRMADA" && <Codigo codigo={reserva.codigo} />}

@@ -19,7 +19,7 @@ export type EstadoDeCompensacion = "PENDIENTE" | "PARCIAL" | "ENTREGADA" | "HABI
 /** Cómo se recibe al cancelar una reserva: además, a los medios con que se pagó. */
 export type FormaDeRecibir = FormaDeDevolucion | "A_SUS_MEDIOS";
 
-/** Cuánto vuelve a cada medio. BILLETERA es el QR; con QR, en el local o con crédito no vuelve solo. */
+/** Cuánto vuelve a cada medio. BILLETERA es el QR; lo pagado con QR o en el local no vuelve solo. */
 export interface LineaASuMedio {
   medio: "TARJETA" | "YAPE" | "BILLETERA" | "EN_EL_LOCAL" | "CREDITO";
   monto: string;

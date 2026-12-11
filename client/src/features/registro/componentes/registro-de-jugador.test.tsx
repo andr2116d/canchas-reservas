@@ -171,7 +171,7 @@ describe("RegistroDeJugador", () => {
         correo: "valeria@gmail.com",
         contrasena: "pichanga10",
         dorsal: "",
-        versionLegalAceptada: "2026-12-11",
+        versionLegalAceptada: "2026-12-11-2",
       });
       expect(reemplazarRuta).toHaveBeenCalledWith("/inicio");
     });
@@ -267,6 +267,15 @@ describe("RegistroDeJugador", () => {
       await persona.type(campo("Dorsal"), "10");
 
       expect(screen.getByTestId("ficha-dorsal")).toHaveTextContent("10");
+    });
+
+    it("informa en la casilla de aceptación los avisos por correo y WhatsApp de La Previa", async () => {
+      const persona = mostrarRegistro();
+      await llegarAlPasoDelContacto(persona);
+
+      expect(casillaLegal().closest("label")).toHaveTextContent(
+        /recibir avisos de mis reservas de La Previa por correo y WhatsApp \(puedo apagar WhatsApp en Mi cuenta\)/i,
+      );
     });
 
     it("llena la ficha de jugador con el nombre mientras se escribe", async () => {

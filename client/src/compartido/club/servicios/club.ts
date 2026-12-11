@@ -71,4 +71,6 @@ export interface ClubPublico {
   llegada: { minutosAntes: number; minutosDespues: number };
   /** Cuántos turnos seguidos puede tener una reserva hecha desde la web. */
   turnosPorReserva: number;
+  /** Si el entorno permite pagar en línea con QR. */
+  pagoConQr?: boolean;
 }

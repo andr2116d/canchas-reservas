@@ -41,13 +41,25 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/Todo como crédito/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Y si pagué con QR?" })).toBeInTheDocument();
     expect(screen.getByText(/no se puede devolver al QR/)).toBeInTheDocument();
-    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta/)).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito/)).toBeInTheDocument();
   });
 
-  it("los términos dicen que lo pagado con QR se devuelve como crédito o en recepción", () => {
+  it("la política de cancelaciones dice que lo pagado con tarjeta o con crédito nunca se entrega en dinero", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByText(/Lo pagado con crédito vuelve a tu crédito/)).toBeInTheDocument();
+    expect(screen.getByText(/No se ofrece si algo de lo que se devuelve se pagó con tarjeta o con crédito/)).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito/)).toHaveTextContent(
+      "Lo pagado con crédito vuelve siempre como crédito: no se entrega en dinero.",
+    );
+  });
+
+  it("los términos dicen que lo pagado con QR se devuelve como crédito o en recepción, y lo de tarjeta o crédito nunca en efectivo", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
 
-    expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toBeInTheDocument();
+    expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toHaveTextContent(
+      "lo pagado con tarjeta nunca se entrega en efectivo y lo pagado con crédito vuelve a tu crédito",
+    );
   });
 
   it("los términos dicen cuánto se retiene el turno, cuántas reservas por pagar hay y cómo se paga", () => {
@@ -124,8 +136,20 @@ describe("DocumentoLegal", () => {
 
     const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
     expect(encargados).toHaveTextContent("APIs Perú");
-    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI");
+    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI o de tu RUC");
+    expect(encargados).toHaveTextContent("la razón social y la dirección fiscal cuando pides factura");
     expect(screen.getByText(/no copiamos ni fotografiamos tu documento/i)).toBeInTheDocument();
+  });
+
+  it("ante una falla del local, términos y cancelaciones ofrecen otra cancha o crédito para otro día y devuelven lo no jugado", () => {
+    const { container } = render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+    const { container: cancelaciones } = render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    for (const documento of [container, cancelaciones]) {
+      expect(documento).toHaveTextContent("otra cancha del mismo tamaño en el mismo horario");
+      expect(documento).toHaveTextContent("un crédito por todo lo pagado para jugar otro día sin costo");
+      expect(documento).toHaveTextContent("se devuelve en proporción la parte no jugada");
+    }
   });
 
   it("sin datos del local, los legales dicen que se configuran en administración", () => {
@@ -180,6 +204,21 @@ describe("DocumentoLegal", () => {
     render(<DocumentoLegal titulo="Cookies" resumen="…" vigenteDesde="hoy" apartados={APARTADOS_DE_LAS_COOKIES} />);
     expect(screen.getByText("reserva_invitada")).toBeInTheDocument();
     expect(screen.getByText(/Hasta 365 días/i)).toBeInTheDocument();
+  });
+
+  it("sin QR, términos y cancelaciones omiten reglas de QR, hablan de 2 partes y avisan que QR llega pronto", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null, 4, false)} />);
+
+    expect(screen.getByText(/en hasta 2 partes con tarjeta o Yape \(pronto también con QR\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Con tarjeta o Yape se cobran los céntimos exactos/)).toBeInTheDocument();
+    expect(screen.queryByText(/3 partes|Lo pagado con QR|si pagaste con QR/i)).not.toBeInTheDocument();
+  });
+
+  it("sin QR, la política de cancelaciones omite el apartado del QR y su mención al vencer", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba({ pagoConQr: false }))} />);
+
+    expect(screen.queryByRole("heading", { name: "¿Y si pagué con QR?" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/pago con QR/i)).not.toBeInTheDocument();
   });
 
   it("todos los documentos legales comparten la misma fecha de vigencia", () => {

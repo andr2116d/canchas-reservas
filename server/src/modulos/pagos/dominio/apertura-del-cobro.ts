@@ -14,6 +14,7 @@ import {
   type MedioEnLinea,
   type MontosDeLaReserva,
   type ObjetivoDelPago,
+  QR_NO_DISPONIBLE,
   conceptosDeLaParte,
   creditoAplicable,
   estadoTrasElPago,
@@ -111,7 +112,27 @@ function aFactura(validados: Record<string, unknown>): FacturaPedida {
   };
 }
 
-/** Valida la aceptación, la parte, el token y el correo juntos; sin nada por cobrar, la parte es cero. */
+/** Valida el monto del pedido según lo que falta y el medio elegido. */
+function validarMontoPedido(
+  pedido: PedidoDePago,
+  falta: Monto,
+  cobrosAprobados: number,
+  pagoConQr: boolean,
+): Monto {
+  if (falta.centimos === 0) return falta;
+  const parte = Monto.crear(pedido.monto);
+  if (!pagoConQr && pedido.medio === 'BILLETERA') return parte;
+  validarParte({
+    monto: parte,
+    medio: pedido.medio,
+    falta,
+    cobrosAprobados,
+    pagoConQr,
+  });
+  return parte;
+}
+
+/** Valida el medio, la aceptación, la parte, el token y el correo juntos; sin nada por cobrar, la parte es cero. */
 function validarPedido(
   pedido: PedidoDePago,
   falta: Monto,
@@ -119,28 +140,29 @@ function validarPedido(
     cobrosAprobados: number;
     correoDeLaCuenta: string;
     largoMaximoDelCorreo: number | null;
+    pagoConQr: boolean;
   },
 ): { monto: Monto; correo: string; factura: FacturaPedida | null } {
   const { medio } = pedido;
-  const { cobrosAprobados, correoDeLaCuenta, largoMaximoDelCorreo } = situacion;
+  const { cobrosAprobados, correoDeLaCuenta, largoMaximoDelCorreo, pagoConQr } =
+    situacion;
   const factura =
     pedido.factura && falta.centimos > 0
       ? reglasDeLaFactura(pedido.factura)
       : null;
   const validados = validarCampos({
     ...factura,
+    medio: () => {
+      if (!pagoConQr && medio === 'BILLETERA')
+        throw new ValorInvalidoError(QR_NO_DISPONIBLE);
+    },
     aceptaCondiciones: () => {
       if (!pedido.aceptaCondiciones)
         throw new ValorInvalidoError(
           'Acepta la regla de cancelación de esta reserva.',
         );
     },
-    monto: () => {
-      if (falta.centimos === 0) return falta;
-      const parte = Monto.crear(pedido.monto);
-      validarParte({ monto: parte, medio, falta, cobrosAprobados });
-      return parte;
-    },
+    monto: () => validarMontoPedido(pedido, falta, cobrosAprobados, pagoConQr),
     token: () => {
       // Con QR no hay token: la orden la crea el server y quien paga solo la escanea.
       if (falta.centimos > 0 && medio !== 'BILLETERA' && !pedido.token.trim())
@@ -168,6 +190,8 @@ export function decidirApertura(
     correoDeLaCuenta: string;
     /** El tope de la pasarela; `null` si no tiene. */
     largoMaximoDelCorreo: number | null;
+    /** Si el entorno permite pagar con QR; activado por defecto. */
+    pagoConQr?: boolean;
   },
 ): AperturaDelCobro {
   exigirQueEspereElPago(situacion, contexto.ahora);
@@ -183,11 +207,12 @@ export function decidirApertura(
   const credito = creditoAplicable(creditoDisponible, situacion, pagado);
   const { objetivo, medio } = pedido;
   const falta = porPagar(objetivo, situacion, sumar(pagado, credito));
-  const { correoDeLaCuenta, largoMaximoDelCorreo } = contexto;
+  const { correoDeLaCuenta, largoMaximoDelCorreo, pagoConQr = true } = contexto;
   const { monto, correo, factura } = validarPedido(pedido, falta, {
     cobrosAprobados,
     correoDeLaCuenta,
     largoMaximoDelCorreo,
+    pagoConQr,
   });
   if (falta.centimos === 0)
     return { tipo: 'CONFIRMAR_CON_CREDITO', objetivo, credito };

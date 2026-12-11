@@ -4,7 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { DevolverPagosDeVencidasUseCase } from '../../../src/modulos/pagos/aplicacion/devolver-pagos-de-vencidas.use-case';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
-import { unaParte } from '../../pagos/fabricas/parte-del-pago';
+import { darCredito, unaParte } from '../../pagos/fabricas/parte-del-pago';
 import { escenarioDeCancelacion } from '../fabricas/reserva-para-cancelar';
 
 describe('Cancelar devolviendo a los medios con que se pagó', () => {
@@ -41,13 +41,13 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
   const devoluciones = () =>
     prisma.devolucionEnLinea.findMany({ orderBy: { id: 'asc' } });
 
-  it('ofrece devolver a la tarjeta y al Yape, además de todo en recepción o como crédito', async () => {
+  it('ofrece devolver a la tarjeta y al Yape o todo como crédito, sin todo en recepción', async () => {
     await pagar({ objetivo: 'TOTAL', medio: 'YAPE', monto: '20' });
     await pagar({ objetivo: 'TOTAL', medio: 'TARJETA', monto: '40' });
 
     const { body } = await prever();
 
-    expect(body.formas).toEqual(['A_SUS_MEDIOS', 'DINERO', 'CREDITO']);
+    expect(body.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
     expect(body.aSusMedios).toEqual([
       { medio: 'TARJETA', monto: '40.00', vuelveSolo: true },
       { medio: 'YAPE', monto: '20.00', vuelveSolo: true },
@@ -94,8 +94,19 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
     ).toBe(0);
   });
 
-  it('todo en recepción no pide nada a la pasarela, aunque se pagó con tarjeta', async () => {
-    await pagar({ monto: '30' });
+  it('lo pagado con tarjeta no se entrega en recepción: no cancela ni pide nada a la pasarela', async () => {
+    await pagar({ medio: 'TARJETA', monto: '30' });
+
+    await cancelar({ forma: 'DINERO', totalADevolver: '30.00' }).expect(400);
+
+    expect(await devoluciones()).toEqual([]);
+    expect(
+      await prisma.cancelacionDeReserva.count({ where: { reservaId: reserva.id } }),
+    ).toBe(0);
+  });
+
+  it('pagado solo con Yape, todo en recepción sigue disponible y no pide nada a la pasarela', async () => {
+    await pagar({ medio: 'YAPE', monto: '30' });
 
     const { body } = await cancelar({
       forma: 'DINERO',
@@ -104,6 +115,42 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
 
     expect(body.devolucionEnDinero).toBe('30.00');
     expect(await devoluciones()).toEqual([]);
+  });
+
+  it('lo pagado con crédito vuelve solo al crédito, nunca a recepción', async () => {
+    await darCredito(
+      prisma,
+      { canchaId: escenario.local.canchas[0].id, titularId: escenario.titularId },
+      '20.00',
+    );
+    await pagar({ objetivo: 'TOTAL', medio: 'TARJETA', monto: '40' });
+    const credito = () =>
+      api().get('/api/mi-credito').set('Cookie', escenario.jugador).expect(200);
+    expect((await credito()).body).toMatchObject({ disponible: '0.00' });
+
+    expect((await prever()).body.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
+    await cancelar({ forma: 'DINERO', totalADevolver: '60.00' }).expect(400);
+    const { body } = await cancelar({
+      forma: 'A_SUS_MEDIOS',
+      totalADevolver: '60.00',
+    }).expect(200);
+
+    expect(body).toMatchObject({
+      devolucionPorLaPasarela: '40.00',
+      devolucionAlCredito: '20.00',
+      devolucionEnDinero: '0.00',
+      devolucionEnCredito: '0.00',
+    });
+    expect((await credito()).body).toMatchObject({ disponible: '20.00' });
+    const { body: detalle } = await api()
+      .get(`/api/reservas/${reserva.codigo}`)
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+    expect(detalle.cancelacion).toMatchObject({
+      devueltoASusMedios: '40.00',
+      devueltoAlCredito: '20.00',
+      compensacion: null,
+    });
   });
 
   it('el detalle de la reserva cancelada dice cuánto vuelve a los medios', async () => {

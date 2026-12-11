@@ -6,7 +6,7 @@ import { MarcoDelJugador } from "./marco-del-jugador";
 vi.mock("@/compartido/sesion/sesion.servidor", () => ({ exigirPanel: vi.fn(), sesionDeLaVisita: vi.fn() }));
 // La barra y el pie leen la sesión y el local en el server: aquí basta con su lugar.
 vi.mock("./barra-del-sitio", () => ({ BarraDelSitio: () => <header>Barra del sitio</header> }));
-vi.mock("./identidad-del-local", () => ({ IdentidadDelLocal: () => null, IdentidadDelLocalCargada: () => null }));
+vi.mock("./identidad-del-local", () => ({ IdentidadDelLocal: () => null, IdentidadDelLocalCargada: () => null, MediosDePagoCargados: () => null }));
 vi.mock("./aviso-de-cookies", () => ({ AvisoDeCookies: () => null }));
 
 describe("MarcoDelJugador", () => {

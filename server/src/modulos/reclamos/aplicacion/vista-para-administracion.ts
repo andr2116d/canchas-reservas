@@ -1,6 +1,6 @@
 import type { HojaDeReclamacion } from '../dominio/hoja-de-reclamacion.entity';
 import type { CambioRegistrado } from '../dominio/hoja.repository';
-import { diasHabilesRestantes } from '../dominio/plazo-de-respuesta';
+import { diasHabilesRestantes } from '../../../compartido/dominio/dias-habiles';
 import { verHoja } from './vista-de-la-hoja';
 
 const LARGO_DEL_RESUMEN = 140;

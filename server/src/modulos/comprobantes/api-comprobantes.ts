@@ -3,6 +3,7 @@ import type { OrigenDeDevolucionPresencial } from './aplicacion/comprobantes.por
 import { EmitirComprobantesUseCase } from './aplicacion/emitir-comprobantes.use-case';
 
 export { EmitirComprobantesUseCase } from './aplicacion/emitir-comprobantes.use-case';
+export { ReintentarComprobanteUseCase } from './aplicacion/reintentar-comprobante.use-case';
 export { ComprobantesModule } from './comprobantes.module';
 
 const registro = new Logger('ComprobantesInmediatos');

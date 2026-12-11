@@ -1,5 +1,5 @@
 import type { HojaDeReclamacion } from '../dominio/hoja-de-reclamacion.entity';
-import { diasHabilesRestantes } from '../dominio/plazo-de-respuesta';
+import { diasHabilesRestantes } from '../../../compartido/dominio/dias-habiles';
 
 const LARGO_DEL_RESUMEN = 140;
 

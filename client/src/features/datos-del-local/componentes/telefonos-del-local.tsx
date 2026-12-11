@@ -8,7 +8,7 @@ import type { DatosDelFormularioDelLocal } from "../esquemas/datos-del-local.sch
 
 const filtrarTelefono = digitosHasta(9);
 const ENLACE =
-  "w-fit text-sm font-bold text-botella underline decoration-botella/30 underline-offset-4 hover:decoration-botella " +
+  "w-fit py-0.5 text-sm font-bold text-botella underline decoration-botella/30 underline-offset-4 hover:decoration-botella " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botella";
 
 /** El celular siempre a la vista; el fijo, solo si el local lo tiene, para no recargar el formulario. */

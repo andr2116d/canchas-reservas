@@ -15,6 +15,9 @@ export const TIPOS_DE_AVISO = [
   'RESTABLECIMIENTO_SOLICITADO',
   'PICO_DE_HOJAS',
   'RESERVA_PAGADA',
+  'RESERVA_AFECTADA_POR_EMERGENCIA',
+  'RECLAMO_POR_VENCER',
+  'RECLAMO_VENCIDO',
 ] as const;
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
 
@@ -39,6 +42,9 @@ export const AVISO_REPOSITORY = Symbol('AVISO_REPOSITORY');
 export interface AvisoRepository {
   /** Un aviso para cada cuenta activa del rol. */
   crearParaRol(rol: RolUsuario, aviso: AvisoNuevo): Promise<void>;
+
+  /** Como `crearParaRol`, pero la cuenta que ya tiene ese tipo y referencia no recibe otro. */
+  crearParaRolUnaVez(rol: RolUsuario, aviso: AvisoNuevo): Promise<void>;
 
   crearPara(usuarioId: number, aviso: AvisoNuevo): Promise<void>;
 

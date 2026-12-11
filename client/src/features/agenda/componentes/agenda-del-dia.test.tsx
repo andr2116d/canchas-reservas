@@ -208,6 +208,18 @@ describe("AgendaDelDia", () => {
     expect(screen.getByRole("link", { name: "Ver todos los turnos del día" })).toHaveAttribute("href", "/recepcion");
   });
 
+  it("en canceladas, vencidas y ausentes muestra lo pagado sin fila de saldo por cobrar", async () => {
+    const cancelada = { ...agendaDePrueba().turnos[0], codigo: "CAN001", estado: "CANCELADA" as const, pagado: "30.00", saldo: "0.00", pagada: false, acciones: [] };
+    const ausente = { ...agendaDePrueba().turnos[0], codigo: "AUS001", estado: "AUSENTE" as const, pagado: "40.00", saldo: "0.00", pagada: false, acciones: [] };
+    mostrar(agendaDePrueba({ turnos: [cancelada, ausente] }));
+
+    const filas = await screen.findAllByRole("listitem");
+    expect(filas[0]).toHaveTextContent("PagadoS/ 30.00");
+    expect(filas[0]).not.toHaveTextContent("Saldo");
+    expect(filas[1]).toHaveTextContent("PagadoS/ 40.00");
+    expect(filas[1]).not.toHaveTextContent("Saldo");
+  });
+
   it("si la consulta falla, dice por qué", async () => {
     vi.mocked(consultarAgenda).mockResolvedValue({ tipo: "error", mensaje: "Elige una cancha de la lista." });
 

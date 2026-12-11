@@ -4,6 +4,7 @@ import {
   conceptosDeLaParte,
   creditoAplicable,
   estadoTrasElPago,
+  maximoDeCobros,
   porPagar,
   validarParte,
 } from './plan-de-pago';
@@ -147,6 +148,57 @@ describe('Plan de pago', () => {
     it('sin nada por pagar no acepta otra parte', () => {
       expect(() => validarParte(unaParte({ falta: cero }))).toThrow(
         new ValorInvalidoError('La reserva ya no tiene nada por pagar.'),
+      );
+    });
+
+    it('sin pago con QR el tope baja a 2 cobros, rechaza QR y el segundo pago completa lo que falta', () => {
+      expect(maximoDeCobros(true)).toBe(3);
+      expect(maximoDeCobros(false)).toBe(2);
+      expect(() =>
+        validarParte(
+          unaParte({
+            medio: 'BILLETERA',
+            monto: soles('30'),
+            pagoConQr: false,
+          }),
+        ),
+      ).toThrow(
+        new ValorInvalidoError(
+          'El pago con QR no está disponible por ahora. Paga con tarjeta o Yape.',
+        ),
+      );
+      expect(() =>
+        validarParte(
+          unaParte({
+            cobrosAprobados: 1,
+            monto: soles('20'),
+            pagoConQr: false,
+          }),
+        ),
+      ).toThrow(
+        new ValorInvalidoError(
+          'El segundo pago debe completar lo que falta: S/ 30.00.',
+        ),
+      );
+      expect(() =>
+        validarParte(
+          unaParte({
+            cobrosAprobados: 1,
+            monto: soles('30'),
+            pagoConQr: false,
+          }),
+        ),
+      ).not.toThrow();
+      expect(() =>
+        validarParte(
+          unaParte({
+            cobrosAprobados: 2,
+            monto: soles('30'),
+            pagoConQr: false,
+          }),
+        ),
+      ).toThrow(
+        new ValorInvalidoError('Ya se hicieron los 2 pagos permitidos.'),
       );
     });
   });

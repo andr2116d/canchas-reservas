@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import type { RespuestaDeLaApi } from "@/compartido/api/enviar-json";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
@@ -14,6 +15,7 @@ import {
   type TurnoFinalizado,
 } from "../servicios/finalizacion.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { AccionNoDisponible } from "./accion-no-disponible";
 import { MomentoDelTermino } from "./momento-del-termino";
 import { describirRangos, TurnosDelCierre } from "./turnos-del-cierre";
 
@@ -29,8 +31,12 @@ function proximoCambioMs(datos: RevisionDelCierre): number | null {
 function useRevisionDelCierre(codigo: string) {
   const [revision, fijarRevision] = useState<RevisionDelCierre>();
   const [error, fijarError] = useState("");
+  const [rechazo, fijarRechazo] = useState<Exclude<RespuestaDeLaApi<unknown>, { tipo: "aceptado" }>>();
   const [intento, fijarIntento] = useState(0);
-  const recargar = useCallback(() => fijarIntento((n) => n + 1), []);
+  const recargar = useCallback(() => {
+    fijarRechazo(undefined);
+    fijarIntento((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     const solicitud = new AbortController();
@@ -40,6 +46,7 @@ function useRevisionDelCierre(codigo: string) {
       const respuesta = await revisarCierre(codigo, solicitud.signal);
       if (solicitud.signal.aborted) return;
       if (respuesta.tipo !== "aceptado") {
+        fijarRechazo(respuesta);
         fijarError(mensajeDeRecepcion(respuesta));
         return;
       }
@@ -55,7 +62,7 @@ function useRevisionDelCierre(codigo: string) {
     };
   }, [codigo, intento]);
 
-  return { revision, error, fijarError, recargar };
+  return { revision, rechazo, error, fijarError, recargar };
 }
 
 function AvisoDeLiberacion({ codigo, turnos }: { codigo: string; turnos: RangoDeTurno[] }) {
@@ -159,7 +166,7 @@ function ResultadoDelCierre({ codigo, cierre }: { codigo: string; cierre: TurnoF
 }
 
 export function FinalizarTurno({ codigo }: { codigo: string }) {
-  const { revision, error, fijarError, recargar } = useRevisionDelCierre(codigo);
+  const { revision, rechazo, error, fijarError, recargar } = useRevisionDelCierre(codigo);
   const [cierre, fijarCierre] = useState<TurnoFinalizado>();
   const [ocupado, fijarOcupado] = useState(false);
   const [liberando, fijarLiberando] = useState(false);
@@ -182,7 +189,7 @@ export function FinalizarTurno({ codigo }: { codigo: string }) {
   }
 
   if (cierre) return <ResultadoDelCierre codigo={codigo} cierre={cierre} />;
-  if (!revision) return error ? <p role="alert" className="text-error">{error}</p> : <CargaDeContenido texto="Revisando la reserva…" />;
+  if (!revision) return rechazo ? <AccionNoDisponible codigo={codigo} respuesta={rechazo} alConsultar={recargar} /> : <CargaDeContenido texto="Revisando la reserva…" />;
 
   const faltantes = Object.values(revision.faltantes);
   const hayTurnosPorLiberar = (revision.turnosPorLiberar?.length ?? 0) > 0;

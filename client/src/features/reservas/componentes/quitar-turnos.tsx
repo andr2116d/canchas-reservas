@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { formasDelResto } from "@/compartido/reservas/eleccion-de-devolucion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
@@ -23,7 +24,7 @@ import { SelectorDeRecorte } from "./selector-de-recorte";
 function estadoInicialDe(prevision?: PrevisionDeRecorte): EstadoDeAccionDeRecorte {
   return {
     forma: prevision?.formas[0],
-    restoEn: prevision?.formas.includes("DINERO") ? "DINERO" : undefined,
+    restoEn: prevision ? formasDelResto(prevision)[0] : undefined,
     entregarAhora: false,
     metodoEntrega: "EFECTIVO",
     operacionEntrega: "",
@@ -84,6 +85,7 @@ function ConfirmacionFinal({ resultado, rutaDeVuelta }: { resultado: ResultadoDe
         {resultado.entregadoEnElActo && <p className="text-sm font-semibold text-cancha">Devolución entregada en el acto: {enSoles(resultado.devolucionEnDinero)}.</p>}
         {pendientePorDevolver && <p className="text-sm font-semibold text-amber-900">Quedó pendiente por devolver en recepción: {enSoles(resultado.devolucionEnDinero)}.</p>}
         {resultado.devolucionEnCredito !== "0.00" && <p className="text-sm font-semibold text-cancha">Crédito habilitado al instante: {enSoles(resultado.devolucionEnCredito)}.</p>}
+        {resultado.devolucionAlCredito !== "0.00" && <p className="text-sm font-semibold text-cancha">Volvió a su crédito lo pagado con crédito: {enSoles(resultado.devolucionAlCredito)}.</p>}
         {resultado.devolucionPorLaPasarela !== "0.00" && <p className="text-sm text-tinta">Devolución al medio en línea programada: {enSoles(resultado.devolucionPorLaPasarela)}.</p>}
         <div className="flex flex-wrap gap-2 pt-2">
           <Link href={rutaDeVuelta} className={BOTON_PRINCIPAL}>Volver a la agenda</Link>

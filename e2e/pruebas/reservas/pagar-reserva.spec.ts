@@ -3,7 +3,7 @@ import { avisoFlotante } from "../../soporte/aviso-flotante";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
-import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { entrarComoAdministrador, iniciarSesion } from "../../soporte/sesiones-de-prueba";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // La misma regla que deja la prueba de cancelar: todo hasta 24 h antes; después, nada.
@@ -38,6 +38,30 @@ async function abrirReservaPorPagar(pagina: Page, desde: string) {
 
 const aceptar = (pagina: Page) => pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación de esta reserva/ }).check();
 const aprobar = (pagina: Page) => pagina.getByRole("button", { name: /Simular pago aprobado/ }).click();
+
+test("si la sesión se cierra antes de pagar, vuelve a entrar, encuentra su reserva en Mis reservas y la paga", async ({ browser }) => {
+  const contexto = await browser.newContext();
+  const pagina = await contexto.newPage();
+  const jugador = await registrarPorApi(pagina.request);
+  const codigo = await separarPorApi(pagina.request, { canchaId: canchas["Disp Uno"], fecha, desde: "19:30" });
+  // La sesión vence por inactividad: el navegador se queda sin ella, con sus preferencias de cookies.
+  const preferencias = (await contexto.cookies()).filter(({ name }) => name === "preferencia_de_cookies");
+  await contexto.clearCookies();
+  await contexto.addCookies(preferencias);
+
+  await pagina.goto(`/inicio/mis-reservas/${codigo}`);
+  await expect(pagina).toHaveURL(/\/iniciar-sesion/);
+  await iniciarSesion(pagina, jugador.correo, jugador.contrasena);
+  await expect(pagina).not.toHaveURL(/\/iniciar-sesion/);
+  await pagina.goto("/inicio/mis-reservas");
+  await pagina.getByRole("region", { name: "Próximas" }).locator(`a[href="/inicio/mis-reservas/${codigo}"]`).click();
+  await aceptar(pagina);
+  await aprobar(pagina);
+
+  await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible();
+  await expect(pagina.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible();
+  await contexto.close();
+});
 
 test("pagar el adelanto con tarjeta confirma la reserva", async ({ browser }) => {
   const { contexto, pagina } = await unaReservaPorPagar(browser, "10:30");
@@ -82,6 +106,8 @@ test("un QR sin saldo o por debajo del mínimo bloquea todos los cobros hasta co
   const boton = pagina.getByRole("button", { name: /Simular pago aprobado/ });
   await aceptar(pagina);
   await tarjeta.fill("16");
+  await expect(tarjeta).not.toHaveValue("16");
+  await tarjeta.fill("15");
 
   await expect(qr).toHaveValue("0.00");
   await expect(qr).toHaveAccessibleDescription(/Los otros medios ya cubren todo/);

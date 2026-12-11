@@ -18,4 +18,12 @@ describe("MediosDePago", () => {
     expect(screen.getAllByRole("img")).toHaveLength(4);
     expect(screen.queryByRole("img", { name: "Yape" })).not.toBeInTheDocument();
   });
+
+  it("con QR desactivado oculta el logo de QR y mantiene tarjetas y Yape", () => {
+    render(<MediosDePago conQr={false} />);
+
+    const lista = screen.getByRole("list", { name: "Medios de pago aceptados" });
+    expect(lista).toContainElement(screen.getByRole("img", { name: "Yape" }));
+    expect(screen.queryByRole("img", { name: "QR" })).not.toBeInTheDocument();
+  });
 });

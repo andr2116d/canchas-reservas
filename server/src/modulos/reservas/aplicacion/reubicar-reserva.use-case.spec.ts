@@ -59,12 +59,16 @@ describe('ReubicarReservaUseCase: reubicar', () => {
     expect(registro.pedidos[0].necesitaLuz).toBe(true);
   });
 
-  it('pasa también una reserva que ya está en juego', async () => {
+  it('no reubica una reserva que ya está en juego', async () => {
     const { reubicar, registro } = crear(unaReserva({ estado: 'EN_JUEGO' }));
 
-    await reubicar.reubicar(CODIGO, 15, { canchaId: 2, motivo: MOTIVO });
+    await expect(
+      reubicar.reubicar(CODIGO, 15, { canchaId: 2, motivo: MOTIVO }),
+    ).rejects.toThrow(
+      'La reserva está en juego. Solo se reubica una reserva pendiente de pago o confirmada.',
+    );
 
-    expect(registro.pedidos).toHaveLength(1);
+    expect(registro.pedidos).toHaveLength(0);
   });
 
   it('avisa a quienes tenían una pendiente de pago vencida que estorbaba en la cancha de destino', async () => {

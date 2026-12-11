@@ -66,7 +66,7 @@ test("una pendiente sin pago se cancela sin devoluciones", async ({ browser }) =
   await contexto.close();
 });
 
-test("lo pagado con tarjeta en línea vuelve solo a la tarjeta al cancelar", async ({ browser }) => {
+test("lo pagado con tarjeta en línea vuelve solo a la tarjeta al cancelar, nunca en recepción", async ({ browser }) => {
   const { contexto, pagina } = await unJugador(browser);
   const codigo = await separarPorApi(contexto.request, { canchaId: canchas["Disp Uno"], fecha, desde: "14:30" });
   await pagina.goto(`/inicio/mis-reservas/${codigo}`);
@@ -78,6 +78,7 @@ test("lo pagado con tarjeta en línea vuelve solo a la tarjeta al cancelar", asy
   const tarjeta = pagina.getByRole("dialog", { name: `Cancelar la reserva ${codigo}` });
   await expect(tarjeta.getByRole("radio", { name: /^A los medios con que pagaste/ })).toBeChecked();
   await expect(tarjeta).toContainText(/Tarjeta: S\/ [\d.]+, vuelve sola/);
+  await expect(tarjeta.getByRole("radio", { name: /Todo en recepción/ })).toHaveCount(0);
   await tarjeta.getByRole("button", { name: "Confirmar cancelación" }).click();
 
   await expect(pagina.getByRole("heading", { name: "Reserva cancelada" })).toBeVisible();

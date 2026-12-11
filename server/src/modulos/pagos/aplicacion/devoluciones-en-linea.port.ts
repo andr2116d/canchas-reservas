@@ -15,6 +15,16 @@ export type ResultadoDeLaDevolucion =
   | { devuelta: true; codigoDeDevolucion: string }
   | { devuelta: false; mensaje: string };
 
+export type ResultadoDeReintento =
+  | { tipo: 'NO_ENCONTRADA' }
+  | { tipo: 'NO_FALLIDA' }
+  | {
+      tipo: 'EJECUTADA';
+      devolucion: DevolucionEnLinea;
+      resultado: ResultadoDeLaDevolucion;
+      estadoFinal: 'DEVUELTA' | 'PENDIENTE' | 'FALLIDA';
+    };
+
 /** Las devoluciones de lo pagado en línea, guardadas antes de pedirlas para no perder ninguna. */
 export interface DevolucionesEnLinea {
   /** Deja por devolver cada cobro aprobado de las reservas que vencieron, una sola vez. */
@@ -31,4 +41,15 @@ export interface DevolucionesEnLinea {
     | { devolucion: DevolucionEnLinea; resultado: ResultadoDeLaDevolucion }
     | undefined
   >;
+
+  /**
+   * Reabre una devolución fallida, registra el reintento manual y la intenta contra la pasarela
+   * con la fila bloqueada para evitar dos reintentos simultáneos.
+   */
+  reintentarFallida(
+    id: number,
+    administradorId: number,
+    hacer: (devolucion: DevolucionEnLinea) => Promise<ResultadoDeLaDevolucion>,
+    ahora: Date,
+  ): Promise<ResultadoDeReintento>;
 }

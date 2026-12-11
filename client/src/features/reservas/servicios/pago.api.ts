@@ -20,8 +20,8 @@ export interface VistaDelPago {
   maximoDeCobros: number;
   maximoConYape: string;
   boletaSinDocumentoHasta: string;
-  /** Lo que se paga con QR en una parte: va al final y completa lo que falta. */
-  conQr: { minimo: string; maximo: string };
+  /** Lo que se paga con QR en una parte, o nulo si el QR está desactivado en este entorno. */
+  conQr: { minimo: string; maximo: string } | null;
   /** Un QR que espera que se escanee: cuánto y hasta cuándo. */
   qrEnCurso: { monto: string; venceEn: string | null } | null;
   venceEn: string | null;

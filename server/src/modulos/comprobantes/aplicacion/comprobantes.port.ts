@@ -43,6 +43,7 @@ export interface DevolucionSinNota {
   devolucionId: number | null;
   devolucionEntregadaId?: number | null;
   devolucionDeRecorteId?: number | null;
+  devolucionDeAusenciaId?: number | null;
   sustento?: string;
   reservaId: number;
   monto: Monto;
@@ -59,6 +60,7 @@ export interface ComprobanteNuevo {
   devolucionEnLineaId: number | null;
   devolucionEntregadaId?: number | null;
   devolucionDeRecorteId?: number | null;
+  devolucionDeAusenciaId?: number | null;
   referenciaId: number | null;
   motivoDeLaNota: MotivoDeLaNota | null;
   fechaDeEmision: string;
@@ -95,7 +97,13 @@ export interface RespuestaGuardada {
 export interface OrigenDeDevolucionPresencial {
   entregadaId?: number;
   recorteId?: number;
+  ausenciaId?: number;
 }
+
+export type ResultadoDeReapertura =
+  | { tipo: 'NO_ENCONTRADO' }
+  | { tipo: 'NO_REINTENTABLE' }
+  | { tipo: 'LISTO'; comprobante: ComprobantePorEnviar };
 
 /** Los comprobantes electrónicos: lo que falta emitir, lo que falta enviar y sus respuestas. */
 export interface Comprobantes {
@@ -126,4 +134,13 @@ export interface Comprobantes {
     respuesta: RespuestaGuardada,
     ahora: Date,
   ): Promise<void>;
+  /**
+   * Reabre un comprobante rechazado (o con envíos agotados) para reenviar su XML firmado y
+   * registra quién solicitó el reintento en la misma transacción.
+   */
+  reabrirParaEnvio(
+    id: number,
+    administradorId: number,
+    ahora: Date,
+  ): Promise<ResultadoDeReapertura>;
 }

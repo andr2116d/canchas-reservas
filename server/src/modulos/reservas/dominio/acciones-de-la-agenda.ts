@@ -24,8 +24,8 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
     'CANCELAR',
     'REUBICAR',
   ],
-  // Una falla en pleno turno también se resuelve pasando la reserva a otra cancha.
-  EN_JUEGO: ['GESTIONAR_MATERIAL', 'QUITAR_TURNOS', 'CONTINUAR_TURNO', 'FINALIZAR', 'REUBICAR'],
+  // Una reserva en juego ya empezó su partido: se gestiona material, se recorta, continúa o finaliza.
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'QUITAR_TURNOS', 'CONTINUAR_TURNO', 'FINALIZAR'],
   EXPIRADA: [],
   CANCELADA: [],
   // Solo administración corrige una ausencia marcada por error.

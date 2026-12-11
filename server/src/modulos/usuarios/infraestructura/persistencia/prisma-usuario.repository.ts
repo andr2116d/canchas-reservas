@@ -77,6 +77,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
             versionLegalAceptada: aceptacion.version,
             aceptacionLegalEn: aceptacion.fecha,
             canalAceptacionLegal: aceptacion.canal,
+            avisosPorWhatsappDesde: aceptacion.fecha,
             sesiones: { create: sesion },
             accesos: { create: { ocurridoEn: sesion.ultimaActividadEn } },
           },

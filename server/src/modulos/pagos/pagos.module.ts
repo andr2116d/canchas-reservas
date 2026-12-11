@@ -15,6 +15,7 @@ import {
   type DevolucionesEnLinea,
 } from './aplicacion/devoluciones-en-linea.port';
 import { DevolverPagosDeVencidasUseCase } from './aplicacion/devolver-pagos-de-vencidas.use-case';
+import { ReintentarDevolucionEnLineaUseCase } from './aplicacion/reintentar-devolucion-en-linea.use-case';
 import {
   CUENTAS_DE_PAGO,
   type CuentasDePago,
@@ -28,6 +29,7 @@ import { ResolverCobrosSinRespuestaUseCase } from './aplicacion/resolver-cobros-
 import { CampanaAvisosDePagoAdapter } from './infraestructura/avisos/campana-avisos-de-pago.adapter';
 import { PagoDeReservaController } from './infraestructura/http/pago-de-reserva.controller';
 import { crearPasarelaDePagos } from './infraestructura/pasarela/crear-pasarela-de-pagos';
+import { leerPagoConQr } from './infraestructura/pasarela/modo-de-la-pasarela';
 import { PrismaCuentasDePagoAdapter } from './infraestructura/persistencia/prisma-cuentas-de-pago.adapter';
 import { PrismaDevolucionesEnLineaAdapter } from './infraestructura/persistencia/prisma-devoluciones-en-linea.adapter';
 import { CobrosSinRespuestaTarea } from './infraestructura/tareas/cobros-sin-respuesta.tarea';
@@ -49,6 +51,7 @@ import { DevolucionesDeVencidasTarea } from './infraestructura/tareas/devolucion
 
 // Lo que comparten los casos de uso que cobran: así cada fábrica recibe pocas dependencias.
 const PIEZAS_DEL_COBRO = Symbol('PIEZAS_DEL_COBRO');
+const PAGO_CON_QR = Symbol('PAGO_CON_QR');
 interface PiezasDelCobro {
   cuentas: CuentasDePago;
   ordenes: OrdenesConQr;
@@ -77,19 +80,25 @@ interface PiezasDelCobro {
       useFactory: () => crearPasarelaDePagos(process.env),
     },
     {
+      provide: PAGO_CON_QR,
+      useFactory: () => leerPagoConQr(process.env),
+    },
+    {
       provide: ConsultarPagoUseCase,
       useFactory: (
         cuentas: CuentasDePago,
         pasarela: PasarelaDePagos,
         ordenes: OrdenesConQr,
+        pagoConQr: boolean,
       ) =>
-        new ConsultarPagoUseCase(
+        new ConsultarPagoUseCase({
           cuentas,
           pasarela,
-          VERSION_LEGAL_DEL_REGISTRO,
+          version: VERSION_LEGAL_DEL_REGISTRO,
           ordenes,
-        ),
-      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, ORDENES_CON_QR],
+          pagoConQr,
+        }),
+      inject: [CUENTAS_DE_PAGO, PASARELA_DE_PAGOS, ORDENES_CON_QR, PAGO_CON_QR],
     },
     {
       provide: PIEZAS_DEL_COBRO,
@@ -108,13 +117,14 @@ interface PiezasDelCobro {
     },
     {
       provide: PagarReservaUseCase,
-      useFactory: (piezas: PiezasDelCobro, reloj: Reloj) =>
+      useFactory: (piezas: PiezasDelCobro, reloj: Reloj, pagoConQr: boolean) =>
         new PagarReservaUseCase({
           ...piezas,
           reloj,
           version: VERSION_LEGAL_DEL_REGISTRO,
+          pagoConQr,
         }),
-      inject: [PIEZAS_DEL_COBRO, RELOJ],
+      inject: [PIEZAS_DEL_COBRO, RELOJ, PAGO_CON_QR],
     },
     {
       provide: VerificarQrUseCase,
@@ -181,6 +191,23 @@ interface PiezasDelCobro {
       inject: [DEVOLUCIONES_EN_LINEA, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
     },
     DevolucionesDeVencidasTarea,
+    {
+      provide: ReintentarDevolucionEnLineaUseCase,
+      useFactory: (
+        devoluciones: DevolucionesEnLinea,
+        pasarela: PasarelaDePagos,
+        avisos: AvisosDePago,
+        reloj: Reloj,
+      ) =>
+        new ReintentarDevolucionEnLineaUseCase({
+          devoluciones,
+          pasarela,
+          avisos,
+          reloj,
+        }),
+      inject: [DEVOLUCIONES_EN_LINEA, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
+    },
   ],
+  exports: [ReintentarDevolucionEnLineaUseCase],
 })
 export class PagosModule {}

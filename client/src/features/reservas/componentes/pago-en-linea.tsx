@@ -60,7 +60,7 @@ function DatosDeLosMedios({ pago }: { pago: Pago }) {
       {custom && conCheckout && <FormularioDeCulqi id={checkout.id} parte={checkout.parte} cerrar={checkout.cancelar} />}
       {vista?.credenciales && !custom && plan.medios.includes("YAPE") && <CamposDeYape valor={datos.yape} errores={errores} alCambiar={(yape) => pago.cambiarDatos({ yape })} />}
       {vista?.credenciales && !custom && plan.medios.includes("TARJETA") && <CamposDeTarjeta valor={datos.tarjeta} errores={errores} monto={partes.find(({ medio }) => medio === "TARJETA")?.monto} alCambiar={(tarjeta) => pago.cambiarDatos({ tarjeta })} />}
-      {plan.medios.includes("BILLETERA") && <AvisoDelQr />}
+      {Boolean(vista?.conQr) && plan.medios.includes("BILLETERA") && <AvisoDelQr />}
     </>
   );
 }
@@ -91,6 +91,7 @@ export function PagoEnLinea({ reserva, alActualizar }: { reserva: MiReserva; alA
         topeSinDocumento={vista.boletaSinDocumentoHasta}
         permiteSinDocumento={pago.boletaSinDocumento.disponible}
         invitada={vista.invitada}
+        codigoReserva={reserva.codigo}
         errores={{ ...errores, boletaSinDocumento: pago.boletaSinDocumento.error ?? errores.boletaSinDocumento }}
         alCambiar={(comprobante) => pago.cambiar({ comprobante })}
       />}

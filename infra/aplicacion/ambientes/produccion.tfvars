@@ -1,5 +1,7 @@
-ambiente = "produccion"
-red      = "10.20.0.0/16"
+ambiente          = "produccion"
+red               = "10.20.0.0/16"
+dominio_de_correo = "laprevia.andr2116d.online"
+correo_remitente  = "no-responder@laprevia.andr2116d.online"
 tamano = {
   cpu_api        = 512
   memoria_api    = 1024
@@ -15,7 +17,9 @@ tamano = {
 modos_de_la_api = {
   PASARELA_DE_PAGOS = "culqi"
   # Culqi no habilita crear tokens con su API hasta aprobar el SAQ-D: se paga con su formulario.
-  CULQI_FORMULARIO  = "checkout-custom"
+  CULQI_FORMULARIO = "checkout-custom"
+  # El QR de Culqi no está disponible aún en producción: se paga con tarjeta y Yape.
+  PAGO_CON_QR       = "desactivado"
   WHATSAPP_MODO     = "baileys"
   CONSULTA_DE_DNI   = "apisperu"
   ALTAVOZ_DEL_LOCAL = "voicemonkey"

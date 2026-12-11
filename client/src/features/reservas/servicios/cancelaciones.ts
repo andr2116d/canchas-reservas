@@ -17,6 +17,8 @@ export interface ClienteParaLlamar {
 export interface CompensacionPendiente {
   /** Presente cuando viene de quitar los últimos turnos de la reserva. */
   recorteId?: number;
+  /** Presente cuando viene de lo pagado por encima del adelanto en una ausencia. */
+  ausenciaId?: number;
   codigo: string;
   cliente: ClienteParaLlamar;
   cancha: string;
@@ -30,6 +32,10 @@ export interface CompensacionPendiente {
   pendiente: string;
   estado: EstadoDeCompensacion;
   metodoDelPago: MetodoDelLocal | null;
+  /** Fecha de Lima en que vence el plazo de 15 días hábiles para devolver. */
+  devolverHasta: string;
+  /** 0 el día que vence y negativo si ya venció. */
+  diasHabilesRestantes: number;
 }
 
 /** Una reserva por jugar que una emergencia dejó sin cancha. */

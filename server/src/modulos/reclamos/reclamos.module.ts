@@ -40,6 +40,8 @@ import {
   ReclamosController,
 } from './infraestructura/http/reclamos.controller';
 import { PrismaHojaRepository } from './infraestructura/persistencia/prisma-hoja.repository';
+import { PlazosDeHojasTarea } from './infraestructura/tareas/plazos-de-hojas.tarea';
+import { AvisarPlazosDeHojasUseCase } from './aplicacion/avisar-plazos-de-hojas.use-case';
 import { DatosDelLocalProveedorAdapter } from './infraestructura/proveedor/datos-del-local-proveedor.adapter';
 import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
 
@@ -56,6 +58,16 @@ import { DatosDelLocalModule } from '../datos-del-local/api-datos-del-local';
     { provide: HOJA_REPOSITORY, useClass: PrismaHojaRepository },
     { provide: GENERADOR_DE_CODIGO, useClass: CryptoGeneradorDeCodigoAdapter },
     { provide: DATOS_DEL_PROVEEDOR, useClass: DatosDelLocalProveedorAdapter },
+    {
+      provide: AvisarPlazosDeHojasUseCase,
+      useFactory: (
+        hojas: HojaRepository,
+        avisos: AvisarUseCase,
+        reloj: Reloj,
+      ) => new AvisarPlazosDeHojasUseCase({ hojas, avisos, reloj }),
+      inject: [HOJA_REPOSITORY, AvisarUseCase, RELOJ],
+    },
+    PlazosDeHojasTarea,
     ...[
       SeguirHojaUseCase,
       MisHojasUseCase,

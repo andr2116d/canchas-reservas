@@ -39,6 +39,27 @@ describe('avisos', () => {
     }
   });
 
+  it('un aviso de una sola vez no se repite para la misma cuenta, tipo y referencia', async () => {
+    await avisar.alRolUnaVez(
+      'ADMINISTRADOR',
+      'RECLAMO_POR_VENCER',
+      '000007-2026',
+    );
+    await avisar.alRolUnaVez(
+      'ADMINISTRADOR',
+      'RECLAMO_POR_VENCER',
+      '000007-2026',
+    );
+    await avisar.alRolUnaVez('ADMINISTRADOR', 'RECLAMO_VENCIDO', '000007-2026');
+
+    const { sinLeer, avisos: deLaPersona } = await mios.consultar(1);
+    expect(sinLeer).toBe(2);
+    expect(deLaPersona.map((a) => a.tipo).sort()).toEqual([
+      'RECLAMO_POR_VENCER',
+      'RECLAMO_VENCIDO',
+    ]);
+  });
+
   it('muestra los más recientes primero y como máximo 20', async () => {
     for (let i = 1; i <= 22; i++) {
       await avisar.a(

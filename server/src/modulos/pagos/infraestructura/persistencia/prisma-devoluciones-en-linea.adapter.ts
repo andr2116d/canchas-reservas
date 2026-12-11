@@ -6,6 +6,7 @@ import type {
   DevolucionEnLinea,
   DevolucionesEnLinea,
   ResultadoDeLaDevolucion,
+  ResultadoDeReintento,
 } from '../../aplicacion/devoluciones-en-linea.port';
 
 // Tras estos intentos fallidos, la devolución queda fallida para que la atienda una persona.
@@ -41,7 +42,8 @@ export class PrismaDevolucionesEnLineaAdapter implements DevolucionesEnLinea {
           AND NOT EXISTS (
             SELECT 1 FROM devolucion_en_linea d WHERE d.intento_de_pago_id = i.id
           )
-        ON CONFLICT (intento_de_pago_id, motivo) WHERE recorte_id IS NULL DO NOTHING`;
+        ON CONFLICT (intento_de_pago_id, motivo)
+          WHERE recorte_id IS NULL AND ausencia_id IS NULL DO NOTHING`;
     });
   }
 
@@ -67,6 +69,57 @@ export class PrismaDevolucionesEnLineaAdapter implements DevolucionesEnLinea {
         const resultado = await hacer(devolucion);
         await guardarResultado(tx, fila, resultado, ahora);
         return { devolucion, resultado };
+      },
+      { timeout: ESPERA_DE_LA_TRANSACCION },
+    );
+  }
+
+  reintentarFallida(
+    id: number,
+    administradorId: number,
+    hacer: (devolucion: DevolucionEnLinea) => Promise<ResultadoDeLaDevolucion>,
+    ahora: Date,
+  ): Promise<ResultadoDeReintento> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const [fila] = await tx.$queryRaw<(Pendiente & { estado: string })[]>`
+          SELECT d.id, d.estado::text AS estado, d.intentos, d.monto, i.codigo_de_cargo,
+            r.codigo AS codigo_de_reserva, r.titular_id
+          FROM devolucion_en_linea d
+          JOIN intento_de_pago i ON i.id = d.intento_de_pago_id
+          JOIN reserva r ON r.id = i.reserva_id
+          WHERE d.id = ${id}
+          FOR UPDATE OF d`;
+        if (!fila) return { tipo: 'NO_ENCONTRADA' as const };
+        if (fila.estado !== 'fallida') return { tipo: 'NO_FALLIDA' as const };
+        await tx.devolucionEnLinea.update({
+          where: { id },
+          data: {
+            estado: 'PENDIENTE',
+            intentos: 0,
+            ultimoIntentoEn: ahora,
+            mensaje: null,
+            resueltaEn: null,
+          },
+        });
+        await tx.reintentoDeIncidencia.create({
+          data: {
+            devolucionEnLineaId: id,
+            ejecutadoPorId: administradorId,
+            ocurridoEn: ahora,
+          },
+        });
+        const devolucion = aDevolucion(fila);
+        const resultado = await hacer(devolucion);
+        await guardarResultado(tx, { ...fila, intentos: 0 }, resultado, ahora);
+        return {
+          tipo: 'EJECUTADA' as const,
+          devolucion,
+          resultado,
+          estadoFinal: resultado.devuelta
+            ? ('DEVUELTA' as const)
+            : ('PENDIENTE' as const),
+        };
       },
       { timeout: ESPERA_DE_LA_TRANSACCION },
     );

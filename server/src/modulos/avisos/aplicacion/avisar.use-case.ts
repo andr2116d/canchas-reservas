@@ -17,6 +17,19 @@ export class AvisarUseCase {
     });
   }
 
+  /** Para avisos que se revisan una y otra vez, como el plazo de una hoja: cada cuenta recibe uno. */
+  alRolUnaVez(
+    rol: RolUsuario,
+    tipo: TipoDeAviso,
+    referencia: string,
+  ): Promise<void> {
+    return this.avisos.crearParaRolUnaVez(rol, {
+      tipo,
+      referencia,
+      creadoEn: this.reloj.ahora(),
+    });
+  }
+
   a(usuarioId: number, tipo: TipoDeAviso, referencia: string): Promise<void> {
     return this.avisos.crearPara(usuarioId, {
       tipo,
