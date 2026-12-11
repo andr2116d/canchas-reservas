@@ -1476,6 +1476,8 @@ enum TipoDeAviso {
   PICO_DE_HOJAS                   @map("pico_de_hojas")
   RESERVA_PAGADA                  @map("reserva_pagada")
   RESERVA_AFECTADA_POR_EMERGENCIA @map("reserva_afectada_por_emergencia")
+  RECLAMO_POR_VENCER              @map("reclamo_por_vencer")
+  RECLAMO_VENCIDO                 @map("reclamo_vencido")
 
   @@map("tipo_de_aviso")
 }
