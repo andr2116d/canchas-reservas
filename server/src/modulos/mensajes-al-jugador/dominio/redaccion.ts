@@ -130,6 +130,22 @@ const REDACCIONES: Partial<Record<TipoDeHecho, (c: Contexto) => Redaccion>> = {
       ruta: c.ruta,
     },
   }),
+  RESERVA_AFECTADA_POR_EMERGENCIA: (c) => ({
+    correo: c.correo(`Tu reserva ${c.codigo} fue afectada por una emergencia`, [
+      `Tuvimos una emergencia en ${c.cancha} que afecta tu reserva ${c.codigo} del ${c.cuando}.`,
+      'Puedes elegir entre devolución del 100 %, reprogramación sin costo o crédito para otra reserva.',
+      'Nos pondremos en contacto contigo o puedes revisar el detalle de tu reserva.',
+    ]),
+    whatsapp: {
+      plantilla: 'NOVEDAD_DE_RESERVA',
+      parametros: [
+        c.nombre,
+        c.codigo,
+        'fue afectada por una emergencia en la cancha; puedes elegir devolución del 100 %, reprogramación sin costo o crédito',
+      ],
+      ruta: c.ruta,
+    },
+  }),
 };
 
 function novedad(tipo: TipoDeHecho, c: Contexto): Redaccion {

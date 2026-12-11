@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
+import { AvisosModule } from '../avisos/api-avisos';
+import { MensajesAlJugadorModule } from '../mensajes-al-jugador/api-mensajes-al-jugador';
+import {
+  AVISOS_DE_BLOQUEO,
+  type AvisosDeBloqueo,
+} from './aplicacion/avisos-de-bloqueo.port';
+import { CampanaAvisosDeBloqueoAdapter } from './infraestructura/avisos/campana-avisos-de-bloqueo.adapter';
 import { ConsultarCanchasUseCase } from './aplicacion/consultar-canchas.use-case';
 import { DesactivarCanchaUseCase } from './aplicacion/desactivar-cancha.use-case';
 import { EditarCanchaUseCase } from './aplicacion/editar-cancha.use-case';
@@ -31,8 +38,17 @@ import { PrismaReservasDeCanchaAdapter } from './infraestructura/reservas/prisma
 
 const CON_RESERVAS = [CANCHA_REPOSITORY, RESERVAS_DE_CANCHA, RELOJ];
 
+const PIEZAS_DE_BLOQUEO = Symbol('PIEZAS_DE_BLOQUEO');
+
+interface PiezasDeBloqueo {
+  canchas: CanchaRepository;
+  bloqueos: BloqueoRepository;
+  reservas: ReservasDeCancha;
+}
+
 /** Canchas del local, sus características, su estado, sus bloqueos por mantenimiento y la auditoría de sus cambios. */
 @Module({
+  imports: [AvisosModule, MensajesAlJugadorModule],
   controllers: [
     CanchasController,
     EstadoDeCanchaController,
@@ -42,20 +58,24 @@ const CON_RESERVAS = [CANCHA_REPOSITORY, RESERVAS_DE_CANCHA, RELOJ];
     { provide: CANCHA_REPOSITORY, useClass: PrismaCanchaRepository },
     { provide: RESERVAS_DE_CANCHA, useClass: PrismaReservasDeCanchaAdapter },
     { provide: BLOQUEO_REPOSITORY, useClass: PrismaBloqueoRepository },
+    { provide: AVISOS_DE_BLOQUEO, useClass: CampanaAvisosDeBloqueoAdapter },
     {
-      provide: BloquearCanchasUseCase,
+      provide: PIEZAS_DE_BLOQUEO,
       useFactory: (
         canchas: CanchaRepository,
         bloqueos: BloqueoRepository,
         reservas: ReservasDeCancha,
+      ): PiezasDeBloqueo => ({ canchas, bloqueos, reservas }),
+      inject: [CANCHA_REPOSITORY, BLOQUEO_REPOSITORY, RESERVAS_DE_CANCHA],
+    },
+    {
+      provide: BloquearCanchasUseCase,
+      useFactory: (
+        piezas: PiezasDeBloqueo,
         reloj: Reloj,
-      ) => new BloquearCanchasUseCase({ canchas, bloqueos, reservas, reloj }),
-      inject: [
-        CANCHA_REPOSITORY,
-        BLOQUEO_REPOSITORY,
-        RESERVAS_DE_CANCHA,
-        RELOJ,
-      ],
+        avisos: AvisosDeBloqueo,
+      ) => new BloquearCanchasUseCase({ ...piezas, reloj, avisos }),
+      inject: [PIEZAS_DE_BLOQUEO, RELOJ, AVISOS_DE_BLOQUEO],
     },
     ...[
       ConsultarBloqueosUseCase,

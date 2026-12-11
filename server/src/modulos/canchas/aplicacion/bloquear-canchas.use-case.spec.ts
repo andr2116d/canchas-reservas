@@ -19,6 +19,7 @@ describe('BloquearCanchasUseCase', () => {
   let canchas: EnMemoriaCanchaRepository;
   let bloqueos: EnMemoriaBloqueoRepository;
   let reservas: ReservasDeCanchaDePrueba;
+  let avisados: { codigo: string; titularId: number }[];
   let bloquear: BloquearCanchasUseCase;
 
   beforeEach(async () => {
@@ -29,11 +30,18 @@ describe('BloquearCanchasUseCase', () => {
       3: 'Cancha 3',
     });
     reservas = new ReservasDeCanchaDePrueba();
+    avisados = [];
     bloquear = new BloquearCanchasUseCase({
       canchas,
       bloqueos,
       reservas,
       reloj: new RelojDePrueba(AHORA),
+      avisos: {
+        emergenciaEnReservas: (lista) => {
+          avisados.push(...lista);
+          return Promise.resolve();
+        },
+      },
     });
     await canchas.registrar(
       ['Cancha 1', 'Cancha 2', 'Cancha 3'].map((nombre) =>
@@ -195,5 +203,14 @@ describe('BloquearCanchasUseCase', () => {
     expect(resultado.reservasAfectadas).toEqual([
       expect.objectContaining({ cancha: 'Cancha 1', titular: 'R. Castillo' }),
     ]);
+    expect(avisados).toEqual([{ codigo: 'R-1', titularId: 101 }]);
+  });
+
+  it('un bloqueo programado que choca nunca envía avisos de emergencia', async () => {
+    reservas.reservar(2, '2026-11-28T10:00:00.000-05:00', 'M. Quispe');
+
+    await fallo(unBloqueoValido({ canchaIds: [1, 2] }));
+
+    expect(avisados).toEqual([]);
   });
 });

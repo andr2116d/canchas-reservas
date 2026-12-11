@@ -8,14 +8,23 @@ import type {
 export class ReservasDeCanchaDePrueba implements ReservasDeCancha {
   private readonly porCancha = new Map<number, ReservaAfectada[]>();
 
+  private siguiente = 1;
+
   /** Agrega una reserva de una hora que empieza en el momento dado. */
   reservar(canchaId: number, inicio: string, titular = 'R. Castillo'): void {
     const desde = new Date(inicio);
     const fin = new Date(desde.getTime() + 60 * 60 * 1000);
     const reservas = this.porCancha.get(canchaId) ?? [];
+    const numero = this.siguiente++;
     this.porCancha.set(canchaId, [
       ...reservas,
-      { inicio: desde, fin, titular },
+      {
+        inicio: desde,
+        fin,
+        titular,
+        codigo: `R-${numero}`,
+        titularId: 100 + numero,
+      },
     ]);
   }
 

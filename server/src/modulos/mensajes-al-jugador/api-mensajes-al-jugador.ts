@@ -1,3 +1,4 @@
+export { ContarHechosUseCase } from './aplicacion/contar-hechos.use-case';
 export {
   ENVIADOR_DE_WHATSAPP,
   type EnviadorDeWhatsapp,
