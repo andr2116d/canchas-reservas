@@ -22,6 +22,7 @@ import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error'
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { crearReservaEn } from './crear-reserva-en-prisma';
 import { crearReservaInvitadaEn } from './crear-reserva-invitada-en-prisma';
+import { descuentoDeRecortes, RECORTES_DE_LA_RESERVA } from './pagos-del-turno';
 import { vencerPendientes } from './vencer-pendientes';
 
 const DETALLE = {
@@ -42,6 +43,17 @@ const DETALLE = {
     },
     orderBy: [{ registradoEn: 'asc' }, { id: 'asc' }],
   },
+  turnos: {
+    select: {
+      inicio: true,
+      fin: true,
+      precio: true,
+      adelanto: true,
+      liberadoEn: true,
+    },
+    orderBy: { inicio: 'asc' },
+  },
+  recortes: RECORTES_DE_LA_RESERVA,
   devolucionDeMaterial: {
     select: {
       total: true,
@@ -174,23 +186,43 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       monto: aMonto(pago.monto),
       redondeo: aMonto(pago.redondeo),
     })),
+    turnos: fila.turnos.map(({ inicio, fin, precio, adelanto, liberadoEn }) => ({
+      inicio,
+      fin,
+      precio: aMonto(precio),
+      adelanto: aMonto(adelanto),
+      ...(liberadoEn !== null && { liberado: true }),
+    })),
+    descuentoDeRecortes: totalDescuentoDeRecortes(fila.recortes),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
     reubicacion: fila.reubicaciones[0] ?? null,
     ventanaDeLlegada: fila.ventanaDeLlegada,
-    cancelacion: fila.cancelacion && {
-      canceladaEn: fila.cancelacion.canceladaEn,
-      devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
-      devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
-      devolucionPorLaPasarela: aMonto(fila.cancelacion.devolucionPorLaPasarela),
-      retenido: aMonto(fila.cancelacion.retenido),
-      entregado: Monto.desdeCentimos(
-        fila.cancelacion.devoluciones.reduce(
-          (suma, { monto }) => suma + aMonto(monto).centimos,
-          0,
-        ),
+    cancelacion: aCancelacion(fila.cancelacion),
+  };
+}
+
+function totalDescuentoDeRecortes(recortes: FilaDeReserva['recortes']): Monto {
+  const { retenido, devuelto } = descuentoDeRecortes(recortes);
+  return Monto.desdeCentimos(retenido + devuelto);
+}
+
+function aCancelacion(
+  cancelacion: FilaDeReserva['cancelacion'],
+): ReservaGuardada['cancelacion'] {
+  if (!cancelacion) return null;
+  return {
+    canceladaEn: cancelacion.canceladaEn,
+    devolucionEnDinero: aMonto(cancelacion.devolucionEnDinero),
+    devolucionEnCredito: aMonto(cancelacion.devolucionEnCredito),
+    devolucionPorLaPasarela: aMonto(cancelacion.devolucionPorLaPasarela),
+    retenido: aMonto(cancelacion.retenido),
+    entregado: Monto.desdeCentimos(
+      cancelacion.devoluciones.reduce(
+        (suma, { monto }) => suma + aMonto(monto).centimos,
+        0,
       ),
-      creditoHabilitado: fila.cancelacion.credito !== null,
-    },
+    ),
+    creditoHabilitado: cancelacion.credito !== null,
   };
 }
 

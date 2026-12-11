@@ -276,4 +276,24 @@ describe('Consultar la reserva propia', () => {
       (await consultar.ejecutar(JUGADOR, '7K3Q9X')).proximoCambio,
     ).toBeNull();
   });
+
+  it('muestra cada turno del bloque, tolerancia hasta el último y descuenta recortes', async () => {
+    const { consultar, guardada } = await conUnaReservaSeparada();
+    guardada.estado = 'CONFIRMADA';
+    guardada.fin = enLima('2026-11-28', '21:00');
+    guardada.precio = Monto.crear('160.00');
+    guardada.pagos = [{ concepto: 'ADELANTO', monto: Monto.crear('120.00'), metodo: 'TARJETA', registradoEn: enLima('2026-11-27', '10:07') }];
+    guardada.descuentoDeRecortes = Monto.crear('40.00');
+    guardada.turnos = [
+      { inicio: enLima('2026-11-28', '19:00'), fin: enLima('2026-11-28', '20:00'), precio: Monto.crear('80.00'), adelanto: Monto.crear('40.00') },
+      { inicio: enLima('2026-11-28', '20:00'), fin: enLima('2026-11-28', '21:00'), precio: Monto.crear('80.00'), adelanto: Monto.crear('40.00'), liberado: true },
+    ];
+    const reserva = await consultar.ejecutar(JUGADOR, '7K3Q9X');
+    expect(reserva.llegada).toEqual({ desde: enLima('2026-11-28', '18:30'), hasta: enLima('2026-11-28', '20:15') });
+    expect(reserva).toMatchObject({ pagado: '80.00', saldo: '80.00' });
+    expect(reserva.turnos).toEqual([
+      { desde: '19:00', hasta: '20:00', precio: '80.00', adelanto: '40.00' },
+      { desde: '20:00', hasta: '21:00', precio: '80.00', adelanto: '40.00', liberado: true },
+    ]);
+  });
 });

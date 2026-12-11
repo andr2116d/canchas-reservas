@@ -1,3 +1,4 @@
+import { Monto } from '../../../compartido/dominio/monto.value-object';
 import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import {
   type EstadoDeCompensacion,
@@ -57,6 +58,14 @@ export interface VistaDeMiReserva {
   /** Cuándo cambia sola lo que se ve: un vencimiento, un plazo, el inicio o el fin del turno. */
   proximoCambio: Date | null;
   plazos: PlazoDeCancelacion[];
+  /** Cada turno del bloque con su precio, su parte del adelanto y si fue liberado antes. */
+  turnos?: {
+    desde: string;
+    hasta: string;
+    precio: string;
+    adelanto: string;
+    liberado?: true;
+  }[];
   /** Desde y hasta cuándo se hace el check-in, con la ventana que guardó la reserva. */
   llegada: { desde: Date; hasta: Date };
   adicionales: { nombre: string; precio: string }[];
@@ -136,6 +145,7 @@ export class ConsultarMiReservaUseCase {
       llegada: limitesDeLlegada(
         reserva.inicio,
         reserva.ventanaDeLlegada ?? undefined,
+        reserva.turnos?.at(-1)?.inicio,
       ),
       ...lasCuentas(reserva, estado),
       reubicacion: reserva.reubicacion,
@@ -177,6 +187,16 @@ function elTurno(reserva: ReservaGuardada) {
     precio: reserva.precio.enSoles(),
     adelanto: reserva.adelanto.enSoles(),
     porcentajeDeAdelanto: reserva.porcentajeDeAdelanto,
+    ...(reserva.turnos &&
+      reserva.turnos.length > 0 && {
+        turnos: reserva.turnos.map(({ inicio, fin, precio, adelanto, liberado }) => ({
+          desde: horaEnLima(inicio),
+          hasta: horaDeFin({ inicio, fin }),
+          precio: precio.enSoles(),
+          adelanto: adelanto.enSoles(),
+          ...(liberado && { liberado: true as const }),
+        })),
+      }),
     adicionales: reserva.adicionales.map(({ nombre, precio }) => ({
       nombre,
       precio: precio.enSoles(),
@@ -186,7 +206,9 @@ function elTurno(reserva: ReservaGuardada) {
 
 /** Lo pagado por el turno (el material va aparte), el saldo, el cargo y, si no llegó, la ausencia. */
 function lasCuentas(reserva: ReservaGuardada, estado: EstadoDeReserva) {
-  const pagado = pagadoPorElTurno(reserva.pagos);
+  const bruto = pagadoPorElTurno(reserva.pagos);
+  const descuento = reserva.descuentoDeRecortes?.centimos ?? 0;
+  const pagado = Monto.desdeCentimos(Math.max(bruto.centimos - descuento, 0));
   const ausencia =
     estado === 'AUSENTE'
       ? cuentasDeLaAusencia({ adelanto: reserva.adelanto, pagado })

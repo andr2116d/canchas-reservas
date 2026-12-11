@@ -84,6 +84,15 @@ export interface ReubicacionGuardada {
   motivo: string;
 }
 
+/** Un turno del bloque que conforma la reserva, con su precio, su parte del adelanto y si fue liberado. */
+export interface TurnoDeLaReservaGuardada {
+  inicio: Date;
+  fin: Date;
+  precio: Monto;
+  adelanto: Monto;
+  liberado?: boolean;
+}
+
 /** Una reserva guardada, con lo que su titular necesita ver. */
 export interface ReservaGuardada {
   codigo: string;
@@ -108,6 +117,10 @@ export interface ReservaGuardada {
   reubicacion: ReubicacionGuardada | null;
   /** La ventana de check-in que regía al crearla; sin ella rige la inicial. */
   ventanaDeLlegada?: VentanaDeLlegada | null;
+  /** Cada turno seguido del bloque, en orden. */
+  turnos?: TurnoDeLaReservaGuardada[];
+  /** Lo devuelto o retenido en recortes previos que ya no aplica al saldo actual. */
+  descuentoDeRecortes?: Monto;
 }
 
 /** Una reserva que pasó a expirada por vencer sin pago: a su titular se le avisa. */
