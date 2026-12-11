@@ -268,7 +268,7 @@ export class ConsultarAgendaUseCase {
     const estado = estadoALaVista(reserva, ahora);
     const llegada = estado === 'CONFIRMADA' ? llegadaDe(reserva, ahora) : undefined;
     if (llegada) cambios.push(...cambiosDeLaLlegada(llegada, reserva.fin, ahora, dia));
-    const reubicar = puede.checkIn && turnoSigueEnPie(reserva.fin, ahora);
+    const reubicar = turnoSigueEnPie(reserva.fin, ahora);
     if (reubicar && accionesPermitidas(estado).includes('REUBICAR'))
       cambios.push(reserva.fin.getTime());
     const inicioDelUltimo = reserva.inicioDelUltimoTurno ?? reserva.inicio;

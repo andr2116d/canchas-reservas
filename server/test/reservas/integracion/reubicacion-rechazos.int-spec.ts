@@ -169,6 +169,7 @@ describe('Reubicar una reserva: lo que se rechaza', () => {
   });
 
   it.each([
+    'EN_JUEGO',
     'CANCELADA',
     'AUSENTE',
     'FINALIZADA',
@@ -179,7 +180,7 @@ describe('Reubicar una reserva: lo que se rechaza', () => {
     await e.prisma.reserva.update({ where: { codigo }, data: { estado } });
 
     expect((await opciones(codigo).expect(409)).body.message).toContain(
-      'Solo se reubica una reserva pendiente de pago, confirmada o en juego.',
+      'Solo se reubica una reserva pendiente de pago o confirmada.',
     );
     await reubicar(codigo, { canchaId: cancha(2), motivo: MOTIVO }).expect(409);
     expect((await fila(codigo)).canchaId).toBe(cancha(1));
@@ -194,7 +195,7 @@ describe('Reubicar una reserva: lo que se rechaza', () => {
     );
   });
 
-  it('sin sesión, el jugador y administración no reubican; el código malo no existe', async () => {
+  it('sin sesión y el jugador no reubican; el código malo no existe', async () => {
     const codigo = await reservarEn();
     const jugador = await unJugador();
 
@@ -203,14 +204,12 @@ describe('Reubicar una reserva: lo que se rechaza', () => {
       .post(rutaDeLaReubicacion(codigo))
       .send({ canchaId: cancha(2), motivo: MOTIVO })
       .expect(401);
-    for (const cookie of [jugador, e.local.administrador]) {
-      await opciones(codigo, cookie).expect(403);
-      await reubicar(
-        codigo,
-        { canchaId: cancha(2), motivo: MOTIVO },
-        cookie,
-      ).expect(403);
-    }
+    await opciones(codigo, jugador).expect(403);
+    await reubicar(
+      codigo,
+      { canchaId: cancha(2), motivo: MOTIVO },
+      jugador,
+    ).expect(403);
     await opciones('codigo-invalido').expect(404);
     await opciones('ZZZZZZ').expect(404);
     await reubicar('ZZZZZZ', { canchaId: cancha(2), motivo: MOTIVO }).expect(

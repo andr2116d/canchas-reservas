@@ -116,12 +116,12 @@ const TEXTO_DEL_MOTIVO: Record<
     `La ${nombre} no tiene luz y el turno llega a la noche. Elige otra cancha.`,
 };
 
-/** Solo una reserva que espera su turno o lo juega, y solo mientras el turno no termine. */
+/** Solo una reserva pendiente de pago o confirmada, y mientras el turno no termine. */
 function exigirReubicable(reserva: ReservaParaReubicar, ahora: Date): void {
   const estado = estadoALaVista(reserva, ahora);
   if (!esReubicable(estado))
     throw new ConflictoError(
-      `La reserva está ${NOMBRE_DEL_ESTADO[estado]}. Solo se reubica una reserva pendiente de pago, confirmada o en juego.`,
+      `La reserva está ${NOMBRE_DEL_ESTADO[estado]}. Solo se reubica una reserva pendiente de pago o confirmada.`,
       {},
     );
   if (!turnoSigueEnPie(reserva.fin, ahora))

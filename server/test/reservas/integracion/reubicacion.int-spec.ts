@@ -217,20 +217,38 @@ describe('Reubicar una reserva por una falla del local', () => {
     expect((await fila(codigo)).canchaId).toBe(cancha(2));
   });
 
-  it('una reserva en juego también se pasa de cancha y sigue en juego con su check-in', async () => {
+  it('una reserva en juego ya no se reubica', async () => {
     const codigo = await reservarEn();
     await ahora('19:05');
     await checkIn(codigo, { monto: '40.00', metodo: 'EFECTIVO' }).expect(200);
-    const antes = await fila(codigo);
     await ahora('19:30');
 
-    await reubicar(codigo, { canchaId: cancha(2), motivo: MOTIVO }).expect(200);
+    expect((await opciones(codigo).expect(409)).body.message).toBe(
+      'La reserva está en juego. Solo se reubica una reserva pendiente de pago o confirmada.',
+    );
+    await reubicar(codigo, { canchaId: cancha(2), motivo: MOTIVO }).expect(409);
+    expect((await fila(codigo)).canchaId).toBe(cancha(1));
+  });
 
-    expect(await fila(codigo)).toMatchObject({
-      estado: 'EN_JUEGO',
-      canchaId: cancha(2),
-      checkInEn: antes.checkInEn,
+  it('administración también puede consultar opciones y reubicar una reserva', async () => {
+    const codigo = await reservarEn();
+    const admin = await e.prisma.usuario.findFirstOrThrow({
+      where: { rol: 'ADMINISTRADOR' },
     });
+
+    expect(
+      (await opciones(codigo, e.local.administrador).expect(200)).body.canchas,
+    ).toHaveLength(1);
+    await reubicar(
+      codigo,
+      { canchaId: cancha(2), motivo: MOTIVO },
+      e.local.administrador,
+    ).expect(200);
+
+    expect((await fila(codigo)).canchaId).toBe(cancha(2));
+    expect(await reubicacionesGuardadas(codigo)).toMatchObject([
+      { canchaAnterior: 'Cancha 1', canchaNueva: 'Cancha 2', reubicadaPorId: admin.id },
+    ]);
   });
 
   it('una pendiente de pago se reubica y conserva su vencimiento', async () => {

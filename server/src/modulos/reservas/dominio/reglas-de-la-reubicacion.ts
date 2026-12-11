@@ -4,11 +4,10 @@ import type { EstadoDeReserva } from './reserva.repository';
 const MOTIVO_MINIMO = 10;
 const MOTIVO_MAXIMO = 300;
 
-/** Las reservas que recepción puede pasar a otra cancha: las que esperan su turno o ya lo juegan. */
+/** Las reservas que el personal puede pasar a otra cancha: las que esperan su turno. */
 const REUBICABLES: readonly EstadoDeReserva[] = [
   'PENDIENTE_DE_PAGO',
   'CONFIRMADA',
-  'EN_JUEGO',
 ];
 
 export const esReubicable = (estado: EstadoDeReserva): boolean =>
