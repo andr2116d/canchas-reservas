@@ -9,13 +9,16 @@ import { type FichaDeLaCancha, fichasDeLasCanchas } from "../utilidades/fichas-d
 
 const FOTO = { FUTBOL_5: fotoDeFutbol5, FUTBOL_7: fotoDeFutbol7 };
 
+// La primera fila (3 fichas en pantallas anchas) se ve al abrir la página: su foto no espera.
+const FICHAS_DE_LA_PRIMERA_FILA = 3;
+
 /** Una cancha como en una vitrina: foto, qué es, sus detalles, su precio y el botón para reservarla. */
-function Ficha({ ficha }: { ficha: FichaDeLaCancha }) {
+function Ficha({ ficha, aLaVista }: { ficha: FichaDeLaCancha; aLaVista: boolean }) {
   const titulo = `ficha-${ficha.id}`;
   return (
     <article aria-labelledby={titulo} className="flex flex-col overflow-hidden rounded-2xl border border-white/80 bg-papel shadow-sm">
       <figure className="relative">
-        <Image src={FOTO[ficha.tipo]} alt={`Foto referencial de una cancha de ${NOMBRE_DEL_TIPO[ficha.tipo].toLowerCase()}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="aspect-[3/2] w-full object-cover" />
+        <Image src={FOTO[ficha.tipo]} alt={`Foto referencial de una cancha de ${NOMBRE_DEL_TIPO[ficha.tipo].toLowerCase()}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading={aLaVista ? "eager" : undefined} className="aspect-[3/2] w-full object-cover" />
         <figcaption className="absolute bottom-2 left-2 rounded-full bg-tinta/70 px-2.5 py-0.5 text-xs font-medium text-papel">Foto referencial</figcaption>
       </figure>
       <div className="flex flex-1 flex-col gap-4 p-5">
@@ -58,7 +61,7 @@ export function CatalogoDeCanchas({ club }: { club: Pick<ClubPublico, "canchas" 
   if (fichas.length === 0) return <p className="text-grava">Pronto publicaremos nuestras canchas.</p>;
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {fichas.map((ficha) => <Ficha key={ficha.id} ficha={ficha} />)}
+      {fichas.map((ficha, indice) => <Ficha key={ficha.id} ficha={ficha} aLaVista={indice < FICHAS_DE_LA_PRIMERA_FILA} />)}
     </div>
   );
 }
