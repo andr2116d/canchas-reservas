@@ -37,7 +37,9 @@ export function RegistrarDevolucion({ compensacion, abierta, alCerrar, alRegistr
     setError(undefined);
     const respuesta = compensacion.recorteId !== undefined
       ? await registrarDevolucion(compensacion.codigo, entrega, compensacion.recorteId)
-      : await registrarDevolucion(compensacion.codigo, entrega);
+      : compensacion.ausenciaId !== undefined
+        ? await registrarDevolucion(compensacion.codigo, entrega, { ausenciaId: compensacion.ausenciaId })
+        : await registrarDevolucion(compensacion.codigo, entrega);
     if (respuesta.tipo === "aceptado") {
       avisar("Devolución registrada.");
       return alRegistrar();

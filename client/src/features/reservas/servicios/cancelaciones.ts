@@ -17,6 +17,8 @@ export interface ClienteParaLlamar {
 export interface CompensacionPendiente {
   /** Presente cuando viene de quitar los últimos turnos de la reserva. */
   recorteId?: number;
+  /** Presente cuando viene de lo pagado por encima del adelanto en una ausencia. */
+  ausenciaId?: number;
   codigo: string;
   cliente: ClienteParaLlamar;
   cancha: string;

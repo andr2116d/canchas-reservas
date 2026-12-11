@@ -21,6 +21,7 @@ const MOTIVO: Record<string, string> = {
   VENCIMIENTO: "Vencimiento del plazo",
   CANCELACION: "Cancelación",
   RECORTE: "Recorte de turnos",
+  AUSENCIA: "Ausencia",
 };
 const TIPO: Record<string, string> = {
   BOLETA: "Boleta",

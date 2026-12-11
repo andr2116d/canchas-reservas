@@ -6,7 +6,19 @@ import { AusenciaDeReserva } from "./ausencia-de-reserva";
 
 vi.mock("../servicios/ausencia.api", () => ({ consultarAusencia: vi.fn(), marcarAusencia: vi.fn(), corregirAusencia: vi.fn() }));
 
-const TURNO = { codigo: "7K3Q9X", cancha: "Cancha 1", cliente: "Lucía Ramos Vega", fecha: "2026-11-28", desde: "19:00", hasta: "20:00", pagado: "40.00" };
+const TURNO = {
+  codigo: "7K3Q9X",
+  cancha: "Cancha 1",
+  cliente: "Lucía Ramos Vega",
+  fecha: "2026-11-28",
+  desde: "19:00",
+  hasta: "20:00",
+  adelanto: "40.00",
+  pagado: "40.00",
+  retenido: "40.00",
+  porDevolver: "0.00",
+  lineas: null,
+};
 const AUSENTE: DetalleDeLaAusencia = { ...TURNO, tipo: "ausente", marcadaEn: "2026-11-29T00:20:00.000Z", corregible: true };
 
 function mostrar(detalle: DetalleDeLaAusencia) {
@@ -17,18 +29,31 @@ function mostrar(detalle: DetalleDeLaAusencia) {
 describe("AusenciaDeReserva", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("muestra el turno y lo pagado, y marca la ausencia avisando que no se devuelve", async () => {
+  it("muestra el turno y el adelanto retenido, y marca la ausencia sin devolución si no hubo excedente", async () => {
     mostrar({ ...TURNO, tipo: "por-marcar" });
     vi.mocked(marcarAusencia).mockResolvedValue({ tipo: "aceptado", cuerpo: { tipo: "marcada", codigo: "7K3Q9X", marcadaEn: "2026-11-29T00:20:00.000Z" } });
 
     expect(await screen.findByText("Lucía Ramos Vega")).toBeInTheDocument();
-    expect(screen.getByText("S/ 40.00")).toBeInTheDocument();
-    expect(screen.getByText(/lo pagado no se devuelve y el saldo no se cobra/)).toBeInTheDocument();
+    expect(screen.getAllByText("S/ 40.00")).toHaveLength(2);
+    expect(screen.getByText(/Se retiene el adelanto pagado y el saldo pendiente no se cobra/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Marcar ausente" }));
 
     expect(marcarAusencia).toHaveBeenCalledWith("7K3Q9X");
     expect(await screen.findByRole("heading", { name: "Ausencia registrada" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Marcada a las 19:20. Le avisamos al cliente.");
+  });
+
+  it("si pagó más que el adelanto, muestra cuánto se retiene y cuánto se devuelve", async () => {
+    mostrar({
+      ...TURNO,
+      tipo: "por-marcar",
+      pagado: "80.00",
+      retenido: "40.00",
+      porDevolver: "40.00",
+    });
+
+    expect(await screen.findByText("A devolver")).toBeInTheDocument();
+    expect(screen.getByText(/Se retiene el adelanto \(S\/ 40\.00\), se devuelve lo pagado por encima \(S\/ 40\.00\)/)).toBeInTheDocument();
   });
 
   it("si otra persona ya la marcó, lo dice sin error", async () => {

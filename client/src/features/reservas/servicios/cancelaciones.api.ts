@@ -50,11 +50,15 @@ export const consultarEmergencias = (senal?: AbortSignal): Promise<ResultadoEnVi
 export function registrarDevolucion(
   codigo: string,
   entrega: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string },
-  recorteId?: number,
+  origen?: number | { recorteId?: number; ausenciaId?: number },
 ): Promise<RespuestaDeLaApi<unknown>> {
+  const recorteId = typeof origen === "number" ? origen : origen?.recorteId;
+  const ausenciaId = typeof origen === "number" ? undefined : origen?.ausenciaId;
   const destino = recorteId !== undefined
     ? `/api/compensaciones/recortes/${recorteId}/devoluciones`
-    : deLaCompensacion(codigo, "devoluciones");
+    : ausenciaId !== undefined
+      ? `/api/compensaciones/ausencias/${ausenciaId}/devoluciones`
+      : deLaCompensacion(codigo, "devoluciones");
   return enviarJson(destino, "POST", entrega);
 }
 
