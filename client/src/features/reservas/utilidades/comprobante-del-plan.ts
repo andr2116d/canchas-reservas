@@ -14,6 +14,8 @@ export interface ComprobanteDelPlan {
   ruc: string;
   razonSocial: string;
   direccion: string;
+  /** Error de consulta externa que impide emitir factura (en curso, inexistente o de baja). */
+  errorDeRuc?: string;
 }
 
 export const BOLETA_INICIAL: ComprobanteDelPlan = {
@@ -37,9 +39,12 @@ export function erroresDeLaFactura(comprobante: ComprobanteDelPlan, invitada = f
   const errores: Record<string, string> = {};
   const ruc = reglaDeRuc(comprobante.ruc);
   if (ruc) errores.facturaRuc = ruc;
+  else if (comprobante.errorDeRuc) errores.facturaRuc = comprobante.errorDeRuc;
   const razonSocial = comprobante.razonSocial.trim();
-  if (!razonSocial) errores.facturaRazonSocial = "Ingresa la razón social.";
-  else if (razonSocial.length < 3) errores.facturaRazonSocial = "La razón social debe tener al menos 3 caracteres.";
+  if (!comprobante.errorDeRuc) {
+    if (!razonSocial) errores.facturaRazonSocial = "Ingresa la razón social.";
+    else if (razonSocial.length < 3) errores.facturaRazonSocial = "La razón social debe tener al menos 3 caracteres.";
+  }
   return errores;
 }
 
