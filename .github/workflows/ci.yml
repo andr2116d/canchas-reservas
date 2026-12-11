@@ -100,6 +100,14 @@ jobs:
         ports:
           - 1025:1025
           - 8025:8025
+      evidencias:
+        image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+        env:
+          RUSTFS_ACCESS_KEY: laprevia
+          RUSTFS_SECRET_KEY: laprevia123
+          RUSTFS_ADDRESS: ":9000"
+        ports:
+          - 9000:9000
     env:
       DATABASE_URL: postgresql://laprevia:laprevia@localhost:5432/laprevia
       CLAVE_CIFRADO: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
@@ -113,6 +121,17 @@ jobs:
       - run: npm ci
       - name: Navegador de Playwright
         run: npm exec -w e2e -- playwright install --with-deps chromium
+      - name: Preparar firma de comprobantes de prueba
+        run: |
+          carpeta_de_firma="$(mktemp -d)"
+          trap 'rm -r "$carpeta_de_firma"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=La Previa Pruebas" \
+            -keyout "$carpeta_de_firma/llave.pem" -out "$carpeta_de_firma/certificado.pem"
+          {
+            printf 'SUNAT_ENTORNO=pruebas\n'
+            printf 'SUNAT_LLAVE_PRIVADA=%s\n' "$(awk '{printf "%s\\n", $0}' "$carpeta_de_firma/llave.pem")"
+            printf 'SUNAT_CERTIFICADO=%s\n' "$(awk '{printf "%s\\n", $0}' "$carpeta_de_firma/certificado.pem")"
+          } >> "$GITHUB_ENV"
       - name: Pruebas de punta a punta
         run: npm run test:e2e
       - name: Trazas de las pruebas que fallaron

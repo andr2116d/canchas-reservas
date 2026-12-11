@@ -143,6 +143,7 @@ export default defineConfig({
         PORT: String(PUERTO_API),
         DATABASE_URL: baseDePruebas.toString(),
         NODE_ENV: "test",
+        EVIDENCIAS_S3_BUCKET: "laprevia-evidencias-pruebas",
         DOMINIO_CORPORATIVO: DOMINIO_DE_PRUEBA,
         // Todas las pruebas registran desde la misma IP.
         LIMITE_REGISTROS_POR_HORA: "1000",
