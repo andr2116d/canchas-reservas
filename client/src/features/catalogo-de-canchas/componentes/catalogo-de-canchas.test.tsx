@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
 import { CatalogoDeCanchas } from "./catalogo-de-canchas";
 
-vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => createElement("img", { alt }) }));
+vi.mock("next/image", () => ({ default: ({ alt, loading }: { alt: string; loading?: string }) => createElement("img", { alt, loading }) }));
 
 describe("CatalogoDeCanchas", () => {
   afterEach(cleanup);
@@ -29,6 +29,17 @@ describe("CatalogoDeCanchas", () => {
     const ficha = screen.getByRole("article", { name: "Cancha 3" });
     expect(ficha).toHaveTextContent("Precio por publicar");
     expect(within(ficha).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("las fotos de la primera fila cargan de inmediato y las demás al acercarse", () => {
+    const club = clubDePrueba();
+    const cuarta = { ...club.canchas[0], id: 4, nombre: "Cancha 4" };
+    render(<CatalogoDeCanchas club={{ ...club, canchas: [...club.canchas, cuarta] }} />);
+
+    const foto = (nombre: string) => within(screen.getByRole("article", { name: nombre })).getByRole("img");
+    expect(foto("Cancha 1")).toHaveAttribute("loading", "eager");
+    expect(foto("Cancha 3")).toHaveAttribute("loading", "eager");
+    expect(foto("Cancha 4")).not.toHaveAttribute("loading", "eager");
   });
 
   it("sin canchas, lo dice", () => {
