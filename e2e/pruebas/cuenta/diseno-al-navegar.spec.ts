@@ -105,5 +105,8 @@ test("Canchas vuelve a mostrar el título compartido al cambiar de pestaña con 
 
   await mantenimiento.click();
   await expect(mantenimiento).toHaveAttribute("aria-current", "page");
+  // Se mide con la pestaña ya pintada: el formulario de bloqueo (si hay canchas) no ensancha la página.
+  const formulario = page.getByRole("heading", { name: "Bloquear canchas" });
+  await expect(formulario.or(page.getByText("No hay canchas operativas para bloquear."))).toBeVisible();
   await comprobarEncabezado(page, "Canchas");
 });
