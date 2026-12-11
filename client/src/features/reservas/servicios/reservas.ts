@@ -55,6 +55,8 @@ export interface ResumenDeReserva {
 
 export type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
+export type TurnoDeMiReserva = TurnoDelResumen & { liberado?: true };
+
 /** Una reserva propia, con la hora del server para medir cuánto falta. */
 export interface MiReserva {
   soloConsulta?: boolean;
@@ -65,6 +67,7 @@ export interface MiReserva {
   desde: string;
   hasta: string;
   inicio: string;
+  turnos?: TurnoDeMiReserva[];
   precio: string;
   adelanto: string;
   porcentajeDeAdelanto: number;

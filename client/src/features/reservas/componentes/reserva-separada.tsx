@@ -11,6 +11,7 @@ import { ComprobantesDeLaReserva } from "./comprobantes-de-la-reserva";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+import { DetalleDeTurnos } from "./detalle-de-turnos";
 import { ReservaConfirmada } from "./confirmada/reserva-confirmada";
 
 
@@ -51,7 +52,11 @@ export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, al
         <ReservaConfirmada reserva={reserva} direccion={direccion} />
       ) : (
         <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
-          <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
+          <FichaDelPartido
+            tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta}
+            turnos={reserva.turnos?.length} cancha={reserva.cancha}
+          />
+          <DetalleDeTurnos turnos={reserva.turnos} />
         </section>
       )}
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
@@ -60,7 +65,7 @@ export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, al
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
       {/* Mientras se paga, la regla va en el pago, junto a la casilla que la acepta. */}
-      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
+      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} turnos={reserva.turnos} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
     </>
   );
   const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} alActualizar={alActualizar} />;

@@ -90,7 +90,7 @@ export function PagoEnLinea({ reserva, alActualizar }: { reserva: MiReserva; alA
         errores={{ ...errores, boletaSinDocumento: pago.boletaSinDocumento.error ?? errores.boletaSinDocumento }}
         alCambiar={(comprobante) => pago.cambiar({ comprobante })}
       />}
-      <CondicionesDelPago adelanto={reserva.adelanto} plazos={reserva.plazos} aceptarTerminos={vista.condiciones.aceptarTerminos} acepta={plan.acepta} error={errores.aceptaCondiciones} alCambiar={(acepta) => pago.cambiar({ acepta })} />
+      <CondicionesDelPago adelanto={reserva.adelanto} plazos={reserva.plazos} turnos={reserva.turnos} aceptarTerminos={vista.condiciones.aceptarTerminos} acepta={plan.acepta} error={errores.aceptaCondiciones} alCambiar={(acepta) => pago.cambiar({ acepta })} />
       {pago.otroCorreo && pago.falta !== "0.00" && <CorreoDelPago valor={plan.correo} maximo={vista.largoMaximoDelCorreo ?? 0} error={errores.correo} alCambiar={(correo) => pago.cambiar({ correo })} />}
       <ProgresoDelPago cobradas={pago.cobradas} estados={pago.estados} />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{error}</p>
