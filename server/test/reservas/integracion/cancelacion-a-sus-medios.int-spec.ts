@@ -41,13 +41,13 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
   const devoluciones = () =>
     prisma.devolucionEnLinea.findMany({ orderBy: { id: 'asc' } });
 
-  it('ofrece devolver a la tarjeta y al Yape, además de todo en recepción o como crédito', async () => {
+  it('ofrece devolver a la tarjeta y al Yape o todo como crédito, sin todo en recepción', async () => {
     await pagar({ objetivo: 'TOTAL', medio: 'YAPE', monto: '20' });
     await pagar({ objetivo: 'TOTAL', medio: 'TARJETA', monto: '40' });
 
     const { body } = await prever();
 
-    expect(body.formas).toEqual(['A_SUS_MEDIOS', 'DINERO', 'CREDITO']);
+    expect(body.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
     expect(body.aSusMedios).toEqual([
       { medio: 'TARJETA', monto: '40.00', vuelveSolo: true },
       { medio: 'YAPE', monto: '20.00', vuelveSolo: true },
@@ -94,8 +94,19 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
     ).toBe(0);
   });
 
-  it('todo en recepción no pide nada a la pasarela, aunque se pagó con tarjeta', async () => {
-    await pagar({ monto: '30' });
+  it('lo pagado con tarjeta no se entrega en recepción: no cancela ni pide nada a la pasarela', async () => {
+    await pagar({ medio: 'TARJETA', monto: '30' });
+
+    await cancelar({ forma: 'DINERO', totalADevolver: '30.00' }).expect(400);
+
+    expect(await devoluciones()).toEqual([]);
+    expect(
+      await prisma.cancelacionDeReserva.count({ where: { reservaId: reserva.id } }),
+    ).toBe(0);
+  });
+
+  it('pagado solo con Yape, todo en recepción sigue disponible y no pide nada a la pasarela', async () => {
+    await pagar({ medio: 'YAPE', monto: '30' });
 
     const { body } = await cancelar({
       forma: 'DINERO',

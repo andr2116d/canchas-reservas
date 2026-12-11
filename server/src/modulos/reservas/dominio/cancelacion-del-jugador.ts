@@ -19,6 +19,7 @@ import {
   lineasASusMedios,
   type PagoDelTurno,
   repartirASusMedios,
+  sinRecepcionSiVuelveATarjeta,
 } from './devolucion-a-sus-medios';
 import { estadoALaVista, NOMBRE_DEL_ESTADO } from './reserva-a-la-vista';
 import type { EstadoDeReserva } from './reserva.repository';
@@ -160,8 +161,9 @@ export function conLosMedios(
 ): PrevisionDeCancelacion {
   const aDevolver = Monto.desdeCentimos(enCentimos(compensacion.totalADevolver));
   const aSusMedios = aDevolver.centimos > 0 ? lineasASusMedios(reserva.pagos, aDevolver) : null;
+  const formasDelResto = sinRecepcionSiVuelveATarjeta(compensacion.formas, aSusMedios);
   const formas: FormaDeRecibir[] = !reserva.invitada
-    ? aSusMedios ? ['A_SUS_MEDIOS', ...compensacion.formas] : compensacion.formas
+    ? aSusMedios ? ['A_SUS_MEDIOS', ...formasDelResto] : compensacion.formas
     : aSusMedios ? ['A_SUS_MEDIOS'] : compensacion.formas.filter((f) => f !== 'CREDITO');
   return { ...compensacion, formas, aSusMedios, pagado: reserva.pagado.enSoles() };
 }
@@ -203,11 +205,11 @@ function repartir(
 ): Reparto {
   const aDevolver = Monto.desdeCentimos(enCentimos(prevision.totalADevolver));
   const forma = elegida(prevision.formas, pedido.forma, ELIGE_LA_FORMA);
-  const formasDelResto: FormaDeDevolucion[] = reserva.invitada
-    ? ['DINERO']
-    : prevision.formas.filter(
-        (una): una is FormaDeDevolucion => una !== 'A_SUS_MEDIOS',
-      );
+  // Lo que no vuelve solo (QR, pagos en el local, crédito) nunca es de una tarjeta.
+  const formasDelResto: FormaDeDevolucion[] =
+    !reserva.invitada && prevision.formas.includes('CREDITO')
+      ? ['DINERO', 'CREDITO']
+      : ['DINERO'];
   if (forma !== 'A_SUS_MEDIOS') {
     const segun = (esta: FormaDeDevolucion) =>
       forma === esta ? aDevolver : Monto.desdeCentimos(0);
