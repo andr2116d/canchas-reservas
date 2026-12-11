@@ -10,6 +10,11 @@ import {
   COMPROBANTES_DEL_TITULAR,
   type ComprobantesDelTitular,
 } from './aplicacion/comprobantes-del-titular.port';
+import {
+  CONSULTA_DE_RUC,
+  type ConsultaDeRuc,
+} from './aplicacion/consulta-de-ruc.port';
+import { ConsultarRucUseCase } from './aplicacion/consultar-ruc.use-case';
 import { EmitirComprobantesUseCase } from './aplicacion/emitir-comprobantes.use-case';
 import { ReintentarComprobanteUseCase } from './aplicacion/reintentar-comprobante.use-case';
 import {
@@ -22,9 +27,11 @@ import { VerComprobantesUseCase } from './aplicacion/ver-comprobantes.use-case';
 import { DatosDelLocalEmisorAdapter } from './infraestructura/emisor/datos-del-local-emisor.adapter';
 import { ComprobantesController } from './infraestructura/http/comprobantes.controller';
 import { ComprobantesDeRecepcionController } from './infraestructura/http/comprobantes-de-recepcion.controller';
+import { ConsultasDeRucController } from './infraestructura/http/consultas-de-ruc.controller';
 import { representacionImpresa } from './infraestructura/pdf/representacion-impresa';
 import { PrismaComprobantesAdapter } from './infraestructura/persistencia/prisma-comprobantes.adapter';
 import { PrismaComprobantesDelTitularAdapter } from './infraestructura/persistencia/prisma-comprobantes-del-titular.adapter';
+import { crearConsultaDeRuc } from './infraestructura/ruc/crear-consulta-de-ruc';
 import { leerConfiguracionDeSunat } from './infraestructura/sunat/configuracion-de-sunat';
 import { SunatAdapter } from './infraestructura/sunat/sunat.adapter';
 import { EmisionDeComprobantesTarea } from './infraestructura/tareas/emision-de-comprobantes.tarea';
@@ -39,8 +46,22 @@ const SIN_COMPROBANTES = {
 /** Boletas, facturas y notas de crédito electrónicas de los cobros en línea y en recepción. */
 @Module({
   imports: [SesionesModule, DatosDelLocalModule],
-  controllers: [ComprobantesController, ComprobantesDeRecepcionController],
+  controllers: [
+    ComprobantesController,
+    ComprobantesDeRecepcionController,
+    ConsultasDeRucController,
+  ],
   providers: [
+    {
+      provide: CONSULTA_DE_RUC,
+      useFactory: () => crearConsultaDeRuc(process.env),
+    },
+    {
+      provide: ConsultarRucUseCase,
+      useFactory: (consulta: ConsultaDeRuc) =>
+        new ConsultarRucUseCase(consulta),
+      inject: [CONSULTA_DE_RUC],
+    },
     { provide: COMPROBANTES, useClass: PrismaComprobantesAdapter },
     {
       provide: COMPROBANTES_DEL_TITULAR,

@@ -142,6 +142,7 @@ describe('Permisos de sesión', () => {
       expect(puedeAcceder(acceso, 'compensaciones:atender')).toBe(
         rol !== 'JUGADOR',
       );
+      expect(puedeAcceder(acceso, 'comprobantes:consultar-ruc')).toBe(true);
     },
   );
 
