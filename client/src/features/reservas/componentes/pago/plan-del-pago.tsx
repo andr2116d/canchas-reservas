@@ -23,9 +23,13 @@ interface PlanDelPagoProps {
 
 /** El adelanto o el total, con el monto en grande: es lo primero que se decide. */
 function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetivo: ObjetivoDelPago; alCambiar: PlanDelPagoProps["alCambiar"] }) {
+  const saldoEnCaja = aCentimos(vista.falta.TOTAL) - aCentimos(vista.falta.ADELANTO);
+  const detalleDelAdelanto = saldoEnCaja > 0
+    ? `Los ${enSoles((saldoEnCaja / 100).toFixed(2))} restantes se pagan solo en caja al llegar.`
+    : "El turno queda pagado por completo.";
   const opciones = [
-    { valor: "ADELANTO" as const, nombre: "Adelanto", detalle: "El resto lo pagas en el local." },
-    { valor: "TOTAL" as const, nombre: "Total", detalle: "No pagas nada en el local." },
+    { valor: "ADELANTO" as const, nombre: "Adelanto", detalle: detalleDelAdelanto },
+    { valor: "TOTAL" as const, nombre: "Total", detalle: "No pagas nada en caja al llegar." },
   ];
   return (
     <fieldset className="plan-del-pago__bloque">
@@ -34,7 +38,7 @@ function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetiv
         {opciones.map(({ valor, nombre, detalle }) => (
           <label key={valor} className="plan-del-pago__objetivo">
             <input
-              type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor })} className="sr-only"
+              type="radio" name="objetivo" value={valor} checked={objetivo === valor} onChange={() => alCambiar({ objetivo: valor, montos: {} })} className="sr-only"
               aria-label={`${nombre} · ${enSoles(vista.falta[valor])}`} aria-describedby={`detalle-del-${valor.toLowerCase()}`}
             />
             <span aria-hidden="true" className="plan-del-pago__nombre">{nombre}</span>
@@ -102,13 +106,29 @@ function Monto({ parte, esLaUltima, error, alCambiar }: { parte: ParteDelPlan; e
 
 /** Cuánto pone cada medio: la barra que se reparte y una fila por medio; el último completa lo que falta. */
 function Reparto({ plan, partes, falta, repartoValido, errores, alCambiar }: Omit<PlanDelPagoProps, "vista" | "restantes"> & { falta: string }) {
+  const dosMedios = partes.length === 2 && partes[1].medio === "TARJETA";
+  function cambiarMonto(medio: MedioEnLinea, monto: string) {
+    const total = aCentimos(falta);
+    const actual = partes.find((parte) => parte.medio === medio)?.monto ?? "";
+    const otros = dosMedios ? 0 : partes.slice(0, -1)
+      .filter((parte) => parte.medio !== medio)
+      .reduce((suma, parte) => suma + (aCentimos(parte.monto) || 0), 0);
+    const centimos = aCentimos(monto);
+    if (Number.isFinite(centimos) && centimos + otros > total) return;
+    const borrandoElTotal = actual.startsWith(monto) && monto.length === actual.length - 1 && aCentimos(actual) === total;
+    if (Number.isFinite(centimos) && centimos === total && !borrandoElTotal) {
+      alCambiar({ medios: [medio], montos: {} });
+      return;
+    }
+    alCambiar({ montos: dosMedios ? { [medio]: monto } : { ...plan.montos, [medio]: monto } });
+  }
   return (
     <div className="plan-del-pago__bloque">
       <BarraDeLaVaca partes={repartoValido ? partes : []} falta={falta} />
       {partes.length > 1 && (
         <ol className="plan-del-pago__partes">
           {partes.map((parte, indice) => (
-            <Monto key={parte.medio} parte={parte} esLaUltima={indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => alCambiar({ montos: { ...plan.montos, [parte.medio]: monto } })} />
+            <Monto key={parte.medio} parte={parte} esLaUltima={!dosMedios && indice === partes.length - 1} error={errores[parte.medio]} alCambiar={(monto) => cambiarMonto(parte.medio, monto)} />
           ))}
         </ol>
       )}

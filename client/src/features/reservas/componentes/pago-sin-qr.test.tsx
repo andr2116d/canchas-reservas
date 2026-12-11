@@ -29,14 +29,60 @@ const resultado = (cambios: Partial<ResultadoDelPago> = {}) => ({
 describe("PagoEnLinea sin QR", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("muestra solo Yape y tarjeta, dice hasta 2 medios y no muestra nada del QR", async () => {
+  it("muestra solo Yape y tarjeta, dice hasta 2 medios y aclara que el resto del adelanto se paga en caja", async () => {
     await mostrar();
 
+    expect(screen.getByRole("radio", { name: /Adelanto/ })).toHaveAccessibleDescription("Los S/ 40.00 restantes se pagan solo en caja al llegar.");
+    expect(screen.getByRole("radio", { name: /Total/ })).toHaveAccessibleDescription("No pagas nada en caja al llegar.");
     expect(screen.getByRole("checkbox", { name: "Yape" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /Tarjeta/ })).toBeChecked();
     expect(screen.queryByRole("checkbox", { name: "QR" })).not.toBeInTheDocument();
     expect(screen.getByText("Hasta 2 medios, cobrados juntos con un solo botón.")).toBeInTheDocument();
     expect(screen.queryByText(/3 medios|3 partes|QR/i)).not.toBeInTheDocument();
+  });
+
+  it.each(["Yape", "tarjeta"])("no deja pasar la cuenta ni conservar el otro medio si %s cubre los seis soles", async (nombre) => {
+    const usuario = await mostrar(sinQr({ falta: { ADELANTO: "6.00", TOTAL: "12.00" } }));
+    await usuario.click(screen.getByRole("checkbox", { name: "Yape" }));
+    const campo = screen.getByLabelText("Con " + nombre);
+
+    await usuario.clear(campo);
+    await usuario.paste("9");
+    expect(campo).not.toHaveValue("9");
+    await usuario.clear(campo);
+    await usuario.paste("6.01");
+    expect(campo).not.toHaveValue("6.01");
+
+    await usuario.clear(campo);
+    await usuario.paste("6");
+    expect(screen.getByRole("checkbox", { name: /Tarjeta/ }).matches(":checked")).toBe(nombre === "tarjeta");
+    expect(screen.getByRole("checkbox", { name: "Yape" }).matches(":checked")).toBe(nombre === "Yape");
+  });
+
+  it("permite borrar con retroceso el monto inicial de tarjeta para repartirlo sin desmarcar Yape", async () => {
+    const usuario = await mostrar(sinQr({ falta: { ADELANTO: "6.00", TOTAL: "12.00" } }));
+    await usuario.click(screen.getByRole("checkbox", { name: "Yape" }));
+    const tarjeta = screen.getByLabelText("Con tarjeta");
+
+    await usuario.click(tarjeta);
+    await usuario.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}2");
+
+    expect(screen.getByRole("checkbox", { name: "Yape" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Tarjeta/ })).toBeChecked();
+    expect(tarjeta).toHaveValue("2");
+    expect(screen.getByLabelText("Con Yape")).toHaveValue("4.00");
+  });
+
+  it("al cambiar de Total a Adelanto limpia el reparto previo para no dejar un monto mayor al adelanto", async () => {
+    const usuario = await mostrar();
+    await usuario.click(screen.getByRole("radio", { name: /Total/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: "Yape" }));
+    await usuario.type(screen.getByLabelText("Con Yape"), "50");
+
+    await usuario.click(screen.getByRole("radio", { name: /Adelanto/ }));
+
+    expect(screen.getByLabelText("Con Yape")).toHaveValue("");
+    expect(screen.getByLabelText("Con tarjeta")).toHaveValue("40.00");
   });
 
   it("con saldo por debajo de S/ 6.00 no avisa mínimos del QR y deja pagar con tarjeta o Yape", async () => {

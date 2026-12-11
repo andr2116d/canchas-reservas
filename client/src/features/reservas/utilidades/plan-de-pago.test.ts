@@ -28,6 +28,17 @@ describe("partesDelPlan", () => {
     expect(partes.at(-1)).toEqual({ medio: "BILLETERA", monto: "0.00" });
     expect(erroresDelPlan(partes, LIMITES)).toHaveProperty("BILLETERA");
   });
+
+  it("con Yape y tarjeta, editar tarjeta recalcula Yape sin pasarse del total ante entradas inválidas", () => {
+    expect(partesDelPlan(["YAPE", "TARJETA"], { TARJETA: "2.50" }, "6.00", false)).toEqual([
+      { medio: "YAPE", monto: "3.50" },
+      { medio: "TARJETA", monto: "2.50" },
+    ]);
+    expect(partesDelPlan(["YAPE", "TARJETA"], { TARJETA: "-5" }, "6.00", false)).toEqual([
+      { medio: "YAPE", monto: "6.00" },
+      { medio: "TARJETA", monto: "-5" },
+    ]);
+  });
 });
 
 describe("erroresDelPlan", () => {
@@ -47,6 +58,8 @@ describe("erroresDelPlan", () => {
 
   it("revisa el monto de cada medio que no es el último", () => {
     expect(errores(["YAPE", "TARJETA"], { YAPE: "" })).toEqual({ YAPE: "Ingresa el monto." });
+    expect(errores(["YAPE", "TARJETA"], { TARJETA: "" })).toEqual({ TARJETA: "Ingresa el monto." });
+    expect(errores(["YAPE", "TARJETA"], { TARJETA: "0" })).toEqual({ TARJETA: "El monto debe ser mayor que cero." });
   });
 
   it("si los otros medios ya cubren todo, el último se queda sin monto", () => {
