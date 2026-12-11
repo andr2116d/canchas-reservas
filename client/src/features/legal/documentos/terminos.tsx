@@ -72,7 +72,7 @@ const APARTADOS_DESPUES: ApartadoLegal[] = [
     contenido: (
       <>
         <p>Sí. Puedes cancelar la reserva entera antes de que empiece. En reservas de varios turnos seguidos, la anticipación se mide hora por hora según el inicio de cada turno, tal como explica la <Link href="/legal/cancelaciones">política de cancelaciones y devoluciones</Link>. Cada reserva conserva la regla vigente al crearla.</p>
-        <p>Con cuenta eliges cómo recibir lo devuelto: a los medios con que pagaste, todo en recepción o todo como crédito. Lo pagado con tarjeta o Yape en la web vuelve solo a su medio. Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción.</p>
+        <p>Con cuenta eliges cómo recibir lo devuelto: a los medios con que pagaste, todo en recepción o todo como crédito. Lo pagado con tarjeta o Yape en la web vuelve solo a su medio. Por seguridad, lo pagado con tarjeta nunca se entrega en efectivo y lo pagado con crédito vuelve a tu crédito: si algo de eso se devuelve, no se ofrece todo en recepción. Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción.</p>
         <p>Si reservaste sin cuenta, cancelas desde tu enlace privado y la devolución va solo al medio en línea con que pagaste (no se ofrece crédito ni entrega en recepción; si pagaste con QR que la pasarela no puede revertir, te devolvemos ese monto en dinero).</p>
         <p>Si reservaste varios turnos seguidos y quieres jugar menos horas, puedes pedir en recepción que quiten los últimos turnos antes de que empiece cada uno, aplicando la regla hora por hora.</p>
       </>

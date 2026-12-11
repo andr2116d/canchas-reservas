@@ -41,13 +41,25 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/Todo como crédito/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Y si pagué con QR?" })).toBeInTheDocument();
     expect(screen.getByText(/no se puede devolver al QR/)).toBeInTheDocument();
-    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta/)).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito/)).toBeInTheDocument();
   });
 
-  it("los términos dicen que lo pagado con QR se devuelve como crédito o en recepción", () => {
+  it("la política de cancelaciones dice que lo pagado con tarjeta o con crédito nunca se entrega en dinero", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByText(/Lo pagado con crédito vuelve a tu crédito/)).toBeInTheDocument();
+    expect(screen.getByText(/No se ofrece si algo de lo que se devuelve se pagó con tarjeta o con crédito/)).toBeInTheDocument();
+    expect(screen.getByText(/lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito/)).toHaveTextContent(
+      "Lo pagado con crédito vuelve siempre como crédito: no se entrega en dinero.",
+    );
+  });
+
+  it("los términos dicen que lo pagado con QR se devuelve como crédito o en recepción, y lo de tarjeta o crédito nunca en efectivo", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
 
-    expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toBeInTheDocument();
+    expect(screen.getByText(/Lo pagado con QR no se devuelve al QR: se devuelve como crédito o en recepción/)).toHaveTextContent(
+      "lo pagado con tarjeta nunca se entrega en efectivo y lo pagado con crédito vuelve a tu crédito",
+    );
   });
 
   it("los términos dicen cuánto se retiene el turno, cuántas reservas por pagar hay y cómo se paga", () => {
