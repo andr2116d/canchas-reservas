@@ -1,3 +1,5 @@
+import type { Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import type { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import {
@@ -5,15 +7,19 @@ import {
   type SolicitudDeCobroDeMaterial,
   validarCobroDeMaterial,
 } from '../../aplicacion/cobrar-material';
-import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { registrarPagoPresencialEn } from './registrar-pago-presencial';
 
 /** La reserva bloqueada y su cargo de material, si lo tiene. */
 async function leerCargo(tx: Prisma.TransactionClient, codigo: string) {
   await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
   const reserva = await tx.reserva.findUnique({
     where: { codigo },
-    select: { id: true, devolucionDeMaterial: true },
+    select: {
+      id: true,
+      titular: { select: { numeroDocumentoCifrado: true } },
+      devolucionDeMaterial: true,
+    },
   });
   if (!reserva) throw new ReservaNoEncontradaError();
   const fila = reserva.devolucionDeMaterial;
@@ -22,30 +28,34 @@ async function leerCargo(tx: Prisma.TransactionClient, codigo: string) {
     estadoDelCargo: fila.estadoDelCargo,
     decisionDelCargo: fila.decisionDelCargo,
   };
-  return { reservaId: reserva.id, cargo };
+  return {
+    reservaId: reserva.id,
+    titularTieneDocumento: reserva.titular.numeroDocumentoCifrado !== null,
+    cargo,
+  };
 }
 
 export async function cobrarMaterialEnPrisma(
   prisma: PrismaService,
+  cifrador: Cifrador,
   { codigo, recepcionistaId, ocurridoEn, datos }: SolicitudDeCobroDeMaterial,
 ): Promise<CargoDeMaterial> {
   let numeroOperacion: string | null = null;
   try {
     return await prisma.$transaction(async (tx) => {
-      const { reservaId, cargo } = await leerCargo(tx, codigo);
+      const { reservaId, titularTieneDocumento, cargo } = await leerCargo(
+        tx,
+        codigo,
+      );
       const cobro = validarCobroDeMaterial(cargo, datos);
       numeroOperacion = cobro.numeroOperacion;
-      await tx.pago.create({
-        data: {
-          reservaId,
-          concepto: 'MATERIAL',
-          monto: cobro.monto.enSoles(),
-          redondeo: cobro.redondeo.enSoles(),
-          metodo: cobro.metodo,
-          numeroOperacion,
-          registradoPorId: recepcionistaId,
-          registradoEn: ocurridoEn,
-        },
+      await registrarPagoPresencialEn(tx, cifrador, {
+        reservaId,
+        titularTieneDocumento,
+        concepto: 'MATERIAL',
+        cobro,
+        registradoPorId: recepcionistaId,
+        registradoEn: ocurridoEn,
       });
       await tx.devolucionDeMaterial.update({
         where: {

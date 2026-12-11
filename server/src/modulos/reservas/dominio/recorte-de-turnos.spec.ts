@@ -160,12 +160,17 @@ describe('Recorte de últimos turnos', () => {
       cantidad: 2,
       totalADevolver: '0.00',
       retenido: '80.00',
-      cobro: { monto: '80.00', metodo: 'YAPE', numeroOperacion: 'OP-991' },
+      cobro: {
+        monto: '80.00',
+        metodo: 'YAPE',
+        numeroOperacion: '99123456',
+        evidenciaId: 1,
+      },
     });
     expect(decision.cobro).toMatchObject({
       monto: soles('80.00'),
       metodo: 'YAPE',
-      numeroOperacion: 'OP-991',
+      numeroOperacion: '99123456',
     });
 
     expect(() =>

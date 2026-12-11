@@ -3,6 +3,7 @@ import request from 'supertest';
 import { RELOJ } from '../../../src/compartido/aplicacion/reloj.port';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeRecepcionista } from '../../compartido/soporte/sesiones-de-prueba';
 import { enLima } from '../fabricas/local-de-reservas';
@@ -52,6 +53,7 @@ describe('Cobro de material en recepción', () => {
       .send({ nombre: 'Conos de entrenamiento', precio: '15.00' })
       .expect(201);
     adicionalId = Number(adicional.body.id);
+    const evAdelanto = await subirEvidenciaDePrueba(app, recepcion);
     const creada = await api()
       .post('/api/recepcion/reservas')
       .set('Cookie', recepcion)
@@ -65,7 +67,8 @@ describe('Cobro de material en recepción', () => {
         cobro: {
           monto: '40.00',
           metodo: 'YAPE',
-          numeroOperacion: 'ADELANTO-HU16',
+          numeroOperacion: '40160001',
+          evidenciaId: evAdelanto.id,
         },
       })
       .expect(201);
@@ -96,10 +99,12 @@ describe('Cobro de material en recepción', () => {
     await cobrar({ monto: '15.01', metodo: 'EFECTIVO' }).expect(400);
     await cobrar({ monto: '15.00', metodo: 'YAPE' }).expect(400);
     await cobrar({ monto: '15.00', metodo: 'PLIN' }).expect(400);
+    const evDup = await subirEvidenciaDePrueba(app, recepcion);
     await cobrar({
       monto: '15.00',
       metodo: 'PLIN',
-      numeroOperacion: ' adelanto-hu16 ',
+      numeroOperacion: ' 40160001 ',
+      evidenciaId: evDup.id,
     }).expect(409);
     const antes = await reserva();
     expect(antes.pagos.map(({ concepto }) => concepto)).toEqual([
@@ -108,10 +113,12 @@ describe('Cobro de material en recepción', () => {
     ]);
     expect(antes.devolucionDeMaterial?.estadoDelCargo).toBe('PENDIENTE');
 
+    const evMaterial = await subirEvidenciaDePrueba(app, recepcion);
     const datos = {
       monto: '15.00',
       metodo: 'YAPE',
-      numeroOperacion: 'material-hu16',
+      numeroOperacion: '15160002',
+      evidenciaId: evMaterial.id,
     };
     const respuestas = await Promise.all([cobrar(datos), cobrar(datos)]);
     expect(
@@ -133,7 +140,7 @@ describe('Cobro de material en recepción', () => {
       ['SALDO', '40.00'],
       ['MATERIAL', '15.00'],
     ]);
-    expect(despues.pagos[2].numeroOperacion).toBe('MATERIAL-HU16');
+    expect(despues.pagos[2].numeroOperacion).toBe('15160002');
     const agenda = await api()
       .get('/api/agenda')
       .query({ fecha })

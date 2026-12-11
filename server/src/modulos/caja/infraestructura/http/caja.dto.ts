@@ -1,5 +1,6 @@
 import {
   IsDateString,
+  IsIn,
   IsOptional,
   IsString,
   Matches,
@@ -55,4 +56,43 @@ export class FiltrosDeCajaDto {
   @IsOptional()
   @IsString({ message: 'Elige una página válida.' })
   pagina?: string;
+}
+
+export class FiltrosDePagosDigitalesDto {
+  @IsOptional()
+  @IsIn(['PENDIENTE', 'VERIFICADO', 'OBSERVADO'], {
+    message: 'Elige un estado de verificación válido.',
+  })
+  estado?: 'PENDIENTE' | 'VERIFICADO' | 'OBSERVADO';
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Elige una fecha inicial válida.',
+  })
+  @IsDateString(
+    { strict: true },
+    { message: 'Elige una fecha inicial válida.' },
+  )
+  desde?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Elige una fecha final válida.' })
+  @IsDateString({ strict: true }, { message: 'Elige una fecha final válida.' })
+  hasta?: string;
+
+  @IsOptional()
+  @IsString({ message: 'Elige una página válida.' })
+  pagina?: string;
+}
+
+export class VerificarPagoDigitalDto {
+  @IsIn(['VERIFICADO', 'OBSERVADO'], {
+    message: 'Elige si el pago quedó verificado u observado.',
+  })
+  estado!: 'VERIFICADO' | 'OBSERVADO';
+
+  @IsOptional()
+  @IsString({ message: 'Escribe la observación como texto.' })
+  @MaxLength(300, { message: 'La observación permite hasta 300 caracteres.' })
+  observacion?: string;
 }

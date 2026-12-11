@@ -1,3 +1,4 @@
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { usarEscenarioDeAusencias } from '../fabricas/escenario-de-ausencias';
 
 describe('Check-in con el saldo en efectivo', () => {
@@ -6,6 +7,7 @@ describe('Check-in con el saldo en efectivo', () => {
 
   /** Un turno de S/ 80 con S/ 50.25 pagados por Plin: quedan S/ 29.75, que no se dan en monedas. */
   async function reservarConCentimosSueltos() {
+    const ev = await subirEvidenciaDePrueba(e.app, e.recepcion);
     const { body } = await api()
       .post('/api/recepcion/reservas')
       .set('Cookie', e.recepcion)
@@ -16,7 +18,12 @@ describe('Check-in con el saldo en efectivo', () => {
         desde: '19:00',
         precio: '80.00',
         adelanto: '40.00',
-        cobro: { monto: '50.25', metodo: 'PLIN', numeroOperacion: 'B4471' },
+        cobro: {
+          monto: '50.25',
+          metodo: 'PLIN',
+          numeroOperacion: 'PLIN4471',
+          evidenciaId: ev.id,
+        },
       })
       .expect(201);
     return String(body.codigo);
@@ -51,11 +58,13 @@ describe('Check-in con el saldo en efectivo', () => {
   it('con Yape cobra los céntimos exactos, sin redondeo', async () => {
     const codigo = await reservarConCentimosSueltos();
     await ahora('18:40');
+    const ev = await subirEvidenciaDePrueba(e.app, e.recepcion);
 
     await checkIn(codigo, {
       metodo: 'YAPE',
       monto: '29.75',
-      numeroOperacion: 'C1020',
+      numeroOperacion: '10203040',
+      evidenciaId: ev.id,
     }).expect(200);
 
     const saldo = (await fila(codigo)).pagos.find(

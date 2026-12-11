@@ -21,7 +21,8 @@ describe('validarCobroDeMaterial', () => {
     const cobro = validarCobroDeMaterial(cargoAceptado('25.15'), {
       monto: '25.15',
       metodo: 'YAPE',
-      numeroOperacion: 'op9',
+      numeroOperacion: '12345678',
+      evidenciaId: 1,
     });
 
     expect(cobro.redondeo.centimos).toBe(0);

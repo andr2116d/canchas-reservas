@@ -3,6 +3,7 @@ import request from 'supertest';
 import { VERSION_LEGAL_DEL_REGISTRO } from '../../../src/modulos/usuarios/dominio/aceptacion-legal-registro';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import {
   iniciarSesion,
@@ -138,7 +139,14 @@ describe('Reservar en recepción', () => {
   it('registra un solo pago al disputar el turno y nunca deja una reserva tras una operación duplicada', async () => {
     const { body } = await alta().expect(201);
     const titular = Number(body.cliente.id);
-    const cobro = { monto: '45.00', metodo: 'YAPE', numeroOperacion: 'ABC125' };
+    const ev1 = await subirEvidenciaDePrueba(app, recepcion);
+    const ev2 = await subirEvidenciaDePrueba(app, recepcion);
+    const cobro = {
+      monto: '45.00',
+      metodo: 'YAPE',
+      numeroOperacion: '81254321',
+      evidenciaId: ev1.id,
+    };
     const respuestas = await Promise.all([
       reservar(titular, undefined, cobro),
       reservar(titular, undefined, cobro),
@@ -149,7 +157,8 @@ describe('Reservar en recepción', () => {
     const aceptada = respuestas.find((r) => r.status === 201)!;
     const otra = await reservar(titular, local.canchas[1].id, {
       ...cobro,
-      numeroOperacion: ' abc125 ',
+      numeroOperacion: ' 81254321 ',
+      evidenciaId: ev2.id,
     }).expect(409);
     expect(otra.body.errores.numeroOperacion).toContain(aceptada.body.codigo);
     const reserva = await prisma.reserva.findUniqueOrThrow({
@@ -165,7 +174,7 @@ describe('Reservar en recepción', () => {
         {
           concepto: 'ADELANTO',
           metodo: 'YAPE',
-          numeroOperacion: 'ABC125',
+          numeroOperacion: '81254321',
           registradoPorId: reserva.creadaPorId,
         },
       ],

@@ -1,5 +1,5 @@
 import { ReglaInvalidaError } from './dominio.error';
-import { metodoDelLocal, validarCobro } from './cobro';
+import { metodoDelLocal, validarCobro, validarCobroPresencial } from './cobro';
 import { Monto } from './monto.value-object';
 
 const soles = (texto: string) => Monto.crear(texto);
@@ -113,5 +113,66 @@ describe('validarCobro en efectivo', () => {
     );
 
     expect(vistos).toEqual(['37.75']);
+  });
+});
+
+describe('validarCobroPresencial con billetera digital', () => {
+  it('exige código numérico de 6 a 10 dígitos y captura en Yape', () => {
+    expect(
+      erroresDe(() =>
+        validarCobroPresencial(
+          { monto: '50.00', metodo: 'YAPE', numeroOperacion: 'abc123' },
+          sinMasReglas,
+        ),
+      ),
+    ).toEqual({
+      numeroOperacion:
+        'Ingresa un número de operación de Yape válido (6 a 10 dígitos).',
+      evidenciaId: 'Sube la captura del comprobante de pago.',
+    });
+
+    const valido = validarCobroPresencial(
+      {
+        monto: '50.00',
+        metodo: 'YAPE',
+        numeroOperacion: ' 12345678 ',
+        evidenciaId: 12,
+      },
+      sinMasReglas,
+    );
+    expect(valido.numeroOperacion).toBe('12345678');
+    expect(valido.evidenciaId).toBe(12);
+  });
+
+  it('valida formato estricto y captura en Plin, pero en efectivo no pide foto ni operación', () => {
+    expect(
+      erroresDe(() =>
+        validarCobroPresencial(
+          { monto: '50.00', metodo: 'PLIN', numeroOperacion: 'pagado' },
+          sinMasReglas,
+        ),
+      ),
+    ).toEqual({
+      numeroOperacion:
+        'Ingresa un número de operación de Plin válido (6 a 20 caracteres, sin espacios).',
+      evidenciaId: 'Sube la captura del comprobante de pago.',
+    });
+
+    const plin = validarCobroPresencial(
+      {
+        monto: '50.00',
+        metodo: 'PLIN',
+        numeroOperacion: 'op123456',
+        evidenciaId: 9,
+      },
+      sinMasReglas,
+    );
+    expect(plin.numeroOperacion).toBe('OP123456');
+
+    const efectivo = validarCobroPresencial(
+      { monto: '50.00', metodo: 'EFECTIVO' },
+      sinMasReglas,
+    );
+    expect(efectivo.evidenciaId).toBeNull();
   });
 });

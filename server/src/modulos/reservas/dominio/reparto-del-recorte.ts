@@ -1,4 +1,8 @@
-import { type Cobro, validarCobro } from '../../../compartido/dominio/cobro';
+import {
+  type Cobro,
+  validarCobro,
+  validarCobroPresencial,
+} from '../../../compartido/dominio/cobro';
 import {
   ConflictoError,
   ReglaInvalidaError,
@@ -108,7 +112,7 @@ export function resolverCobroDeRecorte(
       cobro: 'No queda saldo por cobrar en esta reserva.',
     });
   }
-  return validarCobro(
+  return validarCobroPresencial(
     pedido.cobro,
     (monto) => {
       if (monto.centimos < minimo.centimos)

@@ -105,9 +105,10 @@ export class PrismaReservaRepository implements ReservaRepository {
     limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
     try {
-      return await this.prisma.$transaction((tx) =>
-        crearReservaEn(tx, reserva, limites),
+      const { expiradas } = await this.prisma.$transaction((tx) =>
+        crearReservaEn(tx, reserva, limites, this.cifrador),
       );
+      return expiradas;
     } catch (error) {
       if (exclusionViolada(error, 'reserva_sin_cruces_excl'))
         throw new TurnoNoDisponibleError();

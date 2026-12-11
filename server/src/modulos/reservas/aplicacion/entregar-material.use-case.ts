@@ -45,12 +45,14 @@ export interface ReservaParaEntrega {
   pedidos: number[];
   entregas: MaterialEntregadoDeReserva[];
   tieneDevolucion: boolean;
+  titularTieneDocumento?: boolean;
 }
 
 export interface DetalleDeEntregaDeReserva {
   codigo: string;
   estado: EstadoDeReserva;
   puedeEditar: boolean;
+  titularTieneDocumento?: boolean;
   cargo: CargoDeMaterial | null;
   pedidos: number[];
   entregas: MaterialEntregadoDeReserva[];
@@ -137,6 +139,7 @@ export class EntregarMaterialUseCase {
       codigo: reserva.codigo,
       estado,
       puedeEditar: estado === 'EN_JUEGO' && !reserva.tieneDevolucion,
+      titularTieneDocumento: reserva.titularTieneDocumento,
       cargo,
       pedidos: reserva.pedidos,
       entregas: reserva.entregas,

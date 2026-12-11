@@ -14,7 +14,7 @@ import {
 import {
   type Cobro,
   type CobroSolicitado,
-  validarCobro,
+  validarCobroPresencial,
 } from '../../../compartido/dominio/cobro';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
@@ -30,6 +30,7 @@ export const REGISTRO_DE_CHECK_IN = Symbol('REGISTRO_DE_CHECK_IN');
 export interface TitularDelCheckIn {
   id: number;
   identidadValidada: boolean;
+  tieneDocumento?: boolean;
 }
 
 export interface ReservaParaCheckIn {
@@ -170,7 +171,7 @@ export class CheckInDeReservaUseCase {
         if (detalle.tipo === 'ya-realizado') return detalle;
         if (detalle.saldo === '0.00') return undefined;
         const saldo = Monto.crear(detalle.saldo);
-        return validarCobro(
+        return validarCobroPresencial(
           datos,
           (monto) => {
             if (monto.centimos < saldo.centimos) {

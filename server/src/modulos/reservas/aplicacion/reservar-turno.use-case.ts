@@ -5,7 +5,7 @@ import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 import {
   type CobroSolicitado,
-  validarCobro,
+  validarCobroPresencial,
 } from '../../../compartido/dominio/cobro';
 import { CodigoRepetidoError } from '../dominio/codigo-repetido.error';
 import { MontosCambiaronError } from '../dominio/montos-cambiaron.error';
@@ -128,7 +128,7 @@ export class ReservarTurnoUseCase {
 
   async desdeRecepcion(pedido: PedidoDeRecepcion, creadaPorId: number) {
     const reserva = await this.prepararDelTitular(pedido);
-    const cobro = validarCobro(pedido.cobro, (monto) => {
+    const cobro = validarCobroPresencial(pedido.cobro, (monto) => {
       if (monto.centimos < reserva.adelanto.centimos) {
         throw new ValorInvalidoError(
           `El adelanto mínimo es S/ ${reserva.adelanto.enSoles()}.`,

@@ -29,7 +29,7 @@ export interface ReservaParaRecortar {
   codigo: string;
   estado: EstadoDeReserva;
   venceEn: Date | null;
-  titular: { id: number; identidadValidada: boolean };
+  titular: { id: number; identidadValidada: boolean; tieneDocumento?: boolean };
   cliente: string;
   cancha: string;
   /** Lo pagado aplicable a los turnos actuales (descontando retenciones y devoluciones de recortes previos). */

@@ -27,6 +27,7 @@ import { SaludModule } from './modulos/salud/salud.module';
 import { CompensacionesModule } from './modulos/compensaciones/compensaciones.module';
 import { PagosModule } from './modulos/pagos/pagos.module';
 import { ComprobantesModule } from './modulos/comprobantes/comprobantes.module';
+import { EvidenciasDePagoModule } from './modulos/evidencias-de-pago/evidencias-de-pago.module';
 import { MensajesAlJugadorModule } from './modulos/mensajes-al-jugador/mensajes-al-jugador.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
 import { VinculacionDeReservasModule } from './modulos/vinculacion-de-reservas/vinculacion-de-reservas.module';
@@ -75,6 +76,7 @@ const LIMITE_DIARIO = {
     CompensacionesModule,
     PagosModule,
     ComprobantesModule,
+    EvidenciasDePagoModule,
     MensajesAlJugadorModule,
     AnunciosDelLocalModule,
     SaludModule,

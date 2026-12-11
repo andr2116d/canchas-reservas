@@ -4,6 +4,7 @@ import { RELOJ } from '../../../src/compartido/aplicacion/reloj.port';
 import { sumarAFecha } from '../../../src/compartido/dominio/momento-en-lima';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeRecepcionista } from '../../compartido/soporte/sesiones-de-prueba';
 import { enLima } from '../fabricas/local-de-reservas';
@@ -19,28 +20,17 @@ describe('Check-in de reserva', () => {
   let titularId: number;
 
   const api = () => request(app.getHttpServer());
+  const nuevaEvidencia = async () => (await subirEvidenciaDePrueba(app, recepcion)).id;
   const cobrar = (codigo: string, pago: object = {}, cookie = recepcion) =>
-    api()
-      .post(`/api/recepcion/reservas/${codigo}/check-in`)
-      .set('Cookie', cookie)
-      .send(pago);
+    api().post(`/api/recepcion/reservas/${codigo}/check-in`).set('Cookie', cookie).send(pago);
   const consultar = (codigo: string) =>
-    api()
-      .get(`/api/recepcion/reservas/${codigo}/check-in`)
-      .set('Cookie', recepcion);
-  // La ventana se guarda sobre la inicial: en estas pruebas nadie la guardó antes.
+    api().get(`/api/recepcion/reservas/${codigo}/check-in`).set('Cookie', recepcion);
   const regla = (datos: object, cookie = local.administrador) =>
-    api()
-      .put('/api/ventana-de-llegada')
-      .set('Cookie', cookie)
-      .send({ ...datos, versionLeida: null });
+    api().put('/api/ventana-de-llegada').set('Cookie', cookie).send({ ...datos, versionLeida: null });
   const agenda = (cookie = recepcion) =>
     api().get('/api/agenda').set('Cookie', cookie).query({ fecha }).expect(200);
   const fila = (codigo: string) =>
-    prisma.reserva.findUniqueOrThrow({
-      where: { codigo },
-      include: { pagos: true },
-    });
+    prisma.reserva.findUniqueOrThrow({ where: { codigo }, include: { pagos: true } });
   const ahora = (hora: string) => {
     momento = enLima(fecha, hora);
   };
@@ -127,6 +117,7 @@ describe('Check-in de reserva', () => {
     expect(antes.body.titular).toEqual({
       id: titularId,
       identidadValidada: false,
+      tieneDocumento: true,
     });
     expect(despues.body).toMatchObject({
       tipo: 'ya-realizado',
@@ -159,7 +150,8 @@ describe('Check-in de reserva', () => {
     const codigo = await reservar({
       monto: '50.25',
       metodo: 'PLIN',
-      numeroOperacion: 'A9817',
+      numeroOperacion: 'PLIN9817',
+      evidenciaId: await nuevaEvidencia(),
     });
     await local.guardar('put', '/api/tarifas/FUTBOL_5', {
       precioDia: '65',
@@ -208,19 +200,19 @@ describe('Check-in de reserva', () => {
     const pagada = await reservar({
       monto: '80.00',
       metodo: 'YAPE',
-      numeroOperacion: 'PAGADO100',
+      numeroOperacion: '10020030',
+      evidenciaId: await nuevaEvidencia(),
     });
     const otra = await reservar(undefined, local.canchas[1].id);
     ahora('18:40');
     await cobrar(pagada).expect(200);
-    expect((await fila(pagada)).pagos.map(({ concepto }) => concepto)).toEqual([
-      'ADELANTO',
-    ]);
+    expect((await fila(pagada)).pagos.map(({ concepto }) => concepto)).toEqual(['ADELANTO']);
     await cobrar(otra, { monto: '40.00', metodo: 'PLIN' }).expect(400);
     await cobrar(otra, {
       monto: '40.00',
       metodo: 'PLIN',
-      numeroOperacion: 'pagado100',
+      numeroOperacion: '10020030',
+      evidenciaId: await nuevaEvidencia(),
     }).expect(409);
     expect(await fila(otra)).toMatchObject({
       estado: 'CONFIRMADA',
@@ -236,7 +228,8 @@ describe('Check-in de reserva', () => {
     const pago = {
       monto: '40.00',
       metodo: 'PLIN',
-      numeroOperacion: 'SALDO150',
+      numeroOperacion: 'SALDO1500',
+      evidenciaId: await nuevaEvidencia(),
     };
     const [a, b] = await Promise.all([
       cobrar(codigo, pago).expect(200),

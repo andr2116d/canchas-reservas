@@ -1,18 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CIFRADOR,
+  type Cifrador,
+} from '../../../../compartido/aplicacion/cifrador.port';
+import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
+import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
   RegistroDeCheckIn,
   ReservaParaCheckIn,
 } from '../../aplicacion/check-in-de-reserva.use-case';
-import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
-import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import {
   pagadoAplicableDeLasFilas,
   PAGOS_DEL_TURNO,
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { registrarPagoPresencialEn } from './registrar-pago-presencial';
 import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
 const CAMPOS = {
@@ -25,7 +30,13 @@ const CAMPOS = {
   venceEn: true,
   precio: true,
   checkInEn: true,
-  titular: { select: { id: true, identidadValidadaEn: true } },
+  titular: {
+    select: {
+      id: true,
+      identidadValidadaEn: true,
+      numeroDocumentoCifrado: true,
+    },
+  },
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   pagos: PAGOS_DEL_TURNO,
   recortes: RECORTES_DE_LA_RESERVA,
@@ -54,6 +65,7 @@ function aReserva({
     titular: {
       id: titular.id,
       identidadValidada: titular.identidadValidadaEn !== null,
+      tieneDocumento: titular.numeroDocumentoCifrado !== null,
     },
     precio: aMonto(precio),
     pagado: pagadoAplicableDeLasFilas(pagos, recortes),
@@ -64,7 +76,10 @@ function aReserva({
 
 @Injectable()
 export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+  ) {}
 
   async buscar(codigo: string) {
     const fila = await this.prisma.reserva.findUnique({
@@ -102,17 +117,13 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
         });
         if (cobro) {
           numeroOperacion = cobro.numeroOperacion;
-          await tx.pago.create({
-            data: {
-              reservaId: fila.id,
-              concepto: 'SALDO',
-              monto: cobro.monto.enSoles(),
-              redondeo: cobro.redondeo.enSoles(),
-              metodo: cobro.metodo,
-              numeroOperacion,
-              registradoPorId: recepcionistaId,
-              registradoEn: checkInEn,
-            },
+          await registrarPagoPresencialEn(tx, this.cifrador, {
+            reservaId: fila.id,
+            titularTieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
+            concepto: 'SALDO',
+            cobro,
+            registradoPorId: recepcionistaId,
+            registradoEn: checkInEn,
           });
         }
         return { tipo: 'realizado' as const, codigo, checkInEn };

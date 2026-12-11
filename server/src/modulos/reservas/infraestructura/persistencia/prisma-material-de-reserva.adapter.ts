@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CIFRADOR,
+  type Cifrador,
+} from '../../../../compartido/aplicacion/cifrador.port';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
@@ -26,6 +30,7 @@ const SELECT_RESERVA = {
   codigo: true,
   estado: true,
   venceEn: true,
+  titular: { select: { numeroDocumentoCifrado: true } },
   adicionalesPedidos: { select: { adicionalId: true } },
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
@@ -59,6 +64,7 @@ function aReservaParaEntrega(fila: FilaReserva): ReservaParaEntrega {
     pedidos: fila.adicionalesPedidos.map((p) => p.adicionalId),
     entregas: aEntregas(fila.materialesEntregados),
     tieneDevolucion: fila.devolucionDeMaterial !== null,
+    titularTieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
   };
 }
 
@@ -138,10 +144,13 @@ async function guardarEntrega(
 
 @Injectable()
 export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+  ) {}
 
   cobrar(solicitud: SolicitudDeCobroDeMaterial) {
-    return cobrarMaterialEnPrisma(this.prisma, solicitud);
+    return cobrarMaterialEnPrisma(this.prisma, this.cifrador, solicitud);
   }
 
   devolver({ codigo, recepcionistaId, preparar }: SolicitudDeDevolucion) {

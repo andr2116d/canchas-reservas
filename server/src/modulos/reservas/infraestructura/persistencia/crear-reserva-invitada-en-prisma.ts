@@ -34,7 +34,7 @@ export async function crearReservaInvitadaEn(tx: Prisma.TransactionClient, { dat
     rol: 'JUGADOR', estado: 'ACTIVO', canalAceptacionLegal: 'WEB_INVITADO',
     versionLegalAceptada: acceso.versionLegalAceptada, aceptacionLegalEn: ahora,
   }, select: { id: true } });
-  const expiradas = await crearReservaEn(tx, { ...datos, titularId: titular.id, creadaPorId: titular.id }, limites);
+  const { expiradas } = await crearReservaEn(tx, { ...datos, titularId: titular.id, creadaPorId: titular.id }, limites);
   const reserva = await tx.reserva.findUniqueOrThrow({ where: { codigo: datos.codigo }, select: { id: true, venceEn: true } });
   await tx.solicitudDeReservaInvitada.update({
     where: { id: fila.id }, data: { reservaId: reserva.id, venceEn: vencimientoParaGestionar(ahora) },

@@ -28,6 +28,7 @@ import {
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { registrarPagoPresencialEn } from './registrar-pago-presencial';
 
 const CAMPOS = {
   id: true,
@@ -40,6 +41,7 @@ const CAMPOS = {
     select: {
       id: true,
       identidadValidadaEn: true,
+      numeroDocumentoCifrado: true,
       ...COLUMNAS_DEL_AUTOR,
     },
   },
@@ -77,6 +79,7 @@ function aReserva(cifrador: Cifrador, fila: Fila): ReservaParaRecortar {
     titular: {
       id: fila.titular.id,
       identidadValidada: fila.titular.identidadValidadaEn !== null,
+      tieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
     },
     cliente: nombreDelAutor(cifrador, fila.titular),
     cancha: fila.cancha.nombre,
@@ -216,6 +219,7 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
     const contexto = {
       reservaId: fila.id,
       titularId: fila.titularId,
+      titularTieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
       recorteId: recorte.id,
       personalId,
       recortadaEn,
@@ -228,32 +232,29 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
 
   private async registrarCobroYEntrega(
     tx: Prisma.TransactionClient,
-    { reservaId, recorteId, personalId, recortadaEn, decision }: ContextoDeMovimientos,
+    c: ContextoDeMovimientos,
   ) {
+    const { decision } = c;
     if (decision.cobro) {
-      await tx.pago.create({
-        data: {
-          reservaId,
-          concepto: 'SALDO',
-          monto: decision.cobro.monto.enSoles(),
-          redondeo: decision.cobro.redondeo.enSoles(),
-          metodo: decision.cobro.metodo,
-          numeroOperacion: decision.cobro.numeroOperacion,
-          registradoPorId: personalId,
-          registradoEn: recortadaEn,
-        },
+      await registrarPagoPresencialEn(tx, this.cifrador, {
+        reservaId: c.reservaId,
+        titularTieneDocumento: c.titularTieneDocumento,
+        concepto: 'SALDO',
+        cobro: decision.cobro,
+        registradoPorId: c.personalId,
+        registradoEn: c.recortadaEn,
       });
     }
     if (decision.entregaEnElActo) {
       await tx.devolucionDeRecorte.create({
         data: {
-          recorteId,
+          recorteId: c.recorteId,
           monto: decision.entregaEnElActo.monto.enSoles(),
           redondeo: decision.entregaEnElActo.redondeo.enSoles(),
           metodo: decision.entregaEnElActo.metodo,
           numeroOperacion: decision.entregaEnElActo.numeroOperacion,
-          entregadaPorId: personalId,
-          entregadaEn: recortadaEn,
+          entregadaPorId: c.personalId,
+          entregadaEn: c.recortadaEn,
         },
       });
     }
@@ -290,6 +291,7 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
 interface ContextoDeMovimientos {
   reservaId: number;
   titularId: number;
+  titularTieneDocumento: boolean;
   recorteId: number;
   personalId: number;
   recortadaEn: Date;

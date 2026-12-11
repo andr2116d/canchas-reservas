@@ -2,7 +2,7 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 import {
-  validarCobro,
+  validarCobroPresencial,
   type CobroSolicitado,
 } from '../../../compartido/dominio/cobro';
 
@@ -36,7 +36,7 @@ export function validarCobroDeMaterial(
     );
   }
   const leerMonto = (texto: string) => Monto.crear(texto, 99_999_999_999_999);
-  return validarCobro(
+  return validarCobroPresencial(
     datos,
     (monto) => {
       if (monto.enSoles() !== cargo.total) {
