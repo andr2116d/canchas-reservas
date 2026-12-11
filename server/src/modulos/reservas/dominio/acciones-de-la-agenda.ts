@@ -8,6 +8,7 @@ export type AccionDeLaAgenda =
   | 'FINALIZAR'
   | 'CANCELAR'
   | 'QUITAR_TURNOS'
+  | 'CONTINUAR_TURNO'
   | 'REUBICAR'
   | 'GESTIONAR_MATERIAL';
 
@@ -24,7 +25,7 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
     'REUBICAR',
   ],
   // Una falla en pleno turno también se resuelve pasando la reserva a otra cancha.
-  EN_JUEGO: ['GESTIONAR_MATERIAL', 'QUITAR_TURNOS', 'FINALIZAR', 'REUBICAR'],
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'QUITAR_TURNOS', 'CONTINUAR_TURNO', 'FINALIZAR', 'REUBICAR'],
   EXPIRADA: [],
   CANCELADA: [],
   // Solo administración corrige una ausencia marcada por error.

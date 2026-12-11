@@ -3,7 +3,7 @@ import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { CancelacionModule } from '../cancelacion/api-cancelacion';
 import { ComprobantesModule } from '../comprobantes/api-comprobantes';
 import { AvisosModule } from '../avisos/api-avisos';
-import { DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
+import { ConsultarDisponibilidadUseCase, DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
 import { PlazoDePagoModule } from '../plazo-de-pago/api-plazo-de-pago';
 import {
   AVISOS_DE_RESERVA,
@@ -95,6 +95,10 @@ import { CorreoModule } from '../correo/api-correo';
 import { DesafiosModule } from '../desafios/api-desafios';
 import { ReservasInvitadasController } from './infraestructura/http/reservas-invitadas.controller';
 import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
+import { ContinuarTurnoUseCase } from './aplicacion/continuar-turno.use-case';
+import { REGISTRO_DE_CONTINUACION, type RegistroDeContinuacion } from './aplicacion/registro-de-continuacion.port';
+import { ContinuacionDeReservaController } from './infraestructura/http/continuacion-de-reserva.controller';
+import { PrismaRegistroDeContinuacionAdapter } from './infraestructura/persistencia/prisma-registro-de-continuacion.adapter';
 
 /** Reservas: el jugador separa un turno y ve la suya, vencen solas y el personal ve la agenda. */
 @Module({
@@ -115,6 +119,7 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     ReservasInvitadasController,
     AgendaController,
     ReservasDeRecepcionController,
+    ContinuacionDeReservaController,
     CheckInDeReservaController,
     MaterialDeReservaController,
     FinalizacionDeReservaController,
@@ -126,6 +131,13 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     ReubicacionDeReservaController,
   ],
   providers: [
+    { provide: REGISTRO_DE_CONTINUACION, useClass: PrismaRegistroDeContinuacionAdapter },
+    {
+      provide: ContinuarTurnoUseCase,
+      useFactory: (registro: RegistroDeContinuacion, mapa: ConsultarDisponibilidadUseCase, avisos: AvisosDeReserva, reloj: Reloj) =>
+        new ContinuarTurnoUseCase({ registro, mapa, avisos, reloj }),
+      inject: [REGISTRO_DE_CONTINUACION, ConsultarDisponibilidadUseCase, AVISOS_DE_RESERVA, RELOJ],
+    },
     {
       provide: FinalizarTurnoUseCase,
       useFactory: (registro: RegistroDeFinalizacion, reloj: Reloj) =>

@@ -18,6 +18,7 @@ import {
   leerFiltroDeLaAgenda,
 } from '../dominio/filtro-de-la-agenda';
 import { llegoAntesDelTurno } from '../dominio/llegada-antes-del-turno';
+import { sePuedeConsultarContinuacion } from '../dominio/continuacion-del-turno';
 import { sinLlegar } from '../dominio/reglas-de-la-ausencia';
 import { turnoSigueEnPie } from '../dominio/reglas-de-la-reubicacion';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
@@ -61,6 +62,7 @@ interface AccionesDisponibles {
   sinLlegar: boolean;
   corregirAusencia: boolean;
   quitarTurnos: boolean;
+  continuarTurno: boolean;
   reubicar: boolean;
 }
 
@@ -75,6 +77,7 @@ const DISPONIBLE: Record<
   FINALIZAR: ({ gestionarMaterial }) => gestionarMaterial,
   CANCELAR: () => true,
   QUITAR_TURNOS: ({ quitarTurnos }) => quitarTurnos,
+  CONTINUAR_TURNO: ({ continuarTurno }) => continuarTurno,
   REUBICAR: ({ reubicar }) => reubicar,
 };
 
@@ -279,6 +282,7 @@ export class ConsultarAgendaUseCase {
       sinLlegar: Boolean(llegada?.sinLlegar),
       corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
       quitarTurnos,
+      continuarTurno: puede.checkIn && sePuedeConsultarContinuacion(reserva, ahora),
       reubicar,
     });
     if (turno.venceEn) cambios.push(turno.venceEn.getTime());

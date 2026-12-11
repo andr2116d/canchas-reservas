@@ -9,7 +9,7 @@ import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error'
  */
 export async function exigirCanchaComoSeEligio(
   tx: Prisma.TransactionClient,
-  { canchaId, canchaElegida, inicio, fin }: ReservaNueva,
+  { canchaId, canchaElegida, inicio, fin }: Pick<ReservaNueva, 'canchaId' | 'canchaElegida' | 'inicio' | 'fin'>,
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM cancha WHERE id = ${canchaId} FOR SHARE`;
   const [cancha, bloqueos] = await Promise.all([

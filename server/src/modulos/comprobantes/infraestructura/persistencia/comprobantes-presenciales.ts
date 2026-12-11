@@ -23,6 +23,7 @@ const DEL_PAGO = {
   facturaRucCifrado: true,
   facturaRazonSocialCifrada: true,
   facturaDireccionCifrada: true,
+  ampliacion: { select: { cancha: true, inicio: true, fin: true } },
   reserva: {
     select: {
       id: true,
@@ -129,9 +130,9 @@ function mapearPago(
     intentoId: null,
     pagoId: fila.id,
     reservaId: fila.reserva.id,
-    cancha: fila.reserva.cancha.nombre,
-    inicio: fila.reserva.inicio,
-    fin: fila.reserva.fin,
+    cancha: fila.ampliacion?.cancha ?? fila.reserva.cancha.nombre,
+    inicio: fila.ampliacion?.inicio ?? fila.reserva.inicio,
+    fin: fila.ampliacion?.fin ?? fila.reserva.fin,
     monto: Monto.desdeCentimos(cobrado),
     conceptos: fila.concepto === 'MATERIAL' ? ['SALDO'] : [fila.concepto],
     descripcionPropia: esMaterial

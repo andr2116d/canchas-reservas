@@ -250,6 +250,16 @@ function detalleDeCompensacion(
   ];
 }
 
+function detalleDeAmpliacion(detalle: Record<string, unknown>): LineaDeDetalle[] {
+  const { cancha, inicio, fin, monto } = detalle;
+  return [
+    { campo: 'Cancha', antes: null, despues: texto(cancha) },
+    { campo: 'Turno agregado', antes: null,
+      despues: typeof inicio === 'string' && typeof fin === 'string' ? rangoEnLima(inicio, fin) : null },
+    { campo: 'Cobrado', antes: null, despues: typeof monto === 'string' ? enSoles(monto) : null },
+  ];
+}
+
 /** El detalle de cada acción sobre una reserva. */
 export function detalleDeReservas(
   accion: Accion,
@@ -258,6 +268,7 @@ export function detalleDeReservas(
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
   if (accion === 'FINALIZACION') return detalleDeFinalizacion(detalle);
   if (accion === 'RECORTE_DE_TURNOS') return detalleDeRecorte(detalle);
+  if (accion === 'AMPLIACION_DE_RESERVA') return detalleDeAmpliacion(detalle);
   if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
   if (accion === 'REUBICACION') return detalleDeReubicacion(detalle);
   if (accion === 'DEVOLUCION_ENTREGADA' || accion === 'CREDITO_HABILITADO')

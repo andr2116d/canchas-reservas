@@ -56,6 +56,7 @@ export interface RevisionDelCierre {
 
 /** Opciones al confirmar el cierre: otra hora real o liberar turnos que aún no empezaron. */
 export interface OpcionesDeCierre {
+  finVisto?: string;
   horaManual?: string;
   liberarTurnos?: boolean;
   /** Inicio del primer turno que recepción vio por liberar, para evitar cambios mientras confirmaba. */
@@ -182,6 +183,8 @@ export function decidirCierre(
   const normalizadas: OpcionesDeCierre =
     typeof opciones === 'string' ? { horaManual: opciones } : opciones;
   const revision = revisarCierre(reserva, ahora);
+  if (normalizadas.finVisto !== undefined && new Date(normalizadas.finVisto).getTime() !== revision.fin.getTime())
+    throw new ConflictoError('La hora de fin cambió. Revisa la reserva antes de finalizar.', {});
   const faltantes = Object.values(revision.faltantes);
   if (faltantes.length > 0)
     throw new ConflictoError(faltantes.join(' '), revision.faltantes);

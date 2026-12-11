@@ -6,6 +6,7 @@ export {
   ConsultarCanchasDelRangoUseCase,
 } from './aplicacion/consultar-canchas-del-rango.use-case';
 export type { EstadoDelTurno } from './dominio/estado-del-turno';
+export { turnoContiguo, type TurnoContiguo } from './aplicacion/turno-contiguo';
 export { DisponibilidadModule } from './disponibilidad.module';
 export {
   type FechasConsultables,

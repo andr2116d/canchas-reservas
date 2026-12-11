@@ -24,6 +24,7 @@ export class FinalizacionDeReservaController {
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.finalizar.registrar(codigo, sesion.usuarioId, {
+      finVisto: datos.finVisto,
       horaManual: datos.finReal,
       liberarTurnos: datos.liberarTurnos,
       liberarDesde: datos.liberarDesde,
