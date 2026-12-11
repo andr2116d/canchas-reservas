@@ -131,4 +131,40 @@ describe('describirRegistro de canchas, adicionales y cuentas', () => {
       ]);
     });
   });
+
+  describe('incidencias de caja', () => {
+    it('describe devoluciones en línea y reintentos de pagos y comprobantes', () => {
+      expect(
+        describirRegistro({
+          categoria: 'CAJA',
+          accion: 'DEVOLUCION_EN_LINEA',
+          sujeto: 'Reserva 7K3Q9X',
+          detalle: {
+            monto: '30.00',
+            motivo: 'CANCELACION',
+            estado: 'FALLIDA',
+            mensaje: 'Sin ventas en tránsito.',
+          },
+        }).detalle,
+      ).toEqual([
+        { campo: 'Monto', antes: null, despues: 'S/ 30.00' },
+        { campo: 'Motivo', antes: null, despues: 'Cancelación' },
+        { campo: 'Estado', antes: null, despues: 'Fallida' },
+        { campo: 'Detalle', antes: null, despues: 'Sin ventas en tránsito.' },
+      ]);
+
+      expect(
+        describirRegistro({
+          categoria: 'CAJA',
+          accion: 'REINTENTO_DE_COMPROBANTE',
+          sujeto: 'B001-00000014',
+          detalle: { tipo: 'BOLETA', reserva: '7K3Q9X', total: '40.00' },
+        }).detalle,
+      ).toEqual([
+        { campo: 'Comprobante', antes: null, despues: 'Boleta' },
+        { campo: 'Reserva', antes: null, despues: '7K3Q9X' },
+        { campo: 'Total', antes: null, despues: 'S/ 40.00' },
+      ]);
+    });
+  });
 });

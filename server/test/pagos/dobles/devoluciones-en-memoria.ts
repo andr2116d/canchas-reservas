@@ -31,4 +31,8 @@ export class DevolucionesEnMemoria implements DevolucionesEnLinea {
     else this.fallos.push(`${devolucion.id} ${resultado.mensaje}`);
     return { devolucion, resultado };
   }
+
+  reintentarFallida() {
+    return Promise.resolve({ tipo: 'NO_ENCONTRADA' as const });
+  }
 }

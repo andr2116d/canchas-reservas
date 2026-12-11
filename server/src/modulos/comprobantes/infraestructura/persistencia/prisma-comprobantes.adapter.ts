@@ -14,7 +14,9 @@ import type {
   DevolucionSinNota,
   OrigenDeDevolucionPresencial,
   RespuestaGuardada,
+  ResultadoDeReapertura,
 } from '../../aplicacion/comprobantes.port';
+import type { TipoDeComprobante } from '../../dominio/comprobante';
 import {
   cobrosEnLineaSinComprobante,
   devolucionesEnLineaSinNota,
@@ -191,4 +193,78 @@ export class PrismaComprobantesAdapter implements Comprobantes {
       },
     });
   }
+
+  reabrirParaEnvio(
+    id: number,
+    administradorId: number,
+    ahora: Date,
+  ): Promise<ResultadoDeReapertura> {
+    return this.prisma.$transaction(async (tx) => {
+      const fila = await bloquearComprobante(tx, id);
+      if (!fila) return { tipo: 'NO_ENCONTRADO' as const };
+      if (!esReintentable(fila)) return { tipo: 'NO_REINTENTABLE' as const };
+      await reiniciarYRegistrar(tx, id, administradorId, ahora);
+      return {
+        tipo: 'LISTO' as const,
+        comprobante: {
+          id: fila.id,
+          tipo: fila.tipo as TipoDeComprobante,
+          serie: fila.serie,
+          numero: fila.numero,
+          datosDelLocalId: fila.datos_del_local_id,
+          xml: this.cifrador.descifrar(fila.xml_cifrado, CONTEXTO.xml),
+        },
+      };
+    });
+  }
+}
+
+interface FilaBloqueada {
+  id: number;
+  tipo: string;
+  serie: string;
+  numero: number;
+  datos_del_local_id: number;
+  xml_cifrado: string;
+  estado: string;
+  intentos: number;
+}
+
+const esReintentable = (fila: FilaBloqueada) =>
+  fila.estado === 'rechazado' ||
+  (fila.estado === 'por_enviar' && fila.intentos >= MAXIMO_DE_ENVIOS);
+
+async function bloquearComprobante(
+  tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+  id: number,
+): Promise<FilaBloqueada | undefined> {
+  const [fila] = await tx.$queryRaw<FilaBloqueada[]>`
+    SELECT id, upper(tipo::text) AS tipo, serie, numero, datos_del_local_id,
+      xml_cifrado, estado::text AS estado, intentos
+    FROM comprobante
+    WHERE id = ${id}
+    FOR UPDATE`;
+  return fila;
+}
+
+async function reiniciarYRegistrar(
+  tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+  id: number,
+  administradorId: number,
+  ahora: Date,
+): Promise<void> {
+  await tx.comprobante.update({
+    where: { id },
+    data: {
+      estado: 'POR_ENVIAR',
+      codigoDeRespuesta: null,
+      mensajeDeRespuesta: null,
+      cdrCifrado: null,
+      intentos: 0,
+      ultimoIntentoEn: ahora,
+    },
+  });
+  await tx.reintentoDeIncidencia.create({
+    data: { comprobanteId: id, ejecutadoPorId: administradorId, ocurridoEn: ahora },
+  });
 }

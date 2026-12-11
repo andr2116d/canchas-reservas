@@ -11,6 +11,7 @@ import {
   type ComprobantesDelTitular,
 } from './aplicacion/comprobantes-del-titular.port';
 import { EmitirComprobantesUseCase } from './aplicacion/emitir-comprobantes.use-case';
+import { ReintentarComprobanteUseCase } from './aplicacion/reintentar-comprobante.use-case';
 import {
   EMISOR,
   type EmisorDeComprobantes,
@@ -87,7 +88,23 @@ const SIN_COMPROBANTES = {
       inject: [COMPROBANTES_DEL_TITULAR, EMISOR, SUNAT],
     },
     EmisionDeComprobantesTarea,
+    {
+      provide: ReintentarComprobanteUseCase,
+      useFactory: (
+        comprobantes: Comprobantes,
+        sunat: Sunat | null,
+        emisor: EmisorDeComprobantes,
+        reloj: Reloj,
+      ) =>
+        new ReintentarComprobanteUseCase({
+          comprobantes,
+          sunat,
+          emisor,
+          reloj,
+        }),
+      inject: [COMPROBANTES, SUNAT, EMISOR, RELOJ],
+    },
   ],
-  exports: [EmitirComprobantesUseCase],
+  exports: [EmitirComprobantesUseCase, ReintentarComprobanteUseCase],
 })
 export class ComprobantesModule {}

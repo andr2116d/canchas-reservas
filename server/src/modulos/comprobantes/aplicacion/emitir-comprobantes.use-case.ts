@@ -19,13 +19,9 @@ import type {
   Comprobantes,
   DevolucionSinNota,
   OrigenDeDevolucionPresencial,
-  RespuestaGuardada,
 } from './comprobantes.port';
-import type {
-  EmisorDeComprobantes,
-  RespuestaDeSunat,
-  Sunat,
-} from './sunat.port';
+import { respuestaAGuardar } from './respuesta-de-sunat';
+import type { EmisorDeComprobantes, Sunat } from './sunat.port';
 
 // Por vuelta, para que una vuelta no se alargue; lo que falte sigue en la próxima.
 const POR_VUELTA = 20;
@@ -43,24 +39,6 @@ interface Dependencias {
 
 const esperar = (milisegundos: number) =>
   new Promise<void>((listo) => setTimeout(listo, milisegundos));
-
-function aGuardar(respuesta: RespuestaDeSunat): RespuestaGuardada {
-  if (respuesta.tipo === 'EXCEPCION')
-    return {
-      estado: 'POR_ENVIAR',
-      codigo: null,
-      mensaje: respuesta.descripcion,
-      cdr: null,
-    };
-  const observaciones =
-    respuesta.tipo === 'ACEPTADO' ? respuesta.observaciones : [];
-  return {
-    estado: respuesta.tipo,
-    codigo: respuesta.codigo,
-    mensaje: [respuesta.descripcion, ...observaciones].join(' · '),
-    cdr: respuesta.cdr,
-  };
-}
 
 /**
  * Emite la boleta o factura de cada cobro en línea aprobado y la nota de crédito de cada
@@ -236,7 +214,7 @@ export class EmitirComprobantesUseCase {
       const respuesta = await this.d.sunat.enviar(archivo, pendiente.xml);
       await this.d.comprobantes.anotarRespuesta(
         pendiente.id,
-        aGuardar(respuesta),
+        respuestaAGuardar(respuesta),
         this.d.reloj.ahora(),
       );
       if (respuesta.tipo === 'RECHAZADO')
