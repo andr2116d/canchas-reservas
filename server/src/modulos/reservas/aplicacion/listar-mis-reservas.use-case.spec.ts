@@ -125,6 +125,26 @@ describe('Listar mis reservas', () => {
 
     expect(proximas).toEqual([]);
     expect(historial.reservas[0].estado).toBe('EXPIRADA');
+    expect(historial.reservas[0].saldo).toBe('0.00');
+  });
+
+  it('en el historial, canceladas, vencidas y ausentes no muestran saldo pendiente', async () => {
+    const cancelada = unaReserva('2026-11-25', '19:00', 'CANCELADA');
+    const ausente = unaReserva('2026-11-24', '19:00', 'AUSENTE');
+    const listar = preparar(
+      [cancelada, ausente],
+      new Map([
+        [cancelada.id, Monto.crear('30.00')],
+        [ausente.id, Monto.crear('40.00')],
+      ]),
+    );
+
+    const { historial } = await listar.ejecutar(JUGADOR, {});
+
+    expect(historial.reservas.map((r) => [r.estado, r.saldo])).toEqual([
+      ['CANCELADA', '0.00'],
+      ['AUSENTE', '0.00'],
+    ]);
   });
 
   it('no muestra las reservas de otra persona', async () => {

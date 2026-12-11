@@ -9,7 +9,10 @@ import {
   horaEnLima,
 } from '../../../compartido/dominio/momento-en-lima';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
-import { saldoDeLaReserva } from '../dominio/cuentas-de-la-reserva';
+import {
+  saldoDeLaReserva,
+  seCobraElSaldo,
+} from '../dominio/cuentas-de-la-reserva';
 import { estadoALaVista, horaDeFin } from '../dominio/reserva-a-la-vista';
 import type { EstadoDeReserva } from '../dominio/reserva.repository';
 import type { PagosDeReservas } from './pagos-de-reservas.port';
@@ -108,14 +111,17 @@ function enMiLista(
   pagado: Monto,
   ahora: Date,
 ): ReservaEnMiLista {
+  const estado = estadoALaVista(reserva, ahora);
   return {
     codigo: reserva.codigo,
-    estado: estadoALaVista(reserva, ahora),
+    estado,
     cancha: reserva.cancha,
     fecha: fechaEnLima(reserva.inicio),
     desde: horaEnLima(reserva.inicio),
     hasta: horaDeFin(reserva),
     precio: reserva.precio.enSoles(),
-    saldo: saldoDeLaReserva(reserva.precio, pagado).enSoles(),
+    saldo: seCobraElSaldo(estado)
+      ? saldoDeLaReserva(reserva.precio, pagado).enSoles()
+      : '0.00',
   };
 }
