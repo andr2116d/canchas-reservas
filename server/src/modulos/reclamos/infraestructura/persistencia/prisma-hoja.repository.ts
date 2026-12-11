@@ -186,6 +186,21 @@ export class PrismaHojaRepository implements HojaRepository {
     return fila ? this.recordar(fila) : undefined;
   }
 
+  async sinResponderHasta(fecha: string) {
+    const filas = await this.prisma.hojaDeReclamacion.findMany({
+      where: {
+        estado: { in: ['NUEVA', 'EN_ATENCION'] },
+        fechaLimite: { lte: new Date(`${fecha}T00:00:00.000Z`) },
+      },
+      orderBy: [{ fechaLimite: 'asc' }, { id: 'asc' }],
+      select: { anio: true, correlativo: true, fechaLimite: true },
+    });
+    return filas.map((fila) => ({
+      numero: NumeroDeHoja.de(fila.anio, fila.correlativo).texto,
+      fechaLimite: fila.fechaLimite.toISOString().slice(0, 10),
+    }));
+  }
+
   /** Solo la abre si sigue nueva: dos aperturas a la vez dejan un solo registro. */
   async registrarApertura(
     hoja: HojaDeReclamacion,

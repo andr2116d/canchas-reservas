@@ -18,6 +18,18 @@ export class PrismaAvisoRepository implements AvisoRepository {
     });
   }
 
+  async crearParaRolUnaVez(rol: RolUsuario, aviso: AvisoNuevo): Promise<void> {
+    const cuentas = await this.prisma.usuario.findMany({
+      where: { rol, estado: 'ACTIVO' },
+      select: { id: true },
+    });
+    // El índice único parcial de la base descarta el que ya existe para esa cuenta.
+    await this.prisma.aviso.createMany({
+      data: cuentas.map(({ id }) => ({ ...aviso, destinatarioId: id })),
+      skipDuplicates: true,
+    });
+  }
+
   async crearPara(usuarioId: number, aviso: AvisoNuevo): Promise<void> {
     await this.prisma.aviso.create({
       data: { ...aviso, destinatarioId: usuarioId },

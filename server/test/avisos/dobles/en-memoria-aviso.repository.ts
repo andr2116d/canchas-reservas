@@ -18,6 +18,18 @@ export class EnMemoriaAvisoRepository implements AvisoRepository {
       await this.crearPara(usuarioId, aviso);
   }
 
+  async crearParaRolUnaVez(rol: RolUsuario, aviso: AvisoNuevo): Promise<void> {
+    const yaLoTiene = (usuarioId: number) =>
+      this.avisos.some(
+        (a) =>
+          a.usuarioId === usuarioId &&
+          a.tipo === aviso.tipo &&
+          a.referencia === aviso.referencia,
+      );
+    for (const usuarioId of this.cuentasPorRol[rol] ?? [])
+      if (!yaLoTiene(usuarioId)) await this.crearPara(usuarioId, aviso);
+  }
+
   crearPara(usuarioId: number, aviso: AvisoNuevo): Promise<void> {
     this.avisos.push({
       ...aviso,
