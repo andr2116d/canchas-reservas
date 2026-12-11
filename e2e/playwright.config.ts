@@ -3,11 +3,12 @@ import { config as cargarEntorno } from "dotenv";
 import { DOMINIO_DE_PRUEBA } from "./soporte/personal-de-prueba";
 
 // La API y la web de pruebas usan puertos propios y la base `_pruebas`,
-// para no chocar con el entorno de desarrollo ni tocar sus datos.
+// para no chocar con el entorno de desarrollo ni tocar sus datos. Para correr dos
+// tandas a la vez, la otra usa `E2E_PUERTO_WEB` (y los dos siguientes) y otra base en `DATABASE_URL`.
 cargarEntorno({ path: "../server/.env", quiet: true });
-const PUERTO_API = 3101;
-const PUERTO_WEB = 3100;
-const PUERTO_APISPERU = 3102;
+const PUERTO_WEB = Number(process.env.E2E_PUERTO_WEB ?? 3100);
+const PUERTO_API = PUERTO_WEB + 1;
+const PUERTO_APISPERU = PUERTO_WEB + 2;
 const TOKEN_DE_APISPERU = "token-e2e";
 const baseDePruebas = new URL(process.env.DATABASE_URL ?? "");
 baseDePruebas.pathname = `${baseDePruebas.pathname.replace(/_pruebas$/, "")}_pruebas`;
