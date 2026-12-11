@@ -9,9 +9,14 @@ function saldoDeLaEntrega(nota: ComprobanteNuevo) {
       FROM devolucion_entregada d LEFT JOIN comprobante n ON n.devolucion_entregada_id = d.id
       WHERE d.id = ${nota.devolucionEntregadaId} GROUP BY d.id`;
   }
+  if (nota.devolucionDeRecorteId) {
+    return Prisma.sql`SELECT d.monto - COALESCE(SUM(n.total), 0) AS saldo
+      FROM devolucion_de_recorte d LEFT JOIN comprobante n ON n.devolucion_de_recorte_id = d.id
+      WHERE d.id = ${nota.devolucionDeRecorteId} GROUP BY d.id`;
+  }
   return Prisma.sql`SELECT d.monto - COALESCE(SUM(n.total), 0) AS saldo
-    FROM devolucion_de_recorte d LEFT JOIN comprobante n ON n.devolucion_de_recorte_id = d.id
-    WHERE d.id = ${nota.devolucionDeRecorteId} GROUP BY d.id`;
+    FROM devolucion_de_ausencia d LEFT JOIN comprobante n ON n.devolucion_de_ausencia_id = d.id
+    WHERE d.id = ${nota.devolucionDeAusenciaId} GROUP BY d.id`;
 }
 
 /** Revalida los saldos bajo el candado de la reserva antes de firmar y asignar un número. */

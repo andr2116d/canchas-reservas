@@ -10,7 +10,11 @@ import {
 
 type MovimientoGuardado = Omit<MovimientoDeCaja, 'centimos'> & {
   id: number;
-  origen: 'PAGO' | 'DEVOLUCION' | 'DEVOLUCION_DE_RECORTE';
+  origen:
+    | 'PAGO'
+    | 'DEVOLUCION'
+    | 'DEVOLUCION_DE_RECORTE'
+    | 'DEVOLUCION_DE_AUSENCIA';
   monto: Prisma.Decimal;
 };
 
@@ -42,6 +46,10 @@ export class PrismaCajaRepository {
       UNION ALL
       SELECT id, 'DEVOLUCION_DE_RECORTE' AS origen, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
       FROM devolucion_de_recorte d LEFT JOIN devolucion_de_recorte_en_cierre_de_caja a ON a.devolucion_id = d.id
+      WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
+      UNION ALL
+      SELECT id, 'DEVOLUCION_DE_AUSENCIA' AS origen, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
+      FROM devolucion_de_ausencia d LEFT JOIN devolucion_de_ausencia_en_cierre_de_caja a ON a.devolucion_id = d.id
       WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
       ORDER BY hora, concepto, id`;
     return movimientos.map(({ monto, ...movimiento }) => ({
@@ -83,6 +91,9 @@ export class PrismaCajaRepository {
     const devolucionesDeRecorte = movimientos
       .filter(({ origen }) => origen === 'DEVOLUCION_DE_RECORTE')
       .map(({ id }) => id);
+    const devolucionesDeAusencia = movimientos
+      .filter(({ origen }) => origen === 'DEVOLUCION_DE_AUSENCIA')
+      .map(({ id }) => id);
     if (pagos.length)
       await tx.pagoEnCierreDeCaja.createMany({
         data: pagos.map((pagoId) => ({ pagoId, cierreId })),
@@ -94,6 +105,13 @@ export class PrismaCajaRepository {
     if (devolucionesDeRecorte.length)
       await tx.devolucionDeRecorteEnCierreDeCaja.createMany({
         data: devolucionesDeRecorte.map((devolucionId) => ({
+          devolucionId,
+          cierreId,
+        })),
+      });
+    if (devolucionesDeAusencia.length)
+      await tx.devolucionDeAusenciaEnCierreDeCaja.createMany({
+        data: devolucionesDeAusencia.map((devolucionId) => ({
           devolucionId,
           cierreId,
         })),

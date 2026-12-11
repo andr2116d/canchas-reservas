@@ -80,6 +80,7 @@ export function cifrarComprobante(
     devolucionEnLineaId: nuevo.devolucionEnLineaId,
     devolucionEntregadaId: nuevo.devolucionEntregadaId ?? null,
     devolucionDeRecorteId: nuevo.devolucionDeRecorteId ?? null,
+    devolucionDeAusenciaId: nuevo.devolucionDeAusenciaId ?? null,
     referenciaId: nuevo.referenciaId,
     motivoDeLaNota: nuevo.motivoDeLaNota,
     fechaDeEmision: new Date(`${nuevo.fechaDeEmision}T00:00:00Z`),

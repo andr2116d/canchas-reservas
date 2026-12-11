@@ -43,6 +43,7 @@ export interface DevolucionSinNota {
   devolucionId: number | null;
   devolucionEntregadaId?: number | null;
   devolucionDeRecorteId?: number | null;
+  devolucionDeAusenciaId?: number | null;
   sustento?: string;
   reservaId: number;
   monto: Monto;
@@ -59,6 +60,7 @@ export interface ComprobanteNuevo {
   devolucionEnLineaId: number | null;
   devolucionEntregadaId?: number | null;
   devolucionDeRecorteId?: number | null;
+  devolucionDeAusenciaId?: number | null;
   referenciaId: number | null;
   motivoDeLaNota: MotivoDeLaNota | null;
   fechaDeEmision: string;
@@ -95,6 +97,7 @@ export interface RespuestaGuardada {
 export interface OrigenDeDevolucionPresencial {
   entregadaId?: number;
   recorteId?: number;
+  ausenciaId?: number;
 }
 
 export type ResultadoDeReapertura =
