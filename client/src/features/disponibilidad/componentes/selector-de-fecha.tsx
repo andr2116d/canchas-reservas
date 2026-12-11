@@ -41,7 +41,7 @@ export function SelectorDeFecha({ fecha, hoy, ultimaFecha, alElegir }: SelectorD
               onClick={() => alElegir(dia)}
               className="selector-de-fecha__dia group grid w-12 max-[359px]:w-10 justify-items-center rounded-xl py-1 transition-colors hover:bg-tiza focus-visible:outline-2 focus-visible:outline-botella aria-pressed:bg-cancha aria-pressed:text-papel aria-pressed:hover:bg-cancha"
             >
-              <span className="selector-de-fecha__nombre text-[0.7rem] font-semibold text-grava capitalize group-aria-pressed:text-capitan">{nombreCorto(dia, hoy)}</span>
+              <span className="selector-de-fecha__nombre text-xs font-semibold text-grava capitalize group-aria-pressed:text-capitan">{nombreCorto(dia, hoy)}</span>
               <span className="font-titular text-2xl leading-none font-extrabold tabular-nums">{numeroDelDia(dia)}</span>
             </button>
           ))}

@@ -21,7 +21,7 @@ function CabeceraDelTurno({ turno }: { turno: TurnoDelMapa }) {
     <th scope="row" className="py-1.5 pr-3 pl-4 text-left align-middle font-normal whitespace-nowrap">
       <span className="font-titular text-2xl leading-none font-extrabold tabular-nums">{turno.desde}</span>
       <span className="ml-1 text-xs text-grava tabular-nums">a {turno.hasta}</span>
-      {turno.corto && <span className="ml-1.5 rounded-full bg-tiza px-1.5 py-0.5 text-[0.65rem] font-bold text-grava">Turno corto</span>}
+      {turno.corto && <span className="ml-1.5 rounded-full bg-tiza px-1.5 py-0.5 text-xs font-bold text-grava">Turno corto</span>}
       <span className="mt-0.5 block text-xs text-grava tabular-nums">
         <strong className="text-sm text-tinta">{enSoles(turno.precio)}</strong> · {turno.adelanto ? `Adelanto ${enSoles(turno.adelanto)}` : "Adelanto por definir"}
       </span>
@@ -83,7 +83,7 @@ export function TablaDeTurnos({ canchas, turnos, inicioDeLaNoche, duracionDelTur
             {canchas.map((cancha) => (
               <th key={cancha.id} scope="col" className="px-1 py-3 align-bottom">
                 <span className="block text-sm font-bold">{cancha.nombre}</span>
-                <span className="block text-[0.7rem] font-medium text-grava">{cancha.tieneIluminacion ? "Con luz" : "Solo luz natural"}</span>
+                <span className="block text-xs font-medium text-grava">{cancha.tieneIluminacion ? "Con luz" : "Solo luz natural"}</span>
               </th>
             ))}
           </tr>
