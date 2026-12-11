@@ -71,6 +71,8 @@ export interface ResultadoDelRecorte {
   devolucionEnDinero: string;
   devolucionEnCredito: string;
   devolucionPorLaPasarela: string;
+  /** Lo pagado con crédito, que vuelve solo al crédito del cliente. */
+  devolucionAlCredito: string;
   entregadoEnElActo: boolean;
   cobradoEnElActo: string;
 }

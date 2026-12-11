@@ -94,6 +94,8 @@ export interface MiReserva {
     retenido: string;
     /** Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó. */
     devueltoASusMedios: string;
+    /** Lo pagado con crédito, que volvió solo al crédito. */
+    devueltoAlCredito: string;
     compensacion: { forma: FormaDeDevolucion; importe: string; entregado: string; pendiente: string; estado: EstadoDeCompensacion } | null;
   } | null;
 }

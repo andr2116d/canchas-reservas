@@ -114,21 +114,36 @@ describe("DesgloseDeCancelacion", () => {
   describe("a los medios con que se pagó", () => {
     const CON_QR: PrevisionDeCancelacion = {
       ...PREVISION,
-      formas: ["A_SUS_MEDIOS", "DINERO", "CREDITO"],
+      // Con tarjeta el server no ofrece «todo en recepción»: solo vuelve a ella o va como crédito.
+      formas: ["A_SUS_MEDIOS", "CREDITO"],
       aSusMedios: [
         { medio: "TARJETA", monto: "30.00", vuelveSolo: true },
         { medio: "BILLETERA", monto: "10.00", vuelveSolo: false },
       ],
     };
 
-    it("ofrece las tres formas y dice cuánto vuelve a cada medio, marcando lo pagado con QR", () => {
+    it("ofrece las formas que da el server y dice cuánto vuelve a cada medio, marcando lo pagado con QR", () => {
       render(<DesgloseDeCancelacion prevision={CON_QR} eleccion={{ forma: "A_SUS_MEDIOS" }} alElegir={() => undefined} />);
 
       expect(screen.getByRole("radio", { name: /^A los medios con que pagaste/ })).toBeChecked();
-      expect(screen.getByRole("radio", { name: /^Todo en recepción/ })).toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: /^Todo en recepción/ })).not.toBeInTheDocument();
       expect(screen.getByRole("radio", { name: /^Todo como crédito/ })).toBeInTheDocument();
       expect(screen.getByText("Tarjeta: S/ 30.00, vuelve sola")).toBeInTheDocument();
       expect(screen.getByText("Pagado con QR: S/ 10.00, no se devuelve al QR")).toBeInTheDocument();
+    });
+
+    it("lo pagado con crédito vuelve solo al crédito", () => {
+      const conCredito: PrevisionDeCancelacion = {
+        ...CON_QR,
+        aSusMedios: [
+          { medio: "CREDITO", monto: "10.00", vuelveSolo: true },
+          { medio: "EN_EL_LOCAL", monto: "30.00", vuelveSolo: false },
+        ],
+      };
+
+      render(<DesgloseDeCancelacion prevision={conCredito} eleccion={{ forma: "A_SUS_MEDIOS" }} alElegir={() => undefined} />);
+
+      expect(screen.getByText("Pagado con crédito: S/ 10.00, vuelve solo a tu crédito")).toBeInTheDocument();
     });
 
     it("pide elegir si lo pagado con QR va como crédito o en recepción", async () => {

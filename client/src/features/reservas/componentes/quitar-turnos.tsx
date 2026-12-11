@@ -85,6 +85,7 @@ function ConfirmacionFinal({ resultado, rutaDeVuelta }: { resultado: ResultadoDe
         {resultado.entregadoEnElActo && <p className="text-sm font-semibold text-cancha">Devolución entregada en el acto: {enSoles(resultado.devolucionEnDinero)}.</p>}
         {pendientePorDevolver && <p className="text-sm font-semibold text-amber-900">Quedó pendiente por devolver en recepción: {enSoles(resultado.devolucionEnDinero)}.</p>}
         {resultado.devolucionEnCredito !== "0.00" && <p className="text-sm font-semibold text-cancha">Crédito habilitado al instante: {enSoles(resultado.devolucionEnCredito)}.</p>}
+        {resultado.devolucionAlCredito !== "0.00" && <p className="text-sm font-semibold text-cancha">Volvió a su crédito lo pagado con crédito: {enSoles(resultado.devolucionAlCredito)}.</p>}
         {resultado.devolucionPorLaPasarela !== "0.00" && <p className="text-sm text-tinta">Devolución al medio en línea programada: {enSoles(resultado.devolucionPorLaPasarela)}.</p>}
         <div className="flex flex-wrap gap-2 pt-2">
           <Link href={rutaDeVuelta} className={BOTON_PRINCIPAL}>Volver a la agenda</Link>
