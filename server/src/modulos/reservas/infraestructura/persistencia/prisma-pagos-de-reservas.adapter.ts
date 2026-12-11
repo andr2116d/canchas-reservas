@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConflictoError } from '../../../../compartido/dominio/dominio.error';
-import type { Monto } from '../../../../compartido/dominio/monto.value-object';
+import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { PagosDeReservas } from '../../aplicacion/pagos-de-reservas.port';
@@ -13,15 +13,43 @@ export class PrismaPagosDeReservasAdapter implements PagosDeReservas {
 
   async pagadoPor(reservaIds: number[]): Promise<Map<number, Monto>> {
     if (reservaIds.length === 0) return new Map();
-    const pagos = await this.prisma.pago.groupBy({
-      by: ['reservaId'],
-      where: { reservaId: { in: reservaIds }, ...PAGOS_DEL_TURNO.where },
-      _sum: { monto: true },
-    });
+    const [pagos, recortes] = await Promise.all([
+      this.prisma.pago.groupBy({
+        by: ['reservaId'],
+        where: { reservaId: { in: reservaIds }, ...PAGOS_DEL_TURNO.where },
+        _sum: { monto: true },
+      }),
+      this.prisma.recorteDeReserva.groupBy({
+        by: ['reservaId'],
+        where: { reservaId: { in: reservaIds } },
+        _sum: {
+          retenido: true,
+          devolucionEnDinero: true,
+          devolucionEnCredito: true,
+          devolucionPorLaPasarela: true,
+        },
+      }),
+    ]);
+    const descuentos = new Map(
+      recortes.map(({ reservaId, _sum }) => [
+        reservaId,
+        (_sum.retenido ? aMonto(_sum.retenido).centimos : 0) +
+          (_sum.devolucionEnDinero ? aMonto(_sum.devolucionEnDinero).centimos : 0) +
+          (_sum.devolucionEnCredito ? aMonto(_sum.devolucionEnCredito).centimos : 0) +
+          (_sum.devolucionPorLaPasarela
+            ? aMonto(_sum.devolucionPorLaPasarela).centimos
+            : 0),
+      ]),
+    );
     return new Map(
-      pagos.flatMap(({ reservaId, _sum }) =>
-        _sum.monto ? [[reservaId, aMonto(_sum.monto)]] : [],
-      ),
+      pagos.flatMap(({ reservaId, _sum }) => {
+        if (!_sum.monto) return [];
+        const aplicable = Math.max(
+          aMonto(_sum.monto).centimos - (descuentos.get(reservaId) ?? 0),
+          0,
+        );
+        return [[reservaId, Monto.desdeCentimos(aplicable)]];
+      }),
     );
   }
 }

@@ -19,7 +19,12 @@ import type {
 } from '../../dominio/cancelacion-del-jugador';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  pagosDisponiblesParaPasarela,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
@@ -38,9 +43,15 @@ const CAMPOS = {
   // El material se cobra aparte y no se devuelve al cancelar.
   pagos: {
     ...PAGOS_DEL_TURNO,
-    select: { ...PAGOS_DEL_TURNO.select, metodo: true, intentoDePagoId: true },
+    select: {
+      ...PAGOS_DEL_TURNO.select,
+      metodo: true,
+      intentoDePagoId: true,
+      intentoDePago: { select: { devoluciones: { select: { monto: true } } } },
+    },
     orderBy: { id: 'asc' },
   },
+  recortes: RECORTES_DE_LA_RESERVA,
   turnos: {
     select: { id: true, inicio: true, adelanto: true },
     orderBy: { inicio: 'asc' },
@@ -158,12 +169,8 @@ function aReserva(fila: Fila): ReservaParaCancelar {
     inicio: fila.inicio,
     venceEn: fila.venceEn,
     adelanto: aMonto(fila.adelanto),
-    pagado: pagadoDeLasFilas(fila.pagos),
-    pagos: fila.pagos.map(({ metodo, monto, intentoDePagoId }) => ({
-      medio: metodo,
-      monto: aMonto(monto),
-      intentoId: intentoDePagoId,
-    })),
+    pagado: pagadoAplicableDeLasFilas(fila.pagos, fila.recortes),
+    pagos: pagosDisponiblesParaPasarela(fila.pagos),
     rangos: fila.reglaDeCancelacion.rangos,
     turnos: fila.turnos.map(({ inicio, adelanto }) => ({
       inicio,

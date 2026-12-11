@@ -1,10 +1,11 @@
 import { accionesPermitidas } from './acciones-de-la-agenda';
 
 describe('accionesPermitidas', () => {
-  it('una confirmada admite check-in, ausente, cancelar y reubicar', () => {
+  it('una confirmada admite check-in, ausente, quitar turnos, cancelar y reubicar', () => {
     expect(accionesPermitidas('CONFIRMADA')).toEqual([
       'CHECK_IN',
       'MARCAR_AUSENTE',
+      'QUITAR_TURNOS',
       'CANCELAR',
       'REUBICAR',
     ]);
@@ -17,9 +18,10 @@ describe('accionesPermitidas', () => {
     ]);
   });
 
-  it('una en juego se gestiona, se finaliza o se reubica', () => {
+  it('una en juego se gestiona, quita turnos, se finaliza o se reubica', () => {
     expect(accionesPermitidas('EN_JUEGO')).toEqual([
       'GESTIONAR_MATERIAL',
+      'QUITAR_TURNOS',
       'FINALIZAR',
       'REUBICAR',
     ]);

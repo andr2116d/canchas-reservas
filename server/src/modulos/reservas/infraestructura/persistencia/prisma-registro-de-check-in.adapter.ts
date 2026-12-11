@@ -7,7 +7,11 @@ import type {
 } from '../../aplicacion/check-in-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
@@ -24,6 +28,7 @@ const CAMPOS = {
   titular: { select: { id: true, identidadValidadaEn: true } },
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   pagos: PAGOS_DEL_TURNO,
+  recortes: RECORTES_DE_LA_RESERVA,
   ausencias: {
     where: { corregidaEn: { not: null } },
     select: { id: true },
@@ -36,6 +41,7 @@ type Fila = Prisma.ReservaGetPayload<{ select: typeof CAMPOS }>;
 function aReserva({
   precio,
   pagos,
+  recortes,
   ventanaDeLlegada,
   ausencias,
   titular,
@@ -50,7 +56,7 @@ function aReserva({
       identidadValidada: titular.identidadValidadaEn !== null,
     },
     precio: aMonto(precio),
-    pagado: pagadoDeLasFilas(pagos),
+    pagado: pagadoAplicableDeLasFilas(pagos, recortes),
     ventana: ventanaDeLlegada,
     ausenciaCorregida: ausencias.length > 0,
   };

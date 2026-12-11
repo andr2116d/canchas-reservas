@@ -7,6 +7,7 @@ export type AccionDeLaAgenda =
   | 'CORREGIR_AUSENCIA'
   | 'FINALIZAR'
   | 'CANCELAR'
+  | 'QUITAR_TURNOS'
   | 'REUBICAR'
   | 'GESTIONAR_MATERIAL';
 
@@ -15,9 +16,15 @@ const ACCIONES_POR_ESTADO: Record<EstadoDeReserva, AccionDeLaAgenda[]> = {
   PENDIENTE_DE_PAGO: ['CANCELAR', 'REUBICAR'],
   // Con un pago por validar se espera su resultado antes de tocar la reserva.
   PENDIENTE_DE_VALIDACION: [],
-  CONFIRMADA: ['CHECK_IN', 'MARCAR_AUSENTE', 'CANCELAR', 'REUBICAR'],
+  CONFIRMADA: [
+    'CHECK_IN',
+    'MARCAR_AUSENTE',
+    'QUITAR_TURNOS',
+    'CANCELAR',
+    'REUBICAR',
+  ],
   // Una falla en pleno turno también se resuelve pasando la reserva a otra cancha.
-  EN_JUEGO: ['GESTIONAR_MATERIAL', 'FINALIZAR', 'REUBICAR'],
+  EN_JUEGO: ['GESTIONAR_MATERIAL', 'QUITAR_TURNOS', 'FINALIZAR', 'REUBICAR'],
   EXPIRADA: [],
   CANCELADA: [],
   // Solo administración corrige una ausencia marcada por error.

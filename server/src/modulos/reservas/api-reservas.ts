@@ -6,5 +6,7 @@ export {
 export { ReservasModule } from './reservas.module';
 export {
   PAGOS_DEL_TURNO,
+  RECORTES_DE_LA_RESERVA,
+  descuentoDeRecortes,
   pagadoDeLasFilas,
 } from './infraestructura/persistencia/pagos-del-turno';

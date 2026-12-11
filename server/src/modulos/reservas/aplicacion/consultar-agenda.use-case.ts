@@ -60,6 +60,7 @@ interface AccionesDisponibles {
   gestionarMaterial: boolean;
   sinLlegar: boolean;
   corregirAusencia: boolean;
+  quitarTurnos: boolean;
   reubicar: boolean;
 }
 
@@ -73,6 +74,7 @@ const DISPONIBLE: Record<
   CORREGIR_AUSENCIA: ({ corregirAusencia }) => corregirAusencia,
   FINALIZAR: ({ gestionarMaterial }) => gestionarMaterial,
   CANCELAR: () => true,
+  QUITAR_TURNOS: ({ quitarTurnos }) => quitarTurnos,
   REUBICAR: ({ reubicar }) => reubicar,
 };
 
@@ -243,36 +245,46 @@ export class ConsultarAgendaUseCase {
     const pagos = await this.pagos.pagadoPor(reservas.map((r) => r.id));
     const cambios: number[] = [];
     const esHoy = fecha === fechaEnLima(ahora);
-    const checkInHoy = puede.checkIn && esHoy;
-    const dia = { checkInHoy, esHoy };
-    const turnos = reservas.map((reserva) => {
-      const estado = estadoALaVista(reserva, ahora);
-      const llegada =
-        estado === 'CONFIRMADA' ? llegadaDe(reserva, ahora) : undefined;
-      if (llegada)
-        cambios.push(...cambiosDeLaLlegada(llegada, reserva.fin, ahora, dia));
-      // Solo recepción reubica, y solo mientras el turno no termine.
-      const reubicar = puede.checkIn && turnoSigueEnPie(reserva.fin, ahora);
-      if (reubicar && accionesPermitidas(estado).includes('REUBICAR'))
-        cambios.push(reserva.fin.getTime());
-      const turno = aTurno(reserva, pagos.get(reserva.id) ?? SIN_PAGOS, ahora, {
-        checkIn: checkInHoy && Boolean(llegada?.checkIn),
-        gestionarMaterial: puede.checkIn,
-        sinLlegar: Boolean(llegada?.sinLlegar),
-        corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
-        reubicar,
-      });
-      if (turno.venceEn) cambios.push(turno.venceEn.getTime());
-      if (turno.llegoEn) cambios.push(reserva.inicio.getTime());
-      if (puede.checkIn && estado === 'EN_JUEGO')
-        cambios.push(
-          proximoCambioDeCierre(reserva.fin, turno.minutosPendienteDeCierre),
-        );
-      return turno;
-    });
+    const contexto = { ahora, puede, dia: { checkInHoy: puede.checkIn && esHoy, esHoy } };
+    const turnos = reservas.map((r) =>
+      this.evaluarReserva(r, pagos.get(r.id) ?? SIN_PAGOS, contexto, cambios),
+    );
     return {
       turnos,
       proximoCambio: cambios.length ? new Date(Math.min(...cambios)) : null,
     };
+  }
+
+  private evaluarReserva(
+    reserva: ReservaDeLaAgenda,
+    pagado: Monto,
+    { ahora, puede, dia }: { ahora: Date; puede: { checkIn: boolean; corregirAusencia: boolean }; dia: { checkInHoy: boolean; esHoy: boolean } },
+    cambios: number[],
+  ) {
+    const estado = estadoALaVista(reserva, ahora);
+    const llegada = estado === 'CONFIRMADA' ? llegadaDe(reserva, ahora) : undefined;
+    if (llegada) cambios.push(...cambiosDeLaLlegada(llegada, reserva.fin, ahora, dia));
+    const reubicar = puede.checkIn && turnoSigueEnPie(reserva.fin, ahora);
+    if (reubicar && accionesPermitidas(estado).includes('REUBICAR'))
+      cambios.push(reserva.fin.getTime());
+    const inicioDelUltimo = reserva.inicioDelUltimoTurno ?? reserva.inicio;
+    const quitarTurnos =
+      inicioDelUltimo.getTime() > reserva.inicio.getTime() &&
+      inicioDelUltimo.getTime() > ahora.getTime();
+    if (quitarTurnos && accionesPermitidas(estado).includes('QUITAR_TURNOS'))
+      cambios.push(inicioDelUltimo.getTime());
+    const turno = aTurno(reserva, pagado, ahora, {
+      checkIn: dia.checkInHoy && Boolean(llegada?.checkIn),
+      gestionarMaterial: puede.checkIn,
+      sinLlegar: Boolean(llegada?.sinLlegar),
+      corregirAusencia: puede.corregirAusencia && estado === 'AUSENTE',
+      quitarTurnos,
+      reubicar,
+    });
+    if (turno.venceEn) cambios.push(turno.venceEn.getTime());
+    if (turno.llegoEn) cambios.push(reserva.inicio.getTime());
+    if (puede.checkIn && estado === 'EN_JUEGO')
+      cambios.push(proximoCambioDeCierre(reserva.fin, turno.minutosPendienteDeCierre));
+    return turno;
   }
 }

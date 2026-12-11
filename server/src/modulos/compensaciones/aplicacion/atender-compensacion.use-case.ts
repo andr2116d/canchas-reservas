@@ -64,7 +64,7 @@ export class RegistrarDevolucionUseCase {
   constructor(
     private readonly registro: Pick<
       RegistroDeCompensaciones,
-      'registrarDevolucion'
+      'registrarDevolucion' | 'registrarDevolucionDeRecorte'
     >,
     private readonly avisos: Pick<AvisosDeCompensacion, 'devolucionRegistrada'>,
     private readonly reloj: Reloj,
@@ -84,6 +84,32 @@ export class RegistrarDevolucionUseCase {
     await this.avisos.devolucionRegistrada(codigo, atendida.titularId);
     return {
       codigo,
+      entregado: atendida.entregado.enSoles(),
+      pendiente: porEntregar(atendida).enSoles(),
+      estado: estadoDeCompensacion({
+        ...atendida,
+        forma: 'DINERO',
+        creditoHabilitado: false,
+      }),
+    };
+  }
+
+  async ejecutarDeRecorte(
+    recorteId: number,
+    personalId: number,
+    solicitada: CobroSolicitado,
+  ) {
+    if (!Number.isInteger(recorteId) || recorteId <= 0 || !this.registro.registrarDevolucionDeRecorte)
+      throw new CompensacionNoEncontradaError();
+    const atendida = await this.registro.registrarDevolucionDeRecorte(
+      recorteId,
+      { personalId, en: this.reloj.ahora() },
+      (compensacion) => decidirDevolucion(compensacion, solicitada),
+    );
+    await this.avisos.devolucionRegistrada(atendida.codigo, atendida.titularId);
+    return {
+      recorteId,
+      codigo: atendida.codigo,
       entregado: atendida.entregado.enSoles(),
       pendiente: porEntregar(atendida).enSoles(),
       estado: estadoDeCompensacion({

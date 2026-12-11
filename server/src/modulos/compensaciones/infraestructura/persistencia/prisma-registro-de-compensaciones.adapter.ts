@@ -25,6 +25,10 @@ import type {
   CompensacionEnLista,
   RegistroDeCompensaciones,
 } from '../../dominio/registro-de-compensaciones.repository';
+import {
+  entregarDevolucionDeRecorte,
+  recortesPendientes,
+} from './compensaciones-de-recortes';
 
 // Lo pendiente de un local no llega a tanto; el tope solo evita una consulta sin límite.
 const TOPE_DE_PENDIENTES = 500;
@@ -58,6 +62,11 @@ const CAMPOS = {
 type Fila = Prisma.CancelacionDeReservaGetPayload<{ select: typeof CAMPOS }>;
 type Transaccion = Prisma.TransactionClient;
 
+const sumarEntregado = (filas: { monto: Prisma.Decimal }[]) =>
+  Monto.desdeCentimos(
+    filas.reduce((suma, { monto }) => suma + aMonto(monto).centimos, 0),
+  );
+
 function aCompensacion(fila: Fila): CompensacionPorAtender {
   const enCredito = fila.devolucionEnCredito.greaterThan(0);
   return {
@@ -65,14 +74,20 @@ function aCompensacion(fila: Fila): CompensacionPorAtender {
     importe: aMonto(
       enCredito ? fila.devolucionEnCredito : fila.devolucionEnDinero,
     ),
-    entregado: Monto.desdeCentimos(
-      fila.devoluciones.reduce(
-        (suma, { monto }) => suma + aMonto(monto).centimos,
-        0,
-      ),
-    ),
+    entregado: sumarEntregado(fila.devoluciones),
     creditoHabilitado: fila.credito !== null,
   };
+}
+
+const OPERACION_REPETIDA = 'El número de operación ya se usó en otra devolución.';
+
+function relanzarSiOperacionRepetida(error: unknown, indice: string): never {
+  if (indiceUnicoViolado(error) === indice) {
+    throw new ConflictoError(OPERACION_REPETIDA, {
+      numeroOperacion: OPERACION_REPETIDA,
+    });
+  }
+  throw error;
 }
 
 const sinAtender = (c: CompensacionPorAtender) =>
@@ -89,18 +104,21 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
   ) {}
 
   async pendientes(): Promise<CompensacionEnLista[]> {
-    const filas = await this.prisma.cancelacionDeReserva.findMany({
-      where: {
-        OR: [
-          { devolucionEnDinero: { gt: 0 } },
-          { devolucionEnCredito: { gt: 0 }, credito: null },
-        ],
-      },
-      select: CAMPOS,
-      orderBy: [{ canceladaEn: 'asc' }, { reservaId: 'asc' }],
-      take: TOPE_DE_PENDIENTES,
-    });
-    return filas
+    const [filas, deRecortes] = await Promise.all([
+      this.prisma.cancelacionDeReserva.findMany({
+        where: {
+          OR: [
+            { devolucionEnDinero: { gt: 0 } },
+            { devolucionEnCredito: { gt: 0 }, credito: null },
+          ],
+        },
+        select: CAMPOS,
+        orderBy: [{ canceladaEn: 'asc' }, { reservaId: 'asc' }],
+        take: TOPE_DE_PENDIENTES,
+      }),
+      recortesPendientes(this.prisma, this.cifrador),
+    ]);
+    const deCancelaciones = filas
       .map((fila) => ({ fila, compensacion: aCompensacion(fila) }))
       .filter(({ compensacion }) => sinAtender(compensacion))
       .map(({ fila, compensacion }) => ({
@@ -116,6 +134,9 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
           ? metodoDelLocal(fila.reserva.pagos[0].metodo)
           : null,
       }));
+    return [...deCancelaciones, ...deRecortes].sort(
+      (a, b) => a.canceladaEn.getTime() - b.canceladaEn.getTime(),
+    );
   }
 
   async registrarDevolucion(
@@ -148,19 +169,19 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
         };
       });
     } catch (error) {
-      if (
-        indiceUnicoViolado(error) ===
-        'devolucion_entregada_numero_operacion_key'
-      )
-        throw new ConflictoError(
-          'El número de operación ya se usó en otra devolución.',
-          {
-            numeroOperacion:
-              'El número de operación ya se usó en otra devolución.',
-          },
-        );
-      throw error;
+      relanzarSiOperacionRepetida(
+        error,
+        'devolucion_entregada_numero_operacion_key',
+      );
     }
+  }
+
+  registrarDevolucionDeRecorte(
+    recorteId: number,
+    quien: { personalId: number; en: Date },
+    decidir: (compensacion: CompensacionPorAtender) => Cobro,
+  ): Promise<CompensacionAtendida & { codigo: string }> {
+    return entregarDevolucionDeRecorte(this.prisma, recorteId, quien, decidir);
   }
 
   habilitarCredito(

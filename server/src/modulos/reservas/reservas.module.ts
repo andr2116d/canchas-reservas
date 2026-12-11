@@ -84,6 +84,8 @@ import {
 import { CorreccionDeAusenciaController } from './infraestructura/http/correccion-de-ausencia.controller';
 import { PrismaRegistroDeAusenciasAdapter } from './infraestructura/persistencia/prisma-registro-de-ausencias.adapter';
 import { ReubicacionDeReservaController } from './infraestructura/http/reubicacion-de-reserva.controller';
+import { RecorteDeTurnosController } from './infraestructura/http/recorte-de-turnos.controller';
+import { PROVEEDORES_DE_RECORTE } from './proveedores-de-recorte';
 import { PROVEEDORES_DE_RESERVAR } from './proveedores-de-reservar';
 import { PROVEEDORES_DE_REUBICACION } from './proveedores-de-reubicacion';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
@@ -110,6 +112,7 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     CorreccionDeAusenciaController,
     CancelacionDeReservaController,
     CancelacionEnRecepcionController,
+    RecorteDeTurnosController,
     ReubicacionDeReservaController,
   ],
   providers: [
@@ -148,6 +151,7 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     },
     AusenciaDeReservaUseCase,
     ...PROVEEDORES_DE_REUBICACION,
+    ...PROVEEDORES_DE_RECORTE,
     {
       provide: REGISTRO_DE_CANCELACIONES,
       useClass: PrismaRegistroDeCancelacionesAdapter,

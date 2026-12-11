@@ -8,6 +8,8 @@ export type MotivoDeCancelacion = 'A_PEDIDO_DEL_CLIENTE' | 'FALLA_DEL_LOCAL';
 
 /** Una compensación por atender, con lo que recepción necesita para entregarla. */
 export interface CompensacionEnLista extends CompensacionPorAtender {
+  /** Presente cuando la devolución pendiente viene de quitar turnos y no de cancelar entera la reserva. */
+  recorteId?: number;
   codigo: string;
   cliente: { nombre: string; celular: string | null };
   cancha: string;
@@ -37,6 +39,13 @@ export interface RegistroDeCompensaciones {
     quien: { personalId: number; en: Date },
     decidir: (compensacion: CompensacionPorAtender) => Cobro,
   ): Promise<CompensacionAtendida>;
+
+  /** Con el recorte bloqueado, decide y guarda una entrega de dinero pendiente. */
+  registrarDevolucionDeRecorte?(
+    recorteId: number,
+    quien: { personalId: number; en: Date },
+    decidir: (compensacion: CompensacionPorAtender) => Cobro,
+  ): Promise<CompensacionAtendida & { codigo: string }>;
 
   /** Con la cancelación bloqueada, exige que se pueda y habilita el crédito al titular. */
   habilitarCredito(

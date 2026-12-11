@@ -10,6 +10,7 @@ import {
 
 type MovimientoGuardado = Omit<MovimientoDeCaja, 'centimos'> & {
   id: number;
+  origen: 'PAGO' | 'DEVOLUCION' | 'DEVOLUCION_DE_RECORTE';
   monto: Prisma.Decimal;
 };
 
@@ -30,13 +31,17 @@ export class PrismaCajaRepository {
     // Una sentencia da a ambas fuentes el mismo corte de movimientos confirmados. Cuenta el
     // dinero que pasó por la caja: el redondeo en efectivo baja un cobro y sube una devolución.
     const movimientos = await tx.$queryRaw<MovimientoGuardado[]>`
-      SELECT id, upper(concepto::text) AS concepto, upper(metodo::text) AS metodo,
+      SELECT id, 'PAGO' AS origen, upper(concepto::text) AS concepto, upper(metodo::text) AS metodo,
         monto - redondeo AS monto, numero_operacion AS "numeroOperacion", registrado_en AS hora
       FROM pago p LEFT JOIN pago_en_cierre_de_caja a ON a.pago_id = p.id
       WHERE registrado_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
       UNION ALL
-      SELECT id, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
+      SELECT id, 'DEVOLUCION' AS origen, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
       FROM devolucion_entregada d LEFT JOIN devolucion_en_cierre_de_caja a ON a.devolucion_id = d.id
+      WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
+      UNION ALL
+      SELECT id, 'DEVOLUCION_DE_RECORTE' AS origen, 'DEVOLUCION', upper(metodo::text), monto + redondeo, numero_operacion, entregada_en
+      FROM devolucion_de_recorte d LEFT JOIN devolucion_de_recorte_en_cierre_de_caja a ON a.devolucion_id = d.id
       WHERE entregada_por_id = ${titularId} AND a.cierre_id IS NOT DISTINCT FROM ${cierreId}::int
       ORDER BY hora, concepto, id`;
     return movimientos.map(({ monto, ...movimiento }) => ({
@@ -57,7 +62,7 @@ export class PrismaCajaRepository {
       .update(
         JSON.stringify([
           anterior?.id,
-          movimientos.map(({ concepto, id }) => [concepto, id]),
+          movimientos.map(({ origen, id }) => [origen, id]),
         ]),
       )
       .digest('hex');
@@ -70,10 +75,13 @@ export class PrismaCajaRepository {
     movimientos: Awaited<ReturnType<PrismaCajaRepository['movimientos']>>,
   ) {
     const pagos = movimientos
-      .filter(({ concepto }) => concepto !== 'DEVOLUCION')
+      .filter(({ origen }) => origen === 'PAGO')
       .map(({ id }) => id);
     const devoluciones = movimientos
-      .filter(({ concepto }) => concepto === 'DEVOLUCION')
+      .filter(({ origen }) => origen === 'DEVOLUCION')
+      .map(({ id }) => id);
+    const devolucionesDeRecorte = movimientos
+      .filter(({ origen }) => origen === 'DEVOLUCION_DE_RECORTE')
       .map(({ id }) => id);
     if (pagos.length)
       await tx.pagoEnCierreDeCaja.createMany({
@@ -82,6 +90,13 @@ export class PrismaCajaRepository {
     if (devoluciones.length)
       await tx.devolucionEnCierreDeCaja.createMany({
         data: devoluciones.map((devolucionId) => ({ devolucionId, cierreId })),
+      });
+    if (devolucionesDeRecorte.length)
+      await tx.devolucionDeRecorteEnCierreDeCaja.createMany({
+        data: devolucionesDeRecorte.map((devolucionId) => ({
+          devolucionId,
+          cierreId,
+        })),
       });
   }
 }

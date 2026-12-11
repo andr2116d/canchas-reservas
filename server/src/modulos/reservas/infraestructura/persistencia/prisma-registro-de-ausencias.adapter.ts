@@ -17,7 +17,11 @@ import type {
   ReservaParaAusencia,
 } from '../../aplicacion/ausencia-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
 import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
 import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
@@ -34,6 +38,7 @@ const CAMPOS = {
   cancha: { select: { nombre: true } },
   titular: { select: COLUMNAS_DEL_AUTOR },
   pagos: PAGOS_DEL_TURNO,
+  recortes: RECORTES_DE_LA_RESERVA,
   // La única ausencia sin corregir, si la hay.
   ausencias: {
     where: { corregidaEn: null },
@@ -145,6 +150,7 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
     cancha,
     titular,
     pagos,
+    recortes,
     ventanaDeLlegada,
     ausencias,
     turnos,
@@ -156,7 +162,7 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
       ventana: ventanaDeLlegada,
       cancha: cancha.nombre,
       cliente: nombreDelAutor(this.cifrador, titular),
-      pagado: pagadoDeLasFilas(pagos),
+      pagado: pagadoAplicableDeLasFilas(pagos, recortes),
       ausenteDesde: ausencias[0]?.marcadaEn ?? null,
     };
   }
