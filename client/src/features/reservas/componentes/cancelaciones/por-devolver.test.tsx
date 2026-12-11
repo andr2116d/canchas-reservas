@@ -27,6 +27,8 @@ function unaCompensacion(cambios: Partial<CompensacionPendiente> = {}): Compensa
     pendiente: "40.00",
     estado: "PENDIENTE",
     metodoDelPago: "EFECTIVO",
+    devolverHasta: "2026-12-22",
+    diasHabilesRestantes: 14,
     ...cambios,
   };
 }
@@ -52,6 +54,21 @@ describe("PorDevolver", () => {
     expect(enDinero).toHaveTextContent("Falta entregar S/ 40.00");
     expect(enDinero).toHaveTextContent("Pagó en efectivo");
     expect(within(await tarjeta("CRD234")).getByRole("button", { name: "Habilitar crédito" })).toBeInTheDocument();
+  });
+
+  it("dice cuántos días hábiles quedan del plazo para devolver y hasta qué día", async () => {
+    mostrar([unaCompensacion(), unaCompensacion({ codigo: "TRD234", diasHabilesRestantes: 2 })]);
+
+    expect(await tarjeta("DNR234")).toHaveTextContent("Quedan 14 días hábiles para devolver, hasta el 22/12");
+    expect(within(await tarjeta("TRD234")).getByText(/Quedan 2 días hábiles/)).toHaveClass("text-[#7a4d00]");
+  });
+
+  it("si el plazo venció lo dice en rojo con los días hábiles de atraso", async () => {
+    mostrar([unaCompensacion({ diasHabilesRestantes: -2 })]);
+
+    const aviso = within(await tarjeta("DNR234")).getByText(/Venció el 22\/12/);
+    expect(aviso).toHaveTextContent("Venció el 22/12, hace 2 días hábiles");
+    expect(aviso).toHaveClass("text-error");
   });
 
   it("sin nada pendiente lo dice", async () => {

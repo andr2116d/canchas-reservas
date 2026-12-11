@@ -32,6 +32,10 @@ export interface CompensacionPendiente {
   pendiente: string;
   estado: EstadoDeCompensacion;
   metodoDelPago: MetodoDelLocal | null;
+  /** Fecha de Lima en que vence el plazo de 15 días hábiles para devolver. */
+  devolverHasta: string;
+  /** 0 el día que vence y negativo si ya venció. */
+  diasHabilesRestantes: number;
 }
 
 /** Una reserva por jugar que una emergencia dejó sin cancha. */
