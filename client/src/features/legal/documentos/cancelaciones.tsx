@@ -75,13 +75,13 @@ const COMO_SE_DEVUELVE: ApartadoLegal[] = [
     titulo: "¿Cómo recibo lo que se devuelve?",
     contenido: (
       <>
-        <p>Si reservaste con cuenta, al cancelar eliges una de estas formas. Nunca te imponemos el crédito.</p>
+        <p>Si reservaste con cuenta, al cancelar eliges una de estas formas. Lo que pagaste en dinero nunca te lo imponemos como crédito.</p>
         <ul>
-          <li><strong>A los medios con que pagaste:</strong> lo pagado en la web con tarjeta vuelve a esa tarjeta y lo pagado con Yape vuelve a ese Yape, solos. Si pagaste en varias partes, cada medio recibe como máximo lo que se le cobró.</li>
-          <li><strong>Todo en recepción:</strong> te lo entregamos en el local, en efectivo, Yape o Plin, cuando vas con tu documento de identidad.</li>
+          <li><strong>A los medios con que pagaste:</strong> lo pagado en la web con tarjeta vuelve a esa tarjeta y lo pagado con Yape vuelve a ese Yape, solos. Lo pagado con crédito vuelve a tu crédito. Si pagaste en varias partes, cada medio recibe como máximo lo que se le cobró.</li>
+          <li><strong>Todo en recepción:</strong> te lo entregamos en el local, en efectivo, Yape o Plin, cuando vas con tu documento de identidad. No se ofrece si algo de lo que se devuelve se pagó con tarjeta o con crédito.</li>
           <li><strong>Todo como crédito:</strong> para pagar el adelanto de otra reserva. No vence. Se ofrece si la regla de tu reserva lo permite.</li>
         </ul>
-        <p>Por seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta, o se entrega en persona en recepción: nunca lo enviamos a otra cuenta o a otro número que se escriba en la web.</p>
+        <p>Por seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito: nunca se entrega en efectivo ni lo enviamos a otra cuenta o a otro número que se escriba en la web. Lo pagado con crédito vuelve siempre como crédito: no se entrega en dinero.</p>
         <p>Si reservaste sin cuenta, la devolución vuelve solo al medio en línea con que pagaste (tarjeta o Yape): no se ofrece crédito ni retiro en recepción.</p>
       </>
     ),
@@ -89,7 +89,7 @@ const COMO_SE_DEVUELVE: ApartadoLegal[] = [
   {
     id: "qr",
     titulo: "¿Y si pagué con QR?",
-    contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Si reservaste con cuenta, esa parte se devuelve como crédito o en recepción, como elijas (o en recepción si tu regla no ofrece crédito); lo mismo vale para lo pagado en el local o con crédito. Si reservaste sin cuenta, esa parte se devuelve en dinero. Te lo avisamos antes de que pagues con QR.</p>,
+    contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Si reservaste con cuenta, esa parte se devuelve como crédito o en recepción, como elijas (o en recepción si tu regla no ofrece crédito); lo mismo vale para lo pagado en el local. Si reservaste sin cuenta, esa parte se devuelve en dinero. Te lo avisamos antes de que pagues con QR.</p>,
   },
 ];
 
