@@ -65,6 +65,19 @@ it("cancela desde el teclado y detiene el plan sin registrar el cargo", async ()
   expect(pagarReserva).not.toHaveBeenCalled();
 });
 
+it("si el crédito cubre lo que falta, confirma sin abrir el formulario de Culqi", async () => {
+  vi.mocked(consultarPago).mockResolvedValue({ tipo: "vista", vista: { ...vista, credito: "40.00", falta: { ADELANTO: "0.00", TOTAL: "40.00" } } });
+  const usuario = await mostrar();
+  vi.mocked(pagarReserva).mockResolvedValueOnce({ ...aprobado, resultado: { ...aprobado.resultado, estado: "CONFIRMADA" } });
+  expect(screen.queryByRole("region", { name: "Pago con Culqi" })).not.toBeInTheDocument();
+
+  await usuario.click(screen.getByRole("button", { name: "Confirmar con mi crédito" }));
+
+  expect(await screen.findByText("Pago recibido: tu reserva está confirmada.")).toBeInTheDocument();
+  expect(abrirCheckout).not.toHaveBeenCalled();
+  expect(vi.mocked(pagarReserva).mock.calls.map(([, p]) => [p.monto, p.token])).toEqual([["0.00", ""]]);
+});
+
 it("ignora una credencial tardía cuando se sale de la página", async () => {
   const usuario = await mostrar();
   let entregarToken: (resultado: { tipo: "token"; id: string }) => void = () => undefined;
