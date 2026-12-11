@@ -2,7 +2,7 @@ import { type APIRequestContext, expect, type Locator, type Page } from "@playwr
 import { randomInt, randomUUID } from "node:crypto";
 
 /** Fecha de los términos y la privacidad publicados que acepta quien se registra. */
-export const VERSION_LEGAL_DEL_REGISTRO = "2026-12-10";
+export const VERSION_LEGAL_DEL_REGISTRO = "2026-12-11";
 
 /** Un DNI que el servidor que hace de APIs Perú encuentra: empieza con 7. */
 export const unDniQueSeEncuentra = () => String(randomInt(70_000_000, 80_000_000));

@@ -171,7 +171,7 @@ describe("RegistroDeJugador", () => {
         correo: "valeria@gmail.com",
         contrasena: "pichanga10",
         dorsal: "",
-        versionLegalAceptada: "2026-12-10",
+        versionLegalAceptada: "2026-12-11",
       });
       expect(reemplazarRuta).toHaveBeenCalledWith("/inicio");
     });

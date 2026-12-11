@@ -14,7 +14,7 @@ function unRegistroValido(cambios: Partial<DatosRegistro> = {}): DatosRegistro {
     correo: "valeria.leon@gmail.com",
     contrasena: "pichanga10",
     dorsal: "",
-    versionLegalAceptada: "2026-12-10",
+    versionLegalAceptada: "2026-12-11",
     ...cambios,
   };
 }

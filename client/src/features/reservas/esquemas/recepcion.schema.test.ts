@@ -9,7 +9,7 @@ const altaValida = (correo: string) => ({
   numeroDocumento: "45678912",
   celular: "987654321",
   correo,
-  versionDelAviso: "2026-12-10",
+  versionDelAviso: "2026-12-11",
 });
 
 const errorDelCorreo = (correo: string) =>
