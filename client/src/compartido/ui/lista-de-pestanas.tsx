@@ -40,7 +40,7 @@ export function ListaDePestanas<Valor extends string>({ etiqueta, pestanas, acti
   }
 
   return (
-    <div role="tablist" aria-label={etiqueta} onKeyDown={alPulsarTecla} className="vidrio-verde flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-2xl p-1">
+    <div role="tablist" aria-label={etiqueta} onKeyDown={alPulsarTecla} className="vidrio-verde flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl p-1">
       {pestanas.map(({ valor, texto, contador, className = "" }) => (
         <button
           key={valor}
