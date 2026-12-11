@@ -52,6 +52,7 @@ const APARTADOS_DESPUES: ApartadoLegal[] = [
       <>
         <p>Si reservas con cuenta, al pagar en línea se propone una boleta a tu nombre con el documento de la cuenta y puedes elegir una boleta sin documento hasta S/ 700.00 por boleta. Si reservas sin cuenta, se propone una boleta sin documento hasta ese mismo importe.</p>
         <p>Si pides una boleta a tu nombre o el importe supera S/ 700.00, debes indicar nombres, apellidos y tipo y número de documento. Con cuenta o sin cuenta también puedes pedir factura con RUC y nombre o razón social antes de pagar, y descargar tus comprobantes desde el detalle de tu reserva.</p>
+        <p>En el local, cada cobro tiene su propio comprobante. Por ejemplo, si adelantas S/ 40.00 en línea y pagas S/ 40.00 al llegar, recibes un comprobante por cada cobro. Pide la impresión en recepción o descarga el comprobante desde el detalle de tu reserva cuando tengas acceso a ella. Si pagas con Yape o Plin en recepción, muestra el número de operación y entrega una foto del comprobante para verificar el abono en la cuenta del local.</p>
       </>
     ),
   },

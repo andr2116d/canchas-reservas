@@ -16,6 +16,7 @@ export function PreguntasDePagar({ adelanto }: Pick<ClubPublico, "adelanto">) {
       </Pregunta>
       <Pregunta titulo="¿Qué comprobante recibo?">
         <p>Con cuenta se propone una boleta a tu nombre y puedes elegir boleta sin documento hasta S/ 700.00 por boleta; sin cuenta se propone la boleta sin documento hasta ese importe y solo pedimos tu documento si la quieres a tu nombre o pasa de S/ 700.00. En ambos casos puedes pedir factura con RUC antes de pagar.</p>
+        <p>Si pagas el saldo o reservas en recepción, puedes pedir una impresión. También puedes descargar los comprobantes desde el detalle de la reserva. Para pagar con Yape o Plin en el local, presenta el número de operación y una foto del comprobante para que se revise el abono.</p>
       </Pregunta>
       <Pregunta titulo="¿Por qué los montos terminan en 0?">
         <p>Porque no hay monedas de 1 ni de 5 céntimos. Los montos van en múltiplos de 10 céntimos y se redondean a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba. Con tarjeta, Yape o QR se cobran los céntimos exactos; en efectivo, un saldo de S/ 29.75 se paga con S/ 29.70.</p>

@@ -42,6 +42,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
               <tr><td>Celular</td><td>Contactarte sobre tus reservas y, si lo pides, comprobar que puedes recuperar las anteriores.</td></tr>
               <tr><td>Dorsal (opcional)</td><td>Personalizar tu ficha.</td></tr>
               <tr><td>Pagos de tus reservas</td><td>Saber cuánto pagaste, con qué medio y cuándo, y devolverlo si corresponde.</td></tr>
+              <tr><td>Número de operación y foto del comprobante de Yape o Plin en recepción</td><td>Comprobar el abono contra los movimientos de la cuenta del local y resolver diferencias.</td></tr>
               <tr><td>RUC, razón social y dirección fiscal (si pides factura)</td><td>Emitir la factura a nombre de la empresa.</td></tr>
             </tbody>
           </table>
@@ -78,14 +79,14 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
             <tbody>
               <tr><td>Culqi, pasarela de pagos</td><td>Cobrar tus pagos en línea y devolverlos. Recibe tu nombre, correo y celular para validar cada pago.</td><td>En el Perú y en el extranjero, según la <a href="https://culqi.com/static/files/proteccion_de_datos_personales.pdf" target="_blank" rel="noopener noreferrer">política de privacidad de Culqi</a></td></tr>
               <tr><td>APIs Perú, consulta de DNI</td><td>Buscar tus nombres y apellidos cuando te registras con DNI. Recibe solo el número de tu DNI; no guardamos lo que responde.</td><td><DatoPendiente texto="se confirma con APIs Perú" /></td></tr>
-              <tr><td>Amazon Web Services</td><td>Alojar la web y la base de datos, cifrada.</td><td>Estados Unidos</td></tr>
+              <tr><td>Amazon Web Services</td><td>Alojar la web y guardar, con cifrado, la base de datos y las fotos de comprobantes de recepción.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas, los códigos y enlaces privados de reservas sin cuenta, tus reclamos y los códigos de vinculación que pidas.</td><td>Estados Unidos</td></tr>
               <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas, solo si lo aceptas en tu cuenta. Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva. Si pides verificar una vinculación, recibe el celular y el código de verificación.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>
             </tbody>
           </table>
         </div>
         <p>Enviamos a SUNAT las boletas, facturas y notas de crédito electrónicas. La boleta a tu nombre incluye tus datos de identificación y la factura incluye los datos fiscales que indicas. Si eliges una boleta sin documento, esta se emite sin tu nombre ni tu documento. La nota de crédito conserva la identificación del comprobante original.</p>
-        <p>Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela: nosotros no los vemos ni los guardamos.</p>
+        <p>En los pagos en línea, los datos de tu tarjeta o de Yape van directamente a la pasarela. En recepción, solo el personal autorizado puede consultar la foto del comprobante que entregas para respaldar el pago. Comparte solo la imagen de esa operación.</p>
       </>
     ),
   },
@@ -97,7 +98,12 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
   {
     id: "conservacion",
     titulo: "¿Cuánto tiempo los guardamos?",
-    contenido: <p>Mientras tengas tu cuenta. Si la eliminas, o si reservaste sin cuenta, conservamos solo las reservas y comprobantes que la ley nos obliga a guardar, por el plazo que indica.</p>,
+    contenido: (
+      <>
+        <p>Conservamos los datos de tu cuenta mientras esté activa. Si la eliminas o reservas sin cuenta, guardamos las reservas y los comprobantes por los plazos que exige la ley.</p>
+        <p>Las fotos de pagos en recepción se conservan como respaldo de la revisión del abono y para atender observaciones sobre esa operación.</p>
+      </>
+    ),
   },
 ];
 

@@ -111,11 +111,12 @@ describe("DocumentoLegal", () => {
     const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
     expect(encargados).toHaveTextContent("Culqi");
     expect(encargados).toHaveTextContent("Amazon Web Services");
+    expect(encargados).toHaveTextContent("las fotos de comprobantes de recepción");
     expect(encargados).toHaveTextContent("Amazon Simple Email Service");
     expect(encargados).toHaveTextContent("Estados Unidos");
     expect(encargados).toHaveTextContent("En el Perú y en el extranjero");
     expect(within(encargados).getByRole("link", { name: "política de privacidad de Culqi" })).toHaveAttribute("href", "https://culqi.com/static/files/proteccion_de_datos_personales.pdf");
-    expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
+    expect(screen.getByText(/En los pagos en línea, los datos de tu tarjeta o de Yape van directamente a la pasarela/)).toBeInTheDocument();
   });
 
   it("la privacidad dice que el DNI se busca en APIs Perú y que recepción valida la cuenta sin copiar el documento", () => {
