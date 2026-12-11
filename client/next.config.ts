@@ -7,7 +7,9 @@ const enDesarrollo = process.env.NODE_ENV !== "production";
 // Todo se sirve desde el mismo origen (fuentes locales, API por /api). Next inyecta scripts en
 // línea para hidratar: un nonce obligaría a renderizar cada página en el server, así que se
 // permite 'unsafe-inline'. En desarrollo, la recarga en caliente necesita eval y websockets.
-// Culqi: el navegador crea los tokens de pago en secure.culqi.com y la verificación del banco de la
+// Culqi: con el formulario propio, el navegador crea los tokens de pago en secure.culqi.com; con
+// Checkout Custom, la biblioteca de js.culqi.com monta el formulario oficial en un marco de
+// checkoutview.culqi.com, que crea el token por su cuenta. La verificación del banco de la
 // tarjeta (3DS) carga su biblioteca desde 3ds.culqi.com. Esa biblioteca toma la huella antifraude
 // del dispositivo con scripts, imágenes y ventanas de ThreatMetrix y de Niubiz, y una hoja de
 // animaciones de cdnjs: se permite solo su carpeta o archivo, y las ventanas por dominio (no leen la página).
