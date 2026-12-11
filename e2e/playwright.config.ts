@@ -22,6 +22,9 @@ const DASHBOARD = /pruebas\/reportes\/dashboard\.spec\.ts/;
 // Contra el sandbox de Culqi solo si se pide: E2E_CULQI=1 npx playwright test --project culqi.
 const CULQI = /pruebas\/pasarela-culqi\/.*\.spec\.ts/;
 const CONTRA_CULQI = Boolean(process.env.E2E_CULQI);
+if (CONTRA_CULQI && (!process.env.CULQI_LLAVE_PUBLICA?.startsWith("pk_test_") || !process.env.CULQI_LLAVE_PRIVADA?.startsWith("sk_test_")))
+  throw new Error("Las pruebas de Culqi requieren llaves de integración, nunca llaves de producción.");
+const FORMULARIO_DE_CULQI = process.env.CULQI_FORMULARIO_E2E ?? "checkout-custom";
 
 export default defineConfig({
   testDir: "./pruebas",
@@ -126,7 +129,7 @@ export default defineConfig({
       testMatch: DASHBOARD,
       dependencies: ["dashboard-escritorio"],
     },
-    ...(CONTRA_CULQI ? [{ name: "culqi", use: { ...devices["Desktop Chrome"] }, testMatch: CULQI }] : []),
+    ...(CONTRA_CULQI ? [{ name: "culqi", use: { ...devices["Desktop Chrome"] }, testMatch: CULQI, fullyParallel: false, workers: 1 }] : []),
   ],
   webServer: [
     {
@@ -164,6 +167,7 @@ export default defineConfig({
         LIMITE_COBROS_POR_IP: "1000",
         // Las demás pruebas usan la pasarela de demostración.
         PASARELA_DE_PAGOS: CONTRA_CULQI ? "culqi" : "demostracion",
+        CULQI_FORMULARIO: CONTRA_CULQI ? FORMULARIO_DE_CULQI : "propio",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
         // WhatsApp nunca sale de las pruebas: se registra sin enviar.
