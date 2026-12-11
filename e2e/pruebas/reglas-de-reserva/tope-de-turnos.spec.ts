@@ -9,6 +9,8 @@ async function abrirHorario(pagina: Page) {
   await entrarComoAdministrador(pagina);
   await pagina.goto("/administracion/reglas-de-reserva");
   await pagina.getByRole("tab", { name: "Horario" }).click();
+  // El tope vigente llega después de pintar la pestaña: se lee recién cuando el campo lo muestra.
+  await expect(turnos(pagina)).toHaveValue(/^\d+$/);
 }
 
 const tarjeta = (pagina: Page) => pagina.getByRole("region", { name: "Turnos seguidos por reserva" });
