@@ -96,7 +96,7 @@ function ResultadoPrincipal({ prevision }: { prevision: PrevisionDeRecorte }) {
     return (
       <div className="flex items-baseline justify-between gap-4 rounded-xl border border-cancha/30 bg-cancha/10 px-4 py-3 text-cancha">
         <span className="font-semibold">A devolver al cliente</span>
-        <span className="font-mono text-xl font-black tabular-nums">{enSoles(prevision.aDevolver)}</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-xl font-black tabular-nums">{enSoles(prevision.aDevolver)}</span>
       </div>
     );
   }
@@ -104,7 +104,7 @@ function ResultadoPrincipal({ prevision }: { prevision: PrevisionDeRecorte }) {
     return (
       <div className="flex items-baseline justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
         <span className="font-semibold">Falta cobrar ahora</span>
-        <span className="font-mono text-xl font-black tabular-nums">{enSoles(prevision.aCobrarAhora)}</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-xl font-black tabular-nums">{enSoles(prevision.aCobrarAhora)}</span>
       </div>
     );
   }
@@ -112,7 +112,7 @@ function ResultadoPrincipal({ prevision }: { prevision: PrevisionDeRecorte }) {
     return (
       <div className="flex items-baseline justify-between gap-4 rounded-xl border border-linea bg-tiza px-4 py-3 text-tinta">
         <span className="font-semibold">Saldo para el check-in</span>
-        <span className="font-mono text-xl font-black tabular-nums">{enSoles(prevision.saldoRestante)}</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-xl font-black tabular-nums">{enSoles(prevision.saldoRestante)}</span>
       </div>
     );
   }
@@ -151,13 +151,13 @@ export function SelectorDeRecorte({
       <dl className="grid gap-1.5 rounded-xl bg-tiza px-4 py-3 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-grava">Precio del turno</dt>
-          <dd className="font-bold tabular-nums">
-            <span className="mr-2 text-grava line-through">{enSoles(prevision.precioAnterior)}</span>
-            {enSoles(prevision.precioNuevo)}
+          <dd className="flex shrink-0 flex-wrap justify-end gap-x-2 font-bold tabular-nums">
+            <span className="whitespace-nowrap text-grava line-through">{enSoles(prevision.precioAnterior)}</span>
+            <span className="whitespace-nowrap">{enSoles(prevision.precioNuevo)}</span>
           </dd>
         </div>
-        <div className="flex justify-between gap-4"><dt className="text-grava">Retenido por regla</dt><dd className="font-bold tabular-nums">{enSoles(prevision.retenido)}</dd></div>
-        <div className="flex justify-between gap-4"><dt className="text-grava">Ya pagado</dt><dd className="font-bold tabular-nums">{enSoles(prevision.pagadoAntes)}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-grava">Retenido por regla</dt><dd className="shrink-0 whitespace-nowrap font-bold tabular-nums">{enSoles(prevision.retenido)}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-grava">Ya pagado</dt><dd className="shrink-0 whitespace-nowrap font-bold tabular-nums">{enSoles(prevision.pagadoAntes)}</dd></div>
       </dl>
       <ResultadoPrincipal prevision={prevision} />
     </div>
