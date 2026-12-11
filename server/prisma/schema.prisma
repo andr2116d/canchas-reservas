@@ -933,6 +933,8 @@ model RecorteDeReserva {
   devolucionEnDinero      Decimal               @default(0) @map("devolucion_en_dinero") @db.Decimal(14, 2)
   devolucionEnCredito     Decimal               @default(0) @map("devolucion_en_credito") @db.Decimal(14, 2)
   devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  /// Lo pagado con crédito, que vuelve solo al saldo del titular.
+  devolucionAlCredito     Decimal               @default(0) @map("devolucion_al_credito") @db.Decimal(14, 2)
   reserva                 Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
   recortadaPor            Usuario               @relation("RecortesDeReserva", fields: [recortadaPorId], references: [id])
   turnos                  TurnoRecortado[]
@@ -1058,6 +1060,8 @@ model CancelacionDeReserva {
   devolucionEnCredito     Decimal               @map("devolucion_en_credito") @db.Decimal(14, 2)
   /// Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó.
   devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  /// Lo pagado con crédito, que vuelve solo al saldo del titular.
+  devolucionAlCredito     Decimal               @default(0) @map("devolucion_al_credito") @db.Decimal(14, 2)
   retenido                Decimal               @db.Decimal(14, 2)
   motivo                  MotivoDeCancelacion   @default(A_PEDIDO_DEL_CLIENTE)
   /// Qué falló en el local; solo con ese motivo.
