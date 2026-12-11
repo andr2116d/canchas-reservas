@@ -8,9 +8,10 @@ import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-re
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { conElTurno, leerTurnoElegido, RUTA_DE_CONFIRMACION } from "@/compartido/sesion/turno-elegido";
 import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
-import { TurnoNoDisponible } from "@/features/reservas/componentes/confirmar-reserva";
 import { ConfirmarReservaInvitada } from "@/features/reservas/componentes/confirmar-reserva-invitada";
+import { SinTurnoElegido } from "@/features/reservas/componentes/sin-turno-elegido";
 
 export const metadata: Metadata = { title: "Reservar sin cuenta · La Previa" };
 
@@ -28,7 +29,7 @@ async function TurnoSinCuenta({ parametros }: { parametros: Parametros }) {
   );
   if (sesion?.rol === "JUGADOR" && turno) redirect(conElTurno(RUTA_DE_CONFIRMACION, turno));
   const tipo = club.canchas.find(({ id }) => id === turno?.canchaId)?.tipo;
-  const volver = { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
+  const volver = turno && { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
   const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion) };
   return (
     <>
@@ -37,7 +38,7 @@ async function TurnoSinCuenta({ parametros }: { parametros: Parametros }) {
         {turno ? (
           <ConfirmarReservaInvitada turno={turno} local={local} dominio={dominioCorporativo()} />
         ) : (
-          <TurnoNoDisponible mensaje="No sabemos qué turno quieres reservar. Elígelo en el mapa." />
+          <SinTurnoElegido explicacion="Elige el día, la hora y la cancha para continuar." enlace={{ destino: RUTA_DE_RESERVAR, texto: "Elegir turno" }} />
         )}
       </div>
     </>
