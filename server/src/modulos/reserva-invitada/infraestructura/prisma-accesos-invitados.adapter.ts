@@ -1,16 +1,14 @@
 import { randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { CIFRADOR, type Cifrador } from '../../../compartido/aplicacion/cifrador.port';
-import { RELOJ, type Reloj } from '../../../compartido/aplicacion/reloj.port';
+import type { Cifrador } from '../../../compartido/aplicacion/cifrador.port';
+import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { Correo } from '../../../compartido/dominio/correo.value-object';
 import { ConflictoError, ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
-import { CONFIGURACION, type Configuracion } from '../../../compartido/infraestructura/configuracion/configuracion';
-import { PrismaService } from '../../../compartido/infraestructura/prisma/prisma.service';
+import type { PrismaService } from '../../../compartido/infraestructura/prisma/prisma.service';
 import { ReglasDeCorreo } from '../../../compartido/dominio/reglas-de-correo';
-import { encolarCorreoEn } from '../../correo/api-correo';
+import { encolarCorreoEn, type RepartoDeCorreos } from '../../correo/api-correo';
 import { hashDeCorreo } from '../../../compartido/aplicacion/hash-de-correo';
 import { estadoDelCodigo, minutosDeUnCodigo, vencimientoParaSeparar } from '../dominio/acceso-invitado';
 import { CONTEXTO_DEL_CORREO, FORMATO_DE_LA_CLAVE, hashDelAcceso } from './secretos-de-la-reserva';
@@ -19,18 +17,28 @@ const HORA = 60 * 60_000;
 const MAXIMO_POR_CORREO = 4;
 const NO_VALIDO = 'El código no es válido o venció. Pide otro si lo necesitas.';
 
-/** Verifica el correo antes de separar y reconoce una clave acotada a una reserva. */
-@Injectable()
-export class PrismaAccesosInvitadosAdapter {
-  private readonly correos: ReglasDeCorreo;
+interface DependenciasDeAccesoInvitado {
+  prisma: PrismaService;
+  cifrador: Cifrador;
+  reloj: Reloj;
+  dominioCorporativo: string;
+  reparto: RepartoDeCorreos;
+}
 
-  constructor(
-    private readonly prisma: PrismaService,
-    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
-    @Inject(RELOJ) private readonly reloj: Reloj,
-    @Inject(CONFIGURACION) configuracion: Configuracion,
-  ) {
-    this.correos = new ReglasDeCorreo(configuracion.dominioCorporativo);
+/** Verifica el correo antes de separar y reconoce una clave acotada a una reserva. */
+export class PrismaAccesosInvitadosAdapter {
+  private readonly prisma: PrismaService;
+  private readonly cifrador: Cifrador;
+  private readonly reloj: Reloj;
+  private readonly correos: ReglasDeCorreo;
+  private readonly reparto: RepartoDeCorreos;
+
+  constructor(de: DependenciasDeAccesoInvitado) {
+    this.prisma = de.prisma;
+    this.cifrador = de.cifrador;
+    this.reloj = de.reloj;
+    this.correos = new ReglasDeCorreo(de.dominioCorporativo);
+    this.reparto = de.reparto;
   }
 
   async pedirCodigo(direccion: string) {
@@ -41,12 +49,12 @@ export class PrismaAccesosInvitadosAdapter {
     const id = randomUUID();
     const codigo = String(randomInt(1_000_000)).padStart(6, '0');
     const ahora = this.reloj.ahora();
-    await this.prisma.$transaction(async (tx) => {
+    const encolado = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'reserva-invitada:' + correoHash}, 0))::text`;
       const enviados = await tx.solicitudDeReservaInvitada.count({
         where: { correoHash, creadaEn: { gt: new Date(ahora.getTime() - HORA) } },
       });
-      if (enviados >= MAXIMO_POR_CORREO) return;
+      if (enviados >= MAXIMO_POR_CORREO) return false;
       await tx.solicitudDeReservaInvitada.create({ data: {
         id, correoHash, codigoHash: this.hashDelCodigo(id, codigo), creadaEn: ahora,
         correoCifrado: this.cifrador.cifrar(correo.direccion, CONTEXTO_DEL_CORREO),
@@ -57,7 +65,9 @@ export class PrismaAccesosInvitadosAdapter {
         texto: `Código: ${codigo}. Vence en 10 minutos.`,
         html: `<p>Código: <strong>${codigo}</strong>. Vence en 10 minutos.</p>`,
       }, this.cifrador, ahora);
+      return true;
     });
+    if (encolado) void this.reparto.disparar();
     return { id };
   }
 

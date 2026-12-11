@@ -22,6 +22,7 @@ import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error'
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { crearReservaEn } from './crear-reserva-en-prisma';
 import { crearReservaInvitadaEn } from './crear-reserva-invitada-en-prisma';
+import { RepartoDeCorreos } from '../../../correo/api-correo';
 import { descuentoDeRecortes, RECORTES_DE_LA_RESERVA } from './pagos-del-turno';
 import { vencerPendientes } from './vencer-pendientes';
 
@@ -96,6 +97,7 @@ export class PrismaReservaRepository implements ReservaRepository {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    private readonly reparto: RepartoDeCorreos,
   ) {}
 
   async crear(
@@ -121,7 +123,9 @@ export class PrismaReservaRepository implements ReservaRepository {
 
   async crearInvitada(datos: DatosDeReservaInvitada, acceso: AccesoParaSeparar, limites: LimitesDePendientes) {
     try {
-      return await this.prisma.$transaction((tx) => crearReservaInvitadaEn(tx, { datos, acceso, limites, cifrador: this.cifrador }));
+      const resultado = await this.prisma.$transaction((tx) => crearReservaInvitadaEn(tx, { datos, acceso, limites, cifrador: this.cifrador }));
+      if (resultado.creada) void this.reparto.disparar();
+      return resultado;
     } catch (error) {
       if (exclusionViolada(error, 'reserva_sin_cruces_excl')) throw new TurnoNoDisponibleError();
       if (indiceUnicoViolado(error) === 'reserva_codigo_key') throw new CodigoRepetidoError();

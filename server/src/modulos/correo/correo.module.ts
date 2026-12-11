@@ -49,6 +49,6 @@ const registro = new Logger('Correo');
     },
     RepartoPeriodicoDeCorreos,
   ],
-  exports: [EnviarCorreoUseCase],
+  exports: [EnviarCorreoUseCase, RepartoDeCorreos],
 })
 export class CorreoModule {}

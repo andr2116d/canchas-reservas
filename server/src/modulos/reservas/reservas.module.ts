@@ -90,6 +90,7 @@ import { PROVEEDORES_DE_RESERVAR } from './proveedores-de-reservar';
 import { PROVEEDORES_DE_REUBICACION } from './proveedores-de-reubicacion';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
 import { ReservaInvitadaModule } from '../reserva-invitada/api-reserva-invitada';
+import { CorreoModule } from '../correo/api-correo';
 import { DesafiosModule } from '../desafios/api-desafios';
 import { ReservasInvitadasController } from './infraestructura/http/reservas-invitadas.controller';
 import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
@@ -103,6 +104,7 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     AvisosModule,
     TopeDeTurnosModule,
     ReservaInvitadaModule,
+    CorreoModule,
     DesafiosModule,
   ],
   exports: [ListarMisReservasUseCase],
