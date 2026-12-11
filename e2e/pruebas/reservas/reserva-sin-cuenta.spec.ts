@@ -22,7 +22,8 @@ test.beforeAll(async ({ browser }) => {
 
 test("reserva varios turnos sin cuenta desde la ventana de ingreso, paga con boleta sin documento, reabre el enlace y cancela al medio original", async ({ page, browser }, informacion) => {
   const esCelular = informacion.project.name.includes("celular");
-  const fecha = fechaDeLima(esCelular ? 26 : 25);
+  // Días propios: comprobantes.spec.ts separa Disp Uno los días 25 y 26 a la misma hora.
+  const fecha = fechaDeLima(esCelular ? 30 : 29);
   const correo = `invitado.${esCelular ? "cel" : "esc"}.${Date.now()}@example.test`;
   const canchaId = canchas["Disp Uno"];
   if (esCelular) await page.setViewportSize({ width: 320, height: 700 });
