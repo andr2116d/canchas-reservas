@@ -28,6 +28,8 @@ const TIPO: Record<string, string> = {
   NOTA_DE_CREDITO: "Nota de crédito",
 };
 
+const enIntentos = (n: number) => `${n} ${n === 1 ? "intento" : "intentos"}`;
+
 function FilaDeDevolucion({
   item,
   reintentando,
@@ -44,7 +46,7 @@ function FilaDeDevolucion({
           Reserva {item.reserva} · {enSoles(item.monto)} · {MEDIO[item.medio] ?? item.medio}
         </p>
         <p className="text-grava">
-          {item.titular} · {item.cancha} · {MOTIVO[item.motivo] ?? item.motivo} · {item.intentos} intentos
+          {item.titular} · {item.cancha} · {MOTIVO[item.motivo] ?? item.motivo} · {enIntentos(item.intentos)}
           {item.ultimoIntentoEn ? ` · Último: ${fechaHora.format(new Date(item.ultimoIntentoEn))}` : ""}
         </p>
         {item.mensaje && <p className="mt-1 text-error">{item.mensaje}</p>}
@@ -80,7 +82,7 @@ function FilaDeComprobante({
           {TIPO[item.tipo] ?? item.tipo} {item.numero} · {enSoles(item.total)} · {etiquetaEstado}
         </p>
         <p className="text-grava">
-          Reserva {item.reserva} · {item.titular} · {item.intentos} intentos
+          Reserva {item.reserva} · {item.titular} · {enIntentos(item.intentos)}
           {item.ultimoIntentoEn ? ` · Último: ${fechaHora.format(new Date(item.ultimoIntentoEn))}` : ""}
         </p>
         {detalle && <p className="mt-1 text-error">{detalle}</p>}
