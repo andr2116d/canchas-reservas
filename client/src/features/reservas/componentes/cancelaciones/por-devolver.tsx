@@ -26,7 +26,7 @@ function Compensacion({ compensacion, alAtender }: { compensacion: CompensacionP
     <TarjetaDelCliente codigo={codigo} cliente={cliente}>
       <p className="text-sm text-grava">
         {`Reserva ${codigo} · ${compensacion.cancha} · `}
-        {`${momentoDelLocal(compensacion.inicio)} · ${NOMBRE_DEL_MOTIVO[compensacion.motivo]}`}
+        {`${momentoDelLocal(compensacion.inicio)} · ${compensacion.recorteId !== undefined ? "Turnos quitados" : NOMBRE_DEL_MOTIVO[compensacion.motivo]}`}
       </p>
       <p className="font-semibold text-tinta">
         {enDinero ? `Devolución en dinero · Falta entregar ${enSoles(compensacion.pendiente)} de ${enSoles(compensacion.importe)}` : `Crédito para otra reserva · ${enSoles(compensacion.importe)}`}
@@ -50,7 +50,13 @@ export function ListaPorDevolver({ valor, error, recargar }: ConsultaPorDevolver
   if (aviso || !valor) return aviso;
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      {valor.porDevolver.map((compensacion) => <Compensacion key={compensacion.codigo} compensacion={compensacion} alAtender={recargar} />)}
+      {valor.porDevolver.map((compensacion) => (
+        <Compensacion
+          key={compensacion.recorteId !== undefined ? `recorte-${compensacion.recorteId}` : compensacion.codigo}
+          compensacion={compensacion}
+          alAtender={recargar}
+        />
+      ))}
     </div>
   );
 }

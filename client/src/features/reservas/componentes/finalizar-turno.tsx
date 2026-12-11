@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
@@ -57,21 +58,29 @@ function useRevisionDelCierre(codigo: string) {
   return { revision, error, fijarError, recargar };
 }
 
-function AvisoDeLiberacion({ turnos }: { turnos: RangoDeTurno[] }) {
+function AvisoDeLiberacion({ codigo, turnos }: { codigo: string; turnos: RangoDeTurno[] }) {
   return (
     <div className="grid gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/90 p-3.5 text-sm text-amber-950">
       <p className="font-semibold">Quedarán libres para otros jugadores: {describirRangos(turnos)}.</p>
-      <p>No se devuelve dinero porque el turno se cobra completo al hacer check-in. Si el cliente pide devolución, usa la opción de quitar turnos.</p>
+      <p>
+        No se devuelve dinero porque el turno se cobra completo al hacer check-in. Si el cliente pide devolución, usa{" "}
+        <Link href={`/recepcion/reservas/${encodeURIComponent(codigo)}/quitar-turnos`} className="font-bold underline">
+          Quitar turnos
+        </Link>
+        .
+      </p>
       <p className="text-xs text-amber-900/90">Esta acción no se puede deshacer: si vuelven, tendrán que reservar de nuevo.</p>
     </div>
   );
 }
 
 function OpcionDeLiberacion({
+  codigo,
   turnos,
   liberando,
   alCambiar,
 }: {
+  codigo: string;
   turnos: RangoDeTurno[];
   liberando: boolean;
   alCambiar: (valor: boolean) => void;
@@ -91,7 +100,7 @@ function OpcionDeLiberacion({
           <span className="text-xs text-tinta-suave">Solo se liberan los turnos que todavía no empezaron ({describirRangos(turnos)}).</span>
         </span>
       </label>
-      {liberando && <AvisoDeLiberacion turnos={turnos} />}
+      {liberando && <AvisoDeLiberacion codigo={codigo} turnos={turnos} />}
     </>
   );
 }
@@ -120,7 +129,7 @@ function Confirmacion({ revision, ocupado, liberando, alCambiarLiberacion, alCon
     <form onSubmit={enviar}>
       <fieldset disabled={ocupado} className="grid gap-3">
         <p>La hora real se registrará cuando confirmes el cierre.</p>
-        <OpcionDeLiberacion turnos={porLiberar} liberando={liberando} alCambiar={alCambiarLiberacion} />
+        <OpcionDeLiberacion codigo={revision.codigo} turnos={porLiberar} liberando={liberando} alCambiar={alCambiarLiberacion} />
         {revision.puedeEditarHora && (
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={usarHoraManual} onChange={(evento) => fijarHoraManual(evento.target.checked)} />

@@ -13,8 +13,10 @@ export interface ClienteParaLlamar {
   celular: string | null;
 }
 
-/** Lo pendiente por devolver o acreditar de una cancelación. */
+/** Lo pendiente por devolver o acreditar de una cancelación o de un recorte de turnos. */
 export interface CompensacionPendiente {
+  /** Presente cuando viene de quitar los últimos turnos de la reserva. */
+  recorteId?: number;
   codigo: string;
   cliente: ClienteParaLlamar;
   cancha: string;
