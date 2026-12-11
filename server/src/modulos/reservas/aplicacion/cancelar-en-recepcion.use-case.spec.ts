@@ -108,6 +108,7 @@ describe('Cancelar desde recepción', () => {
       devolucionEnDinero: '40.00',
       devolucionEnCredito: '0.00',
       devolucionPorLaPasarela: '0.00',
+      devolucionAlCredito: '0.00',
       retenido: '0.00',
     });
     expect(registro.canceladas).toEqual([

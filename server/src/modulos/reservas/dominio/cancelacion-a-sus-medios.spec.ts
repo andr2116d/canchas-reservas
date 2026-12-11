@@ -176,6 +176,39 @@ describe('Cancelación con devolución a los medios con que se pagó', () => {
     expect(decision.retenido).toEqual(Monto.crear('20.00'));
   });
 
+  it('lo pagado con crédito vuelve solo al crédito: no se ofrece todo en recepción', () => {
+    const reserva = pagadaCon([pago('CREDITO', '10.00'), pago('EFECTIVO', '10.00')]);
+
+    const prevision = preverCancelacion(reserva, CON_TIEMPO);
+    const decision = decidirCancelacion(reserva, CON_TIEMPO, {
+      forma: 'A_SUS_MEDIOS',
+      restoEn: 'DINERO',
+      totalADevolver: '20.00',
+    });
+
+    expect(prevision.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
+    expect(decision).toMatchObject({
+      devolucionAlCredito: Monto.crear('10.00'),
+      devolucionEnDinero: Monto.crear('10.00'),
+      devolucionEnCredito: Monto.desdeCentimos(0),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
+    });
+  });
+
+  it('todo como crédito lleva también lo pagado con crédito, sin devolverlo aparte', () => {
+    const reserva = pagadaCon([pago('CREDITO', '10.00'), pago('EFECTIVO', '10.00')]);
+
+    const decision = decidirCancelacion(reserva, CON_TIEMPO, {
+      forma: 'CREDITO',
+      totalADevolver: '20.00',
+    });
+
+    expect(decision).toMatchObject({
+      devolucionEnCredito: Monto.crear('20.00'),
+      devolucionAlCredito: Monto.desdeCentimos(0),
+    });
+  });
+
   it('no acepta devolver a los medios si no se ofreció', () => {
     expect(() =>
       decidirCancelacion(pagadaCon([pago('EFECTIVO', '20.00')]), CON_TIEMPO, {

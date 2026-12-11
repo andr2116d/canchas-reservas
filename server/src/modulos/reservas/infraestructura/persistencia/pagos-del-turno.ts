@@ -20,6 +20,7 @@ export const RECORTES_DE_LA_RESERVA = {
     devolucionEnDinero: true,
     devolucionEnCredito: true,
     devolucionPorLaPasarela: true,
+    devolucionAlCredito: true,
   },
 } as const satisfies Prisma.RecorteDeReservaFindManyArgs;
 
@@ -28,6 +29,7 @@ export interface FilaDeRecorte {
   devolucionEnDinero: Prisma.Decimal;
   devolucionEnCredito: Prisma.Decimal;
   devolucionPorLaPasarela: Prisma.Decimal;
+  devolucionAlCredito: Prisma.Decimal;
 }
 
 /** Lo pagado por el turno a partir de las filas de `PAGOS_DEL_TURNO`. */
@@ -50,7 +52,8 @@ export function descuentoDeRecortes(recortes: FilaDeRecorte[]): {
         acc.devuelto +
         aMonto(fila.devolucionEnDinero).centimos +
         aMonto(fila.devolucionEnCredito).centimos +
-        aMonto(fila.devolucionPorLaPasarela).centimos,
+        aMonto(fila.devolucionPorLaPasarela).centimos +
+        aMonto(fila.devolucionAlCredito).centimos,
     }),
     { retenido: 0, devuelto: 0 },
   );
@@ -66,9 +69,14 @@ export function pagadoAplicableDeLasFilas(
   return Monto.desdeCentimos(Math.max(bruto - devuelto - retenido, 0));
 }
 
+/** Lo que recortes previos ya devolvieron al crédito, en céntimos. */
+export const devueltoAlCreditoEnRecortes = (recortes: FilaDeRecorte[]) =>
+  recortes.reduce((suma, fila) => suma + aMonto(fila.devolucionAlCredito).centimos, 0);
+
 /**
  * Descuenta de los pagos en línea lo que ya se mandó devolver a la pasarela en recortes previos,
- * para que un recorte siguiente o una cancelación nunca pidan devolver más de lo cobrado.
+ * y de los pagos con crédito lo que ya volvió al crédito (desde el último), para que un recorte
+ * siguiente o una cancelación nunca devuelvan más de lo pagado por cada medio.
  */
 export function pagosDisponiblesParaPasarela(
   pagos: {
@@ -77,6 +85,27 @@ export function pagosDisponiblesParaPasarela(
     intentoDePagoId: number | null;
     intentoDePago?: { devoluciones: { monto: Prisma.Decimal }[] } | null;
   }[],
+  devueltoAlCredito = 0,
+): PagoDelTurno[] {
+  return sinLoDevueltoAlCredito(enLineaSinLoDevuelto(pagos), devueltoAlCredito);
+}
+
+function sinLoDevueltoAlCredito(pagos: PagoDelTurno[], devuelto: number): PagoDelTurno[] {
+  let falta = devuelto;
+  return [...pagos]
+    .reverse()
+    .flatMap((pago) => {
+      if (pago.medio !== 'CREDITO' || falta === 0) return [pago];
+      const descontado = Math.min(falta, pago.monto.centimos);
+      falta -= descontado;
+      const libre = pago.monto.centimos - descontado;
+      return libre > 0 ? [{ ...pago, monto: Monto.desdeCentimos(libre) }] : [];
+    })
+    .reverse();
+}
+
+function enLineaSinLoDevuelto(
+  pagos: Parameters<typeof pagosDisponiblesParaPasarela>[0],
 ): PagoDelTurno[] {
   const devueltoPorIntento = new Map<number, number>();
   for (const pago of pagos) {

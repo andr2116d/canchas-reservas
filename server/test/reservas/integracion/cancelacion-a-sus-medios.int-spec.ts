@@ -4,7 +4,7 @@ import type { PrismaService } from '../../../src/compartido/infraestructura/pris
 import { DevolverPagosDeVencidasUseCase } from '../../../src/modulos/pagos/aplicacion/devolver-pagos-de-vencidas.use-case';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
-import { unaParte } from '../../pagos/fabricas/parte-del-pago';
+import { darCredito, unaParte } from '../../pagos/fabricas/parte-del-pago';
 import { escenarioDeCancelacion } from '../fabricas/reserva-para-cancelar';
 
 describe('Cancelar devolviendo a los medios con que se pagó', () => {
@@ -115,6 +115,42 @@ describe('Cancelar devolviendo a los medios con que se pagó', () => {
 
     expect(body.devolucionEnDinero).toBe('30.00');
     expect(await devoluciones()).toEqual([]);
+  });
+
+  it('lo pagado con crédito vuelve solo al crédito, nunca a recepción', async () => {
+    await darCredito(
+      prisma,
+      { canchaId: escenario.local.canchas[0].id, titularId: escenario.titularId },
+      '20.00',
+    );
+    await pagar({ objetivo: 'TOTAL', medio: 'TARJETA', monto: '40' });
+    const credito = () =>
+      api().get('/api/mi-credito').set('Cookie', escenario.jugador).expect(200);
+    expect((await credito()).body).toMatchObject({ disponible: '0.00' });
+
+    expect((await prever()).body.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
+    await cancelar({ forma: 'DINERO', totalADevolver: '60.00' }).expect(400);
+    const { body } = await cancelar({
+      forma: 'A_SUS_MEDIOS',
+      totalADevolver: '60.00',
+    }).expect(200);
+
+    expect(body).toMatchObject({
+      devolucionPorLaPasarela: '40.00',
+      devolucionAlCredito: '20.00',
+      devolucionEnDinero: '0.00',
+      devolucionEnCredito: '0.00',
+    });
+    expect((await credito()).body).toMatchObject({ disponible: '20.00' });
+    const { body: detalle } = await api()
+      .get(`/api/reservas/${reserva.codigo}`)
+      .set('Cookie', escenario.jugador)
+      .expect(200);
+    expect(detalle.cancelacion).toMatchObject({
+      devueltoASusMedios: '40.00',
+      devueltoAlCredito: '20.00',
+      compensacion: null,
+    });
   });
 
   it('el detalle de la reserva cancelada dice cuánto vuelve a los medios', async () => {

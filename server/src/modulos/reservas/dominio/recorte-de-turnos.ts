@@ -7,7 +7,7 @@ import {
 } from '../../cancelacion/api-cancelacion';
 import {
   lineasASusMedios,
-  sinRecepcionSiVuelveATarjeta,
+  sinRecepcionParaTarjetaOCredito,
 } from './devolucion-a-sus-medios';
 import { estadoALaVista, NOMBRE_DEL_ESTADO } from './reserva-a-la-vista';
 import {
@@ -116,7 +116,7 @@ function cuentasDelRecorte(
     aCobrarAhora: aCobrarAhora.enSoles(),
     saldoRestante: saldoRestante.enSoles(),
     formas: aSusMedios
-      ? (['A_SUS_MEDIOS', ...sinRecepcionSiVuelveATarjeta(formasBase, aSusMedios)] as const)
+      ? (['A_SUS_MEDIOS', ...sinRecepcionParaTarjetaOCredito(formasBase, aSusMedios)] as const)
       : formasBase,
     aSusMedios,
   };

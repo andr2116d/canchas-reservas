@@ -41,6 +41,15 @@ function elegirForma<F extends string>(
   });
 }
 
+/** Lo devuelto en una sola forma, sin nada a la pasarela ni al crédito. */
+const enUnaForma = (dinero: Monto, credito: Monto) => ({
+  devolucionEnDinero: dinero,
+  devolucionEnCredito: credito,
+  devolucionAlCredito: CERO,
+  devolucionPorLaPasarela: CERO,
+  devolucionesPorLaPasarela: [] as DevolucionPorLaPasarela[],
+});
+
 export function repartirDevolucionDeRecorte(
   prevision: PrevisionDeRecorte,
   reserva: ReservaParaRecortar,
@@ -53,30 +62,16 @@ export function repartirDevolucionDeRecorte(
         entregaEnElActo: 'No hay diferencia por devolver en este recorte.',
       });
     }
-    return {
-      devolucionEnDinero: CERO,
-      devolucionEnCredito: CERO,
-      devolucionPorLaPasarela: CERO,
-      devolucionesPorLaPasarela: [] as DevolucionPorLaPasarela[],
-    };
+    return enUnaForma(CERO, CERO);
   }
   const forma = elegirForma(prevision.formas, pedido.forma, 'forma');
-  if (forma === 'DINERO')
-    return {
-      devolucionEnDinero: aDevolver,
-      devolucionEnCredito: CERO,
-      devolucionPorLaPasarela: CERO,
-      devolucionesPorLaPasarela: [],
-    };
-  if (forma === 'CREDITO')
-    return {
-      devolucionEnDinero: CERO,
-      devolucionEnCredito: aDevolver,
-      devolucionPorLaPasarela: CERO,
-      devolucionesPorLaPasarela: [],
-    };
-  const { porLaPasarela, resto } = repartirASusMedios(reserva.pagos, aDevolver);
-  // Lo que no vuelve solo (QR, pagos en el local, crédito) nunca es de una tarjeta.
+  if (forma === 'DINERO') return enUnaForma(aDevolver, CERO);
+  if (forma === 'CREDITO') return enUnaForma(CERO, aDevolver);
+  const { porLaPasarela, alCredito, resto } = repartirASusMedios(
+    reserva.pagos,
+    aDevolver,
+  );
+  // Lo que no vuelve solo (QR, pagos en el local) nunca es de una tarjeta ni del crédito.
   const formasDelResto: FormaDeDevolucion[] = prevision.formas.includes('CREDITO')
     ? ['DINERO', 'CREDITO']
     : ['DINERO'];
@@ -87,6 +82,7 @@ export function repartirDevolucionDeRecorte(
   return {
     devolucionEnDinero: restoEn === 'DINERO' ? resto : CERO,
     devolucionEnCredito: restoEn === 'CREDITO' ? resto : CERO,
+    devolucionAlCredito: alCredito,
     devolucionPorLaPasarela: sumar(porLaPasarela.map((d) => d.monto)),
     devolucionesPorLaPasarela: porLaPasarela,
   };

@@ -163,6 +163,27 @@ describe('Recorte de últimos turnos', () => {
     ).toEqual([{ intentoId: 7, medio: 'TARJETA', monto: soles('80.00') }]);
   });
 
+  it('lo pagado con crédito vuelve solo al crédito, nunca en recepción', () => {
+    const reserva = cuatroHoras({
+      estado: 'EN_JUEGO',
+      pagado: soles('320.00'),
+      pagos: [
+        { intentoId: null, medio: 'EFECTIVO', monto: soles('240.00') },
+        { intentoId: null, medio: 'CREDITO', monto: soles('80.00') },
+      ],
+    });
+    const pedido = { cantidad: 2, totalADevolver: '80.00', retenido: '80.00' };
+
+    expect(preverRecorte(reserva, 2, hora('09:50')).formas).toEqual(['A_SUS_MEDIOS']);
+    expect(
+      decidirRecorte(reserva, hora('09:50'), { ...pedido, forma: 'A_SUS_MEDIOS' }),
+    ).toMatchObject({
+      devolucionAlCredito: soles('80.00'),
+      devolucionEnDinero: Monto.desdeCentimos(0),
+      devolucionPorLaPasarela: Monto.desdeCentimos(0),
+    });
+  });
+
   it('si cambió lo retenido o a devolver entre la consulta y la confirmación, rechaza con la previsión nueva', () => {
     const reserva = cuatroHoras({ pagado: soles('320.00') });
 

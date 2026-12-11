@@ -71,6 +71,8 @@ export interface CancelacionGuardada {
   devolucionEnCredito: Monto;
   /** Lo que la pasarela devuelve sola a la tarjeta o al Yape con que se pagó. */
   devolucionPorLaPasarela: Monto;
+  /** Lo pagado con crédito que volvió solo al crédito. */
+  devolucionAlCredito: Monto;
   retenido: Monto;
   /** Lo ya entregado en dinero. */
   entregado: Monto;

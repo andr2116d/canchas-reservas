@@ -86,6 +86,7 @@ describe('Cancelar mi reserva', () => {
       devolucionEnDinero: '0.00',
       devolucionEnCredito: '40.00',
       devolucionPorLaPasarela: '0.00',
+      devolucionAlCredito: '0.00',
       retenido: '0.00',
     });
     expect(registro.canceladas).toEqual([
