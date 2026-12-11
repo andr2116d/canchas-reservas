@@ -1,4 +1,8 @@
 import { Logger } from '@nestjs/common';
+import {
+  type ConfiguracionDeApisPeru,
+  leerJsonDeApisPeru,
+} from '../../../../compartido/infraestructura/apisperu/configuracion-de-apisperu';
 import type {
   ConsultaDeDni,
   DniConsultado,
@@ -10,10 +14,7 @@ const ESPERA = 5_000;
 const LARGO_MAXIMO = 4_096;
 const NO_DISPONIBLE = { tipo: 'no-disponible' } as const;
 
-export interface ConfiguracionDeApisPeru {
-  url: string;
-  token: string;
-}
+export type { ConfiguracionDeApisPeru };
 
 /**
  * Consulta un DNI en APIs Perú (`GET /dni/{numero}?token=`). Solo toma los nombres y
@@ -50,7 +51,7 @@ export class ApisPeruConsultaDeDniAdapter implements ConsultaDeDni {
 
 function leerRespuesta(dni: string, texto: string): DniConsultado {
   if (texto.length > LARGO_MAXIMO) return NO_DISPONIBLE;
-  const cuerpo = leerJson(texto);
+  const cuerpo = leerJsonDeApisPeru(texto);
   if (cuerpo?.success === false) return { tipo: 'no-encontrado' };
   const { nombres, apellidoPaterno, apellidoMaterno } = cuerpo ?? {};
   const sonTexto = [nombres, apellidoPaterno, apellidoMaterno].every(
@@ -63,15 +64,4 @@ function leerRespuesta(dni: string, texto: string): DniConsultado {
     apellidoPaterno: apellidoPaterno as string,
     apellidoMaterno: apellidoMaterno as string,
   };
-}
-
-function leerJson(texto: string): Record<string, unknown> | null {
-  try {
-    const valor: unknown = JSON.parse(texto);
-    return valor && typeof valor === 'object' && !Array.isArray(valor)
-      ? (valor as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
 }
