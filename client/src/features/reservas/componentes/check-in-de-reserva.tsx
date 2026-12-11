@@ -15,6 +15,7 @@ import { useCheckIn } from "../hooks/use-check-in";
 import { useComprobanteDeRecepcion } from "../hooks/use-comprobante-de-recepcion";
 import { registrarCheckIn, type CheckInRealizado, type DetalleDelCheckIn } from "../servicios/check-in.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { AccionNoDisponible } from "./accion-no-disponible";
 import { CamposDelCobro } from "./campos-del-cobro";
 import { ComprobantesEnRecepcion } from "./comprobantes-en-recepcion";
 import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
@@ -84,10 +85,10 @@ function ConfirmarCheckIn({ detalle, alRegistrar }: { detalle: CobroPendiente; a
 
 /** El check-in de una reserva y, si la cuenta de su titular falta validar, su validación. */
 export function CheckInDeReserva({ codigo }: { codigo: string }) {
-  const consulta = useCheckIn(codigo);
+  const { respuesta: consulta, recargar } = useCheckIn(codigo);
   const [confirmado, setConfirmado] = useState<CheckInRealizado>();
   if (!consulta) return <CargaDeContenido texto="Consultando la reserva…" />;
-  if (consulta.tipo !== "aceptado") return <ErrorGeneral mensaje={mensajeDeRecepcion(consulta)} />;
+  if (consulta.tipo !== "aceptado") return <AccionNoDisponible codigo={codigo} respuesta={consulta} alConsultar={recargar} />;
   const detalle = consulta.cuerpo;
   return (
     <>

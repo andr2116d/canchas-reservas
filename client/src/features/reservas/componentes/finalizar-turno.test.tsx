@@ -27,6 +27,15 @@ function mostrar(revision = unaRevision()) {
 describe("FinalizarTurno", () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it("si la reserva no está en juego lo avisa sin mostrarlo como error", async () => {
+    vi.mocked(revisarCierre).mockResolvedValue({ tipo: "rechazado", estado: 409, mensaje: "La reserva está Confirmada. Solo se puede finalizar una reserva en juego.", errores: {} });
+    render(<FinalizarTurno codigo="7K3Q9X" />);
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Solo se puede finalizar una reserva en juego.");
+    expect(screen.getByRole("heading", { name: "Reserva 7K3Q9X" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("dice qué falta antes de cerrar y no ofrece confirmar", async () => {
     mostrar(unaRevision({ faltantes: { cargo: "Falta cobrar S/ 45.00 por material perdido o roto." } }));
 

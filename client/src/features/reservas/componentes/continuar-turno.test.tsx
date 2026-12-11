@@ -38,6 +38,7 @@ it("si el siguiente turno está ocupado, avisa y no muestra el formulario de cob
   });
   render(<ContinuarTurno codigo="LXDCPP" />);
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("El siguiente turno no está disponible en esta cancha.");
+  expect(await screen.findByRole("status")).toHaveTextContent("El siguiente turno no está disponible en esta cancha.");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Registrar pago y continuar" })).not.toBeInTheDocument();
 });
