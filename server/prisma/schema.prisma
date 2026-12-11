@@ -32,6 +32,7 @@ enum EstadoUsuario {
 }
 
 model Usuario {
+  reservasInvitadasVinculadas SolicitudDeReservaInvitada[]
   vinculacionSolicitada VinculacionDeReservas? @relation("CuentaQueVincula")
   vinculacionDeInvitado VinculacionDeReservas? @relation("InvitadoVinculado")
   vinculacionesAutorizadas VinculacionDeReservas[] @relation("RecepcionQueVincula")
@@ -562,6 +563,7 @@ enum CanalDeReserva {
 
 /// Un turno de una cancha separado por un titular. Dos reservas de la misma cancha no se pisan.
 model Reserva {
+  solicitudInvitada      SolicitudDeReservaInvitada?
   id                     Int                         @id @default(autoincrement())
   canchaId               Int                         @map("cancha_id")
   titularId              Int                         @map("titular_id")
@@ -716,6 +718,7 @@ model IntentoDePago {
   /// Con QR: la dirección de la imagen del QR que da la pasarela; se sirve a través del server.
   qr                        String?
   /// La elección del cobro se conserva hasta emitir su boleta.
+  documentoDeBoletaCifrado  String?               @map("documento_de_boleta_cifrado")
   boletaSinDocumento        Boolean               @default(false) @map("boleta_sin_documento")
   /// Si se pidió factura: el RUC, la razón social y la dirección fiscal de la empresa, cifrados.
   facturaRucCifrado         String?               @map("factura_ruc_cifrado")
@@ -1567,4 +1570,27 @@ model VinculacionDeReservas {
   autorizadaPor        Usuario?  @relation("RecepcionQueVincula", fields: [autorizadaPorId], references: [id], onDelete: Restrict)
 
   @@map("vinculacion_de_reservas")
+}
+
+/// Verificación de correo y clave acotada a una sola reserva separada sin cuenta.
+model SolicitudDeReservaInvitada {
+  id                String    @id @db.Uuid
+  correoCifrado     String    @map("correo_cifrado")
+  correoHash        String    @map("correo_hash")
+  codigoHash        String    @map("codigo_hash")
+  intentos          Int       @default(0) @db.SmallInt
+  creadaEn          DateTime  @map("creada_en") @db.Timestamptz(3)
+  venceEn           DateTime  @map("vence_en") @db.Timestamptz(3)
+  accesoHash        String?   @unique @map("acceso_hash")
+  reservaId         Int?      @unique @map("reserva_id")
+  cuentaVinculadaId Int?      @map("cuenta_vinculada_id")
+  vinculadaEn       DateTime? @map("vinculada_en") @db.Timestamptz(3)
+
+  reserva         Reserva? @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  cuentaVinculada Usuario? @relation(fields: [cuentaVinculadaId], references: [id], onDelete: Restrict)
+
+  @@index([correoHash, creadaEn])
+  @@index([cuentaVinculadaId])
+  @@index([venceEn])
+  @@map("solicitud_de_reserva_invitada")
 }
