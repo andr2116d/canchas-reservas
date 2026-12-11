@@ -146,7 +146,7 @@ export function ReservaInvitada({ codigo, direccion, tieneCuentaJugador }: Reser
   }
   return (
     <>
-      <ReservaSeparada reserva={estado.reserva} direccion={direccion} volver={VOLVER_INICIO} alActualizar={() => void cargar()} />
+      <ReservaSeparada reserva={estado.reserva} direccion={direccion} volver={VOLVER_INICIO} sinCredito alActualizar={() => void cargar()} />
       {!estado.reserva.soloConsulta && <AvisoDeEnlace codigo={codigo} tieneCuentaJugador={tieneCuentaJugador} />}
     </>
   );

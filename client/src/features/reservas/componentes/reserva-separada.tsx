@@ -33,6 +33,7 @@ interface ReservaSeparadaProps {
   reserva: MiReserva;
   direccion?: string | null;
   volver?: { href: string; texto: string };
+  sinCredito?: boolean;
   alActualizar?: () => void;
 }
 
@@ -40,7 +41,7 @@ interface ReservaSeparadaProps {
  * El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la
  * regla y su estado. Mientras espera el pago es el paso 3: el pago a lo ancho y el turno al costado.
  */
-export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, alActualizar }: ReservaSeparadaProps) {
+export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, sinCredito = false, alActualizar }: ReservaSeparadaProps) {
   const pagaEnLinea = usePagaEnLinea(reserva);
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   // Mientras se paga, incluso con un cobro por validar, el diseño no cambia: no se pierde lo escrito.
@@ -65,7 +66,7 @@ export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, al
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
       {/* Mientras se paga, la regla va en el pago, junto a la casilla que la acepta. */}
-      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} turnos={reserva.turnos} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
+      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} turnos={reserva.turnos} sinCredito={sinCredito} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
     </>
   );
   const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} alActualizar={alActualizar} />;

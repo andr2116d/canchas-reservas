@@ -14,13 +14,15 @@ interface PlazosDeCancelacionProps {
   nota: string;
   /** Cuando hay más de un turno, la regla se mide por separado para cada hora. */
   turnos?: TurnoDelResumen[];
+  /** Sin cuenta no se ofrece crédito: la devolución vuelve al medio con que se pagó. */
+  sinCredito?: boolean;
 }
 
 /**
  * La regla de cancelación del turno como una línea de tiempo: en cada plazo, cuánto vuelve del
  * adelanto en soles, hasta cuándo y qué se devuelve. Con varios turnos explica que rige hora por hora.
  */
-export function PlazosDeCancelacion({ plazos, adelanto, nota, turnos }: PlazosDeCancelacionProps) {
+export function PlazosDeCancelacion({ plazos, adelanto, nota, turnos, sinCredito = false }: PlazosDeCancelacionProps) {
   const varios = Boolean(turnos && turnos.length > 1);
   return (
     <section aria-labelledby="titulo-plazos" className={`${TARJETA} contenedor-de-plazos`}>
@@ -33,7 +35,7 @@ export function PlazosDeCancelacion({ plazos, adelanto, nota, turnos }: PlazosDe
       )}
       <ol className="plazos-de-cancelacion" style={{ "--plazos": plazos.length } as CSSProperties}>
         {plazos.map((plazo) => {
-          const { cuando, que } = textoDelPlazo(plazo);
+          const { cuando, que } = textoDelPlazo(sinCredito ? { ...plazo, ofreceCredito: false } : plazo);
           const monto = enSoles(devolucionDelAdelanto(adelanto, plazo.porcentaje));
           return (
             <li key={plazo.hasta} data-vuelve={cuantoVuelve(plazo.porcentaje)}>

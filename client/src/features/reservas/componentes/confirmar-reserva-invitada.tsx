@@ -40,6 +40,7 @@ export function ConfirmarReservaInvitada({ turno, local, dominio }: ConfirmarRes
           plazos={resumen.plazos}
           adelanto={resumen.adelanto}
           turnos={resumen.turnos}
+          sinCredito
           nota="La regla queda guardada con tu reserva: si cancelas, la devolución vuelve al medio con que pagaste."
         />
       </div>
