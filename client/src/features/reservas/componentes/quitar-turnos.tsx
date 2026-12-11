@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { formasDelResto } from "@/compartido/reservas/eleccion-de-devolucion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
@@ -23,7 +24,7 @@ import { SelectorDeRecorte } from "./selector-de-recorte";
 function estadoInicialDe(prevision?: PrevisionDeRecorte): EstadoDeAccionDeRecorte {
   return {
     forma: prevision?.formas[0],
-    restoEn: prevision?.formas.includes("DINERO") ? "DINERO" : undefined,
+    restoEn: prevision ? formasDelResto(prevision)[0] : undefined,
     entregarAhora: false,
     metodoEntrega: "EFECTIVO",
     operacionEntrega: "",
