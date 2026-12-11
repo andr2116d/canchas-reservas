@@ -2,6 +2,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { TipoDocumento } from "@/compartido/formulario/reglas-de-datos-personales";
 import type { ComprobanteDelPlan, TipoDeComprobante } from "../../utilidades/comprobante-del-plan";
 import { CampoDePago } from "./campo-de-pago";
+import { CamposDeFactura } from "./campos-de-factura";
 
 const OPCION = "flex cursor-pointer flex-col rounded-lg px-3 py-2.5 text-sm font-semibold text-grava transition-colors has-checked:bg-papel has-checked:text-botella has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-botella has-disabled:cursor-default has-disabled:opacity-65";
 const SELECTOR = "min-h-11 rounded-xl border border-linea bg-papel px-3.5 text-sm text-tinta focus:border-botella focus:outline-none";
@@ -12,6 +13,7 @@ interface ComprobanteDelPagoProps {
   permiteSinDocumento: boolean;
   invitada?: boolean;
   voz?: "jugador" | "recepcion";
+  codigoReserva?: string;
   errores: Record<string, string | undefined>;
   alCambiar: (comprobante: ComprobanteDelPlan) => void;
 }
@@ -65,7 +67,7 @@ function DocumentoDeBoleta({ comprobante, error, cambiar }: { comprobante: Compr
   );
 }
 
-export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDocumento, invitada = false, voz = "jugador", errores, alCambiar }: ComprobanteDelPagoProps) {
+export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDocumento, invitada = false, voz = "jugador", codigoReserva, errores, alCambiar }: ComprobanteDelPagoProps) {
   const cambiar = (cambios: Partial<ComprobanteDelPlan>) => alCambiar({ ...comprobante, ...cambios });
   return (
     <fieldset className="flex flex-col gap-3">
@@ -88,11 +90,7 @@ export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDo
         <DocumentoDeBoleta comprobante={comprobante} error={errores.documentoDeBoleta} cambiar={cambiar} />
       )}
       {comprobante.tipo === "FACTURA" && (
-        <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-          <CampoDePago id="ruc-de-la-factura" etiqueta="RUC" inputMode="numeric" placeholder="20123456789" value={comprobante.ruc} error={errores.facturaRuc} alCambiar={(ruc) => cambiar({ ruc: ruc.replace(/\D/g, "").slice(0, 11) })} />
-          <CampoDePago id="razon-social-de-la-factura" etiqueta="Razón social" autoComplete="organization" value={comprobante.razonSocial} error={errores.facturaRazonSocial} alCambiar={(razonSocial) => cambiar({ razonSocial: razonSocial.slice(0, 150) })} />
-          <CampoDePago id="direccion-de-la-factura" etiqueta="Dirección fiscal" opcional className="sm:col-span-2" value={comprobante.direccion} error={errores.facturaDireccion} alCambiar={(direccion) => cambiar({ direccion: direccion.slice(0, 150) })} />
-        </div>
+        <CamposDeFactura comprobante={comprobante} codigoReserva={codigoReserva} errores={errores} alCambiar={alCambiar} />
       )}
       <p className="text-xs text-grava">
         {voz === "recepcion"

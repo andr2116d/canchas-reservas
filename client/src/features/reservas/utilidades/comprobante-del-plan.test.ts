@@ -12,6 +12,16 @@ describe("Factura del pago", () => {
       facturaRuc: "El RUC no es válido: revisa sus dígitos.",
       facturaRazonSocial: "Ingresa la razón social.",
     });
+    expect(
+      erroresDeLaFactura({
+        ...BOLETA_INICIAL,
+        tipo: "FACTURA",
+        ruc: "20100047218",
+        errorDeRuc: "Este RUC figura como BAJA DEFINITIVA en SUNAT y no puede recibir facturas.",
+      }),
+    ).toEqual({
+      facturaRuc: "Este RUC figura como BAJA DEFINITIVA en SUNAT y no puede recibir facturas.",
+    });
   });
 
   it("envía la empresa sin espacios de más y sin dirección si quedó vacía", () => {
