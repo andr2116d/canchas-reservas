@@ -64,6 +64,11 @@ export class ResumirReservaUseCase {
     return this.paraElTitular(pedido, titularId);
   }
 
+  async comoInvitado(pedido: TurnosPedidos) {
+    await exigirTopeDeLaWeb(this.de.topes, pedido.turnos);
+    return this.resumir(pedido, this.de.reloj.ahora());
+  }
+
   /** Recepción no tiene tope de turnos ni ofrece el material al separar. */
   async desdeRecepcion(pedido: TurnosPedidos, titularId: number) {
     const { adicionales: _adicionales, ...resumen } = await this.paraElTitular(

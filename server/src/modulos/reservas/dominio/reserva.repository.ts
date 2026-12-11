@@ -122,6 +122,24 @@ export interface LimitesDePendientes {
   turnos?: number;
 }
 
+export type DatosDeReservaInvitada = Omit<ReservaNueva, 'titularId' | 'creadaPorId'>;
+
+export interface AccesoParaSeparar {
+  clave: string;
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string;
+  celular: string;
+  versionLegalAceptada: string;
+}
+
+export interface InvitadaSeparada {
+  codigo: string;
+  venceEn: Date;
+  expiradas: ReservaExpirada[];
+  creada: boolean;
+}
+
 /** Puerto de las reservas. */
 export interface ReservaRepository {
   /**
@@ -133,6 +151,12 @@ export interface ReservaRepository {
     reserva: ReservaNueva,
     limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]>;
+
+  crearInvitada(
+    reserva: DatosDeReservaInvitada,
+    acceso: AccesoParaSeparar,
+    limites: LimitesDePendientes,
+  ): Promise<InvitadaSeparada>;
 
   /** Pasa a expiradas las pendientes de pago que vencieron hasta `ahora` y las devuelve. */
   expirarVencidas(ahora: Date): Promise<ReservaExpirada[]>;

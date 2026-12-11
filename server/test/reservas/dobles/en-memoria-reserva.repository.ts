@@ -42,6 +42,8 @@ export class EnMemoriaReservaRepository implements ReservaRepository {
   /** Para simular lo que pasa al guardar, como que otra persona gane el turno. */
   alGuardar: () => void = () => undefined;
 
+  crearInvitada(): never { throw new Error("La reserva invitada se prueba contra PostgreSQL."); }
+
   crear(
     reserva: ReservaNueva,
     limites: LimitesDePendientes,

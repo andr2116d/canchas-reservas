@@ -3,6 +3,8 @@ import { ReglaInvalidaError } from '../../../../compartido/dominio/dominio.error
 import { leerId } from '../../../../compartido/dominio/id';
 import {
   RequerirPermiso,
+  PermitirTitularInvitado,
+  TitularDeLaReserva,
   type SesionValida,
   SesionDeLaSolicitud,
 } from '../../../sesiones/api-sesiones';
@@ -81,10 +83,11 @@ export class ReservasController {
   }
 
   @Get(':codigo')
+  @PermitirTitularInvitado()
   ver(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ): Promise<VistaDeMiReserva> {
-    return this.consultar.ejecutar(sesion.usuarioId, codigo);
+    return this.consultar.ejecutar(titularId, codigo);
   }
 }

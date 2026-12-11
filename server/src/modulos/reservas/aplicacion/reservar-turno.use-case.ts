@@ -11,11 +11,13 @@ import { CodigoRepetidoError } from '../dominio/codigo-repetido.error';
 import { MontosCambiaronError } from '../dominio/montos-cambiaron.error';
 import { MAXIMO_DE_PENDIENTES_DE_PAGO } from '../dominio/reglas-de-la-reserva';
 import type {
+  AccesoParaSeparar,
   LimitesDePendientes,
   ReservaNueva,
   ReservaRepository,
 } from '../dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../dominio/turno-no-disponible.error';
+import { VERSION_LEGAL_DEL_REGISTRO } from '../../usuarios/api-usuarios';
 import type { AvisosDeReserva } from './avisos-de-reserva.port';
 import type { CatalogoDeAdicionales } from './catalogo-de-adicionales.port';
 import type { GeneradorDeCodigo } from './generador-de-codigo.port';
@@ -92,7 +94,7 @@ export class ReservarTurnoUseCase {
 
   async ejecutar(pedido: PedidoDeReserva): Promise<ReservaSeparada> {
     const tope = await exigirTopeDeLaWeb(this.de.topes, pedido.turnos);
-    const reserva = await this.preparar(pedido);
+    const reserva = await this.prepararDelTitular(pedido);
     const { codigo, expiradas } = await this.guardar(
       pedido,
       {
@@ -107,8 +109,25 @@ export class ReservarTurnoUseCase {
     return { codigo, estado: 'PENDIENTE_DE_PAGO', venceEn: reserva.venceEn };
   }
 
+  async comoInvitado(pedido: Omit<PedidoDeReserva, 'titularId'>, acceso: AccesoParaSeparar): Promise<ReservaSeparada> {
+    if (acceso.versionLegalAceptada !== VERSION_LEGAL_DEL_REGISTRO) {
+      throw new ConflictoError('Las condiciones cambiaron. Recarga la página y revísalas.', {});
+    }
+    const tope = await exigirTopeDeLaWeb(this.de.topes, pedido.turnos);
+    const reserva = await this.preparar(pedido, this.de.reloj.ahora());
+    const adicionalIds = await this.adicionalesActivos(pedido.adicionales);
+    const invitada = await this.conAvisoDeOcupados(pedido, () => this.conCodigo((codigo) =>
+      this.de.reservas.crearInvitada(
+        { ...reserva, codigo, canal: 'WEB', adicionalIds }, acceso,
+        { reservas: 1, turnos: tope },
+      ),
+    ));
+    if (invitada.creada) await this.avisar(invitada.codigo, invitada.expiradas);
+    return { codigo: invitada.codigo, estado: 'PENDIENTE_DE_PAGO', venceEn: invitada.venceEn };
+  }
+
   async desdeRecepcion(pedido: PedidoDeRecepcion, creadaPorId: number) {
-    const reserva = await this.preparar(pedido);
+    const reserva = await this.prepararDelTitular(pedido);
     const cobro = validarCobro(pedido.cobro, (monto) => {
       if (monto.centimos < reserva.adelanto.centimos) {
         throw new ValorInvalidoError(
@@ -143,9 +162,13 @@ export class ReservarTurnoUseCase {
     };
   }
 
-  private async preparar(pedido: Omit<PedidoDeReserva, 'adicionales'>) {
+  private async prepararDelTitular(pedido: Omit<PedidoDeReserva, 'adicionales'>) {
     const ahora = this.de.reloj.ahora();
     await exigirTitularHabilitado(this.de.titulares, pedido.titularId, ahora);
+    return { ...await this.preparar(pedido, ahora), titularId: pedido.titularId };
+  }
+
+  private async preparar(pedido: Omit<PedidoDeReserva, 'titularId' | 'adicionales'>, ahora: Date) {
     const elegidos = await this.conAvisoDeOcupados(pedido, () =>
       turnosParaReservar(this.de, pedido),
     );
@@ -157,7 +180,6 @@ export class ReservarTurnoUseCase {
         tipo: cancha.tipo,
         tieneIluminacion: cancha.tieneIluminacion,
       },
-      titularId: pedido.titularId,
       inicio,
       fin,
       precio,
@@ -223,13 +245,16 @@ export class ReservarTurnoUseCase {
     datos: Omit<ReservaNueva, 'codigo'>,
     limites: LimitesDePendientes,
   ) {
+    return this.conAvisoDeOcupados(pedido, () => this.conCodigo(async (codigo) => ({
+      codigo,
+      expiradas: await this.de.reservas.crear({ ...datos, codigo }, limites),
+    })));
+  }
+
+  private async conCodigo<T>(guardar: (codigo: string) => Promise<T>): Promise<T> {
     for (let intento = 1; ; intento++) {
-      const codigo = this.de.codigos.nuevo();
       try {
-        const expiradas = await this.conAvisoDeOcupados(pedido, () =>
-          this.de.reservas.crear({ ...datos, codigo }, limites),
-        );
-        return { codigo, expiradas };
+        return await guardar(this.de.codigos.nuevo());
       } catch (error) {
         const repetido = error instanceof CodigoRepetidoError;
         if (!repetido || intento >= INTENTOS_DE_CODIGO) throw error;

@@ -12,6 +12,7 @@ import {
   type BandejaDeSalida,
   MINUTOS_DE_RESERVA,
 } from '../../aplicacion/bandeja-de-salida.port';
+import type { Prisma } from '../../../../generated/prisma/client';
 import type { Correo, CorreoEnCola } from '../../dominio/correo';
 
 interface FilaTomada {
@@ -33,15 +34,7 @@ export class PrismaBandejaDeSalidaAdapter implements BandejaDeSalida {
   ) {}
 
   async encolar(correo: Correo): Promise<void> {
-    await this.prisma.correoSaliente.create({
-      data: {
-        destinatarioCifrado: this.cifrador.cifrar(correo.para),
-        asunto: correo.asunto,
-        textoCifrado: this.cifrador.cifrar(correo.texto),
-        htmlCifrado: this.cifrador.cifrar(correo.html),
-        proximoIntentoEn: this.reloj.ahora(),
-      },
-    });
+    await encolarCorreoEn(this.prisma, correo, this.cifrador, this.reloj.ahora());
   }
 
   /** SKIP LOCKED: si dos procesos reparten a la vez, cada uno se lleva correos distintos. */
@@ -99,4 +92,23 @@ export class PrismaBandejaDeSalidaAdapter implements BandejaDeSalida {
       data: { estado: 'FALLIDO', ultimoError: error },
     });
   }
+}
+
+
+/** Guarda el correo con la operación que lo origina. */
+export async function encolarCorreoEn(
+  tx: Pick<Prisma.TransactionClient, 'correoSaliente'>,
+  correo: Correo,
+  cifrador: Cifrador,
+  ahora: Date,
+): Promise<void> {
+  await tx.correoSaliente.create({
+    data: {
+      destinatarioCifrado: cifrador.cifrar(correo.para),
+      asunto: correo.asunto,
+      textoCifrado: cifrador.cifrar(correo.texto),
+      htmlCifrado: cifrador.cifrar(correo.html),
+      proximoIntentoEn: ahora,
+    },
+  });
 }

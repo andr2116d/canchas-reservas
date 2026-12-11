@@ -3,6 +3,8 @@ import {
   CIFRADOR,
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
+import { DOCUMENTO_DE_LA_BOLETA } from '../../../../compartido/infraestructura/cifrado/documento-de-la-boleta';
+import { DocumentoIdentidad } from '../../../../compartido/dominio/documento-identidad.value-object';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
@@ -31,6 +33,7 @@ const DEL_COBRO = {
   id: true,
   monto: true,
   boletaSinDocumento: true,
+  documentoDeBoletaCifrado: true,
   facturaRucCifrado: true,
   facturaRazonSocialCifrada: true,
   facturaDireccionCifrada: true,
@@ -72,6 +75,7 @@ export class PrismaComprobantesAdapter implements Comprobantes {
         comprobantes: { none: {} },
         OR: [
           { boletaSinDocumento: true },
+          { documentoDeBoletaCifrado: { not: null } },
           { facturaRucCifrado: { not: null } },
           {
             reserva: {
@@ -128,30 +132,19 @@ export class PrismaComprobantesAdapter implements Comprobantes {
           : null,
     };
   }
-  private titularDelCobro({
-    boletaSinDocumento,
-    facturaRucCifrado,
-    reserva: { titular },
-  }: FilaDelCobro) {
-    const {
-      tipoDocumento,
-      numeroDocumentoCifrado,
-      nombresCifrado,
-      apellidosCifrado,
-    } = titular;
-    if (
-      boletaSinDocumento ||
-      facturaRucCifrado ||
-      !tipoDocumento ||
-      !numeroDocumentoCifrado
-    )
-      return null;
-    return {
-      tipoDeDocumento: tipoDocumento,
-      numero: this.cifrador.descifrar(numeroDocumentoCifrado),
-      nombres: this.cifrador.descifrar(nombresCifrado),
-      apellidos: this.cifrador.descifrar(apellidosCifrado),
-    };
+  private titularDelCobro(fila: FilaDelCobro) {
+    if (fila.boletaSinDocumento || fila.facturaRucCifrado) return null;
+    const titular = fila.reserva.titular;
+    const { tipoDocumento, numeroDocumentoCifrado } = titular;
+    const documento = fila.documentoDeBoletaCifrado
+      ? DocumentoIdentidad.crear(...partesDelDocumento(this.cifrador.descifrar(fila.documentoDeBoletaCifrado, DOCUMENTO_DE_LA_BOLETA)))
+      : tipoDocumento && numeroDocumentoCifrado && DocumentoIdentidad.crear(tipoDocumento, this.cifrador.descifrar(numeroDocumentoCifrado));
+    return documento ? {
+      tipoDeDocumento: documento.tipo,
+      numero: documento.numero,
+      nombres: this.cifrador.descifrar(titular.nombresCifrado),
+      apellidos: this.cifrador.descifrar(titular.apellidosCifrado),
+    } : null;
   }
 
   async devolucionesSinNota(limite: number): Promise<DevolucionSinNota[]> {
@@ -297,4 +290,10 @@ export class PrismaComprobantesAdapter implements Comprobantes {
       },
     });
   }
+}
+
+
+function partesDelDocumento(valor: string): [string, string] {
+  const [tipo, numero] = valor.split(':');
+  return [tipo, numero];
 }

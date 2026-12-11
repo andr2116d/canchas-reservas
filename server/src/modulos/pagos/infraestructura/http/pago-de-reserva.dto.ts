@@ -16,6 +16,17 @@ import {
   type ObjetivoDelPago,
 } from '../../dominio/plan-de-pago';
 
+const DOCUMENTO = { message: 'Ingresa el documento para la boleta.' };
+
+export class DocumentoDeBoletaDto {
+  @IsIn(['DNI', 'CARNE_EXTRANJERIA'], DOCUMENTO)
+  tipo: string;
+
+  @IsString(DOCUMENTO)
+  @MaxLength(12, DOCUMENTO)
+  numero: string;
+}
+
 const OBJETIVO = { message: 'Elige si pagas el adelanto o el total.' };
 const MEDIO = { message: 'Elige cómo pagar: tarjeta, Yape o QR.' };
 const MONTO = { message: 'Ingresa el monto en soles, por ejemplo 50 o 49.90.' };
@@ -82,6 +93,11 @@ export class PagoDeReservaDto {
   @ValidateIf((_pedido, valor: unknown) => valor !== undefined)
   @IsBoolean({ message: 'Elige un tipo de comprobante válido.' })
   boletaSinDocumento?: boolean;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DocumentoDeBoletaDto)
+  documentoDeBoleta?: DocumentoDeBoletaDto;
 
   /** Si el comprobante debe ser una factura a una empresa. */
   @IsOptional()

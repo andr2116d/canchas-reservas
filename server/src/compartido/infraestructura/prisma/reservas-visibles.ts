@@ -9,15 +9,16 @@ export async function reservasVisibles(
     where: { cuentaId: titularId },
     select: { invitadoId: true, autorizadaEn: true, vinculadaEn: true },
   });
+  const propias = [{ titularId }, { solicitudInvitada: { cuentaVinculadaId: titularId } }];
   if (
     !vinculacion?.vinculadaEn ||
     !vinculacion.invitadoId ||
     !vinculacion.autorizadaEn
   )
-    return { titularId };
+    return { OR: propias };
   return {
     OR: [
-      { titularId },
+      ...propias,
       {
         titularId: vinculacion.invitadoId,
         canal: 'RECEPCION',

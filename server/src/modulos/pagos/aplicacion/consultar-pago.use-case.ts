@@ -16,6 +16,7 @@ import type { PasarelaDePagos } from './pasarela-de-pagos.port';
 
 export interface VistaDelPago {
   codigo: string;
+  invitada?: true;
   estado: string;
   precio: string;
   adelanto: string;
@@ -77,6 +78,7 @@ export class ConsultarPagoUseCase {
     return {
       codigo: reserva.codigo,
       estado: reserva.estado,
+      ...(reserva.invitada && { invitada: true as const }),
       precio: reserva.precio.enSoles(),
       adelanto: reserva.adelanto.enSoles(),
       pagado: reserva.pagado.enSoles(),

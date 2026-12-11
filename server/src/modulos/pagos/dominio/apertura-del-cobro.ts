@@ -2,7 +2,8 @@ import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import { validarCampos } from '../../../compartido/dominio/validar-campos';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
-import { validarBoletaSinDocumento } from './boleta-sin-documento';
+import type { DocumentoIdentidad } from '../../../compartido/dominio/documento-identidad.value-object';
+import { comprobarComprobante, type EntradaDeBoletaIdentificada } from './comprobante-elegido';
 import { correoDelPago } from './correo-del-pago';
 import {
   type EntradaDeFactura,
@@ -23,6 +24,7 @@ import {
 /** La reserva y lo pagado al momento de pedir un cobro, leídos con la reserva bloqueada. */
 export interface SituacionDelPago extends MontosDeLaReserva {
   estado: string;
+  invitada?: boolean;
   canal: 'WEB' | 'RECEPCION';
   venceEn: Date | null;
   pagado: Monto;
@@ -45,6 +47,7 @@ export interface PedidoDePago {
   /** Si el comprobante debe ser una factura a una empresa; si no, es una boleta al titular. */
   factura?: EntradaDeFactura;
   boletaSinDocumento?: boolean;
+  documentoDeBoleta?: EntradaDeBoletaIdentificada;
 }
 
 export type AperturaDelCobro =
@@ -61,6 +64,7 @@ export type AperturaDelCobro =
       /** La empresa a la que va la factura; sin ella, la boleta es al titular. */
       factura: FacturaPedida | null;
       boletaSinDocumento?: true;
+      documentoDeBoleta?: DocumentoIdentidad;
     }
   | {
       tipo: 'CONFIRMAR_CON_CREDITO';
@@ -148,11 +152,6 @@ function validarPedido(
         : correoDeLaCuenta,
   });
   const { monto, correo } = validados;
-  if (pedido.boletaSinDocumento && monto.centimos > 0)
-    validarCampos({
-      boletaSinDocumento: () =>
-        validarBoletaSinDocumento(monto, factura !== null),
-    });
   return { monto, correo, factura: factura ? aFactura(validados) : null };
 }
 
@@ -204,7 +203,7 @@ export function decidirApertura(
     correo,
     venceEn,
     factura,
-    ...(pedido.boletaSinDocumento ? { boletaSinDocumento: true as const } : {}),
+    ...comprobarComprobante(pedido, monto, situacion.invitada === true),
   };
 }
 
