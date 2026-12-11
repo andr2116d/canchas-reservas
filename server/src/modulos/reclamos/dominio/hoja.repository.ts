@@ -87,6 +87,11 @@ export interface HojaRepository {
 
   buscar(numero: NumeroDeHoja): Promise<HojaDeReclamacion | undefined>;
 
+  /** Número y fecha límite de las hojas sin responder que vencen hasta esa fecha de Lima. */
+  sinResponderHasta(
+    fecha: string,
+  ): Promise<{ numero: string; fechaLimite: string }[]>;
+
   /** La pasa a «en atención» solo si sigue nueva; devuelve si la abrió esta llamada. */
   registrarApertura(
     hoja: HojaDeReclamacion,
