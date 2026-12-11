@@ -51,7 +51,7 @@ describe('Pagar una reserva en línea', () => {
       maximoDeCobros: 3,
       modo: 'DEMOSTRACION',
       credenciales: null,
-      condiciones: { version: '2026-12-11', aceptarTerminos: false },
+      condiciones: { version: '2026-12-11-2', aceptarTerminos: false },
     });
     expect(body.correo).toMatch(/^jugador\.\d+@gmail\.com$/);
     expect(body.condiciones.regla).toEqual([
@@ -70,7 +70,7 @@ describe('Pagar una reserva en línea', () => {
       .set('Cookie', escenario.jugador)
       .expect(200);
     expect(body.condiciones).toMatchObject({
-      version: '2026-12-11',
+      version: '2026-12-11-2',
       aceptarTerminos: true,
     });
 
@@ -82,7 +82,7 @@ describe('Pagar una reserva en línea', () => {
         select: { versionLegalAceptada: true, canalAceptacionLegal: true },
       }),
     ).toEqual({
-      versionLegalAceptada: '2026-12-11',
+      versionLegalAceptada: '2026-12-11-2',
       canalAceptacionLegal: 'web',
     });
   });
@@ -103,7 +103,7 @@ describe('Pagar una reserva en línea', () => {
     expect(fila).toMatchObject({
       estado: 'CONFIRMADA',
       venceEn: null,
-      versionDeCondiciones: '2026-12-11',
+      versionDeCondiciones: '2026-12-11-2',
     });
     expect(fila.intentosDePago).toEqual([
       expect.objectContaining({
