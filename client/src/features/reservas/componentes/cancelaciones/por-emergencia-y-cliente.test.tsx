@@ -30,13 +30,16 @@ describe("PorEmergencia", () => {
     expect(within(afectada).getByRole("link", { name: "Reubicar" })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/reubicacion?desde=cancelaciones");
   });
 
-  it("administración no reubica: solo puede cancelar por falla del local", async () => {
+  it("administración también puede reubicar o cancelar por falla del local desde «Emergencias»", async () => {
     vi.mocked(consultarEmergencias).mockResolvedValue({ tipo: "consultado", valor: { afectadas: [AFECTADA] } });
 
     render(<PorEmergencia panel="/administracion" />);
 
     const afectada = await screen.findByRole("article", { name: /7K3Q9X/ });
-    expect(within(afectada).queryByRole("link", { name: "Reubicar" })).not.toBeInTheDocument();
+    expect(within(afectada).getByRole("link", { name: "Reubicar" })).toHaveAttribute(
+      "href",
+      "/administracion/reservas/7K3Q9X/reubicacion?desde=cancelaciones",
+    );
     expect(within(afectada).getByRole("link", { name: "Cancelar por falla del local" })).toBeInTheDocument();
   });
 

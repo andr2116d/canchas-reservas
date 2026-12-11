@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { DesgloseDeCancelacion } from "@/compartido/reservas/desglose-de-cancelacion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
-import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { diaLargo } from "@/compartido/ui/textos-del-local";
 import { useCancelarEnRecepcion } from "../hooks/use-cancelar-en-recepcion";
@@ -56,8 +57,17 @@ function QueFallo({ valor, error, alCambiar }: { valor: string; error?: string; 
   );
 }
 
-/** Cancelar desde recepción: el motivo, la reserva, lo que se devuelve y la confirmación. */
-export function CancelarEnRecepcion({ codigo, motivoInicial = "A_PEDIDO_DEL_CLIENTE", volverA }: { codigo: string; motivoInicial?: MotivoDeCancelacion; volverA: string }) {
+function OpcionDeReubicar({ href }: { href: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-linea bg-tiza px-4 py-3 text-sm">
+      <p className="text-tinta">¿Hay otra cancha libre? Puedes cambiar la reserva de cancha sin cancelarla.</p>
+      <Link href={href} className={BOTON_SECUNDARIO}>Reubicar en otra cancha</Link>
+    </div>
+  );
+}
+
+/** Cancelar desde recepción o administración: el motivo, la reserva, opción de reubicar ante falla y la confirmación. */
+export function CancelarEnRecepcion({ codigo, motivoInicial = "A_PEDIDO_DEL_CLIENTE", volverA, reubicarEn }: { codigo: string; motivoInicial?: MotivoDeCancelacion; volverA: string; reubicarEn?: string }) {
   const cancelacion = useCancelarEnRecepcion(codigo, motivoInicial, volverA);
   const { prevision, motivo, errores, error, enviando } = cancelacion;
   if (!prevision) return error ? <p role="alert" className="rounded-lg bg-error-fondo px-4 py-3 text-sm text-error">{error}</p> : <CargaDeContenido texto="Calculando lo que se devuelve…" />;
@@ -66,6 +76,7 @@ export function CancelarEnRecepcion({ codigo, motivoInicial = "A_PEDIDO_DEL_CLIE
     <section aria-label="Cancelar la reserva" className={`${TARJETA} flex max-w-3xl flex-col gap-5`}>
       <LaReserva reserva={prevision.reserva} />
       <ElegirMotivo motivo={motivo} alElegir={cancelacion.elegirMotivo} />
+      {porFalla && reubicarEn && <OpcionDeReubicar href={reubicarEn} />}
       {porFalla && <QueFallo valor={cancelacion.descripcion} error={errores.descripcion} alCambiar={cancelacion.setDescripcion} />}
       <DesgloseDeCancelacion prevision={prevision} eleccion={cancelacion.eleccion} alElegir={cancelacion.elegirForma} voz="personal" porFalla={porFalla} />
       <p role="alert" className="text-sm font-semibold text-error empty:hidden">{errores.forma ?? error}</p>

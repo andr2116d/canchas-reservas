@@ -23,8 +23,7 @@ export const PROCESOS_DE_LA_AGENDA: Partial<Record<AccionDeLaAgenda, ProcesoDeLa
   QUITAR_TURNOS: { texto: "Quitar turnos", ruta: enLaReserva("quitar-turnos") },
   CONTINUAR_TURNO: { texto: "Continuar turno", ruta: enLaReserva("continuacion") },
   CANCELAR: { texto: "Cancelar", ruta: enLaReserva("cancelacion") },
-  // Solo recepción reubica: el server no ofrece esta acción a administración.
-  REUBICAR: { texto: "Reubicar", ruta: (codigo) => `/recepcion/reservas/${encodeURIComponent(codigo)}/reubicacion` },
+  REUBICAR: { texto: "Reubicar", ruta: enLaReserva("reubicacion") },
 };
 
 /** El panel de una ruta de la agenda, como `/administracion/agenda` o `/recepcion`. */
