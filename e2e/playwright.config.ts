@@ -21,7 +21,9 @@ const HORARIO_CON_RESERVAS = /pruebas\/horario-con-reservas\/.*\.spec\.ts/;
 const DASHBOARD = /pruebas\/reportes\/dashboard\.spec\.ts/;
 // Contra el sandbox de Culqi solo si se pide: E2E_CULQI=1 npx playwright test --project culqi.
 const CULQI = /pruebas\/pasarela-culqi\/.*\.spec\.ts/;
+const SIN_QR = /pruebas\/sin-qr\/.*\.spec\.ts/;
 const CONTRA_CULQI = Boolean(process.env.E2E_CULQI);
+const MODO_SIN_QR = process.env.PAGO_CON_QR_E2E === "desactivado";
 if (CONTRA_CULQI && (!process.env.CULQI_LLAVE_PUBLICA?.startsWith("pk_test_") || !process.env.CULQI_LLAVE_PRIVADA?.startsWith("sk_test_")))
   throw new Error("Las pruebas de Culqi requieren llaves de integración, nunca llaves de producción.");
 const FORMULARIO_DE_CULQI = process.env.CULQI_FORMULARIO_E2E ?? "checkout-custom";
@@ -43,8 +45,8 @@ export default defineConfig({
   },
   // Los proyectos que cambian reglas del local corren en serie, después de escritorio y celular.
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI] },
-    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI] },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI, SIN_QR] },
+    { name: "celular", use: { ...devices["Pixel 7"] }, testIgnore: [DISPONIBILIDAD, RESERVAS, AGENDA, RECEPCION, VENCIMIENTOS, HORARIO_CON_RESERVAS, DASHBOARD, CULQI, SIN_QR] },
     {
       name: "disponibilidad-escritorio",
       use: { ...devices["Desktop Chrome"] },
@@ -130,6 +132,12 @@ export default defineConfig({
       dependencies: ["dashboard-escritorio"],
     },
     ...(CONTRA_CULQI ? [{ name: "culqi", use: { ...devices["Desktop Chrome"] }, testMatch: CULQI, fullyParallel: false, workers: 1 }] : []),
+    ...(MODO_SIN_QR
+      ? [
+          { name: "sin-qr-escritorio", use: { ...devices["Desktop Chrome"] }, testMatch: SIN_QR, fullyParallel: false, workers: 1 },
+          { name: "sin-qr-celular", use: { ...devices["Pixel 7"] }, testMatch: SIN_QR, fullyParallel: false, workers: 1, dependencies: ["sin-qr-escritorio"] },
+        ]
+      : []),
   ],
   webServer: [
     {
@@ -168,6 +176,7 @@ export default defineConfig({
         // Las demás pruebas usan la pasarela de demostración.
         PASARELA_DE_PAGOS: CONTRA_CULQI ? "culqi" : "demostracion",
         CULQI_FORMULARIO: CONTRA_CULQI ? FORMULARIO_DE_CULQI : "propio",
+        PAGO_CON_QR: MODO_SIN_QR ? "desactivado" : "activado",
         // Los enlaces de los correos apuntan a la web de pruebas.
         URL_PUBLICA: `http://localhost:${PUERTO_WEB}`,
         // WhatsApp nunca sale de las pruebas: se registra sin enviar.
