@@ -98,6 +98,10 @@ model Usuario {
   devolucionesEntregadas          DevolucionEntregada[]       @relation("DevolucionesEntregadas")
   creditosHabilitados             CreditoHabilitado[]         @relation("CreditosHabilitados")
   creditosAFavor                  CreditoHabilitado[]         @relation("CreditosAFavor")
+  recortesDeReserva               RecorteDeReserva[]          @relation("RecortesDeReserva")
+  devolucionesDeRecorteEntregadas DevolucionDeRecorte[]       @relation("DevolucionesDeRecorteEntregadas")
+  creditosDeRecorteHabilitados    CreditoDeRecorte[]          @relation("CreditosDeRecorteHabilitados")
+  creditosDeRecorteAFavor         CreditoDeRecorte[]          @relation("CreditosDeRecorteAFavor")
   ausenciasCorregidas             AusenciaDeReserva[]         @relation("AusenciasCorregidas")
   reubicacionesHechas             ReubicacionDeReserva[]      @relation("ReubicacionesHechas")
   hojasDeReclamacion              HojaDeReclamacion[]
@@ -602,6 +606,7 @@ model Reserva {
   ausencias              AusenciaDeReserva[]
   reubicaciones          ReubicacionDeReserva[]
   turnos                 TurnoDeReserva[]
+  recortes               RecorteDeReserva[]
   cancelacion            CancelacionDeReserva?
   comprobantes           Comprobante[]
 
@@ -664,6 +669,7 @@ enum ObjetivoDelPago {
 enum MotivoDeDevolucionEnLinea {
   VENCIMIENTO @map("vencimiento")
   CANCELACION @map("cancelacion")
+  RECORTE     @map("recorte")
 
   @@map("motivo_de_devolucion_en_linea")
 }
@@ -734,11 +740,15 @@ model DevolucionEnLinea {
   codigoDeDevolucion String?                   @unique @map("codigo_de_devolucion")
   creadaEn           DateTime                  @default(now()) @map("creada_en") @db.Timestamptz(3)
   resueltaEn         DateTime?                 @map("resuelta_en") @db.Timestamptz(3)
+  /// El recorte que originó esta devolución, solo cuando `motivo` es `RECORTE`.
+  recorteId          Int?                      @map("recorte_id")
   intentoDePago      IntentoDePago             @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  recorte            RecorteDeReserva?         @relation(fields: [recorteId], references: [id], onDelete: Restrict)
   notaDeCredito      Comprobante?
 
-  @@unique([intentoDePagoId, motivo])
+  @@unique([intentoDePagoId, motivo, recorteId])
   @@index([estado])
+  @@index([recorteId])
   @@map("devolucion_en_linea")
 }
 
@@ -809,9 +819,10 @@ model CierreDeCaja {
   efectivoContado  Decimal                    @map("efectivo_contado") @db.Decimal(7, 2)
   observacion      String?                    @db.VarChar(300)
   titular          Usuario                    @relation(fields: [titularId], references: [id], onDelete: Restrict)
-  pagos            PagoEnCierreDeCaja[]
-  devoluciones     DevolucionEnCierreDeCaja[]
-  reaperturas      ReaperturaDeCaja[]
+  pagos                 PagoEnCierreDeCaja[]
+  devoluciones          DevolucionEnCierreDeCaja[]
+  devolucionesDeRecorte DevolucionDeRecorteEnCierreDeCaja[]
+  reaperturas           ReaperturaDeCaja[]
 
   @@index([titularId, id])
   @@index([cerradoEn, id])
@@ -836,6 +847,99 @@ model DevolucionEnCierreDeCaja {
 
   @@index([cierreId])
   @@map("devolucion_en_cierre_de_caja")
+}
+
+/// Cada vez que recepción quita los últimos turnos sin empezar de una reserva a pedido del cliente.
+model RecorteDeReserva {
+  id                      Int                   @id @default(autoincrement())
+  reservaId               Int                   @map("reserva_id")
+  recortadaPorId          Int                   @map("recortada_por_id")
+  recortadaEn             DateTime              @map("recortada_en") @db.Timestamptz(3)
+  finAnterior             DateTime              @map("fin_anterior") @db.Timestamptz(3)
+  finNuevo                DateTime              @map("fin_nuevo") @db.Timestamptz(3)
+  precioAnterior          Decimal               @map("precio_anterior") @db.Decimal(10, 2)
+  precioNuevo             Decimal               @map("precio_nuevo") @db.Decimal(10, 2)
+  adelantoAnterior        Decimal               @map("adelanto_anterior") @db.Decimal(10, 2)
+  adelantoNuevo           Decimal               @map("adelanto_nuevo") @db.Decimal(10, 2)
+  pagadoAntes             Decimal               @map("pagado_antes") @db.Decimal(14, 2)
+  retenido                Decimal               @db.Decimal(14, 2)
+  devolucionEnDinero      Decimal               @default(0) @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito     Decimal               @default(0) @map("devolucion_en_credito") @db.Decimal(14, 2)
+  devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  reserva                 Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  recortadaPor            Usuario               @relation("RecortesDeReserva", fields: [recortadaPorId], references: [id])
+  turnos                  TurnoRecortado[]
+  devoluciones            DevolucionDeRecorte[]
+  devolucionesEnLinea     DevolucionEnLinea[]
+  credito                 CreditoDeRecorte?
+
+  @@index([reservaId, recortadaEn])
+  @@map("recorte_de_reserva")
+}
+
+/// Cada turno quitado en un recorte, con su anticipación, rango aplicado y reparto de su adelanto.
+model TurnoRecortado {
+  id                    Int              @id @default(autoincrement())
+  recorteId             Int              @map("recorte_id")
+  inicio                DateTime         @db.Timestamptz(3)
+  fin                   DateTime         @db.Timestamptz(3)
+  precio                Decimal          @db.Decimal(10, 2)
+  adelanto              Decimal          @db.Decimal(10, 2)
+  minutosDeAnticipacion Int              @map("minutos_de_anticipacion")
+  desdeHoras            Int              @map("desde_horas") @db.SmallInt
+  porcentaje            Int              @db.SmallInt
+  anticipo              Decimal          @db.Decimal(14, 2)
+  devuelto              Decimal          @db.Decimal(14, 2)
+  retenido              Decimal          @db.Decimal(14, 2)
+  recorte               RecorteDeReserva @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+
+  @@unique([recorteId, inicio])
+  @@map("turno_recortado")
+}
+
+/// Cada entrega de dinero por un recorte de turnos: sale de la caja de quien la entregó.
+model DevolucionDeRecorte {
+  id               Int                                @id @default(autoincrement())
+  recorteId        Int                                @map("recorte_id")
+  monto            Decimal                            @db.Decimal(14, 2)
+  /// En efectivo, lo que se dio de más al devolver a 10 céntimos hacia arriba: salió `monto + redondeo`.
+  redondeo         Decimal                            @default(0) @db.Decimal(14, 2)
+  metodo           MetodoDePago
+  numeroOperacion  String?                            @unique @map("numero_operacion")
+  entregadaPorId   Int                                @map("entregada_por_id")
+  entregadaEn      DateTime                           @map("entregada_en") @db.Timestamptz(3)
+  recorte          RecorteDeReserva                   @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+  entregadaPor     Usuario                            @relation("DevolucionesDeRecorteEntregadas", fields: [entregadaPorId], references: [id])
+  asignacionDeCaja DevolucionDeRecorteEnCierreDeCaja?
+
+  @@index([recorteId])
+  @@index([entregadaPorId, entregadaEn])
+  @@map("devolucion_de_recorte")
+}
+
+model DevolucionDeRecorteEnCierreDeCaja {
+  devolucionId Int                 @id @map("devolucion_id")
+  cierreId     Int                 @map("cierre_id")
+  devolucion   DevolucionDeRecorte @relation(fields: [devolucionId], references: [id], onDelete: Restrict)
+  cierre       CierreDeCaja        @relation(fields: [cierreId], references: [id], onDelete: Restrict)
+
+  @@index([cierreId])
+  @@map("devolucion_de_recorte_en_cierre_de_caja")
+}
+
+/// El crédito habilitado a favor del titular por un recorte de turnos: no vence.
+model CreditoDeRecorte {
+  recorteId       Int              @id @map("recorte_id")
+  titularId       Int              @map("titular_id")
+  monto           Decimal          @db.Decimal(14, 2)
+  habilitadoPorId Int              @map("habilitado_por_id")
+  habilitadoEn    DateTime         @map("habilitado_en") @db.Timestamptz(3)
+  recorte         RecorteDeReserva @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+  titular         Usuario          @relation("CreditosDeRecorteAFavor", fields: [titularId], references: [id])
+  habilitadoPor   Usuario          @relation("CreditosDeRecorteHabilitados", fields: [habilitadoPorId], references: [id])
+
+  @@index([titularId])
+  @@map("credito_de_recorte")
 }
 
 model ReaperturaDeCaja {
