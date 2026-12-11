@@ -18,7 +18,7 @@ const ROL: Record<Autor["rol"], string> = { ADMINISTRADOR: "administración", RE
 function Campo({ id, etiqueta, children }: { id: string; etiqueta: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-[0.7rem] font-bold tracking-wide text-grava uppercase">{etiqueta}</label>
+      <label htmlFor={id} className="text-xs font-bold tracking-wide text-grava uppercase">{etiqueta}</label>
       {children}
     </div>
   );
