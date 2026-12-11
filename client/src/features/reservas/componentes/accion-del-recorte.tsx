@@ -3,6 +3,9 @@ import type { FormaDeDevolucion, FormaDeRecibir } from "@/compartido/reservas/ca
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PrevisionDeRecorte } from "../servicios/recorte.api";
 import type { MetodoDelLocal } from "../servicios/reservas";
+import type { ComponentProps } from "react";
+import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
+import { SubirCapturaDePago } from "./subir-captura-de-pago";
 import { ValidacionDeLaCuenta } from "./validacion-de-la-cuenta";
 
 const ENTRADA =
@@ -30,12 +33,14 @@ export interface EstadoDeAccionDeRecorte {
   montoCobro: string;
   metodoCobro: MetodoDelLocal;
   operacionCobro: string;
+  evidenciaCobroId?: number;
 }
 
 interface AccionProps {
   prevision: PrevisionDeRecorte;
   estado: EstadoDeAccionDeRecorte;
   alCambiar: (parcial: Partial<EstadoDeAccionDeRecorte>) => void;
+  comprobante: ComponentProps<typeof ComprobanteDelPago>;
 }
 
 function SelectorDeMetodo({
@@ -71,7 +76,7 @@ function SelectorDeMetodo({
   );
 }
 
-function EntregaDeDinero({ prevision, estado, alCambiar }: AccionProps) {
+function EntregaDeDinero({ prevision, estado, alCambiar }: Omit<AccionProps, "comprobante">) {
   const validado = prevision.reserva.titular.identidadValidada;
   return (
     <div className="grid gap-3 rounded-xl border border-linea bg-white/80 p-3.5 text-sm">
@@ -122,10 +127,11 @@ function OpcionesDeDevolucion({ prevision, estado, alCambiar }: AccionProps) {
   );
 }
 
-function CobroDelRecorte({ prevision, estado, alCambiar }: AccionProps) {
+function CobroDelRecorte({ prevision, estado, alCambiar, comprobante }: AccionProps) {
   const obligatorio = prevision.aCobrarAhora !== "0.00";
   const maximo = obligatorio ? prevision.aCobrarAhora : prevision.saldoRestante;
   if (!obligatorio && prevision.saldoRestante === "0.00") return null;
+  const esBilletera = estado.metodoCobro === "YAPE" || estado.metodoCobro === "PLIN";
   return (
     <div className="grid gap-3 rounded-xl border border-linea bg-white/80 p-3.5 text-sm">
       {!obligatorio && (
@@ -135,12 +141,19 @@ function CobroDelRecorte({ prevision, estado, alCambiar }: AccionProps) {
         </label>
       )}
       {(obligatorio || estado.cobrarAhora) && (
-        <div className="grid gap-2.5">
+        <div className="grid gap-3">
           <label className="grid gap-1">
             <span className="font-semibold text-tinta">Monto a cobrar (S/)</span>
             <input type="text" inputMode="decimal" value={estado.montoCobro || maximo} onChange={(e) => alCambiar({ montoCobro: e.target.value })} className={ENTRADA} required />
           </label>
           <SelectorDeMetodo nombre="metodo-cobro" metodo={estado.metodoCobro} operacion={estado.operacionCobro} alCambiarMetodo={(metodoCobro) => alCambiar({ metodoCobro })} alCambiarOperacion={(operacionCobro) => alCambiar({ operacionCobro })} />
+          {esBilletera && (
+            <SubirCapturaDePago
+              evidenciaId={estado.evidenciaCobroId}
+              alCambiar={(evidenciaCobroId) => alCambiar({ evidenciaCobroId })}
+            />
+          )}
+          <ComprobanteDelPago {...comprobante} />
         </div>
       )}
     </div>

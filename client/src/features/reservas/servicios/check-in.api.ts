@@ -5,6 +5,7 @@ import type { cobroParaEnviar } from "../esquemas/recepcion.schema";
 export interface TitularDelCheckIn {
   id: number;
   identidadValidada: boolean;
+  tieneDocumento?: boolean;
 }
 
 type CheckInPrevio = { tipo: "ya-realizado"; codigo: string; checkInEn: string; titular: TitularDelCheckIn };

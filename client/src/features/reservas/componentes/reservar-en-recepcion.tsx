@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useWatch, FormProvider, useForm } from "react-hook-form";
 import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
 import type { TurnoElegido } from "@/compartido/sesion/turno-elegido";
@@ -12,14 +12,17 @@ import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/esti
 import { TextoDeEnvio } from "@/compartido/ui/texto-de-envio";
 import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import { cobroParaEnviar, esquemaDeCobro, type DatosDeCobro } from "../esquemas/recepcion.schema";
+import { useComprobanteDeRecepcion } from "../hooks/use-comprobante-de-recepcion";
 import { useResumenDeRecepcion } from "../hooks/use-reserva-en-recepcion";
 import { mensajeDeRecepcion, reservarDesdeRecepcion, type ClienteDeRecepcion, type ReservaDeRecepcion, type ResumenDeRecepcion } from "../servicios/recepcion.api";
 import { otrasCanchasDe } from "../servicios/reservas.api";
 import type { OtraCanchaLibre } from "../servicios/reservas";
 import { CamposDelCobro } from "./campos-del-cobro";
+import { ComprobantesEnRecepcion } from "./comprobantes-en-recepcion";
 import { DetalleDeTurnos } from "./detalle-de-turnos";
 import { ElegirCliente, identidad } from "./elegir-cliente";
 import { OtrasCanchasLibres } from "./otras-canchas-libres";
+import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 
 const RUTA_DE_RECEPCION = "/recepcion/disponibilidad/reservar";
@@ -50,11 +53,15 @@ function ConfirmarEnRecepcion({ turno, cliente, resumen, alReservar, actualizar 
   const [error, setError] = useState<string>();
   const [otrasCanchas, setOtrasCanchas] = useState<OtraCanchaLibre[]>();
   const formulario = useForm<DatosDeCobro>({ resolver: zodResolver(esquemaDeCobro(resumen.adelanto, resumen.precio)), defaultValues: { cobrar: true, monto: resumen.adelanto, metodo: "", numeroOperacion: "" } });
+  const montoActual = useWatch({ control: formulario.control, name: "monto" }) || resumen.adelanto;
+  const titularTieneDocumento = Boolean(cliente.numeroDocumento);
+  const comp = useComprobanteDeRecepcion(titularTieneDocumento, montoActual);
   const { isSubmitting } = formulario.formState;
   const enviar = formulario.handleSubmit(async (datos) => {
     setError(undefined);
     setOtrasCanchas(undefined);
-    const respuesta = await reservarDesdeRecepcion(turno, cliente.id, resumen, cobroParaEnviar(datos));
+    if (!comp.validar()) return;
+    const respuesta = await reservarDesdeRecepcion(turno, cliente.id, resumen, cobroParaEnviar(datos, comp.paraEnviar()));
     if (respuesta.tipo === "aceptado") return alReservar(respuesta.cuerpo);
     if (respuesta.tipo === "rechazado" && respuesta.datos?.precio) {
       setError("Cambió el precio o el adelanto. Revisa los nuevos montos antes de confirmar.");
@@ -63,9 +70,11 @@ function ConfirmarEnRecepcion({ turno, cliente, resumen, alReservar, actualizar 
     }
     if (respuesta.tipo === "rechazado") {
       setOtrasCanchas(otrasCanchasDe(respuesta.datos));
-      const camposDelCobro = new Set(["monto", "metodo", "numeroOperacion"]);
+      const huboEnComprobante = comp.aplicarErroresDelServer(respuesta.errores);
+      const camposDelCobro = new Set(["monto", "metodo", "numeroOperacion", "evidenciaId"]);
       const campos = Object.fromEntries(Object.entries(respuesta.errores).map(([campo, texto]) => [campo.replace(/^cobro\./, ""), texto]).filter(([campo]) => camposDelCobro.has(campo)));
       if (Object.keys(campos).length) return marcarErroresDelServer(formulario, campos);
+      if (huboEnComprobante) return;
     }
     setError(mensajeDeRecepcion(respuesta));
   });
@@ -76,8 +85,9 @@ function ConfirmarEnRecepcion({ turno, cliente, resumen, alReservar, actualizar 
       <section className={TARJETA} aria-labelledby="cobro">
         <EncabezadoDelTurno resumen={resumen} cantidad={cantidad} />
         <FormProvider {...formulario}>
-          <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
+          <form noValidate onSubmit={enviar} className="flex max-w-3xl flex-col gap-4">
             <CamposDelCobro ayuda="Cobra al menos el adelanto mínimo para confirmar la reserva." />
+            <ComprobanteDelPago {...comp.campos} />
             <ErrorGeneral mensaje={error} />
             <OtrasCanchasLibres turno={turno} canchas={otrasCanchas} ruta={RUTA_DE_RECEPCION} />
             <button type="submit" className={`${BOTON_PRINCIPAL} self-start`} disabled={isSubmitting}><TextoDeEnvio enviando={isSubmitting} texto="Confirmar reserva" textoAlEnviar="Guardando…" /></button>
@@ -107,11 +117,14 @@ function TurnoDelCliente({ turno, cliente, alReservar }: { turno: TurnoElegido; 
 
 function ReservaRegistrada({ reserva, fecha }: { reserva: ReservaDeRecepcion; fecha: string }) {
   return (
-    <section className={`${TARJETA} flex flex-col items-start gap-3`}>
-      <h2 className="font-titular text-3xl font-black text-cancha">Reserva confirmada</h2>
-      <p>Código de la reserva <strong>{reserva.codigo}</strong></p>
-      <Link href={`/recepcion?fecha=${fecha}`} className={BOTON_PRINCIPAL}>Ir a la agenda</Link>
-    </section>
+    <div className="grid gap-4">
+      <section className={`${TARJETA} flex flex-col items-start gap-3`}>
+        <h2 className="font-titular text-3xl font-black text-cancha">Reserva confirmada</h2>
+        <p>Código de la reserva <strong>{reserva.codigo}</strong></p>
+        <Link href={`/recepcion?fecha=${fecha}`} className={BOTON_PRINCIPAL}>Ir a la agenda</Link>
+      </section>
+      <ComprobantesEnRecepcion codigo={reserva.codigo} />
+    </div>
   );
 }
 

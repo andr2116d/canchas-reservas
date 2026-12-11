@@ -6,14 +6,18 @@ import type { RespuestaDeLaApi } from "@/compartido/api/enviar-json";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import { METODOS_DE_COBRO } from "../esquemas/recepcion.schema";
+import { METODOS_DE_COBRO, validarCodigoDeBilletera } from "../esquemas/recepcion.schema";
+import { useComprobanteDeRecepcion } from "../hooks/use-comprobante-de-recepcion";
 import {
   cobrarMaterial, consultarMaterial, quitarEntrega, registrarEntrega,
   type CargoDeMaterial, type DetalleDeMaterial, type EntregaDeMaterial,
 } from "../servicios/material-de-reserva.api";
 import { mensajeDeRecepcion } from "../servicios/recepcion.api";
 import { enEfectivo } from "./campos-del-cobro";
+import { ComprobantesEnRecepcion } from "./comprobantes-en-recepcion";
 import { CAMPO_MATERIAL, DevolucionDeMaterial } from "./devolucion-de-material";
+import { ComprobanteDelPago } from "./pago/comprobante-del-pago";
+import { SubirCapturaDePago } from "./subir-captura-de-pago";
 
 export type GestionarMaterial = (operacion: () => Promise<RespuestaDeLaApi<unknown>>) => void;
 
@@ -68,33 +72,61 @@ function Entregas({ detalle, ejecutar }: { detalle: DetalleDeMaterial; ejecutar:
   );
 }
 
-function Cobro({ codigo, cargo, ejecutar }: { codigo: string; cargo: CargoDeMaterial; ejecutar: GestionarMaterial }) {
+function erroresDelCobro(metodo: "EFECTIVO" | "YAPE" | "PLIN", operacion: string, evidenciaId?: number) {
+  if (metodo === "EFECTIVO") return {};
+  const error = validarCodigoDeBilletera(metodo, operacion);
+  return {
+    ...(error && { operacion: error }),
+    ...(!evidenciaId && { evidencia: "Sube la captura del comprobante de pago." }),
+  };
+}
+
+function Cobro({ codigo, cargo, titularTieneDocumento, ejecutar }: { codigo: string; cargo: CargoDeMaterial; titularTieneDocumento: boolean; ejecutar: GestionarMaterial }) {
   const [metodo, fijarMetodo] = useState<keyof typeof METODOS_DE_COBRO | "">("");
+  const [operacion, fijarOperacion] = useState("");
+  const [evidenciaId, fijarEvidenciaId] = useState<number>();
+  const [errorCampo, fijarErrorCampo] = useState<{ operacion?: string; evidencia?: string }>({});
   const electronico = metodo === "YAPE" || metodo === "PLIN";
-  // En efectivo, el cargo va a 10 céntimos hacia abajo, como lo cobra el server.
   const efectivo = metodo === "EFECTIVO" ? enEfectivo({ monto: cargo.total, sentido: "COBRO" }) : { monto: cargo.total };
+  const comp = useComprobanteDeRecepcion(titularTieneDocumento, efectivo.monto);
   function pagar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!metodo) return;
-    const operacion = new FormData(evento.currentTarget).get("operacion");
-    ejecutar(() => cobrarMaterial(codigo, efectivo.monto, metodo, typeof operacion === "string" ? operacion : undefined));
+    const erroresLocales = erroresDelCobro(metodo, operacion, evidenciaId);
+    fijarErrorCampo(erroresLocales);
+    if (Object.keys(erroresLocales).length > 0 || !comp.validar()) return;
+    ejecutar(async () => {
+      const respuesta = await cobrarMaterial(codigo, {
+        monto: efectivo.monto,
+        metodo,
+        ...(electronico && { numeroOperacion: operacion.trim(), evidenciaId }),
+        ...comp.paraEnviar(),
+      });
+      if (respuesta.tipo === "rechazado") comp.aplicarErroresDelServer(respuesta.errores);
+      return respuesta;
+    });
   }
   return (
-    <form onSubmit={pagar} className="grid gap-3">
+    <form onSubmit={pagar} noValidate className="grid gap-4">
       <label className="grid gap-1 font-semibold">
         Método de pago
-        <select required className={CAMPO_MATERIAL} value={metodo} onChange={(evento) => fijarMetodo(evento.target.value as typeof metodo)}>
+        <select required className={CAMPO_MATERIAL} value={metodo} onChange={(evento) => { fijarMetodo(evento.target.value as typeof metodo); fijarErrorCampo({}); }}>
           <option value="" disabled>Elige un método</option>
           {Object.entries(METODOS_DE_COBRO).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
         </select>
       </label>
       {electronico && (
-        <label className="grid gap-1 font-semibold">
-          Número de operación
-          <input name="operacion" className={CAMPO_MATERIAL} required maxLength={120} autoComplete="off" />
-        </label>
+        <>
+          <label className="grid gap-1 font-semibold">
+            Número de operación
+            <input name="operacion" value={operacion} onChange={(e) => fijarOperacion(e.target.value)} className={CAMPO_MATERIAL} required maxLength={20} autoComplete="off" />
+            {errorCampo.operacion && <span role="alert" className="text-sm text-error">{errorCampo.operacion}</span>}
+          </label>
+          <SubirCapturaDePago evidenciaId={evidenciaId} error={errorCampo.evidencia} alCambiar={(id) => { fijarEvidenciaId(id); fijarErrorCampo((prev) => ({ ...prev, evidencia: undefined })); }} />
+        </>
       )}
       <p role="status" className="text-sm font-medium text-botella empty:hidden">{efectivo.aviso}</p>
+      <ComprobanteDelPago {...comp.campos} />
       <button type="submit" className={`${BOTON_PRINCIPAL} justify-self-start`}>Registrar cobro</button>
     </form>
   );
@@ -109,14 +141,19 @@ function Resultado({ detalle, ejecutar }: { detalle: DetalleDeMaterial; ejecutar
     COBRADO: "Cargo de material cobrado",
   }[cargo.estadoDelCargo];
   return (
-    <section className={`${TARJETA} grid gap-3`}>
-      <h3 className="text-xl font-bold text-cancha">{estado}</h3>
-      <p>Total del cargo por material <strong>{enSoles(cargo.total)}</strong></p>
-      {cargo.decisionDelCargo === "RECHAZADO" && (
-        <Link href="/libro-de-reclamaciones" className={`${BOTON_SECUNDARIO} justify-self-start`}>Abrir Libro de Reclamaciones</Link>
-      )}
-      {cargo.estadoDelCargo === "PENDIENTE" && cargo.decisionDelCargo === "ACEPTADO" && <Cobro codigo={codigo} cargo={cargo} ejecutar={ejecutar} />}
-    </section>
+    <div className="grid gap-4">
+      <section className={`${TARJETA} grid gap-3`}>
+        <h3 className="text-xl font-bold text-cancha">{estado}</h3>
+        <p>Total del cargo por material <strong>{enSoles(cargo.total)}</strong></p>
+        {cargo.decisionDelCargo === "RECHAZADO" && (
+          <Link href="/libro-de-reclamaciones" className={`${BOTON_SECUNDARIO} justify-self-start`}>Abrir Libro de Reclamaciones</Link>
+        )}
+        {cargo.estadoDelCargo === "PENDIENTE" && cargo.decisionDelCargo === "ACEPTADO" && (
+          <Cobro codigo={codigo} cargo={cargo} titularTieneDocumento={detalle.titularTieneDocumento ?? true} ejecutar={ejecutar} />
+        )}
+      </section>
+      {cargo.estadoDelCargo === "COBRADO" && <ComprobantesEnRecepcion codigo={codigo} />}
+    </div>
   );
 }
 

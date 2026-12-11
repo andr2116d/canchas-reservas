@@ -7,6 +7,7 @@ import { aCentimosExactos, enTextoDeSoles, haciaAbajo, haciaArriba } from "@/com
 import { filtrarMonto } from "@/compartido/formulario/filtrar-monto";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import { METODOS_DE_COBRO, type DatosDeCobro } from "../esquemas/recepcion.schema";
+import { SubirCapturaDePago } from "./subir-captura-de-pago";
 
 /** El monto exacto que se cobra o se devuelve: en efectivo se redondea a favor del cliente. */
 export interface MontoExacto {
@@ -27,11 +28,26 @@ export function enEfectivo({ monto, sentido }: MontoExacto): { monto: string; av
   };
 }
 
-export function CamposDelCobro({ ayuda, exacto }: { ayuda?: string; exacto?: MontoExacto }) {
-  const { control, register, formState: { errors } } = useFormContext<DatosDeCobro>();
-  const metodo = useWatch({ control, name: "metodo" });
-  const redondeo = metodo === "EFECTIVO" && exacto ? enEfectivo(exacto).aviso : undefined;
+function ayudaDeOperacion(metodo: DatosDeCobro["metodo"], conEvidencia: boolean) {
+  if (!conEvidencia) return undefined;
+  if (metodo === "YAPE") return "De 6 a 10 dígitos numéricos.";
+  return "De 6 a 20 caracteres alfanuméricos (mínimo 4 dígitos).";
+}
 
+export function CamposDelCobro({
+  ayuda,
+  exacto,
+  conEvidencia = exacto?.sentido !== "DEVOLUCION",
+}: {
+  ayuda?: string;
+  exacto?: MontoExacto;
+  conEvidencia?: boolean;
+}) {
+  const { control, register, setValue, formState: { errors } } = useFormContext<DatosDeCobro>();
+  const metodo = useWatch({ control, name: "metodo" });
+  const evidenciaId = useWatch({ control, name: "evidenciaId" });
+  const redondeo = metodo === "EFECTIVO" && exacto ? enEfectivo(exacto).aviso : undefined;
+  const esBilletera = metodo === "YAPE" || metodo === "PLIN";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <CampoDeTexto nombre="monto" etiqueta="Monto" prefijo="S/" inputMode="decimal" filtrarEntrada={filtrarMonto} ayuda={ayuda} />
@@ -43,7 +59,23 @@ export function CamposDelCobro({ ayuda, exacto }: { ayuda?: string; exacto?: Mon
         </select>
         {errors.metodo && <p id="metodo-error" role="alert" className="text-sm text-error">{errors.metodo.message}</p>}
       </div>
-      {(metodo === "YAPE" || metodo === "PLIN") && <CampoDeTexto nombre="numeroOperacion" etiqueta="Número de operación" maxLength={120} autoComplete="off" />}
+      {esBilletera && (
+        <CampoDeTexto
+          nombre="numeroOperacion"
+          etiqueta="Número de operación"
+          maxLength={conEvidencia ? 20 : 120}
+          inputMode={conEvidencia && metodo === "YAPE" ? "numeric" : "text"}
+          ayuda={ayudaDeOperacion(metodo, conEvidencia)}
+          autoComplete="off"
+        />
+      )}
+      {esBilletera && conEvidencia && (
+        <SubirCapturaDePago
+          evidenciaId={evidenciaId}
+          error={errors.evidenciaId?.message}
+          alCambiar={(id) => setValue("evidenciaId", id, { shouldValidate: true })}
+        />
+      )}
       <p role="status" className="text-sm font-medium text-botella empty:hidden sm:col-span-2">{redondeo}</p>
     </div>
   );

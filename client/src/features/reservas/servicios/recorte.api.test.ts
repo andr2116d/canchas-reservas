@@ -20,12 +20,18 @@ describe("recorte.api", () => {
     });
   });
 
-  it("cuando el server devuelve 409 con nueva previsión la expone como cambio", async () => {
-    responder({ mensaje: "Cambió.", datos: { prevision: { cantidad: 1, retenido: "40.00" } } }, 409);
+  it("vuelve a consultar la reserva completa si cambió el cálculo al confirmar", async () => {
+    const parcial = { cantidad: 1, retenido: "40.00" };
+    const nuevaPrevision = { ...parcial, reserva: { codigo: "7K3Q9X", titular: { tieneDocumento: false } } };
+    const fetch = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ mensaje: "Cambió.", datos: { prevision: parcial } }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(nuevaPrevision), { status: 200 }));
+
     await expect(confirmarRecorte("7K3Q9X", { cantidad: 1, totalADevolver: "0.00", retenido: "0.00" })).resolves.toEqual({
       tipo: "cambio",
       mensaje: "Cambió.",
-      prevision: { cantidad: 1, retenido: "40.00" },
+      prevision: nuevaPrevision,
     });
+    expect(fetch.mock.calls[1][0]).toBe("/api/recepcion/reservas/7K3Q9X/quitar-turnos?cantidad=1");
   });
 });

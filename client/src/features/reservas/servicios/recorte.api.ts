@@ -1,5 +1,6 @@
 import { enviarJson } from "@/compartido/api/enviar-json";
 import type { FormaDeDevolucion, FormaDeRecibir, LineaASuMedio } from "@/compartido/reservas/cancelacion";
+import type { ComprobanteDelPedido } from "../utilidades/comprobante-del-plan";
 import type { MetodoDelLocal } from "./reservas";
 
 export interface TurnoDePrevisionDeRecorte {
@@ -42,7 +43,7 @@ export interface PrevisionDeRecorte {
   reserva: {
     codigo: string;
     estado: "CONFIRMADA" | "EN_JUEGO";
-    titular: { id: number; identidadValidada: boolean };
+    titular: { id: number; identidadValidada: boolean; tieneDocumento?: boolean };
     cliente: string;
     cancha: string;
     fecha: string;
@@ -57,7 +58,7 @@ export interface PedidoDeRecorte {
   retenido: string;
   forma?: FormaDeRecibir;
   restoEn?: FormaDeDevolucion;
-  cobro?: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string };
+  cobro?: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string; evidenciaId?: number } & ComprobanteDelPedido;
   entregaEnElActo?: { metodo: MetodoDelLocal; numeroOperacion?: string };
 }
 
@@ -81,7 +82,7 @@ export type RespuestaDePrevisionDeRecorte =
 export type RespuestaDeRecorte =
   | { tipo: "recortada"; resultado: ResultadoDelRecorte }
   | { tipo: "cambio"; mensaje: string; prevision: PrevisionDeRecorte }
-  | { tipo: "error"; mensaje: string };
+  | { tipo: "error"; mensaje: string; errores?: Record<string, string> };
 
 const ruta = (codigo: string) => `/api/recepcion/reservas/${encodeURIComponent(codigo)}/quitar-turnos`;
 
@@ -94,7 +95,10 @@ export async function confirmarRecorte(codigo: string, pedido: PedidoDeRecorte):
   const respuesta = await enviarJson<ResultadoDelRecorte>(ruta(codigo), "POST", pedido);
   if (respuesta.tipo === "aceptado") return { tipo: "recortada", resultado: respuesta.cuerpo };
   if (respuesta.tipo === "sin-conexion") return { tipo: "error", mensaje: respuesta.mensaje };
-  const prevision = respuesta.datos?.prevision as PrevisionDeRecorte | undefined;
-  if (prevision) return { tipo: "cambio", mensaje: respuesta.mensaje, prevision };
-  return { tipo: "error", mensaje: respuesta.mensaje };
+  if (respuesta.estado === 409 && respuesta.datos?.prevision) {
+    const actual = await preverRecorte(codigo, pedido.cantidad);
+    if (actual.tipo === "prevista") return { tipo: "cambio", mensaje: respuesta.mensaje, prevision: actual.prevision };
+    return actual;
+  }
+  return { tipo: "error", mensaje: respuesta.mensaje, errores: respuesta.errores };
 }

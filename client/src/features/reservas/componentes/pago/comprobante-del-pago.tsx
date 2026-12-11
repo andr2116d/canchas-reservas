@@ -11,15 +11,22 @@ interface ComprobanteDelPagoProps {
   topeSinDocumento: string;
   permiteSinDocumento: boolean;
   invitada?: boolean;
+  voz?: "jugador" | "recepcion";
   errores: Record<string, string | undefined>;
   alCambiar: (comprobante: ComprobanteDelPlan) => void;
 }
 
-const OPCIONES: { tipo: TipoDeComprobante; nombre: string; ayuda?: string }[] = [
-  { tipo: "BOLETA_IDENTIFICADA", nombre: "Boleta a mi nombre", ayuda: "Con tu DNI o carné de extranjería." },
-  { tipo: "BOLETA_SIN_DOCUMENTO", nombre: "Boleta sin documento" },
-  { tipo: "FACTURA", nombre: "Factura para una empresa", ayuda: "Con el RUC de la empresa." },
-];
+function opcionesPorVoz(voz: "jugador" | "recepcion"): { tipo: TipoDeComprobante; nombre: string; ayuda?: string }[] {
+  return [
+    {
+      tipo: "BOLETA_IDENTIFICADA",
+      nombre: voz === "recepcion" ? "Boleta a nombre del cliente" : "Boleta a mi nombre",
+      ayuda: voz === "recepcion" ? "Con su DNI o carné de extranjería." : "Con tu DNI o carné de extranjería.",
+    },
+    { tipo: "BOLETA_SIN_DOCUMENTO", nombre: "Boleta sin documento" },
+    { tipo: "FACTURA", nombre: "Factura para una empresa", ayuda: "Con el RUC de la empresa." },
+  ];
+}
 
 function limpiarDocumento(tipo: TipoDocumento, valor: string): string {
   return tipo === "DNI"
@@ -58,13 +65,13 @@ function DocumentoDeBoleta({ comprobante, error, cambiar }: { comprobante: Compr
   );
 }
 
-export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDocumento, invitada = false, errores, alCambiar }: ComprobanteDelPagoProps) {
+export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDocumento, invitada = false, voz = "jugador", errores, alCambiar }: ComprobanteDelPagoProps) {
   const cambiar = (cambios: Partial<ComprobanteDelPlan>) => alCambiar({ ...comprobante, ...cambios });
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1.5 text-sm font-semibold text-tinta">Comprobante</legend>
       <div className="grid gap-1 rounded-xl bg-linea/60 p-1 sm:grid-cols-3">
-        {OPCIONES.map(({ tipo, nombre, ayuda }) => {
+        {opcionesPorVoz(voz).map(({ tipo, nombre, ayuda }) => {
           const sinDocumento = tipo === "BOLETA_SIN_DOCUMENTO";
           const elegida = comprobante.tipo === tipo;
           return (
@@ -84,10 +91,14 @@ export function ComprobanteDelPago({ comprobante, topeSinDocumento, permiteSinDo
         <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
           <CampoDePago id="ruc-de-la-factura" etiqueta="RUC" inputMode="numeric" placeholder="20123456789" value={comprobante.ruc} error={errores.facturaRuc} alCambiar={(ruc) => cambiar({ ruc: ruc.replace(/\D/g, "").slice(0, 11) })} />
           <CampoDePago id="razon-social-de-la-factura" etiqueta="Razón social" autoComplete="organization" value={comprobante.razonSocial} error={errores.facturaRazonSocial} alCambiar={(razonSocial) => cambiar({ razonSocial: razonSocial.slice(0, 150) })} />
-          <CampoDePago id="direccion-de-la-factura" etiqueta="Dirección fiscal (opcional)" className="sm:col-span-2" value={comprobante.direccion} error={errores.facturaDireccion} alCambiar={(direccion) => cambiar({ direccion: direccion.slice(0, 150) })} />
+          <CampoDePago id="direccion-de-la-factura" etiqueta="Dirección fiscal" opcional className="sm:col-span-2" value={comprobante.direccion} error={errores.facturaDireccion} alCambiar={(direccion) => cambiar({ direccion: direccion.slice(0, 150) })} />
         </div>
       )}
-      <p className="text-xs text-grava">Al confirmarse el pago puedes descargar tu comprobante electrónico en esta reserva.</p>
+      <p className="text-xs text-grava">
+        {voz === "recepcion"
+          ? "Se emite al confirmar el cobro para imprimir en mostrador y descargar desde la web del cliente."
+          : "Al confirmarse el pago puedes descargar tu comprobante electrónico en esta reserva."}
+      </p>
     </fieldset>
   );
 }
