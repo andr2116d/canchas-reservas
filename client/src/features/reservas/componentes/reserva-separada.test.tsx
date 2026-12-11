@@ -152,6 +152,15 @@ describe("ReservaSeparada", () => {
     expect(screen.queryByRole("button", { name: "Cancelar reserva" })).not.toBeInTheDocument();
   });
 
+  it("en juego pasado el fin del turno dice que falta que recepción la cierre", () => {
+    const enJuego = { estado: "EN_JUEGO" as const, venceEn: null, acciones: [], proximoCambio: null };
+    const { rerender } = render(<ReservaSeparada reserva={miReservaDePrueba({ ...enJuego, ahora: "2026-11-29T00:30:00.000Z" })} />, { wrapper: ProveedorDeAvisos });
+    expect(screen.getByRole("heading", { name: "En juego" })).toBeInTheDocument();
+
+    rerender(<ReservaSeparada reserva={miReservaDePrueba({ ...enJuego, ahora: "2026-11-29T14:00:00.000Z" })} />);
+    expect(screen.getByRole("heading", { name: "Por cerrar en recepción" })).toBeInTheDocument();
+  });
+
   it("una cancelada muestra la compensación pendiente, su forma y su importe", () => {
     const cancelada = miReservaDePrueba({
       estado: "CANCELADA",
