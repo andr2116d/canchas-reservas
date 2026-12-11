@@ -33,7 +33,7 @@ export function PreguntasDeCancelar({ cancelacion, pagoConQr = true }: Pick<Club
         <p>No. Lo usas al pagar el adelanto de otra reserva desde tu cuenta. No se canjea por dinero: si cancelas una reserva pagada con crédito, esa parte vuelve a tu crédito.</p>
       </Pregunta>
       <Pregunta titulo="¿Y si la cancha no se puede usar?">
-        <p>Si el local cierra una cancha por una emergencia, eliges entre la devolución del 100 %, reprogramar sin costo o un crédito.</p>
+        <p>Si el local cierra una cancha por una emergencia, te avisamos y eliges entre la devolución del 100 %, otra cancha del mismo tamaño en el mismo horario o un crédito para jugar otro día sin costo. Si una falla corta el partido, se devuelve la parte no jugada.</p>
       </Pregunta>
     </>
   );

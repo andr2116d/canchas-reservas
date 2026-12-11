@@ -136,8 +136,20 @@ describe("DocumentoLegal", () => {
 
     const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
     expect(encargados).toHaveTextContent("APIs Perú");
-    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI");
+    expect(encargados).toHaveTextContent("Recibe solo el número de tu DNI o de tu RUC");
+    expect(encargados).toHaveTextContent("la razón social y la dirección fiscal cuando pides factura");
     expect(screen.getByText(/no copiamos ni fotografiamos tu documento/i)).toBeInTheDocument();
+  });
+
+  it("ante una falla del local, términos y cancelaciones ofrecen otra cancha o crédito para otro día y devuelven lo no jugado", () => {
+    const { container } = render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+    const { container: cancelaciones } = render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    for (const documento of [container, cancelaciones]) {
+      expect(documento).toHaveTextContent("otra cancha del mismo tamaño en el mismo horario");
+      expect(documento).toHaveTextContent("un crédito por todo lo pagado para jugar otro día sin costo");
+      expect(documento).toHaveTextContent("se devuelve en proporción la parte no jugada");
+    }
   });
 
   it("sin datos del local, los legales dicen que se configuran en administración", () => {

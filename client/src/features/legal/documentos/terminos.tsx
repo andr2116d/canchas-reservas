@@ -95,7 +95,7 @@ const APARTADOS_DESPUES: ApartadoLegal[] = [
   {
     id: "local",
     titulo: "¿Y si el local no puede cumplir?",
-    contenido: <p>Si el local no puede darte la cancha (una emergencia, mantenimiento imprevisto o un error), eliges entre la devolución del 100 %, reprogramar sin costo o un crédito. Si el turno se interrumpe a la mitad, se devuelve la parte no jugada.</p>,
+    contenido: <p>Si el local no puede darte la cancha (una emergencia, mantenimiento imprevisto o un error), te avisamos y eliges entre la devolución del 100 % de lo pagado, otra cancha del mismo tamaño en el mismo horario si hay una libre, o un crédito por todo lo pagado para jugar otro día sin costo. Si la falla corta un partido ya empezado, se devuelve en proporción la parte no jugada, a los medios con que pagaste o como crédito.</p>,
   },
   {
     id: "en-la-cancha",

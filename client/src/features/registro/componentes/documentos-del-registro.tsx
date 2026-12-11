@@ -14,7 +14,7 @@ const TERMINOS: Punto[] = [
   { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar, redondeado a tu favor a 10 céntimos. Separas con el adelanto o pagas todo en el plazo; si no, la reserva vence." },
   { trazo: "reloj", titulo: "Cancelar tiene reglas claras", texto: "Lo que vuelve depende de con cuánta anticipación cancelas (hora por hora si reservas varios turnos), y lo ves en soles antes de pagar." },
   { trazo: "balon", titulo: "El material se cuida", texto: "Si algo prestado se pierde o se rompe, se cobra el precio por unidad que ves antes, solo si lo aceptas." },
-  { trazo: "escudo", titulo: "Si el local falla, eliges", texto: "Devolución del 100 %, reprogramar sin costo o crédito para otra reserva." },
+  { trazo: "escudo", titulo: "Si el local falla, eliges", texto: "Devolución del 100 %, otra cancha o crédito para otro día; lo no jugado se devuelve." },
 ];
 
 const PRIVACIDAD: Punto[] = [

@@ -120,7 +120,7 @@ const LOCAL_Y_REGLA: ApartadoLegal[] = [
   {
     id: "local",
     titulo: "¿Y si el local cancela o la cancha falla?",
-    contenido: <p>Si el local no puede darte la cancha, eliges entre la devolución del 100 %, reprogramar sin costo o un crédito. Si el turno se interrumpe a la mitad, se devuelve la parte no jugada.</p>,
+    contenido: <p>Si el local no puede darte la cancha, te avisamos y eliges entre la devolución del 100 % de lo pagado, otra cancha del mismo tamaño en el mismo horario si hay una libre, o un crédito por todo lo pagado para jugar otro día sin costo. Si la falla corta un partido ya empezado, se devuelve en proporción la parte no jugada, a los medios con que pagaste o como crédito.</p>,
   },
   {
     id: "regla-de-tu-reserva",
