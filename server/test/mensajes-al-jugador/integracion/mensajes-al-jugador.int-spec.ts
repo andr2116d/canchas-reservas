@@ -101,6 +101,10 @@ describe('Mensajes al jugador', () => {
   });
 
   it('sin permiso de WhatsApp solo manda el correo', async () => {
+    await prisma.usuario.update({
+      where: { id: escenario.titularId },
+      data: { avisosPorWhatsappDesde: null },
+    });
     await escenario.reservaEn(0.4);
 
     await contar();

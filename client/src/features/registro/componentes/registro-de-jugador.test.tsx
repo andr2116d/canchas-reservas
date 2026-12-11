@@ -269,6 +269,15 @@ describe("RegistroDeJugador", () => {
       expect(screen.getByTestId("ficha-dorsal")).toHaveTextContent("10");
     });
 
+    it("informa en la casilla de aceptación los avisos por correo y WhatsApp de La Previa", async () => {
+      const persona = mostrarRegistro();
+      await llegarAlPasoDelContacto(persona);
+
+      expect(casillaLegal().closest("label")).toHaveTextContent(
+        /recibir avisos de mis reservas de La Previa por correo y WhatsApp \(puedo apagar WhatsApp en Mi cuenta\)/i,
+      );
+    });
+
     it("llena la ficha de jugador con el nombre mientras se escribe", async () => {
       const persona = mostrarRegistro();
 

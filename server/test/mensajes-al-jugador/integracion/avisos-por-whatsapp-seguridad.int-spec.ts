@@ -30,12 +30,12 @@ describe('Avisos por WhatsApp del jugador', () => {
   const elegir = (acepta: unknown, cookie = jugador) =>
     api().put(RUTA).set('Cookie', cookie).send({ acepta });
 
-  it('empieza sin aceptar y muestra solo el final del celular', async () => {
+  it('empieza aceptado desde el registro y muestra solo el final del celular', async () => {
     const { body } = await api().get(RUTA).set('Cookie', jugador).expect(200);
 
     expect(body).toEqual({
-      acepta: false,
-      desde: null,
+      acepta: true,
+      desde: expect.any(String),
       celular: expect.stringMatching(/^•{5}\d{4}$/),
     });
   });
