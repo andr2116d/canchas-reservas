@@ -47,7 +47,9 @@ async function cobrarEnRecepcion(recepcion: Page, { cancha, documento, celular, 
   await adjuntarFotoDePago(recepcion, operacion);
   await recepcion.getByText("Factura para una empresa", { exact: true }).click();
   await campo(recepcion, "RUC").fill("20100066603");
-  await campo(recepcion, "Razón social").fill("Empresa de prueba");
+  await expect(campo(recepcion, "Razón social")).toHaveValue("EMPRESA DE PRUEBA S.A.C.");
+  await expect(campo(recepcion, "Razón social")).not.toBeEditable();
+  await expect(campo(recepcion, "Dirección fiscal")).toHaveValue("JR. PIZARRO 123, TRUJILLO");
   await verificarAncho(recepcion);
   await recepcion.evaluate(() => window.scrollTo(0, 0));
   await recepcion.screenshot({ path: captura, fullPage: true });

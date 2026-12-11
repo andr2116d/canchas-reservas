@@ -171,6 +171,8 @@ export default defineConfig({
         APISPERU_TOKEN: TOKEN_DE_APISPERU,
         LIMITE_CONSULTAS_DE_DNI_POR_HORA: "1000",
         LIMITE_CONSULTAS_DE_DNI_POR_DIA: "100000",
+        LIMITE_CONSULTAS_DE_RUC_POR_HORA: "1000",
+        LIMITE_CONSULTAS_DE_RUC_POR_DIA: "100000",
         LIMITE_RECUPERACIONES_POR_HORA: "1000",
         LIMITE_COBROS_POR_IP: "1000",
         // Las demás pruebas usan la pasarela de demostración.
