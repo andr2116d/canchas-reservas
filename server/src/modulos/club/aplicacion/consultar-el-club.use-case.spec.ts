@@ -68,7 +68,14 @@ describe('Consultar lo que se muestra del club', () => {
       minutosParaPagar: 15,
       llegada: { minutosAntes: 30, minutosDespues: 15 },
       turnosPorReserva: 4,
+      pagoConQr: true,
     });
+  });
+
+  it('informa si el pago con QR está desactivado en este entorno', async () => {
+    const { consultar } = preparar({ pagoConQr: false });
+
+    expect((await consultar.ejecutar()).pagoConQr).toBe(false);
   });
 
   it('da el tope de turnos seguidos que guardó administración', async () => {

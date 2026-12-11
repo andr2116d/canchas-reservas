@@ -26,6 +26,8 @@ export interface DependenciasDelPago {
   reloj: Reloj;
   /** La versión vigente de las condiciones que acepta quien paga. */
   version: string;
+  /** Si el entorno permite pagar con QR; activado por defecto. */
+  pagoConQr?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export class PagarReservaUseCase {
           versionVigente: this.d.version,
           correoDeLaCuenta,
           largoMaximoDelCorreo: this.d.pasarela.largoMaximoDelCorreo,
+          pagoConQr: this.d.pagoConQr,
         }),
     );
     const resuelto =

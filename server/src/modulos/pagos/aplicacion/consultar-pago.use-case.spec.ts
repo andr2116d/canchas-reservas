@@ -15,13 +15,14 @@ const PASARELA = {
   largoMaximoDelCorreo: null,
 };
 
-function unCaso(cuentas: CuentasDePagoEnMemoria) {
-  return new ConsultarPagoUseCase(
+function unCaso(cuentas: CuentasDePagoEnMemoria, pagoConQr = true) {
+  return new ConsultarPagoUseCase({
     cuentas,
-    PASARELA,
-    VERSION,
-    new OrdenesConQrEnMemoria(cuentas),
-  );
+    pasarela: PASARELA,
+    version: VERSION,
+    ordenes: new OrdenesConQrEnMemoria(cuentas),
+    pagoConQr,
+  });
 }
 
 const consultar = (reserva = unaReservaPorPagar()) =>
@@ -107,6 +108,34 @@ describe('ConsultarPagoUseCase', () => {
 
     const vista = await unCaso(cuentas).ejecutar(7, '7K3Q9X');
 
+    expect(vista.qrEnCurso).toEqual({
+      monto: '30.00',
+      venceEn: reserva.venceEn,
+    });
+  });
+
+  it('con QR desactivado baja el tope a 2 cobros, oculta conQr y conserva un QR en curso previo', async () => {
+    const reserva = unaReservaPorPagar();
+    const cuentas = new CuentasDePagoEnMemoria([reserva]);
+    cuentas.intentos.push({
+      id: 1,
+      codigo: '7K3Q9X',
+      objetivo: 'ADELANTO',
+      monto: Monto.crear('30'),
+      medio: 'BILLETERA',
+      estado: 'EN_CURSO',
+      creadoEn: new Date('2026-12-10T15:00:00Z'),
+      mensaje: null,
+      autenticacionPedidaEn: null,
+      autenticacionEnviadaEn: null,
+      codigoDeOrden: 'ord_test_1',
+      qr: 'https://niubizqr.pagoefectivo.pe/1.png',
+    });
+
+    const vista = await unCaso(cuentas, false).ejecutar(7, '7K3Q9X');
+
+    expect(vista.maximoDeCobros).toBe(2);
+    expect(vista.conQr).toBeNull();
     expect(vista.qrEnCurso).toEqual({
       monto: '30.00',
       venceEn: reserva.venceEn,

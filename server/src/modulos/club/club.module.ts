@@ -42,6 +42,7 @@ import {
 } from '../datos-del-local/api-datos-del-local';
 import { ClubController } from './infraestructura/http/club.controller';
 import { PrismaCatalogoDelClubAdapter } from './infraestructura/persistencia/prisma-catalogo-del-club.adapter';
+import { leerPagoConQr } from '../pagos/api-pagos';
 
 /** Reglas guardadas que definen precios y condiciones: tarifas, horario, adelanto y cancelación. */
 type ReglasDelClub = Pick<
@@ -112,6 +113,7 @@ const CONDICIONES_DE_RESERVA = Symbol('CONDICIONES_DE_RESERVA');
           ...condiciones,
           catalogo,
           local,
+          pagoConQr: leerPagoConQr(process.env),
         }),
       inject: [
         REGLAS_DEL_CLUB,
