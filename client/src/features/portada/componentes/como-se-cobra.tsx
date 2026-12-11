@@ -16,18 +16,24 @@ function Cifra({ cifra, children }: { cifra: string; children: string }) {
 }
 
 /** Cómo se paga un turno o varios seguidos: adelanto o total, partes, topes, redondeo y comprobantes. */
-export function ComoSeCobra({ adelanto, turnosPorReserva = 4 }: Pick<ClubPublico, "adelanto"> & { turnosPorReserva?: number }) {
+export function ComoSeCobra({ adelanto, turnosPorReserva = 4, pagoConQr = true }: Pick<ClubPublico, "adelanto"> & { turnosPorReserva?: number; pagoConQr?: boolean }) {
   return (
     <section aria-labelledby="como-se-cobra-titulo" className="tarjeta-del-sitio flex flex-col gap-6">
       <h2 id="como-se-cobra-titulo" className={TITULO}>Cómo se cobra</h2>
       <dl className="cifras-del-cobro">
         <Cifra cifra={adelanto ? `${adelanto} %` : "Adelanto"}>{adelanto ? "del turno o del total de tus turnos para separarlos, o pagas todo. El saldo, en el local." : "Pronto publicaremos con cuánto se separa un turno."}</Cifra>
         {turnosPorReserva > 1 && <Cifra cifra={`Hasta ${turnosPorReserva} turnos`}>seguidos en una misma reserva web, con un solo pago y adelanto.</Cifra>}
-        <Cifra cifra="3 partes">como máximo, entre tarjeta, Yape y QR. Si tienes crédito con cuenta, se descuenta primero.</Cifra>
+        <Cifra cifra={pagoConQr ? "3 partes" : "2 partes"}>
+          {pagoConQr
+            ? "como máximo, entre tarjeta, Yape y QR. Si tienes crédito con cuenta, se descuenta primero."
+            : "como máximo, entre tarjeta y Yape. Si tienes crédito con cuenta, se descuenta primero."}
+        </Cifra>
         <Cifra cifra="S/ 2000">por cobro con Yape, como máximo.</Cifra>
-        <Cifra cifra="S/ 6 a S/ 500">con QR, que completa lo que falta pagar.</Cifra>
+        {pagoConQr && <Cifra cifra="S/ 6 a S/ 500">con QR, que completa lo que falta pagar.</Cifra>}
       </dl>
-      <p className="text-grava">Puedes reservar y pagar con cuenta o sin crear cuenta. El precio no cambia mientras reservas: si la tarifa cambia antes de que confirmes, te mostramos el monto nuevo antes de separar. Los montos van en múltiplos de 10 céntimos, redondeados a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba. Puedes elegir boleta a tu nombre, boleta sin documento hasta S/ 700.00 o factura con RUC. Los datos de tu tarjeta van directo a Culqi, la pasarela de pagos.</p>
+      <p className="text-grava">
+        Puedes reservar y pagar con cuenta o sin crear cuenta.{pagoConQr ? "" : " Pronto también podrás pagar con QR."} El precio no cambia mientras reservas: si la tarifa cambia antes de que confirmes, te mostramos el monto nuevo antes de separar. Los montos van en múltiplos de 10 céntimos, redondeados a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba. Puedes elegir boleta a tu nombre, boleta sin documento hasta S/ 700.00 o factura con RUC. Los datos de tu tarjeta van directo a Culqi, la pasarela de pagos.
+      </p>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 import { PieDelSitio } from "./pie-del-sitio";
 
 vi.mock("@/compartido/sesion/sesion.servidor", () => ({ sesionDeLaVisita: vi.fn() }));
@@ -18,10 +19,11 @@ describe("PieDelSitio", () => {
     expect(screen.queryByRole("link", { name: "Acceso del personal" })).not.toBeInTheDocument();
   });
 
-  it("dice con qué se paga junto a los logos", () => {
-    render(<PieDelSitio identidad={null} />);
+  it("dice con qué se paga junto a los logos y omite QR si llega desactivado", () => {
+    render(<PieDelSitio identidad={null} medios={<MediosDePago conQr={false} />} />);
 
     const pagos = screen.getByRole("heading", { name: "Pagas con" }).parentElement;
     expect(pagos).toContainElement(screen.getByRole("list", { name: "Medios de pago aceptados" }));
+    expect(screen.queryByRole("img", { name: "QR" })).not.toBeInTheDocument();
   });
 });

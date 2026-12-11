@@ -194,6 +194,21 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/Hasta 365 días/i)).toBeInTheDocument();
   });
 
+  it("sin QR, términos y cancelaciones omiten reglas de QR, hablan de 2 partes y avisan que QR llega pronto", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null, 4, false)} />);
+
+    expect(screen.getByText(/en hasta 2 partes con tarjeta o Yape \(pronto también con QR\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Con tarjeta o Yape se cobran los céntimos exactos/)).toBeInTheDocument();
+    expect(screen.queryByText(/3 partes|Lo pagado con QR|si pagaste con QR/i)).not.toBeInTheDocument();
+  });
+
+  it("sin QR, la política de cancelaciones omite el apartado del QR y su mención al vencer", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba({ pagoConQr: false }))} />);
+
+    expect(screen.queryByRole("heading", { name: "¿Y si pagué con QR?" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/pago con QR/i)).not.toBeInTheDocument();
+  });
+
   it("todos los documentos legales comparten la misma fecha de vigencia", () => {
     expect(new Set([VIGENCIA_DE_LOS_TERMINOS, VIGENCIA_DE_LAS_CANCELACIONES, VIGENCIA_DE_LA_PRIVACIDAD, VIGENCIA_DE_LAS_COOKIES])).toEqual(new Set(["11 de diciembre de 2026"]));
   });

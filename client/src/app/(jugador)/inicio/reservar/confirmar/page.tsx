@@ -20,7 +20,7 @@ async function TurnoDeLaDireccion({ parametros }: { parametros: Parametros }) {
   );
   const tipo = club.canchas.find(({ id }) => id === turno?.canchaId)?.tipo;
   const volver = { href: direccionDeLaEleccion({ ...turno, tipo }), texto: "Cambiar turno" };
-  const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion) };
+  const local = { llegada: club.llegada, direccion: club.local && direccionLegible(club.local.direccion), pagoConQr: club.pagoConQr };
   return (
     <>
       <EncabezadoDeLaReserva paso={2} titulo="Tu pase al partido" volver={volver} />

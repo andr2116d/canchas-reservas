@@ -222,4 +222,13 @@ describe("ConfirmarReserva", () => {
       "/inicio/reservar/confirmar?cancha=2&fecha=2026-11-28&desde=18%3A00&turnos=2",
     );
   });
+
+  it("sin QR, el aviso de retención dice tarjeta o Yape sin mencionar QR", async () => {
+    vi.mocked(consultarResumen).mockResolvedValue({ tipo: "consultado", resumen: resumenDePrueba() });
+    render(<ConfirmarReserva turno={TURNO} local={{ ...LOCAL, pagoConQr: false }} />);
+
+    const total = await screen.findByRole("region", { name: "Precio final, con IGV" });
+    expect(total).toHaveTextContent(/con tarjeta o Yape\. Todavía no se cobra nada\./);
+    expect(total).not.toHaveTextContent(/QR/);
+  });
 });

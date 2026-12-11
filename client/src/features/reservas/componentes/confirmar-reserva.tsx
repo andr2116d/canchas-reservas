@@ -22,6 +22,7 @@ import { TotalDeLaReserva } from "./total-de-la-reserva";
 export interface LocalParaConfirmar {
   llegada: { minutosAntes: number; minutosDespues: number };
   direccion: string | null;
+  pagoConQr?: boolean;
 }
 
 /** Cuando el turno ya no se puede separar: por qué, canchas alternas si hay y cómo elegir otro. */
@@ -76,7 +77,7 @@ function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
           checkIn={ventanaDeCheckIn(resumen.desde, local.llegada, resumen.turnos?.at(-1)?.desde)}
           direccion={local.direccion}
         />
-        <TotalDeLaReserva turno={turno} resumen={resumen} enviando={enviando} aviso={aviso} otrasCanchas={otrasCanchas} separar={() => void separar()} />
+        <TotalDeLaReserva turno={turno} resumen={resumen} enviando={enviando} aviso={aviso} otrasCanchas={otrasCanchas} pagoConQr={local.pagoConQr} separar={() => void separar()} />
       </div>
     </div>
   );

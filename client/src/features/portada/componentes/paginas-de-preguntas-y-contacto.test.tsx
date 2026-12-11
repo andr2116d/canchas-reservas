@@ -52,6 +52,17 @@ describe("PaginaDePreguntas", () => {
     expect(within(screen.getByRole("region", { name: "Tu cuenta y tus datos" })).getByText(/vincular/i)).toBeInTheDocument();
   });
 
+  it("sin QR responde hasta 2 partes entre tarjeta y Yape, y avisa que QR llega pronto", () => {
+    render(<PaginaDePreguntas club={{ ...club, pagoConQr: false }} />);
+
+    const pagar = screen.getByRole("region", { name: "Pagar" });
+    expect(pagar).toHaveTextContent(/con tarjeta o Yape \(pronto también con QR\)/);
+    expect(pagar).toHaveTextContent(/hasta 2 partes entre tarjeta y Yape/);
+    expect(pagar).not.toHaveTextContent(/3 partes|S\/ 6 y S\/ 500/);
+    const cancelar = screen.getByRole("region", { name: "Cancelar y devoluciones" });
+    expect(cancelar).not.toHaveTextContent(/si pagaste con QR/i);
+  });
+
   it("lleva al Libro de Reclamaciones y a su seguimiento", () => {
     render(<PaginaDePreguntas club={club} />);
 
