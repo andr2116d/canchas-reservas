@@ -22,6 +22,8 @@ const aQueImpide = (cifrador: Cifrador) => (fila: FilaDeReserva) => ({
   inicio: fila.inicio,
   fin: fila.fin,
   titular: nombreDelAutor(cifrador, fila.titular),
+  codigo: fila.codigo,
+  titularId: fila.titularId,
 });
 
 /** Reservas que retienen su turno y aún no terminan (en juego o por empezar), la más próxima primero. */

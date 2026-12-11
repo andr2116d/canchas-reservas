@@ -112,6 +112,29 @@ describe('Redacción de los mensajes al jugador', () => {
     },
   );
 
+  it('una emergencia en la cancha ofrece devolución del 100 %, reprogramación o crédito sin exponer el motivo interno', () => {
+    const { correo, whatsapp } = conCorreo(
+      unHecho({ tipo: 'RESERVA_AFECTADA_POR_EMERGENCIA' }),
+    );
+
+    expect(correo.asunto).toBe('Tu reserva 7K3Q9X fue afectada por una emergencia');
+    expect(correo.parrafos.join(' ')).toContain(
+      'devolución del 100 %, reprogramación sin costo o crédito',
+    );
+    expect(correo.enlace).toEqual({
+      texto: 'Ver mi reserva',
+      url: `${URL}/inicio/mis-reservas/7K3Q9X`,
+    });
+    expect(whatsapp).toMatchObject({
+      plantilla: 'NOVEDAD_DE_RESERVA',
+      parametros: [
+        'Ana',
+        '7K3Q9X',
+        'fue afectada por una emergencia en la cancha; puedes elegir devolución del 100 %, reprogramación sin costo o crédito',
+      ],
+    });
+  });
+
   it('el reclamo respondido lleva su número y no es de una reserva', () => {
     const { whatsapp, correo } = redactar(
       unHecho({

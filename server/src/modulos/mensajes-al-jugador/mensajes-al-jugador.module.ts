@@ -100,6 +100,6 @@ import { RegistroDeWhatsappAdapter } from './infraestructura/whatsapp/registro-d
     },
     MensajesAlJugadorTarea,
   ],
-  exports: [ConexionDeBaileys, ENVIADOR_DE_WHATSAPP],
+  exports: [ConexionDeBaileys, ENVIADOR_DE_WHATSAPP, ContarHechosUseCase],
 })
 export class MensajesAlJugadorModule {}

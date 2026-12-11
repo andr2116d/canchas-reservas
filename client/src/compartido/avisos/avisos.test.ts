@@ -84,6 +84,13 @@ describe("describirAviso", () => {
     });
   });
 
+  it("al jugador le avisa si una emergencia afecta su reserva y ofrece sus opciones", () => {
+    expect(describirAviso({ tipo: "RESERVA_AFECTADA_POR_EMERGENCIA", referencia: "7K3Q9X" }, "JUGADOR")).toEqual({
+      titulo: "Tu reserva 7K3Q9X fue afectada por una emergencia: elige devolución, reprogramación o crédito",
+      enlace: "/inicio/mis-reservas/7K3Q9X",
+    });
+  });
+
   it("los reclamos siguen llevando a su hoja", () => {
     expect(describirAviso({ tipo: "NUEVO_RECLAMO", referencia: "000014-2026" }, "ADMINISTRADOR").enlace).toBe("/administracion/reclamos/000014-2026");
     expect(describirAviso({ tipo: "RECLAMO_RESPONDIDO", referencia: "000014-2026" }, "JUGADOR").enlace).toBe("/inicio/reclamos/000014-2026");
