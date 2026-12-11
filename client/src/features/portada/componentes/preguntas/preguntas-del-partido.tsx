@@ -9,6 +9,9 @@ export function PreguntasDelPartido({ llegada }: Pick<ClubPublico, "llegada">) {
       <Pregunta titulo="¿A qué hora llego?">
         <p>Haces el check-in en recepción desde {enTiempo(llegada.minutosAntes)} antes hasta {enTiempo(llegada.minutosDespues)} después del inicio de tu turno. Si reservaste varios turnos seguidos, la tolerancia llega hasta {enTiempo(llegada.minutosDespues)} después del inicio del último turno, aunque las horas que ya pasaron se cobran igual. Muestra tu reserva y, si queda saldo, lo pagas ahí.</p>
       </Pregunta>
+      <Pregunta titulo="¿Podemos quedarnos otro turno?">
+        <p>Si el turno siguiente sigue libre en la misma cancha, acérquense a recepción para pagarlo y agregarlo a su reserva. Si ya empezó, pueden solicitarlo hasta {enTiempo(llegada.minutosDespues)} después del inicio. Se cobra la tarifa completa del turno y conserva su hora de salida. Por ejemplo, si a las 08:01 agregan el turno de 08:00 a 09:00 por S/ 80.00, pagan S/ 80.00 y la cancha se entrega a las 09:00.</p>
+      </Pregunta>
       <Pregunta titulo="¿Pueden cambiarme de cancha?">
         <p>Solo si tu cancha tiene una falla: recepción te pasa a otra del mismo tamaño, el mismo día y a la misma hora. El precio y lo que pagaste no cambian, y lo ves en tu reserva.</p>
       </Pregunta>

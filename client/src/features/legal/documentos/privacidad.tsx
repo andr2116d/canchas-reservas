@@ -82,6 +82,7 @@ const APARTADOS_ANTES: ApartadoLegal[] = [
               <tr><td>Amazon Web Services</td><td>Alojar la web y guardar, con cifrado, la base de datos y las fotos de comprobantes de recepción.</td><td>Estados Unidos</td></tr>
               <tr><td>Amazon Simple Email Service</td><td>Enviarte los correos de tu cuenta, tus reservas, los códigos y enlaces privados de reservas sin cuenta, tus reclamos y los códigos de vinculación que pidas.</td><td>Estados Unidos</td></tr>
               <tr><td>WhatsApp (Meta Platforms)</td><td>Enviarte por WhatsApp los avisos de tus reservas, solo si lo aceptas en tu cuenta. Recibe tu nombre, tu celular, la cancha, la fecha y el código de la reserva. Si pides verificar una vinculación, recibe el celular y el código de verificación.</td><td>Fuera del Perú, según los <a href="https://www.whatsapp.com/legal/business-terms" target="_blank" rel="noopener noreferrer">términos de WhatsApp Business</a></td></tr>
+              <tr><td>Voice Monkey y Amazon Alexa</td><td>Reproducir los avisos del partido en el altavoz del local. Algunos avisos incluyen tu primer nombre, la cancha y la hora del turno.</td><td><DatoPendiente texto="se confirma con los proveedores" /></td></tr>
             </tbody>
           </table>
         </div>

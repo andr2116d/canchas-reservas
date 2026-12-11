@@ -90,6 +90,7 @@ const APARTADOS_DESPUES: ApartadoLegal[] = [
       <ul>
         <li>Llega a tu hora: el turno empieza y termina a la hora reservada.</li>
         <li>Haz el check-in en recepción con el código de tu reserva, dentro de la ventana de llegada que ves al reservar. En reservas de varios turnos seguidos, la ventana abre antes del primer turno y la tolerancia llega hasta después del inicio del último turno; las horas que ya pasaron se cobran igual.</li>
+        <li>Si quieren seguir jugando en la misma cancha, pidan a recepción el siguiente turno. Debe estar libre, empezar justo al terminar la reserva y ser del mismo día. Si ya empezó, pueden agregarlo hasta la tolerancia de llegada vigente. Se paga completo a la tarifa informada y se conserva su hora de fin. La ampliación se confirma al registrar el pago en recepción.</li>
         <li>Si tu equipo se retira antes de terminar sus turnos sin pedir quitar horas ni devolución, recepción cierra la reserva con la hora real: no se devuelve dinero, los turnos que aún no empiezan se liberan de forma irreversible y el local puede volver a venderlos a otros clientes.</li>
         <li>Respeta las indicaciones del personal y cuida las instalaciones.</li>
         <li>El material que el local presta (pelota, chalecos) se devuelve al terminar. Si se pierde o se rompe, se cobra el precio por unidad que se muestra antes de reservar, con evidencia y después de que lo aceptes. Nunca se cobra solo a tu tarjeta.</li>

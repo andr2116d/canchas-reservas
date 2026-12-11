@@ -37,6 +37,7 @@ const VARIOS_TURNOS_Y_SALIDA: ApartadoLegal[] = [
         <p>El adelanto de la reserva se reparte entre los turnos en proporción al precio de cada uno. Si tenías una reserva por pagar con partes cobradas que no cubrían todo el adelanto, lo pagado se reparte en la misma proporción. Lo que devuelve cada hora se redondea hacia arriba a 10 céntimos, sin pasar de lo pagado por esa hora.</p>
         <p className="documento-legal__ejemplo"><strong>Ejemplo:</strong> reservas 2 turnos seguidos (de 18:00 a 19:00 y de 19:00 a 20:00) con S/ 90.00 de adelanto (S/ 45.00 por cada hora) y cancelas a las 12:30. Para el turno de las 18:00 faltan 5 h 30 min y para el de las 19:00 faltan 6 h 30 min: cada hora recibe el porcentaje que corresponde a su propia anticipación.</p>
         <p>Con cuenta, el crédito se ofrece solo si todas las horas que devuelven algo caen en rangos que permiten crédito; si alguna no lo permite, todo se devuelve en dinero.</p>
+        <p>Si agregas un turno seguido en recepción y luego pides quitarlo antes de que empiece, se aplica la regla guardada en tu reserva a ese turno, según cuánto falte para su inicio.</p>
       </>
     ),
   },
