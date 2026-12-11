@@ -91,6 +91,7 @@ model Usuario {
   reservasCreadas                 Reserva[]                   @relation("ReservasCreadas")
   pagosRegistrados                Pago[]                      @relation("PagosRegistrados")
   pagosVerificados                Pago[]                      @relation("PagosVerificados")
+  reintentosDeIncidencia          ReintentoDeIncidencia[]
   evidenciasSubidas               EvidenciaDePago[]           @relation("EvidenciasSubidas")
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
   checkInsRegistrados             Reserva[]                   @relation("CheckInsRegistrados")
@@ -755,6 +756,7 @@ model DevolucionEnLinea {
   intentoDePago      IntentoDePago             @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
   recorte            RecorteDeReserva?         @relation(fields: [recorteId], references: [id], onDelete: Restrict)
   notaDeCredito      Comprobante?
+  reintentos         ReintentoDeIncidencia[]
 
   @@unique([intentoDePagoId, motivo, recorteId])
   @@index([estado])
@@ -1524,6 +1526,7 @@ model Comprobante {
   referencia                 Comprobante?        @relation("NotasDelComprobante", fields: [referenciaId], references: [id], onDelete: Restrict)
   notas                      Comprobante[]       @relation("NotasDelComprobante")
   datosDelLocal              DatosDelLocal       @relation(fields: [datosDelLocalId], references: [id], onDelete: Restrict)
+  reintentos                 ReintentoDeIncidencia[]
 
   @@unique([tipo, serie, numero])
   @@unique([devolucionEntregadaId, referenciaId], map: "comprobante_entregada_referencia_key")
@@ -1531,6 +1534,23 @@ model Comprobante {
   @@index([reservaId])
   @@index([estado])
   @@map("comprobante")
+}
+
+/// Cada reintento manual de una devolución en línea fallida o de un comprobante rechazado por SUNAT.
+model ReintentoDeIncidencia {
+  id                  Int                @id @default(autoincrement())
+  devolucionEnLineaId Int?               @map("devolucion_en_linea_id")
+  comprobanteId       Int?               @map("comprobante_id")
+  ejecutadoPorId      Int                @map("ejecutado_por_id")
+  ocurridoEn          DateTime           @default(now()) @map("ocurrido_en") @db.Timestamptz(3)
+  devolucionEnLinea   DevolucionEnLinea? @relation(fields: [devolucionEnLineaId], references: [id], onDelete: Restrict)
+  comprobante         Comprobante?       @relation(fields: [comprobanteId], references: [id], onDelete: Restrict)
+  ejecutadoPor        Usuario            @relation(fields: [ejecutadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([devolucionEnLineaId])
+  @@index([comprobanteId])
+  @@index([ocurridoEn])
+  @@map("reintento_de_incidencia")
 }
 
 /// El último número usado de cada serie de comprobantes: se toma con la fila bloqueada.
