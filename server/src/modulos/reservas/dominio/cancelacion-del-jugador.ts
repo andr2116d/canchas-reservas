@@ -37,6 +37,8 @@ export interface ReservaParaCancelar {
   rangos: RangoDeCancelacion[];
   /** Sus turnos en orden, cada uno con su parte del adelanto: la regla se aplica hora por hora. */
   turnos: TurnoParaCompensar[];
+  /** Sin cuenta: solo devuelve al medio de pago en línea, sin crédito ni todo en recepción. */
+  invitada?: boolean;
 }
 
 /** Cómo se recibe lo que se devuelve: en recepción, como crédito o a los medios con que se pagó. */
@@ -154,21 +156,14 @@ export type CompensacionDeLaReserva = Compensacion & {
 /** Suma a lo calculado la devolución a los medios con que se pagó, si algún pago vuelve solo. */
 export function conLosMedios(
   compensacion: CompensacionDeLaReserva,
-  reserva: Pick<ReservaParaCancelar, 'pagado' | 'pagos'>,
+  reserva: Pick<ReservaParaCancelar, 'pagado' | 'pagos' | 'invitada'>,
 ): PrevisionDeCancelacion {
-  const aDevolver = Monto.desdeCentimos(
-    enCentimos(compensacion.totalADevolver),
-  );
-  const aSusMedios =
-    aDevolver.centimos > 0 ? lineasASusMedios(reserva.pagos, aDevolver) : null;
-  return {
-    ...compensacion,
-    formas: aSusMedios
-      ? ['A_SUS_MEDIOS', ...compensacion.formas]
-      : compensacion.formas,
-    aSusMedios,
-    pagado: reserva.pagado.enSoles(),
-  };
+  const aDevolver = Monto.desdeCentimos(enCentimos(compensacion.totalADevolver));
+  const aSusMedios = aDevolver.centimos > 0 ? lineasASusMedios(reserva.pagos, aDevolver) : null;
+  const formas: FormaDeRecibir[] = !reserva.invitada
+    ? aSusMedios ? ['A_SUS_MEDIOS', ...compensacion.formas] : compensacion.formas
+    : aSusMedios ? ['A_SUS_MEDIOS'] : compensacion.formas.filter((f) => f !== 'CREDITO');
+  return { ...compensacion, formas, aSusMedios, pagado: reserva.pagado.enSoles() };
 }
 
 /** Los soles que da el cálculo («22.63»), en céntimos. */
@@ -203,14 +198,16 @@ type Reparto = Pick<
 
 function repartir(
   prevision: PrevisionDeCancelacion,
-  pagos: PagoDelTurno[],
+  reserva: Pick<ReservaParaCancelar, 'pagos' | 'invitada'>,
   pedido: ConfirmacionDeCancelacion,
 ): Reparto {
   const aDevolver = Monto.desdeCentimos(enCentimos(prevision.totalADevolver));
   const forma = elegida(prevision.formas, pedido.forma, ELIGE_LA_FORMA);
-  const formasDelResto = prevision.formas.filter(
-    (una): una is FormaDeDevolucion => una !== 'A_SUS_MEDIOS',
-  );
+  const formasDelResto: FormaDeDevolucion[] = reserva.invitada
+    ? ['DINERO']
+    : prevision.formas.filter(
+        (una): una is FormaDeDevolucion => una !== 'A_SUS_MEDIOS',
+      );
   if (forma !== 'A_SUS_MEDIOS') {
     const segun = (esta: FormaDeDevolucion) =>
       forma === esta ? aDevolver : Monto.desdeCentimos(0);
@@ -221,7 +218,7 @@ function repartir(
       devolucionesPorLaPasarela: [],
     };
   }
-  const { porLaPasarela, resto } = repartirASusMedios(pagos, aDevolver);
+  const { porLaPasarela, resto } = repartirASusMedios(reserva.pagos, aDevolver);
   const restoEn =
     resto.centimos > 0
       ? elegida(formasDelResto, pedido.restoEn, ELIGE_EL_RESTO)
@@ -241,7 +238,7 @@ function repartir(
 /** Exige el mismo resultado que se mostró y reparte lo pagado según la forma elegida. */
 export function repartirSegunLaPrevision(
   prevision: PrevisionDeCancelacion,
-  reserva: Pick<ReservaParaCancelar, 'pagado' | 'pagos'>,
+  reserva: Pick<ReservaParaCancelar, 'pagado' | 'pagos' | 'invitada'>,
   pedido: ConfirmacionDeCancelacion,
 ): Omit<DecisionDeCancelacion, 'motivo' | 'descripcion'> {
   if (prevision.totalADevolver !== pedido.totalADevolver)
@@ -251,7 +248,7 @@ export function repartirSegunLaPrevision(
     desdeHoras: prevision.desdeHoras,
     porcentaje: prevision.porcentaje,
     pagado: reserva.pagado,
-    ...repartir(prevision, reserva.pagos, pedido),
+    ...repartir(prevision, reserva, pedido),
     retenido: Monto.desdeCentimos(enCentimos(prevision.retenido)),
     turnos: prevision.turnos.map(aTurnoCancelado),
   };

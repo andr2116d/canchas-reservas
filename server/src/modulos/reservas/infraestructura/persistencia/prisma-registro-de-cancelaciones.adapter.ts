@@ -29,6 +29,7 @@ import {
 const CAMPOS = {
   id: true,
   titularId: true,
+  solicitudInvitada: { select: { id: true } },
   estado: true,
   inicio: true,
   venceEn: true,
@@ -165,6 +166,7 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
 
 function aReserva(fila: Fila): ReservaParaCancelar {
   return {
+    ...(fila.solicitudInvitada && { invitada: true }),
     estado: fila.estado,
     inicio: fila.inicio,
     venceEn: fila.venceEn,

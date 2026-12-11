@@ -89,6 +89,9 @@ import { PROVEEDORES_DE_RECORTE } from './proveedores-de-recorte';
 import { PROVEEDORES_DE_RESERVAR } from './proveedores-de-reservar';
 import { PROVEEDORES_DE_REUBICACION } from './proveedores-de-reubicacion';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
+import { ReservaInvitadaModule } from '../reserva-invitada/api-reserva-invitada';
+import { DesafiosModule } from '../desafios/api-desafios';
+import { ReservasInvitadasController } from './infraestructura/http/reservas-invitadas.controller';
 import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
 
 /** Reservas: el jugador separa un turno y ve la suya, vencen solas y el personal ve la agenda. */
@@ -99,10 +102,13 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     PlazoDePagoModule,
     AvisosModule,
     TopeDeTurnosModule,
+    ReservaInvitadaModule,
+    DesafiosModule,
   ],
   exports: [ListarMisReservasUseCase],
   controllers: [
     ReservasController,
+    ReservasInvitadasController,
     AgendaController,
     ReservasDeRecepcionController,
     CheckInDeReservaController,

@@ -159,4 +159,82 @@ describe('Cancelación con devolución a los medios con que se pagó', () => {
       }),
     ).toThrow(ReglaInvalidaError);
   });
+
+  describe('cuando la reserva se hizo sin cuenta', () => {
+    it('con tarjeta o Yape ofrece solo devolución al medio con que se pagó, sin crédito ni todo en recepción', () => {
+      const reserva = {
+        ...pagadaCon([pago('TARJETA', '20.00', 1), pago('YAPE', '10.00', 2)]),
+        invitada: true,
+      };
+
+      const prevision = preverCancelacion(reserva, CON_TIEMPO);
+      const decision = decidirCancelacion(reserva, CON_TIEMPO, {
+        totalADevolver: '30.00',
+      });
+
+      expect(prevision.formas).toEqual(['A_SUS_MEDIOS']);
+      expect(decision).toMatchObject({
+        devolucionPorLaPasarela: Monto.crear('30.00'),
+        devolucionEnDinero: Monto.desdeCentimos(0),
+        devolucionEnCredito: Monto.desdeCentimos(0),
+      });
+      expect(() =>
+        decidirCancelacion(reserva, CON_TIEMPO, {
+          forma: 'DINERO',
+          totalADevolver: '30.00',
+        }),
+      ).toThrow(ReglaInvalidaError);
+      expect(() =>
+        decidirCancelacion(reserva, CON_TIEMPO, {
+          forma: 'CREDITO',
+          totalADevolver: '30.00',
+        }),
+      ).toThrow(ReglaInvalidaError);
+    });
+
+    it('con tarjeta y QR devuelve la tarjeta por la pasarela y el resto en dinero, nunca en crédito', () => {
+      const reserva = {
+        ...pagadaCon([
+          pago('TARJETA', '10.00', 1),
+          pago('BILLETERA', '10.00', 2),
+        ]),
+        invitada: true,
+      };
+
+      const prevision = preverCancelacion(reserva, CON_TIEMPO);
+      const decision = decidirCancelacion(reserva, CON_TIEMPO, {
+        forma: 'A_SUS_MEDIOS',
+        totalADevolver: '20.00',
+      });
+
+      expect(prevision.formas).toEqual(['A_SUS_MEDIOS']);
+      expect(decision.devolucionPorLaPasarela).toEqual(Monto.crear('10.00'));
+      expect(decision.devolucionEnDinero).toEqual(Monto.crear('10.00'));
+      expect(decision.devolucionEnCredito).toEqual(Monto.desdeCentimos(0));
+      expect(() =>
+        decidirCancelacion(reserva, CON_TIEMPO, {
+          forma: 'A_SUS_MEDIOS',
+          restoEn: 'CREDITO',
+          totalADevolver: '20.00',
+        }),
+      ).toThrow(ReglaInvalidaError);
+    });
+
+    it('pagada solo con QR no ofrece crédito y devuelve en dinero', () => {
+      const reserva = {
+        ...pagadaCon([pago('BILLETERA', '20.00', 1)]),
+        invitada: true,
+      };
+
+      const prevision = preverCancelacion(reserva, CON_TIEMPO);
+
+      expect(prevision.formas).toEqual(['DINERO']);
+      expect(() =>
+        decidirCancelacion(reserva, CON_TIEMPO, {
+          forma: 'CREDITO',
+          totalADevolver: '20.00',
+        }),
+      ).toThrow(ReglaInvalidaError);
+    });
+  });
 });
