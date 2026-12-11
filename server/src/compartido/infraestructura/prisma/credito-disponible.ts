@@ -18,6 +18,8 @@ export async function creditoDisponible(
          JOIN reserva r ON r.id = c.reserva_id WHERE r.titular_id = ${titularId})
       + (SELECT COALESCE(SUM(x.devolucion_al_credito), 0) FROM recorte_de_reserva x
          JOIN reserva r ON r.id = x.reserva_id WHERE r.titular_id = ${titularId})
+      + (SELECT COALESCE(SUM(a.devolucion_al_credito), 0) FROM ausencia_de_reserva a
+         JOIN reserva r ON r.id = a.reserva_id WHERE r.titular_id = ${titularId} AND a.corregida_en IS NULL)
       - (SELECT COALESCE(SUM(p.monto), 0) FROM pago p JOIN reserva r ON r.id = p.reserva_id
          WHERE r.titular_id = ${titularId} AND p.metodo = 'credito' AND r.estado <> 'expirada')
       AS disponible`;

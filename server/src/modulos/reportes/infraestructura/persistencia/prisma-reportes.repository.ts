@@ -43,8 +43,13 @@ export class PrismaReportesRepository {
 
   async consultar(inicio: Date, antesDe: Date): Promise<FuentesDelDashboard> {
     const rango = { gte: inicio, lt: antesDe };
-    const [turnos, pagos, devoluciones, devolucionesDeRecorte] =
-      await this.leerFuentes(rango);
+    const [
+      turnos,
+      pagos,
+      devoluciones,
+      devolucionesDeRecorte,
+      devolucionesDeAusencia,
+    ] = await this.leerFuentes(rango);
     return {
       turnos: turnos.map(({ precio, pagos, recortes, cancelacion, ...turno }) => {
         const { retenido, devuelto } = descuentoDeRecortes(recortes);
@@ -67,6 +72,10 @@ export class PrismaReportesRepository {
         })),
         ...devolucionesDeRecorte.map(({ recorte, ...fila }) => ({
           reserva: datosDelTurno(recorte.reserva),
+          ...delMovimiento(fila),
+        })),
+        ...devolucionesDeAusencia.map(({ ausencia, ...fila }) => ({
+          reserva: datosDelTurno(ausencia.reserva),
           ...delMovimiento(fila),
         })),
       ],
@@ -106,6 +115,13 @@ export class PrismaReportesRepository {
           select: {
             ...MOVIMIENTO,
             recorte: { select: { reserva: { select: RESERVA } } },
+          },
+        }),
+        this.prisma.devolucionDeAusencia.findMany({
+          where: { entregadaEn: rango },
+          select: {
+            ...MOVIMIENTO,
+            ausencia: { select: { reserva: { select: RESERVA } } },
           },
         }),
       ],

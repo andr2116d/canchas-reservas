@@ -12,6 +12,7 @@ const MOTIVOS_DE_DEVOLUCION: Record<string, string> = {
   VENCIMIENTO: 'Vencimiento del plazo',
   CANCELACION: 'Cancelación',
   RECORTE: 'Recorte de turnos',
+  AUSENCIA: 'Ausencia',
 };
 
 const ESTADOS_DE_DEVOLUCION: Record<string, string> = {

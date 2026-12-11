@@ -13,7 +13,7 @@ import {
 } from './comprobante-cifrado';
 
 interface EntregaPendiente {
-  tipo: 'cancelacion' | 'recorte';
+  tipo: 'cancelacion' | 'recorte' | 'ausencia';
   id: number;
   reserva_id: number;
   por_acreditar: Prisma.Decimal;
@@ -23,18 +23,28 @@ const NOTAS_DEL_ORIGINAL = {
   total: true,
   devolucionEntregadaId: true,
   devolucionDeRecorteId: true,
+  devolucionDeAusenciaId: true,
 } as const;
+
+const SUSTENTO_DE_ENTREGA: Record<EntregaPendiente['tipo'], string> = {
+  cancelacion: 'Devolución en recepción',
+  recorte: 'Devolución por recorte de turnos en recepción',
+  ausencia: 'Devolución de excedente por ausencia en recepción',
+};
 
 function esDeLaEntrega(
   nota: {
     devolucionEntregadaId: number | null;
     devolucionDeRecorteId: number | null;
+    devolucionDeAusenciaId: number | null;
   },
   entrega: EntregaPendiente,
 ) {
-  return entrega.tipo === 'cancelacion'
-    ? nota.devolucionEntregadaId === entrega.id
-    : nota.devolucionDeRecorteId === entrega.id;
+  if (entrega.tipo === 'cancelacion')
+    return nota.devolucionEntregadaId === entrega.id;
+  if (entrega.tipo === 'recorte')
+    return nota.devolucionDeRecorteId === entrega.id;
+  return nota.devolucionDeAusenciaId === entrega.id;
 }
 
 function desdeCobrosDeTurno(reservaId: number): Prisma.ComprobanteWhereInput {
@@ -104,10 +114,8 @@ async function comprobanteAcreditable(
       devolucionId: null,
       devolucionEntregadaId: entrega.tipo === 'cancelacion' ? entrega.id : null,
       devolucionDeRecorteId: entrega.tipo === 'recorte' ? entrega.id : null,
-      sustento:
-        entrega.tipo === 'cancelacion'
-          ? 'Devolución en recepción'
-          : 'Devolución por recorte de turnos en recepción',
+      devolucionDeAusenciaId: entrega.tipo === 'ausencia' ? entrega.id : null,
+      sustento: SUSTENTO_DE_ENTREGA[entrega.tipo],
       reservaId: entrega.reserva_id,
       monto: Monto.desdeCentimos(centimos),
       modifica: {
@@ -136,8 +144,17 @@ function devolucionesPendientes(origen?: OrigenDeDevolucionPresencial) {
         FROM devolucion_de_recorte d JOIN recorte_de_reserva r ON r.id = d.recorte_id
         WHERE ${origen ? Prisma.sql`d.id = ${origen.recorteId}` : Prisma.sql`TRUE`}`
       : Prisma.empty;
+  const ausencias =
+    !origen || origen.ausenciaId !== undefined
+      ? Prisma.sql`SELECT 'ausencia' AS tipo, d.id, a.reserva_id,
+        d.monto - COALESCE((SELECT SUM(n.total) FROM comprobante n WHERE n.devolucion_de_ausencia_id = d.id), 0) AS por_acreditar
+        FROM devolucion_de_ausencia d JOIN ausencia_de_reserva a ON a.id = d.ausencia_id
+        WHERE ${origen ? Prisma.sql`d.id = ${origen.ausenciaId}` : Prisma.sql`TRUE`}`
+      : Prisma.empty;
   return Prisma.join(
-    [cancelaciones, recortes].filter((consulta) => consulta !== Prisma.empty),
+    [cancelaciones, recortes, ausencias].filter(
+      (consulta) => consulta !== Prisma.empty,
+    ),
     ' UNION ALL ',
   );
 }
