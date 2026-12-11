@@ -92,7 +92,7 @@ export function TablaDeTurnos({ canchas, turnos, inicioDeLaNoche, duracionDelTur
           {empezados.length > 0 && (
             <tr>
               <td colSpan={columnas} className="bg-tiza/60 px-4 py-2">
-                <button type="button" aria-expanded={verEmpezados} onClick={() => setVerEmpezados(!verEmpezados)} className="text-sm font-bold text-botella underline underline-offset-4">
+                <button type="button" aria-expanded={verEmpezados} onClick={() => setVerEmpezados(!verEmpezados)} className="py-0.5 text-sm font-bold text-botella underline underline-offset-4">
                   {verEmpezados ? "Ocultar" : "Mostrar"} {empezados.length === 1 ? "el turno que ya empezó" : `los ${empezados.length} turnos que ya empezaron`}
                 </button>
               </td>

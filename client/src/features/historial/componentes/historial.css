@@ -327,7 +327,7 @@
 
 .detalle-del-registro summary {
   width: fit-content;
-  margin-top: 0.35rem;
+  padding-block: 0.3rem;
   cursor: pointer;
   border-radius: 0.4rem;
   font-size: 0.8rem;

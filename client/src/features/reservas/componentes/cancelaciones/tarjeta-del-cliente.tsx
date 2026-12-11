@@ -9,7 +9,7 @@ export function TarjetaDelCliente({ codigo, cliente, children }: { codigo: strin
     <article aria-label={`Reserva ${codigo}, ${cliente.nombre}`} className="flex flex-col gap-3 rounded-2xl border border-white/80 bg-papel/90 p-4 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-bold text-tinta">{cliente.nombre}</p>
-        {cliente.celular && <a href={enlaceDeTelefono(cliente.celular)} className="text-sm font-semibold text-botella underline-offset-4 hover:underline">{telefonoLegible(cliente.celular)}</a>}
+        {cliente.celular && <a href={enlaceDeTelefono(cliente.celular)} className="inline-block py-0.5 text-sm font-semibold text-botella underline-offset-4 hover:underline">{telefonoLegible(cliente.celular)}</a>}
       </div>
       {children}
     </article>

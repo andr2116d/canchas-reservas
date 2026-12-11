@@ -22,7 +22,7 @@ export function CamisetaDelJugador({ nombres, apellidos, dorsal }: CamisetaDelJu
         <text x="100" y="140" textAnchor="middle" className="camiseta-del-jugador__numero font-titular">{dorsal ?? iniciales(nombres, apellidos)}</text>
       </svg>
       <figcaption>
-        <Link href="/inicio/cuenta" className="text-sm font-bold text-capitan underline underline-offset-4">{dorsal ? "Cambiar mi dorsal" : "Elegir mi dorsal"}</Link>
+        <Link href="/inicio/cuenta" className="inline-block py-0.5 text-sm font-bold text-capitan underline underline-offset-4">{dorsal ? "Cambiar mi dorsal" : "Elegir mi dorsal"}</Link>
       </figcaption>
     </figure>
   );
