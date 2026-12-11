@@ -61,4 +61,24 @@ describe("erroresDelPlan", () => {
       BILLETERA: "Con QR se paga desde S/ 6.00 hasta S/ 500.00. Ajusta el reparto o quita el QR.",
     });
   });
+
+  it("sin QR ignora BILLETERA, permite hasta 2 partes, valida saldos extremos y bloquea sin pagos restantes", () => {
+    const sinQr = { maximoConYape: "2000.00", conQr: null, restantes: 2 };
+
+    expect(partesDelPlan(["YAPE", "TARJETA", "BILLETERA"], { YAPE: "10" }, "30.00", false)).toEqual([
+      { medio: "YAPE", monto: "10" },
+      { medio: "TARJETA", monto: "20.00" },
+    ]);
+    expect(erroresDelPlan(partesDelPlan(["YAPE", "TARJETA"], { YAPE: "2000" }, "2500.00", false), sinQr)).toEqual({});
+    expect(erroresDelPlan(partesDelPlan(["TARJETA"], {}, "1.50", false), sinQr)).toEqual({});
+    expect(erroresDelPlan(partesDelPlan(["YAPE", "TARJETA"], { YAPE: "0.10" }, "0.10", false), sinQr)).toEqual({
+      TARJETA: "Los otros medios ya cubren todo: quita este medio o baja sus montos.",
+    });
+    expect(erroresDelPlan(partesDelPlan(["TARJETA"], {}, "30.00", false), { ...sinQr, restantes: 0 })).toEqual({
+      medios: "Ya se hicieron los pagos permitidos para esta reserva.",
+    });
+    expect(erroresDelPlan([{ medio: "BILLETERA", monto: "30.00" }], sinQr)).toEqual({
+      BILLETERA: "El pago con QR no está disponible por ahora. Paga con tarjeta o Yape.",
+    });
+  });
 });

@@ -138,11 +138,12 @@
   outline-offset: 2px;
 }
 
-/* En el celular los tres medios van en una fila: la tarjeta dibujada ya muestra su marca. */
+/* En el celular los medios disponibles van en una fila igualada: la tarjeta dibujada ya muestra su marca. */
 @media (max-width: 639px) {
   .plan-del-pago__medios {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .plan-del-pago__medio {
