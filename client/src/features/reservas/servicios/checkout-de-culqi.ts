@@ -1,9 +1,13 @@
 import { aCentimosExactos } from "@/compartido/dinero/redondeo";
 
 export const BIBLIOTECA_CHECKOUT = "https://js.culqi.com/checkout-js";
-const SIN_CHECKOUT = "No pudimos cargar el pago con tarjeta y Yape. Revisa tu conexión o paga con QR.";
+const SIN_CHECKOUT_CON_QR = "No pudimos cargar el pago con tarjeta y Yape. Revisa tu conexión o paga con QR.";
+const SIN_CHECKOUT_SIN_QR = "No pudimos cargar el formulario de pago. Revisa tu conexión e inténtalo otra vez.";
 const CERRADO = { tipo: "cerrado" } as const;
-const NO_CARGO = { tipo: "error", mensaje: SIN_CHECKOUT } as const;
+const errorDeCarga = (conQr = true): ResultadoDeCheckout => ({
+  tipo: "error",
+  mensaje: conQr ? SIN_CHECKOUT_CON_QR : SIN_CHECKOUT_SIN_QR,
+});
 const ESPERA_DE_CARGA = 15_000;
 
 export type MedioDeCheckout = "TARJETA" | "YAPE";
@@ -16,6 +20,7 @@ interface PedidoDeCheckout {
   correo: string;
   contenedorId: string;
   senal?: AbortSignal;
+  conQr?: boolean;
 }
 
 export interface ConfiguracionDeCheckout {
@@ -66,7 +71,7 @@ function cargarCheckout(): Promise<ConstructorDeCheckout> {
     const falla = () => {
       clearTimeout(plazo);
       script.remove();
-      rechazar(new Error(SIN_CHECKOUT));
+      rechazar(new Error(SIN_CHECKOUT_CON_QR));
     };
     const plazo = setTimeout(falla, ESPERA_DE_CARGA);
     script.src = BIBLIOTECA_CHECKOUT;
@@ -115,7 +120,7 @@ function configuracionDe({ medio, monto, correo, contenedorId }: PedidoDeCheckou
   };
 }
 
-function esperarFormulario(checkout: Checkout, contenedor: HTMLElement, senal?: AbortSignal): Promise<ResultadoDeCheckout> {
+function esperarFormulario(checkout: Checkout, contenedor: HTMLElement, noCargo: ResultadoDeCheckout, senal?: AbortSignal): Promise<ResultadoDeCheckout> {
   return new Promise((resolver) => {
     let terminado = false;
     let abierto = false;
@@ -141,7 +146,7 @@ function esperarFormulario(checkout: Checkout, contenedor: HTMLElement, senal?: 
       } else if (!marco && abierto) cancelar();
     };
     const observador = new MutationObserver(revisarMarco);
-    const plazo = setTimeout(() => finalizar(NO_CARGO), ESPERA_DE_CARGA);
+    const plazo = setTimeout(() => finalizar(noCargo), ESPERA_DE_CARGA);
     checkout.culqi = () => {
       const id = checkout.token?.id;
       if (id) finalizar({ tipo: "token", id });
@@ -150,7 +155,7 @@ function esperarFormulario(checkout: Checkout, contenedor: HTMLElement, senal?: 
     if (senal?.aborted) return cancelar();
     senal?.addEventListener("abort", cancelar, { once: true });
     observador.observe(contenedor, { childList: true, subtree: true });
-    Promise.resolve().then(() => !terminado && checkout.open()).then(revisarMarco, () => finalizar(NO_CARGO));
+    Promise.resolve().then(() => !terminado && checkout.open()).then(revisarMarco, () => finalizar(noCargo));
   });
 }
 
@@ -167,16 +172,17 @@ function esperarCarga(senal?: AbortSignal): Promise<ConstructorDeCheckout | unde
 /** Abre un formulario de Culqi para una sola parte y entrega únicamente su identificador. */
 export async function abrirCheckout(pedido: PedidoDeCheckout): Promise<ResultadoDeCheckout> {
   if (ocupado) return { tipo: "error", mensaje: "Ya hay un formulario de pago abierto." };
+  const noCargo = errorDeCarga(pedido.conQr);
   ocupado = true;
   try {
     const Constructor = await esperarCarga(pedido.senal);
     if (!Constructor) return CERRADO;
     const contenedor = document.getElementById(pedido.contenedorId);
-    if (!contenedor) return NO_CARGO;
+    if (!contenedor) return noCargo;
     const checkout = new Constructor(pedido.llave, configuracionDe(pedido, contenedor));
-    return await esperarFormulario(checkout, contenedor, pedido.senal);
+    return await esperarFormulario(checkout, contenedor, noCargo, pedido.senal);
   } catch {
-    return NO_CARGO;
+    return noCargo;
   } finally {
     ocupado = false;
   }

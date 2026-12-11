@@ -96,3 +96,10 @@ it("avisa si el script no carga, para que el QR siga disponible", async () => {
   document.querySelector(`script[src="${BIBLIOTECA_CHECKOUT}"]`)!.dispatchEvent(new Event("error"));
   await expect(resultado).resolves.toEqual({ tipo: "error", mensaje: "No pudimos cargar el pago con tarjeta y Yape. Revisa tu conexión o paga con QR." });
 });
+
+it("sin QR, el aviso de carga fallida no sugiere pagar con QR", async () => {
+  prepararContenedor();
+  const resultado = abrirCheckout({ ...pedido, medio: "TARJETA", conQr: false });
+  document.querySelector(`script[src="${BIBLIOTECA_CHECKOUT}"]`)!.dispatchEvent(new Event("error"));
+  await expect(resultado).resolves.toEqual({ tipo: "error", mensaje: "No pudimos cargar el formulario de pago. Revisa tu conexión e inténtalo otra vez." });
+});

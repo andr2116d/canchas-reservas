@@ -33,16 +33,16 @@ export function useCheckoutDelPago(codigo: string) {
   }, [ruta, codigo]);
 
   async function abrir(pagando: { medio: MedioDeCheckout; monto: string }, opciones: {
-    partes: ParteDelPlan[]; llave: string; correo: string;
+    partes: ParteDelPlan[]; llave: string; correo: string; conQr?: boolean;
   }) {
-    const { partes, llave, correo } = opciones;
+    const { partes, llave, correo, conQr } = opciones;
     const control = new AbortController();
     controlDelFormulario.current = control;
     const numero = partes.findIndex(({ medio }) => medio === pagando.medio) + 1;
     const monto = enTextoDeSoles(aCentimosExactos(pagando.monto));
     setParte({ ...pagando, monto, numero, cantidad: partes.length });
     try {
-      return await abrirCheckout({ ...pagando, monto, llave, correo, contenedorId: id, senal: control.signal });
+      return await abrirCheckout({ ...pagando, monto, llave, correo, contenedorId: id, senal: control.signal, conQr });
     } finally {
       controlDelFormulario.current = undefined;
       setParte(undefined);

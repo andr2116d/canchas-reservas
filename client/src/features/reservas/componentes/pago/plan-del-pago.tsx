@@ -5,7 +5,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { PlanElegido } from "../../hooks/use-pago-en-linea";
 import type { MedioEnLinea, ObjetivoDelPago, VistaDelPago } from "../../servicios/pago.api";
 import { aCentimos } from "../../utilidades/parte-del-pago";
-import { ORDEN_DE_LOS_MEDIOS, type ParteDelPlan } from "../../utilidades/plan-de-pago";
+import { mediosEnLinea, type ParteDelPlan } from "../../utilidades/plan-de-pago";
 import { BarraDeLaVaca } from "./barra-de-la-vaca";
 import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
 
@@ -47,18 +47,23 @@ function Objetivo({ vista, objetivo, alCambiar }: { vista: VistaDelPago; objetiv
   );
 }
 
-function Medios({ plan, restantes, minimoConQr, falta, error, alCambiar }: Pick<PlanDelPagoProps, "plan" | "restantes" | "alCambiar"> & { minimoConQr: string; falta: string; error?: string }) {
-  const qrSinSaldo = aCentimos(falta) < aCentimos(minimoConQr);
+function Medios({ plan, restantes, conQr, falta, error, alCambiar }: Pick<PlanDelPagoProps, "plan" | "restantes" | "alCambiar"> & { conQr: VistaDelPago["conQr"]; falta: string; error?: string }) {
+  const disponibles = mediosEnLinea(Boolean(conQr));
+  const maxEnPantalla = Math.min(restantes, disponibles.length);
+  const qrSinSaldo = conQr !== null && aCentimos(falta) < aCentimos(conQr.minimo);
+  const ayuda = restantes <= 0
+    ? ""
+    : maxEnPantalla > 1
+      ? `Hasta ${maxEnPantalla} medios, cobrados juntos con un solo botón.`
+      : "Te queda un pago: elige un medio.";
   const alternar = (medio: MedioEnLinea) =>
     alCambiar({ medios: plan.medios.includes(medio) ? plan.medios.filter((otro) => otro !== medio) : [...plan.medios, medio] });
   return (
     <fieldset className="plan-del-pago__bloque" aria-describedby="medios-del-pago-ayuda medios-del-pago-error">
-      <legend className="plan-del-pago__pregunta">{restantes > 1 ? "¿Hacen la vaca? Combinen medios" : "¿Con qué pagas?"}</legend>
-      <p id="medios-del-pago-ayuda" className="text-sm text-grava">
-        {restantes > 1 ? `Hasta ${restantes} medios, cobrados juntos con un solo botón.` : "Te queda un pago: elige un medio."}
-      </p>
+      <legend className="plan-del-pago__pregunta">{maxEnPantalla > 1 ? "¿Hacen la vaca? Combinen medios" : "¿Con qué pagas?"}</legend>
+      <p id="medios-del-pago-ayuda" className="text-sm text-grava empty:hidden">{ayuda}</p>
       <div className="plan-del-pago__medios">
-        {ORDEN_DE_LOS_MEDIOS.map((medio) => (
+        {disponibles.map((medio) => (
           <label key={medio} className="plan-del-pago__medio" data-medio={medio}>
             <input
               type="checkbox" name="medios" value={medio} checked={plan.medios.includes(medio)}
@@ -70,9 +75,11 @@ function Medios({ plan, restantes, minimoConQr, falta, error, alCambiar }: Pick<
           </label>
         ))}
       </div>
-      <p id="qr-sin-saldo" aria-live="polite" className="text-sm text-grava empty:hidden">
-        {qrSinSaldo ? `El QR requiere al menos ${enSoles(minimoConQr)}. Usa tarjeta o Yape.` : ""}
-      </p>
+      {conQr && (
+        <p id="qr-sin-saldo" aria-live="polite" className="text-sm text-grava empty:hidden">
+          {qrSinSaldo ? `El QR requiere al menos ${enSoles(conQr.minimo)}. Usa tarjeta o Yape.` : ""}
+        </p>
+      )}
       <p id="medios-del-pago-error" aria-live="polite" className="text-sm font-medium text-error empty:hidden">{error}</p>
     </fieldset>
   );
@@ -120,7 +127,7 @@ export function PlanDelPago({ vista, plan, partes, restantes, repartoValido, err
       <p className="text-sm text-grava">Los montos van en múltiplos de 10 céntimos, redondeados a tu favor.</p>
       {vista.credito !== "0.00" && <p className="text-sm">{`Usamos primero tu crédito: ${enSoles(vista.credito)}.`}</p>}
       {sinCobro && <p className="text-sm">Tu crédito cubre lo elegido: no se cobra nada.</p>}
-      {!sinCobro && <Medios plan={plan} restantes={restantes} minimoConQr={vista.conQr.minimo} falta={falta} error={errores.medios} alCambiar={alCambiar} />}
+      {!sinCobro && <Medios plan={plan} restantes={restantes} conQr={vista.conQr} falta={falta} error={errores.medios} alCambiar={alCambiar} />}
       {!sinCobro && <Reparto plan={plan} partes={partes} falta={falta} repartoValido={repartoValido} errores={errores} alCambiar={alCambiar} />}
     </div>
   );
