@@ -10,9 +10,12 @@ export const ELEGIR_FORMA = "Elige cómo recibir la devolución.";
 
 export type OpcionesDeMedios = Pick<PrevisionDeCancelacion, "formas" | "aSusMedios">;
 
-/** Lo que no vuelve solo: crédito o recepción, entre las formas que da la regla. */
+/**
+ * Lo que no vuelve solo (QR, pagos en el local, crédito usado) nunca es de una tarjeta: va a
+ * recepción o, si la regla lo da, como crédito, aunque «todo en recepción» no se ofrezca.
+ */
 export const formasDelResto = (prevision: OpcionesDeMedios): FormaDeDevolucion[] =>
-  prevision.formas.filter((forma): forma is FormaDeDevolucion => forma !== "A_SUS_MEDIOS");
+  prevision.formas.includes("CREDITO") ? ["DINERO", "CREDITO"] : ["DINERO"];
 
 /** Si a los medios queda algo que no vuelve solo (QR, pagos en el local, crédito usado). */
 export const quedaUnResto = (prevision: OpcionesDeMedios) => (prevision.aSusMedios ?? []).some(({ vuelveSolo }) => !vuelveSolo);

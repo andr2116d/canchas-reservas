@@ -15,9 +15,10 @@ const BASE: PrevisionDeCancelacion = {
   turnos: [{ inicio: "2026-12-05T00:00:00.000Z", minutosDeAnticipacion: 1800, desdeHoras: 24, porcentaje: 100, anticipo: "30.00", devolucion: "30.00", retenido: "0.00" }],
 };
 
+// Lo que vuelve a una tarjeta no se ofrece «todo en recepción»; lo pagado con QR sí puede ir ahí.
 const CON_TARJETA_Y_QR: PrevisionDeCancelacion = {
   ...BASE,
-  formas: ["A_SUS_MEDIOS", "DINERO", "CREDITO"],
+  formas: ["A_SUS_MEDIOS", "CREDITO"],
   aSusMedios: [
     { medio: "TARJETA", monto: "20.00", vuelveSolo: true },
     { medio: "BILLETERA", monto: "10.00", vuelveSolo: false },
@@ -49,10 +50,8 @@ describe("leerEleccion", () => {
     });
   });
 
-  it("si solo se ofrece recepción, lo que no vuelve solo va ahí sin preguntar", () => {
-    const sinCredito = { ...CON_TARJETA_Y_QR, formas: ["A_SUS_MEDIOS", "DINERO"] as const };
-
-    expect(leerEleccion({ ...sinCredito, formas: [...sinCredito.formas] }, { forma: "A_SUS_MEDIOS" })).toEqual({
+  it("sin crédito en la regla, lo que no vuelve solo va a recepción sin preguntar", () => {
+    expect(leerEleccion({ ...CON_TARJETA_Y_QR, formas: ["A_SUS_MEDIOS"] }, { forma: "A_SUS_MEDIOS" })).toEqual({
       pedido: { forma: "A_SUS_MEDIOS", restoEn: "DINERO" },
     });
   });
