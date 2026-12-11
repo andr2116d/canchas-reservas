@@ -52,6 +52,7 @@ const CON_SUJETO: Partial<Record<Categoria, Verbos>> = {
     COBRO_DE_MATERIAL: "cobró el cargo de material de la",
     FINALIZACION: "finalizó el turno de la",
     RECORTE_DE_TURNOS: "quitó turnos de la",
+    AMPLIACION_DE_RESERVA: "agregó un turno a la",
     CANCELACION: "canceló la",
     DEVOLUCION_ENTREGADA: "entregó una devolución de la",
     CREDITO_HABILITADO: "habilitó el crédito de la",

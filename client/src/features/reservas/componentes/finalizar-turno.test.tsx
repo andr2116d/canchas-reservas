@@ -40,7 +40,7 @@ describe("FinalizarTurno", () => {
 
     await usuario.click(await screen.findByRole("button", { name: "Confirmar finalización" }));
 
-    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", undefined);
+    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", { finVisto: "2026-12-06T01:00:00.000Z" });
     expect(await screen.findByRole("status")).toHaveTextContent("Reserva 7K3Q9X · Hora real de término 19:41.");
   });
 
@@ -54,7 +54,7 @@ describe("FinalizarTurno", () => {
     await usuario.keyboard("2005");
     await usuario.click(screen.getByRole("button", { name: "Confirmar finalización" }));
 
-    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", "2026-12-05T20:05:00-05:00");
+    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", { finReal: "2026-12-05T20:05:00-05:00", finVisto: "2026-12-06T01:00:00.000Z" });
   });
 
   it("si el server no cierra, dice por qué", async () => {
@@ -102,6 +102,7 @@ describe("FinalizarTurno", () => {
     expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", {
       liberarTurnos: true,
       liberarDesde: "2026-12-06T00:00:00.000Z",
+      finVisto: "2026-12-06T02:00:00.000Z",
     });
     expect(await screen.findByRole("status")).toHaveTextContent(/Quedaron libres.*19:00 – 20:00 y 20:00 – 21:00/i);
   });

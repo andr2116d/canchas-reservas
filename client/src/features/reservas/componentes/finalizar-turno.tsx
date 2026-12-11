@@ -165,10 +165,12 @@ export function FinalizarTurno({ codigo }: { codigo: string }) {
   const [liberando, fijarLiberando] = useState(false);
 
   async function finalizar(opciones?: string | OpcionesDeCierre) {
+    if (!revision) return;
     fijarError("");
     fijarOcupado(true);
     try {
-      const respuesta = await confirmarCierre(codigo, opciones);
+      const pedido = typeof opciones === "string" ? { finReal: opciones } : opciones;
+      const respuesta = await confirmarCierre(codigo, { ...pedido, finVisto: revision.fin });
       if (respuesta.tipo === "aceptado") fijarCierre(respuesta.cuerpo);
       else {
         fijarError(mensajeDeRecepcion(respuesta));

@@ -27,6 +27,7 @@ export interface TurnoFinalizado {
 }
 
 export interface OpcionesDeCierre {
+  finVisto?: string;
   finReal?: string;
   liberarTurnos?: boolean;
   liberarDesde?: string;

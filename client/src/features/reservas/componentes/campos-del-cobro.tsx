@@ -38,10 +38,12 @@ export function CamposDelCobro({
   ayuda,
   exacto,
   conEvidencia = exacto?.sentido !== "DEVOLUCION",
+  mostrarMonto = true,
 }: {
   ayuda?: string;
   exacto?: MontoExacto;
   conEvidencia?: boolean;
+  mostrarMonto?: boolean;
 }) {
   const { control, register, setValue, formState: { errors } } = useFormContext<DatosDeCobro>();
   const metodo = useWatch({ control, name: "metodo" });
@@ -50,7 +52,7 @@ export function CamposDelCobro({
   const esBilletera = metodo === "YAPE" || metodo === "PLIN";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <CampoDeTexto nombre="monto" etiqueta="Monto" prefijo="S/" inputMode="decimal" filtrarEntrada={filtrarMonto} ayuda={ayuda} />
+      {mostrarMonto && <CampoDeTexto nombre="monto" etiqueta="Monto" prefijo="S/" inputMode="decimal" filtrarEntrada={filtrarMonto} ayuda={ayuda} />}
       <div className="flex flex-col gap-1.5">
         <EtiquetaDeCampo htmlFor="metodo">Método de pago</EtiquetaDeCampo>
         <select id="metodo" required aria-invalid={Boolean(errors.metodo)} aria-describedby={errors.metodo && "metodo-error"} className="w-full rounded-lg border border-linea bg-papel px-3.5 py-2.5 text-tinta focus-visible:outline-botella aria-invalid:border-error" {...register("metodo")}>
