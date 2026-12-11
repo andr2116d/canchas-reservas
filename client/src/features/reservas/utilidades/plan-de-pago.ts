@@ -33,6 +33,14 @@ export function partesDelPlan(
   conQr = true,
 ): ParteDelPlan[] {
   const ordenados = mediosEnLinea(conQr).filter((medio) => medios.includes(medio));
+  if (ordenados.length === 2 && ordenados[1] === "TARJETA" && montos.TARJETA !== undefined) {
+    const tarjeta = montos.TARJETA;
+    const cubierto = reglaDeMonto(tarjeta) ? 0 : aCentimos(tarjeta);
+    return [
+      { medio: "YAPE", monto: enTexto(Math.max(0, aCentimos(falta) - cubierto)) },
+      { medio: "TARJETA", monto: tarjeta },
+    ];
+  }
   const previas = ordenados.slice(0, -1).map((medio) => ({ medio, monto: montos[medio] ?? "" }));
   const ultimo = ordenados.at(-1);
   if (!ultimo) return [];
@@ -42,7 +50,7 @@ export function partesDelPlan(
 
 function errorDeLaParte({ medio, monto }: ParteDelPlan, esLaUltima: boolean, limites: LimitesDelPlan): string | undefined {
   if (medio === "BILLETERA" && !limites.conQr) return "El pago con QR no está disponible por ahora. Paga con tarjeta o Yape.";
-  if (esLaUltima && aCentimos(monto) <= 0) return "Los otros medios ya cubren todo: quita este medio o baja sus montos.";
+  if (esLaUltima && monto === "0.00") return "Los otros medios ya cubren todo: quita este medio o baja sus montos.";
   const formato = reglaDeMonto(monto);
   if (formato) return formato;
   if (medio === "YAPE" && aCentimos(monto) > aCentimos(limites.maximoConYape)) return `Con Yape se paga como máximo ${enSoles(limites.maximoConYape)} por vez.`;

@@ -106,6 +106,8 @@ test("un QR sin saldo o por debajo del mínimo bloquea todos los cobros hasta co
   const boton = pagina.getByRole("button", { name: /Simular pago aprobado/ });
   await aceptar(pagina);
   await tarjeta.fill("16");
+  await expect(tarjeta).not.toHaveValue("16");
+  await tarjeta.fill("15");
 
   await expect(qr).toHaveValue("0.00");
   await expect(qr).toHaveAccessibleDescription(/Los otros medios ya cubren todo/);

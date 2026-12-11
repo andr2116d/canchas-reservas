@@ -81,6 +81,18 @@ test("confirmar y pagar sin QR ofrece solo tarjeta y Yape en hasta 2 partes y re
   await sinDesborde(pagina);
 
   await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
+  await expect(pagina.getByRole("radio", { name: /Adelanto/ })).toHaveAccessibleDescription("Los S/ 30.00 restantes se pagan solo en caja al llegar.");
+  await expect(pagina.getByRole("radio", { name: /Total/ })).toHaveAccessibleDescription("No pagas nada en caja al llegar.");
+  await pagina.getByLabel("Con Yape").fill("31");
+  await expect(pagina.getByLabel("Con Yape")).not.toHaveValue("31");
+  await pagina.getByLabel("Con Yape").fill("30");
+  await expect(pagina.getByRole("checkbox", { name: /Tarjeta/ })).not.toBeChecked();
+  await expect(pagina.getByRole("checkbox", { name: "Yape" })).toBeChecked();
+  await pagina.getByRole("checkbox", { name: /Tarjeta/ }).check({ force: true });
+  await pagina.getByLabel("Con tarjeta").fill("30");
+  await expect(pagina.getByRole("checkbox", { name: "Yape" })).not.toBeChecked();
+  await expect(pagina.getByRole("checkbox", { name: /Tarjeta/ })).toBeChecked();
+  await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
   await pagina.getByLabel("Con Yape").fill("10");
   await expect(pagina.getByLabel("Con tarjeta")).toHaveValue("20.00");
   await pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación/ }).check();

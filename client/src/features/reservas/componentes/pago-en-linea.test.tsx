@@ -152,13 +152,16 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
   });
 
-  it("detiene todo el reparto cuando los medios editables superan el saldo y permite corregirlo", async () => {
+  it("no deja pasar el saldo entre los medios editables y detiene el reparto cuando ya lo cubren", async () => {
     const usuario = await mostrar();
     await medio(usuario, "Yape");
     await medio(usuario, "QR");
     await usuario.type(screen.getByLabelText("Con Yape"), "15.75");
     const tarjeta = screen.getByLabelText("Con tarjeta");
-    await usuario.type(tarjeta, "25");
+    await usuario.click(tarjeta);
+    await usuario.paste("25");
+    expect(tarjeta).not.toHaveValue("25");
+    await usuario.type(tarjeta, "24.25");
     const aprobarPago = screen.getByRole("button", { name: /Simular pago aprobado/ });
 
     expect(screen.getByLabelText("Con QR")).toHaveValue("0.00");
