@@ -3,7 +3,7 @@ import { ReglaDeCancelacion } from "../regla-de-cancelacion";
 import { Pregunta } from "./pregunta";
 
 /** Cancelar, regla hora por hora, quitar turnos, salida anticipada, medios de devolución, crédito y falla del local. */
-export function PreguntasDeCancelar({ cancelacion }: Pick<ClubPublico, "cancelacion">) {
+export function PreguntasDeCancelar({ cancelacion, pagoConQr = true }: Pick<ClubPublico, "cancelacion"> & { pagoConQr?: boolean }) {
   return (
     <>
       <Pregunta titulo="¿Puedo cancelar mi reserva?">
@@ -19,7 +19,11 @@ export function PreguntasDeCancelar({ cancelacion }: Pick<ClubPublico, "cancelac
       </Pregunta>
       <Pregunta titulo="¿Cómo me devuelven el dinero?">
         <p>Con cuenta eliges al cancelar: a los medios con que pagaste (lo cobrado en línea con tarjeta o Yape vuelve solo, y lo pagado con crédito vuelve a tu crédito), en recepción (efectivo, Yape o Plin, con tu documento) o como crédito, si la regla lo ofrece.</p>
-        <p>Si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste (tarjeta o Yape); si pagaste con QR, te devolvemos esa parte en dinero.</p>
+        <p>
+          {pagoConQr
+            ? "Si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste (tarjeta o Yape); si pagaste con QR, te devolvemos esa parte en dinero."
+            : "Si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste (tarjeta o Yape)."}
+        </p>
         <p>Por tu seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito, y lo pagado con crédito vuelve como crédito: ninguno de los dos se entrega en efectivo.</p>
       </Pregunta>
       <Pregunta titulo="¿En cuánto tiempo?">

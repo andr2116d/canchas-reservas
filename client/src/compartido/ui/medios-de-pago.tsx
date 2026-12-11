@@ -54,13 +54,13 @@ export function LogoDeQr() {
   );
 }
 
-/** Medios de pago aceptados en la web: tarjetas, Yape y QR. */
-export function MediosDePago({ className = "" }: { className?: string }) {
+/** Medios de pago aceptados en la web: tarjetas, Yape y, si está activo, QR. */
+export function MediosDePago({ className = "", conQr = true }: { className?: string; conQr?: boolean }) {
   return (
     <ul aria-label="Medios de pago aceptados" className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       <li><LogosDeTarjetas /></li>
       <li><LogoDeYape /></li>
-      <li><LogoDeQr /></li>
+      {conQr && <li><LogoDeQr /></li>}
     </ul>
   );
 }

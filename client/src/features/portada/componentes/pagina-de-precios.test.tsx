@@ -52,6 +52,15 @@ describe("PaginaDePrecios", () => {
     expect(siCancelas).toHaveTextContent(/si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste/i);
   });
 
+  it("sin QR dice hasta 2 partes entre tarjeta y Yape, quita los topes de QR y avisa que llega pronto", () => {
+    render(<PaginaDePrecios club={clubDePrueba({ pagoConQr: false })} />);
+
+    const cobro = screen.getByRole("region", { name: "Cómo se cobra" });
+    expect(cobro).toHaveTextContent("2 partescomo máximo, entre tarjeta y Yape.");
+    expect(cobro).toHaveTextContent("Pronto también podrás pagar con QR.");
+    expect(cobro).not.toHaveTextContent(/3 partes|S\/ 6 a S\/ 500/);
+  });
+
   it("sin material activo no muestra ese bloque", () => {
     render(<PaginaDePrecios club={clubDePrueba({ adicionales: [] })} />);
 

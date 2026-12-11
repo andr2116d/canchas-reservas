@@ -13,13 +13,15 @@ interface TotalDeLaReservaProps {
   enviando: boolean;
   aviso?: string;
   otrasCanchas?: OtraCanchaLibre[];
+  pagoConQr?: boolean;
   separar: () => void;
 }
 
 /** Cuánto cuesta, con cuánto se confirma y qué queda para el local; y el botón que separa. */
-export function TotalDeLaReserva({ turno, resumen, enviando, aviso, otrasCanchas, separar }: TotalDeLaReservaProps) {
+export function TotalDeLaReserva({ turno, resumen, enviando, aviso, otrasCanchas, pagoConQr = true, separar }: TotalDeLaReservaProps) {
   const { precio, adelanto, porcentajeDeAdelanto, minutosDeRetencion, cancha, desde, hasta, turnos } = resumen;
   const cantidad = turnos?.length ?? turno.turnos ?? 1;
+  const medios = pagoConQr ? "con tarjeta, Yape o QR" : "con tarjeta o Yape";
   return (
     <section aria-labelledby="titulo-total" className="total-de-la-reserva flex flex-col gap-4">
       <div>
@@ -32,8 +34,8 @@ export function TotalDeLaReserva({ turno, resumen, enviando, aviso, otrasCanchas
       </dl>
       <p className="rounded-xl bg-tiza px-3 py-2.5 text-sm">
         {cantidad > 1
-          ? <>Al separarlos, los {cantidad} turnos quedan guardados <strong>{minutosDeRetencion} minutos</strong>. En ese tiempo pagas en línea el adelanto o el total, con tarjeta, Yape o QR. Todavía no se cobra nada.</>
-          : <>Al separarlo, el turno queda guardado <strong>{minutosDeRetencion} minutos</strong>. En ese tiempo pagas en línea el adelanto o el total, con tarjeta, Yape o QR. Todavía no se cobra nada.</>}
+          ? <>Al separarlos, los {cantidad} turnos quedan guardados <strong>{minutosDeRetencion} minutos</strong>. En ese tiempo pagas en línea el adelanto o el total, {medios}. Todavía no se cobra nada.</>
+          : <>Al separarlo, el turno queda guardado <strong>{minutosDeRetencion} minutos</strong>. En ese tiempo pagas en línea el adelanto o el total, {medios}. Todavía no se cobra nada.</>}
       </p>
       <div aria-live="polite" className="flex flex-col gap-3">
         <ErrorGeneral mensaje={aviso} />

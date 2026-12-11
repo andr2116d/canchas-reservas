@@ -68,33 +68,70 @@ const SI_PAGASTE_DE_MAS_O_NO_LLEGAS: ApartadoLegal[] = [
   },
 ];
 
-/** Cómo se recibe lo que se devuelve: con cuenta o sin cuenta, y qué pasa con el QR. */
-const COMO_SE_DEVUELVE: ApartadoLegal[] = [
+/** Cómo se recibe lo que se devuelve: con cuenta o sin cuenta, y qué pasa con el QR si está activo. */
+const COMO_RECIBO: ApartadoLegal = {
+  id: "como-recibo",
+  titulo: "¿Cómo recibo lo que se devuelve?",
+  contenido: (
+    <>
+      <p>Si reservaste con cuenta, al cancelar eliges una de estas formas. Lo que pagaste en dinero nunca te lo imponemos como crédito.</p>
+      <ul>
+        <li><strong>A los medios con que pagaste:</strong> lo pagado en la web con tarjeta vuelve a esa tarjeta y lo pagado con Yape vuelve a ese Yape, solos. Lo pagado con crédito vuelve a tu crédito. Si pagaste en varias partes, cada medio recibe como máximo lo que se le cobró.</li>
+        <li><strong>Todo en recepción:</strong> te lo entregamos en el local, en efectivo, Yape o Plin, cuando vas con tu documento de identidad. No se ofrece si algo de lo que se devuelve se pagó con tarjeta o con crédito.</li>
+        <li><strong>Todo como crédito:</strong> para pagar el adelanto de otra reserva. No vence. Se ofrece si la regla de tu reserva lo permite.</li>
+      </ul>
+      <p>Por seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito: nunca se entrega en efectivo ni lo enviamos a otra cuenta o a otro número que se escriba en la web. Lo pagado con crédito vuelve siempre como crédito: no se entrega en dinero.</p>
+      <p>Si reservaste sin cuenta, la devolución vuelve solo al medio en línea con que pagaste (tarjeta o Yape): no se ofrece crédito ni retiro en recepción.</p>
+    </>
+  ),
+};
+
+const APARTADO_DEL_QR: ApartadoLegal = {
+  id: "qr",
+  titulo: "¿Y si pagué con QR?",
+  contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Si reservaste con cuenta, esa parte se devuelve como crédito o en recepción, como elijas (o en recepción si tu regla no ofrece crédito); lo mismo vale para lo pagado en el local. Si reservaste sin cuenta, esa parte se devuelve en dinero. Te lo avisamos antes de que pagues con QR.</p>,
+};
+
+const apartadoDeVencida = (conQr: boolean): ApartadoLegal => ({
+  id: "vencida",
+  titulo: "¿Y si mi reserva vence sin completar el pago?",
+  contenido: (
+    <p>
+      Los turnos se liberan y lo que hayas pagado con tarjeta o Yape vuelve solo a su medio.
+      {conQr ? " El pago con QR va siempre al final y completa lo que falta: si se paga, tu reserva queda pagada; si no lo pagas a tiempo, vence sin cobrarte." : ""}
+    </p>
+  ),
+});
+
+const COMO_Y_PLAZO: ApartadoLegal[] = [
   {
-    id: "como-recibo",
-    titulo: "¿Cómo recibo lo que se devuelve?",
-    contenido: (
-      <>
-        <p>Si reservaste con cuenta, al cancelar eliges una de estas formas. Lo que pagaste en dinero nunca te lo imponemos como crédito.</p>
-        <ul>
-          <li><strong>A los medios con que pagaste:</strong> lo pagado en la web con tarjeta vuelve a esa tarjeta y lo pagado con Yape vuelve a ese Yape, solos. Lo pagado con crédito vuelve a tu crédito. Si pagaste en varias partes, cada medio recibe como máximo lo que se le cobró.</li>
-          <li><strong>Todo en recepción:</strong> te lo entregamos en el local, en efectivo, Yape o Plin, cuando vas con tu documento de identidad. No se ofrece si algo de lo que se devuelve se pagó con tarjeta o con crédito.</li>
-          <li><strong>Todo como crédito:</strong> para pagar el adelanto de otra reserva. No vence. Se ofrece si la regla de tu reserva lo permite.</li>
-        </ul>
-        <p>Por seguridad, lo pagado con tarjeta solo vuelve a esa tarjeta o queda como crédito: nunca se entrega en efectivo ni lo enviamos a otra cuenta o a otro número que se escriba en la web. Lo pagado con crédito vuelve siempre como crédito: no se entrega en dinero.</p>
-        <p>Si reservaste sin cuenta, la devolución vuelve solo al medio en línea con que pagaste (tarjeta o Yape): no se ofrece crédito ni retiro en recepción.</p>
-      </>
-    ),
+    id: "como",
+    titulo: "¿Cómo cancelo?",
+    contenido: <p>Con cuenta, desde «Mis reservas». Sin cuenta, desde el enlace privado que recibiste por correo. En ambos casos, antes de que empiece el primer turno; antes de confirmar ves cuánto se devuelve. Si el turno ya empezó, ya no se cancela por la web.</p>,
   },
   {
-    id: "qr",
-    titulo: "¿Y si pagué con QR?",
-    contenido: <p>El QR se muestra al final, cuando los demás medios ya se cobraron, y completa lo que falta. Lo pagado con QR (desde Yape, Plin u otra app) no se puede devolver al QR: la pasarela de pagos no lo permite. Si reservaste con cuenta, esa parte se devuelve como crédito o en recepción, como elijas (o en recepción si tu regla no ofrece crédito); lo mismo vale para lo pagado en el local. Si reservaste sin cuenta, esa parte se devuelve en dinero. Te lo avisamos antes de que pagues con QR.</p>,
+    id: "plazo",
+    titulo: "¿Cuándo llega mi devolución?",
+    contenido: <p>Lo que vuelve a tu tarjeta o a tu Yape se pide apenas confirmas la cancelación y se procesa en un máximo de 15 días hábiles; cuánto tarda en verse depende de tu banco. Lo que recibes en recepción te lo entregamos cuando vas con tu documento de identidad, y el crédito queda disponible en tu cuenta.</p>,
+  },
+];
+
+const LOCAL_Y_REGLA: ApartadoLegal[] = [
+  {
+    id: "local",
+    titulo: "¿Y si el local cancela o la cancha falla?",
+    contenido: <p>Si el local no puede darte la cancha, eliges entre la devolución del 100 %, reprogramar sin costo o un crédito. Si el turno se interrumpe a la mitad, se devuelve la parte no jugada.</p>,
+  },
+  {
+    id: "regla-de-tu-reserva",
+    titulo: "¿Qué regla se aplica a mi reserva?",
+    contenido: <p>La que regía cuando la hiciste. Si la regla cambia después, tu reserva no se ve afectada.</p>,
   },
 ];
 
 /** Política de reservas, cancelación y devoluciones, armada con la regla que guardó administración (marco legal §9). */
-export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<ClubPublico, "cancelacion" | "adelanto">): ApartadoLegal[] {
+export function apartadosDeLasCancelaciones({ cancelacion, adelanto, pagoConQr = true }: Pick<ClubPublico, "cancelacion" | "adelanto" | "pagoConQr">): ApartadoLegal[] {
+  const conQr = pagoConQr !== false;
   return [
     {
       id: "adelanto",
@@ -115,31 +152,10 @@ export function apartadosDeLasCancelaciones({ cancelacion, adelanto }: Pick<Club
     },
     ...VARIOS_TURNOS_Y_SALIDA,
     ...SI_PAGASTE_DE_MAS_O_NO_LLEGAS,
-    ...COMO_SE_DEVUELVE,
-    {
-      id: "como",
-      titulo: "¿Cómo cancelo?",
-      contenido: <p>Con cuenta, desde «Mis reservas». Sin cuenta, desde el enlace privado que recibiste por correo. En ambos casos, antes de que empiece el primer turno; antes de confirmar ves cuánto se devuelve. Si el turno ya empezó, ya no se cancela por la web.</p>,
-    },
-    {
-      id: "plazo",
-      titulo: "¿Cuándo llega mi devolución?",
-      contenido: <p>Lo que vuelve a tu tarjeta o a tu Yape se pide apenas confirmas la cancelación y se procesa en un máximo de 15 días hábiles; cuánto tarda en verse depende de tu banco. Lo que recibes en recepción te lo entregamos cuando vas con tu documento de identidad, y el crédito queda disponible en tu cuenta.</p>,
-    },
-    {
-      id: "vencida",
-      titulo: "¿Y si mi reserva vence sin completar el pago?",
-      contenido: <p>Los turnos se liberan y lo que hayas pagado con tarjeta o Yape vuelve solo a su medio. El pago con QR va siempre al final y completa lo que falta: si se paga, tu reserva queda pagada; si no lo pagas a tiempo, vence sin cobrarte.</p>,
-    },
-    {
-      id: "local",
-      titulo: "¿Y si el local cancela o la cancha falla?",
-      contenido: <p>Si el local no puede darte la cancha, eliges entre la devolución del 100 %, reprogramar sin costo o un crédito. Si el turno se interrumpe a la mitad, se devuelve la parte no jugada.</p>,
-    },
-    {
-      id: "regla-de-tu-reserva",
-      titulo: "¿Qué regla se aplica a mi reserva?",
-      contenido: <p>La que regía cuando la hiciste. Si la regla cambia después, tu reserva no se ve afectada.</p>,
-    },
+    COMO_RECIBO,
+    ...(conQr ? [APARTADO_DEL_QR] : []),
+    ...COMO_Y_PLAZO,
+    apartadoDeVencida(conQr),
+    ...LOCAL_Y_REGLA,
   ];
 }

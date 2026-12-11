@@ -1,6 +1,7 @@
 import type { DatosDelLocalPublicos } from "@/compartido/club/servicios/club";
 import { direccionLegible } from "@/compartido/club/utilidades/direccion-legible";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
+import { MediosDePago } from "@/compartido/ui/medios-de-pago";
 
 /** Quién presta el servicio: razón social, RUC y dirección, cada dato con su nombre; sin datos, dónde se configuran. */
 export function IdentidadDelLocal({ local }: { local: DatosDelLocalPublicos | null }) {
@@ -26,4 +27,10 @@ export function IdentidadDelLocal({ local }: { local: DatosDelLocalPublicos | nu
 export async function IdentidadDelLocalCargada() {
   const { local } = await consultarElClub();
   return <IdentidadDelLocal local={local} />;
+}
+
+/** Los medios de pago activos en este entorno para el pie, leídos del server. */
+export async function MediosDePagoCargados() {
+  const { pagoConQr } = await consultarElClub();
+  return <MediosDePago conQr={pagoConQr !== false} />;
 }

@@ -45,11 +45,11 @@ async function CuentaSegunLaSesion() {
 }
 
 /** Con qué se paga en la web: los logos dicen poco solos. */
-function PagasCon() {
+function PagasCon({ medios }: { medios?: React.ReactNode }) {
   return (
     <div>
       <h2 className="pie-del-sitio__titulo">Pagas con</h2>
-      <MediosDePago />
+      {medios ?? <MediosDePago />}
     </div>
   );
 }
@@ -58,7 +58,7 @@ function PagasCon() {
  * Pie de las páginas públicas: el club, la cuenta, las páginas legales, el Libro de
  * Reclamaciones, con qué se paga y la identidad del local, que llega aparte porque se lee del server.
  */
-export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
+export function PieDelSitio({ identidad, medios }: { identidad: React.ReactNode; medios?: React.ReactNode }) {
   return (
     <footer className="pie-del-sitio">
       <div className="pie-del-sitio__columnas envoltura-del-sitio">
@@ -79,7 +79,7 @@ export function PieDelSitio({ identidad }: { identidad: React.ReactNode }) {
         </Columna>
       </div>
       <div className="pie-del-sitio__proveedor envoltura-del-sitio">
-        <PagasCon />
+        <PagasCon medios={medios} />
         <address aria-label="Quién presta el servicio" className="not-italic">{identidad}</address>
         <p>© 2026 La Previa. Precios en soles, con IGV incluido.</p>
       </div>
