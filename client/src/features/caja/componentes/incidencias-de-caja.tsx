@@ -56,7 +56,7 @@ function FilaDeDevolucion({
         disabled={reintentando}
         onClick={alReintentar}
         aria-label={`Reintentar devolución de ${item.reserva}`}
-        className={BOTON_SECUNDARIO}
+        className={`${BOTON_SECUNDARIO} justify-self-start sm:justify-self-end`}
       >
         {reintentando ? "Reintentando…" : "Reintentar"}
       </button>
@@ -92,7 +92,7 @@ function FilaDeComprobante({
         disabled={reintentando}
         onClick={alReintentar}
         aria-label={`Reintentar envío de ${item.numero}`}
-        className={BOTON_SECUNDARIO}
+        className={`${BOTON_SECUNDARIO} justify-self-start sm:justify-self-end`}
       >
         {reintentando ? "Reintentando…" : "Reintentar"}
       </button>
