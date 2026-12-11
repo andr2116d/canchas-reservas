@@ -1,5 +1,6 @@
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
+  lineasASusMedios,
   type PagoDelTurno,
   repartirASusMedios,
 } from './devolucion-a-sus-medios';
@@ -41,7 +42,7 @@ describe('Devolución a los medios con que se pagó', () => {
     ]);
   });
 
-  it('lo pagado con QR, en el local o con crédito no vuelve solo: queda como resto', () => {
+  it('lo pagado con QR o en el local no vuelve solo: queda como resto; el crédito vuelve al crédito', () => {
     const reparto = repartirASusMedios(
       [
         enLinea(1, 'TARJETA', '10.00'),
@@ -55,12 +56,27 @@ describe('Devolución a los medios con que se pagó', () => {
     expect(reparto.porLaPasarela).toEqual([
       { intentoId: 1, medio: 'TARJETA', monto: Monto.crear('10.00') },
     ]);
-    expect(reparto.resto).toEqual(Monto.crear('20.00'));
+    expect(reparto.alCredito).toEqual(Monto.crear('5.00'));
+    expect(reparto.resto).toEqual(Monto.crear('15.00'));
     expect(reparto.restoPorOrigen).toEqual([
-      { origen: 'CREDITO', monto: Monto.crear('5.00') },
       { origen: 'EN_EL_LOCAL', monto: Monto.crear('5.00') },
       { origen: 'BILLETERA', monto: Monto.crear('10.00') },
     ]);
+  });
+
+  it('lo pagado con crédito vuelve solo al crédito aunque nada vuelva a la pasarela', () => {
+    const pagos = [enElLocal('CREDITO', '10.00'), enElLocal('EFECTIVO', '20.00')];
+
+    expect(lineasASusMedios(pagos, Monto.crear('30.00'))).toEqual([
+      { medio: 'CREDITO', monto: '10.00', vuelveSolo: true },
+      { medio: 'EN_EL_LOCAL', monto: '20.00', vuelveSolo: false },
+    ]);
+  });
+
+  it('si lo devuelto no llega al crédito usado, no hay nada que vuelva solo', () => {
+    const pagos = [enElLocal('CREDITO', '10.00'), enElLocal('EFECTIVO', '20.00')];
+
+    expect(lineasASusMedios(pagos, Monto.crear('20.00'))).toBeNull();
   });
 
   it('un Yape cobrado en el local no vuelve solo aunque sea Yape', () => {
@@ -95,5 +111,6 @@ describe('Devolución a los medios con que se pagó', () => {
 
     expect(reparto.porLaPasarela).toEqual([]);
     expect(reparto.resto).toEqual(Monto.desdeCentimos(0));
+    expect(reparto.alCredito).toEqual(Monto.desdeCentimos(0));
   });
 });

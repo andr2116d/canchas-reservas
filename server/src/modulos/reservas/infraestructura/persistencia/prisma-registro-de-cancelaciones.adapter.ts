@@ -22,6 +22,7 @@ import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-l
 import {
   pagadoAplicableDeLasFilas,
   PAGOS_DEL_TURNO,
+  devueltoAlCreditoEnRecortes,
   pagosDisponiblesParaPasarela,
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
@@ -172,7 +173,10 @@ function aReserva(fila: Fila): ReservaParaCancelar {
     venceEn: fila.venceEn,
     adelanto: aMonto(fila.adelanto),
     pagado: pagadoAplicableDeLasFilas(fila.pagos, fila.recortes),
-    pagos: pagosDisponiblesParaPasarela(fila.pagos),
+    pagos: pagosDisponiblesParaPasarela(
+      fila.pagos,
+      devueltoAlCreditoEnRecortes(fila.recortes),
+    ),
     rangos: fila.reglaDeCancelacion.rangos,
     turnos: fila.turnos.map(({ inicio, adelanto }) => ({
       inicio,
@@ -200,6 +204,7 @@ function aFila(
     devolucionEnDinero: decision.devolucionEnDinero.enSoles(),
     devolucionEnCredito: decision.devolucionEnCredito.enSoles(),
     devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
+    devolucionAlCredito: decision.devolucionAlCredito.enSoles(),
     retenido: decision.retenido.enSoles(),
     motivo: decision.motivo,
     descripcion: decision.descripcion,

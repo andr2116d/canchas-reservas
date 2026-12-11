@@ -38,6 +38,7 @@ export interface ResultadoDelRecorte {
   devolucionEnDinero: string;
   devolucionEnCredito: string;
   devolucionPorLaPasarela: string;
+  devolucionAlCredito: string;
   entregadoEnElActo: boolean;
   cobradoEnElActo: string;
 }
@@ -120,6 +121,7 @@ export class RecortarTurnosUseCase {
       devolucionEnDinero: decision.devolucionEnDinero.enSoles(),
       devolucionEnCredito: decision.devolucionEnCredito.enSoles(),
       devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
+      devolucionAlCredito: decision.devolucionAlCredito.enSoles(),
       entregadoEnElActo: decision.entregaEnElActo !== null,
       cobradoEnElActo: decision.cobro ? decision.cobro.monto.enSoles() : '0.00',
     };

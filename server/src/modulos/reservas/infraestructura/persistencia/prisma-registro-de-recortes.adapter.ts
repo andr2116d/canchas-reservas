@@ -24,6 +24,7 @@ import type {
 import {
   pagadoAplicableDeLasFilas,
   PAGOS_DEL_TURNO,
+  devueltoAlCreditoEnRecortes,
   pagosDisponiblesParaPasarela,
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
@@ -89,7 +90,7 @@ function aReserva(cifrador: Cifrador, fila: Fila): ReservaParaRecortar {
     cliente: nombreDelAutor(cifrador, fila.titular),
     cancha: fila.cancha.nombre,
     pagado: pagadoAplicableDeLasFilas(fila.pagos, fila.recortes),
-    pagos: pagosDisponiblesParaPasarela(fila.pagos),
+    pagos: pagosDisponiblesParaPasarela(fila.pagos, devueltoAlCreditoEnRecortes(fila.recortes)),
     rangos: fila.reglaDeCancelacion.rangos,
     turnos: fila.turnos.map(({ inicio, fin, precio, adelanto }) => ({
       inicio, fin, precio: aMonto(precio), adelanto: aMonto(adelanto),
@@ -115,6 +116,7 @@ function datosDelRecorte(
     devolucionEnDinero: decision.devolucionEnDinero.enSoles(),
     devolucionEnCredito: decision.devolucionEnCredito.enSoles(),
     devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
+    devolucionAlCredito: decision.devolucionAlCredito.enSoles(),
     turnos: {
       create: decision.turnosQuitados.map((t) => ({
         inicio: t.inicio,

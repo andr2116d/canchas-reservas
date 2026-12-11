@@ -19,6 +19,8 @@ export interface ReservaCancelada {
   devolucionEnCredito: string;
   /** Lo que vuelve solo a la tarjeta o al Yape con que se pagó. */
   devolucionPorLaPasarela: string;
+  /** Lo pagado con crédito, que vuelve solo al crédito. */
+  devolucionAlCredito: string;
   retenido: string;
 }
 
@@ -65,6 +67,7 @@ export function aReservaCancelada(
     devolucionEnDinero: devolucionEnDinero.enSoles(),
     devolucionEnCredito: devolucionEnCredito.enSoles(),
     devolucionPorLaPasarela: decision.devolucionPorLaPasarela.enSoles(),
+    devolucionAlCredito: decision.devolucionAlCredito.enSoles(),
     retenido: retenido.enSoles(),
   };
 }

@@ -86,6 +86,7 @@ const DETALLE = {
       devolucionEnDinero: true,
       devolucionEnCredito: true,
       devolucionPorLaPasarela: true,
+      devolucionAlCredito: true,
       retenido: true,
       devoluciones: { select: { monto: true } },
       credito: { select: { reservaId: true } },
@@ -226,6 +227,7 @@ function aCancelacion(
     devolucionEnDinero: aMonto(cancelacion.devolucionEnDinero),
     devolucionEnCredito: aMonto(cancelacion.devolucionEnCredito),
     devolucionPorLaPasarela: aMonto(cancelacion.devolucionPorLaPasarela),
+    devolucionAlCredito: aMonto(cancelacion.devolucionAlCredito),
     retenido: aMonto(cancelacion.retenido),
     entregado: Monto.desdeCentimos(
       cancelacion.devoluciones.reduce(

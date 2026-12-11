@@ -108,6 +108,8 @@ export interface DecisionDeRecorte {
   retenido: Monto;
   devolucionEnDinero: Monto;
   devolucionEnCredito: Monto;
+  /** Lo pagado con crédito, que vuelve solo al crédito. */
+  devolucionAlCredito: Monto;
   devolucionPorLaPasarela: Monto;
   devolucionesPorLaPasarela: DevolucionPorLaPasarela[];
   cobro: Cobro | null;
