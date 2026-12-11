@@ -76,9 +76,10 @@ export function repartirDevolucionDeRecorte(
       devolucionesPorLaPasarela: [],
     };
   const { porLaPasarela, resto } = repartirASusMedios(reserva.pagos, aDevolver);
-  const formasDelResto = prevision.formas.filter(
-    (f): f is FormaDeDevolucion => f !== 'A_SUS_MEDIOS',
-  );
+  // Lo que no vuelve solo (QR, pagos en el local, crédito) nunca es de una tarjeta.
+  const formasDelResto: FormaDeDevolucion[] = prevision.formas.includes('CREDITO')
+    ? ['DINERO', 'CREDITO']
+    : ['DINERO'];
   const restoEn =
     resto.centimos > 0
       ? elegirForma(formasDelResto, pedido.restoEn, 'restoEn')

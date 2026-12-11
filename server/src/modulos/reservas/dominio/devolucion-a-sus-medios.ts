@@ -131,3 +131,15 @@ export function lineasASusMedios(
     })),
   ];
 }
+
+/**
+ * Quita «todo en recepción» si algo de lo devuelto vuelve a una tarjeta: solo vuelve a ella o
+ * va como crédito, para que una tarjeta robada no se convierta en efectivo.
+ */
+export function sinRecepcionSiVuelveATarjeta<F extends string>(
+  formas: F[],
+  lineas: LineaASuMedio[] | null,
+): F[] {
+  const vuelveATarjeta = lineas?.some(({ medio }) => medio === 'TARJETA');
+  return vuelveATarjeta ? formas.filter((forma) => forma !== 'DINERO') : formas;
+}

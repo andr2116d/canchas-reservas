@@ -44,10 +44,10 @@ const CON_TARJETA_YAPE_Y_QR = pagadaCon([
 ]);
 
 describe('Cancelación con devolución a los medios con que se pagó', () => {
-  it('ofrece devolver a cada medio, todo como crédito o todo en recepción, y marca lo pagado con QR', () => {
+  it('ofrece devolver a cada medio o todo como crédito, y marca lo pagado con QR', () => {
     const prevision = preverCancelacion(CON_TARJETA_YAPE_Y_QR, CON_TIEMPO);
 
-    expect(prevision.formas).toEqual(['A_SUS_MEDIOS', 'DINERO', 'CREDITO']);
+    expect(prevision.formas).toEqual(['A_SUS_MEDIOS', 'CREDITO']);
     expect(prevision.aSusMedios).toEqual([
       { medio: 'YAPE', monto: '10.00', vuelveSolo: true },
       { medio: 'TARJETA', monto: '10.00', vuelveSolo: true },
@@ -124,14 +124,39 @@ describe('Cancelación con devolución a los medios con que se pagó', () => {
     ).toThrow(ReglaInvalidaError);
   });
 
-  it('todo en recepción no pide nada a la pasarela, aunque se haya pagado con tarjeta', () => {
-    const decision = decidirCancelacion(CON_TARJETA_YAPE_Y_QR, CON_TIEMPO, {
+  it('lo que vuelve a una tarjeta no se entrega en recepción: solo vuelve a ella o va como crédito', () => {
+    expect(() =>
+      decidirCancelacion(CON_TARJETA_YAPE_Y_QR, CON_TIEMPO, {
+        forma: 'DINERO',
+        totalADevolver: '30.00',
+      }),
+    ).toThrow(ReglaInvalidaError);
+  });
+
+  it('sin tarjeta en lo que se devuelve, todo en recepción sigue disponible y no pide nada a la pasarela', () => {
+    const reserva = pagadaCon([
+      pago('YAPE', '10.00', 1),
+      pago('BILLETERA', '10.00', 2),
+    ]);
+
+    const prevision = preverCancelacion(reserva, CON_TIEMPO);
+    const decision = decidirCancelacion(reserva, CON_TIEMPO, {
       forma: 'DINERO',
-      totalADevolver: '30.00',
+      totalADevolver: '20.00',
     });
 
-    expect(decision.devolucionEnDinero).toEqual(Monto.crear('30.00'));
+    expect(prevision.formas).toEqual(['A_SUS_MEDIOS', 'DINERO', 'CREDITO']);
+    expect(decision.devolucionEnDinero).toEqual(Monto.crear('20.00'));
     expect(decision.devolucionesPorLaPasarela).toEqual([]);
+  });
+
+  it('si la tarjeta queda en lo retenido, todo en recepción sigue disponible', () => {
+    const reserva = pagadaCon([
+      pago('TARJETA', '20.00', 1),
+      pago('EFECTIVO', '10.00'),
+    ]);
+
+    expect(preverCancelacion(reserva, TARDE).formas).toEqual(['DINERO']);
   });
 
   it('con parte retenida, lo devuelto sale de los últimos pagos', () => {

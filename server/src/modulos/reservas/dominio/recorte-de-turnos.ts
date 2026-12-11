@@ -5,7 +5,10 @@ import {
   type FormaDeDevolucion,
   ReglaDeCancelacion,
 } from '../../cancelacion/api-cancelacion';
-import { lineasASusMedios } from './devolucion-a-sus-medios';
+import {
+  lineasASusMedios,
+  sinRecepcionSiVuelveATarjeta,
+} from './devolucion-a-sus-medios';
 import { estadoALaVista, NOMBRE_DEL_ESTADO } from './reserva-a-la-vista';
 import {
   type DecisionDeRecorte,
@@ -112,7 +115,9 @@ function cuentasDelRecorte(
     aDevolver: aDevolver.enSoles(),
     aCobrarAhora: aCobrarAhora.enSoles(),
     saldoRestante: saldoRestante.enSoles(),
-    formas: aSusMedios ? (['A_SUS_MEDIOS', ...formasBase] as const) : formasBase,
+    formas: aSusMedios
+      ? (['A_SUS_MEDIOS', ...sinRecepcionSiVuelveATarjeta(formasBase, aSusMedios)] as const)
+      : formasBase,
     aSusMedios,
   };
 }
