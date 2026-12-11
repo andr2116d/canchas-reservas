@@ -144,6 +144,13 @@ export function DesgloseDeCancelacion({ prevision, eleccion, alElegir, voz = "ju
         </dl>
       )}
       {prevision.formas.length > 1 && <ElegirLaForma prevision={prevision} eleccion={eleccion} alElegir={alElegir} voz={voz} />}
+      {prevision.formas.length === 1 && prevision.formas[0] === "A_SUS_MEDIOS" && prevision.aSusMedios && (
+        <div className="rounded-xl border border-linea bg-papel px-4 py-3">
+          <p className="font-bold text-tinta">{textos.formas.A_SUS_MEDIOS.titulo}</p>
+          <p className="text-grava">{textos.formas.A_SUS_MEDIOS.detalle}</p>
+          <LineasASusMedios lineas={prevision.aSusMedios} />
+        </div>
+      )}
       {prevision.totalADevolver !== "0.00" && (
         <p className="text-xs text-grava">{textos.plazo}</p>
       )}
