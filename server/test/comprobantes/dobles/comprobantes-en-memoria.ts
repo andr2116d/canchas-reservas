@@ -131,6 +131,10 @@ export class ComprobantesEnMemoria implements Comprobantes {
     this.guardados.find((c) => c.id === id)!.respuesta = respuesta;
     return Promise.resolve();
   }
+
+  reabrirParaEnvio() {
+    return Promise.resolve({ tipo: 'NO_ENCONTRADO' as const });
+  }
 }
 
 /** SUNAT que «firma» poniendo los datos en el XML y responde lo que la prueba le indica. */

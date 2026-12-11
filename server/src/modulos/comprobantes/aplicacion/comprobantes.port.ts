@@ -97,6 +97,11 @@ export interface OrigenDeDevolucionPresencial {
   recorteId?: number;
 }
 
+export type ResultadoDeReapertura =
+  | { tipo: 'NO_ENCONTRADO' }
+  | { tipo: 'NO_REINTENTABLE' }
+  | { tipo: 'LISTO'; comprobante: ComprobantePorEnviar };
+
 /** Los comprobantes electrónicos: lo que falta emitir, lo que falta enviar y sus respuestas. */
 export interface Comprobantes {
   cobrosSinComprobante(limite: number): Promise<CobroSinComprobante[]>;
@@ -126,4 +131,13 @@ export interface Comprobantes {
     respuesta: RespuestaGuardada,
     ahora: Date,
   ): Promise<void>;
+  /**
+   * Reabre un comprobante rechazado (o con envíos agotados) para reenviar su XML firmado y
+   * registra quién solicitó el reintento en la misma transacción.
+   */
+  reabrirParaEnvio(
+    id: number,
+    administradorId: number,
+    ahora: Date,
+  ): Promise<ResultadoDeReapertura>;
 }

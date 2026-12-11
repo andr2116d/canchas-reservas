@@ -15,6 +15,7 @@ import {
   type DevolucionesEnLinea,
 } from './aplicacion/devoluciones-en-linea.port';
 import { DevolverPagosDeVencidasUseCase } from './aplicacion/devolver-pagos-de-vencidas.use-case';
+import { ReintentarDevolucionEnLineaUseCase } from './aplicacion/reintentar-devolucion-en-linea.use-case';
 import {
   CUENTAS_DE_PAGO,
   type CuentasDePago,
@@ -190,6 +191,23 @@ interface PiezasDelCobro {
       inject: [DEVOLUCIONES_EN_LINEA, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
     },
     DevolucionesDeVencidasTarea,
+    {
+      provide: ReintentarDevolucionEnLineaUseCase,
+      useFactory: (
+        devoluciones: DevolucionesEnLinea,
+        pasarela: PasarelaDePagos,
+        avisos: AvisosDePago,
+        reloj: Reloj,
+      ) =>
+        new ReintentarDevolucionEnLineaUseCase({
+          devoluciones,
+          pasarela,
+          avisos,
+          reloj,
+        }),
+      inject: [DEVOLUCIONES_EN_LINEA, PASARELA_DE_PAGOS, AVISOS_DE_PAGO, RELOJ],
+    },
   ],
+  exports: [ReintentarDevolucionEnLineaUseCase],
 })
 export class PagosModule {}
