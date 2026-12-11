@@ -1,6 +1,7 @@
 import { PLANTILLAS } from '../modulos/mensajes-al-jugador/dominio/plantillas-de-whatsapp';
 import {
   cuerpoDeLaPlantilla,
+  cuerpoDeLaPlantillaDelCodigo,
   leerUrlDeLosBotones,
   type PlantillaExistente,
   queHacerConLaPlantilla,
@@ -60,9 +61,14 @@ async function revisarPlantillas(): Promise<void> {
     `${cuenta}/message_templates?fields=id,name,status,rejected_reason&limit=100`,
     token,
   );
-  for (const plantilla of Object.values(PLANTILLAS)) {
-    const existente = data.find(({ name }) => name === plantilla.nombre);
-    const cuerpo = cuerpoDeLaPlantilla(plantilla, url);
+  const cuerpos = [
+    ...Object.values(PLANTILLAS).map((plantilla) =>
+      cuerpoDeLaPlantilla(plantilla, url),
+    ),
+    cuerpoDeLaPlantillaDelCodigo(),
+  ];
+  for (const cuerpo of cuerpos) {
+    const existente = data.find(({ name }) => name === cuerpo.name);
     const accion = queHacerConLaPlantilla(existente);
     try {
       if (accion === 'CREAR')
@@ -75,11 +81,11 @@ async function revisarPlantillas(): Promise<void> {
       const estado =
         accion === 'ESPERAR' ? existente!.status : 'enviada a revisión';
       console.log(
-        `${plantilla.nombre}: ${estado}${accion === 'ESPERAR' && existente?.rejected_reason && existente.rejected_reason !== 'NONE' ? ` (${existente.rejected_reason})` : ''}`,
+        `${cuerpo.name}: ${estado}${accion === 'ESPERAR' && existente?.rejected_reason && existente.rejected_reason !== 'NONE' ? ` (${existente.rejected_reason})` : ''}`,
       );
     } catch (error) {
       console.log(
-        `${plantilla.nombre}: ${error instanceof Error ? error.message : 'sin respuesta de Meta'}`,
+        `${cuerpo.name}: ${error instanceof Error ? error.message : 'sin respuesta de Meta'}`,
       );
     }
   }

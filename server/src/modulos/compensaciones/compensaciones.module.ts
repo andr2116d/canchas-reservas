@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { AvisosModule } from '../avisos/api-avisos';
+import { ComprobantesModule } from '../comprobantes/api-comprobantes';
 import {
   ListarMisReservasUseCase,
   ReservasModule,
@@ -45,7 +46,13 @@ const ATENCIONES = [RegistrarDevolucionUseCase, HabilitarCreditoUseCase];
 
 /** Lo que pasa después de cancelar: devolver el dinero o habilitar el crédito, y el crédito del jugador. */
 @Module({
-  imports: [SesionesModule, AvisosModule, UsuariosModule, ReservasModule],
+  imports: [
+    SesionesModule,
+    AvisosModule,
+    UsuariosModule,
+    ReservasModule,
+    ComprobantesModule,
+  ],
   controllers: [
     CompensacionesController,
     CancelacionesPorAtenderController,

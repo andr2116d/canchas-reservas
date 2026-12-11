@@ -40,12 +40,14 @@ const fuentes: FuentesDelDashboard = {
   ],
   pagos: [
     { reserva: confirmada, concepto: 'ADELANTO', centimos: 5000 },
-    { reserva: confirmada, concepto: 'SALDO', centimos: 4000 },
+    // En efectivo se recibieron 39.95: 5 céntimos de redondeo a favor del cliente.
+    { reserva: confirmada, concepto: 'SALDO', centimos: 4000, redondeo: 5 },
     { reserva: ausente, concepto: 'ADELANTO', centimos: 5000 },
     { reserva: fueraDelRango, concepto: 'ADELANTO', centimos: 20000 },
     { reserva: confirmada, concepto: 'MATERIAL', centimos: 1550 },
   ],
-  devoluciones: [{ reserva: cancelada, centimos: 2000 }],
+  // En efectivo se entregaron 20.05: 5 céntimos de redondeo a favor del cliente.
+  devoluciones: [{ reserva: cancelada, centimos: 2000, redondeo: 5 }],
 };
 
 const esperados: Record<Indicador, number> = {
@@ -55,9 +57,10 @@ const esperados: Record<Indicador, number> = {
   'cancelados-local': 1,
   'turnos-expirados': 1,
   'ingreso-proyectado': 27000,
-  'ingreso-cobrado': 32000,
+  'ingreso-cobrado': 31990,
   'saldo-por-cobrar': 15000,
   'cargos-material': 1550,
+  'redondeo-a-favor': 10,
 };
 
 describe('Indicadores del dashboard', () => {
@@ -76,10 +79,10 @@ describe('Indicadores del dashboard', () => {
     const { detalle } = calcularDashboard(fuentes, 'ingreso-cobrado');
     expect(detalle?.reservas).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ codigo: 'CONFIRMADA', aporte: 9000 }),
+        expect.objectContaining({ codigo: 'CONFIRMADA', aporte: 8995 }),
         expect.objectContaining({ codigo: 'AUSENTE', aporte: 5000 }),
         expect.objectContaining({ codigo: 'OTRO-DIA', aporte: 20000 }),
-        expect.objectContaining({ codigo: 'CANCELADA', aporte: -2000 }),
+        expect.objectContaining({ codigo: 'CANCELADA', aporte: -2005 }),
       ]),
     );
     expect(detalle?.reservas).toHaveLength(4);

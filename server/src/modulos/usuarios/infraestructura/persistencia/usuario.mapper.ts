@@ -1,3 +1,5 @@
+import { hashDeCorreo } from '../../../../compartido/aplicacion/hash-de-correo';
+export { hashDeCorreo } from '../../../../compartido/aplicacion/hash-de-correo';
 import type { Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
 import type {
   Usuario as FilaUsuario,
@@ -17,11 +19,6 @@ export function hashDeDocumento(
   cifrador: Cifrador,
 ): string {
   return cifrador.hashParaBuscar(documento.identificador());
-}
-
-/** Hash con el que se busca y se exige unicidad del correo sin descifrarlo. */
-export function hashDeCorreo(correo: Correo, cifrador: Cifrador): string {
-  return cifrador.hashParaBuscar(correo.direccion);
 }
 
 export function hashDeCelular(celular: Celular, cifrador: Cifrador): string {

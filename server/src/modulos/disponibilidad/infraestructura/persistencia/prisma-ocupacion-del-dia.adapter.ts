@@ -41,6 +41,12 @@ export class PrismaOcupacionDelDiaAdapter implements OcupacionDelDia {
           fin: true,
           estado: true,
           venceEn: true,
+          turnos: {
+            where: { liberadoEn: null },
+            select: { fin: true },
+            orderBy: { fin: 'desc' },
+            take: 1,
+          },
         },
       }),
       this.prisma.bloqueoDeCancha.findMany({
@@ -49,11 +55,14 @@ export class PrismaOcupacionDelDiaAdapter implements OcupacionDelDia {
       }),
     ]);
     return {
-      reservas: reservas.flatMap(({ estado, ...resto }) =>
-        estado === 'FINALIZADA' || ocupaElTurno(estado)
-          ? [{ ...resto, estado }]
-          : [],
-      ),
+      reservas: reservas.flatMap(({ estado, turnos, ...resto }): ReservaDelDia[] => {
+        if (estado === 'FINALIZADA') {
+          const finOcupado = turnos[0]?.fin;
+          // Si todos los turnos fueron liberados antes de empezar, ya no ocupa la cancha.
+          return finOcupado ? [{ ...resto, fin: finOcupado, estado }] : [];
+        }
+        return ocupaElTurno(estado) ? [{ ...resto, estado }] : [];
+      }),
       // Un bloqueo liberado deja de contar desde que se liberó.
       bloqueos: bloqueos.map(({ canchaId, inicio, fin, liberadoEn }) => ({
         canchaId,

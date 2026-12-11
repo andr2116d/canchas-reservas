@@ -1,6 +1,8 @@
 /** Una versión guardada del adelanto mínimo. */
 export interface VistaDelAdelanto {
   porcentaje: number;
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: string;
   guardadaPor: string;
 }

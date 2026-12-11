@@ -29,4 +29,38 @@ describe('Monto', () => {
     expect(Monto.crear('49.9').enSoles()).toBe('49.90');
     expect(Monto.desdeCentimos(8333).enSoles()).toBe('83.33');
   });
+
+  it.each([
+    [8333, '83.30', '83.40'],
+    [8339, '83.30', '83.40'],
+    [8330, '83.30', '83.30'],
+    [5, '0.00', '0.10'],
+  ])(
+    'redondea %i céntimos a 10 céntimos: hacia abajo %s y hacia arriba %s',
+    (centimos, abajo, arriba) => {
+      const monto = Monto.desdeCentimos(centimos);
+
+      expect(monto.haciaAbajo().enSoles()).toBe(abajo);
+      expect(monto.haciaArriba().enSoles()).toBe(arriba);
+    },
+  );
+
+  it('un precio cobrable acepta múltiplos de 10 céntimos', () => {
+    expect(Monto.crearCobrable('49.90').centimos).toBe(4990);
+    expect(Monto.crearCobrable('12.5').centimos).toBe(1250);
+  });
+
+  it('un precio cobrable rechaza céntimos que no se pueden dar en efectivo', () => {
+    expect(() => Monto.crearCobrable('12.55')).toThrow(
+      new ValorInvalidoError(
+        'Usa múltiplos de 10 céntimos, por ejemplo 12.50: se tiene que poder cobrar en efectivo.',
+      ),
+    );
+  });
+
+  it('un precio cobrable valida igual que cualquier monto', () => {
+    expect(() => Monto.crearCobrable('0')).toThrow(
+      new ValorInvalidoError('El monto debe ser mayor que cero.'),
+    );
+  });
 });

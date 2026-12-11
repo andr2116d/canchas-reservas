@@ -9,9 +9,11 @@ import { ReservarEnRecepcion } from "@/features/reservas/componentes/reservar-en
 export const metadata: Metadata = { title: "Reservar turno · La Previa" };
 
 export default async function PaginaDeReservaEnRecepcion({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { cancha, fecha, desde } = await searchParams;
+  const { cancha, fecha, desde, turnos } = await searchParams;
   const texto = (valor: unknown) => typeof valor === "string" ? valor : "";
-  const turno = leerTurnoElegido(new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde) }));
+  const turno = leerTurnoElegido(
+    new URLSearchParams({ cancha: texto(cancha), fecha: texto(fecha), desde: texto(desde), turnos: texto(turnos) }),
+  );
 
   return (
     <>

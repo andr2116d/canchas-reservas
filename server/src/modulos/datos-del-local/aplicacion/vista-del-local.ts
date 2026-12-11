@@ -4,6 +4,8 @@ import type { VersionDelLocal } from '../dominio/datos-del-local.repository';
 
 /** La versión vigente para administración: cada dato y quién la guardó. */
 export type VistaDelLocal = DatosPlanosDelLocal & {
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: Date;
   guardadaPor: string;
 };
@@ -21,11 +23,17 @@ export interface DatosPublicos {
 }
 
 export function aVista({
+  id,
   datos,
   guardadoEn,
   guardadoPor,
 }: VersionDelLocal): VistaDelLocal {
-  return { ...datos.plano(), guardadaEn: guardadoEn, guardadaPor: guardadoPor };
+  return {
+    ...datos.plano(),
+    version: id,
+    guardadaEn: guardadoEn,
+    guardadaPor: guardadoPor,
+  };
 }
 
 export function aDatosPublicos({ id, datos }: VersionDelLocal): DatosPublicos {

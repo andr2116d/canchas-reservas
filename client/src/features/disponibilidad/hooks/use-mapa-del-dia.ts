@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type ResultadoEnVivo, useConsultaEnVivo } from "@/compartido/disponibilidad/use-consulta-en-vivo";
 import type { MapaDelDia } from "../servicios/disponibilidad";
 import { consultarMapa } from "../servicios/disponibilidad.api";
@@ -11,24 +11,25 @@ import { consultarMapa } from "../servicios/disponibilidad.api";
  */
 export function useMapaDelDia(fechaInicial?: string) {
   // Sin fecha elegida, la del primer mapa (hoy, según el server) queda fija para las consultas que siguen.
-  const fecha = useRef<string | undefined>(fechaInicial);
+  const primerDia = useRef<string | undefined>(undefined);
+  const [fechaElegida, setFechaElegida] = useState(fechaInicial);
   const pedir = useCallback(async (senal: AbortSignal): Promise<ResultadoEnVivo<MapaDelDia>> => {
-    const resultado = await consultarMapa(fecha.current, senal);
+    const resultado = await consultarMapa(fechaElegida ?? primerDia.current, senal);
     return resultado.tipo === "consultado" ? { tipo: "consultado", valor: resultado.mapa } : resultado;
-  }, []);
+  }, [fechaElegida]);
   const { valor: mapa, cargando, error, conexion, consultar } = useConsultaEnVivo(pedir);
 
   useEffect(() => {
-    if (mapa) fecha.current ??= mapa.fecha;
+    if (mapa) primerDia.current ??= mapa.fecha;
   }, [mapa]);
 
   const elegirFecha = useCallback(
     (nueva: string) => {
-      fecha.current = nueva;
-      void consultar();
+      if (nueva === fechaElegida) void consultar();
+      else setFechaElegida(nueva);
     },
-    [consultar],
+    [consultar, fechaElegida],
   );
 
-  return { mapa, cargando, error, conexion, elegirFecha };
+  return { mapa, fechaElegida: fechaElegida ?? mapa?.fecha, cargando, error, conexion, elegirFecha };
 }

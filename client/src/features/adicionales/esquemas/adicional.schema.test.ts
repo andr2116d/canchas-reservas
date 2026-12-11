@@ -17,6 +17,7 @@ describe("esquemaDeAdicional", () => {
     [{ nombre: "x".repeat(41) }, { nombre: "Usa como máximo 40 caracteres." }],
     [{ precio: "0" }, { precio: "El monto debe ser mayor que cero." }],
     [{ precio: "" }, { precio: "Ingresa el monto." }],
+    [{ precio: "12.55" }, { precio: "Usa múltiplos de 10 céntimos, por ejemplo 12.50: se tiene que poder cobrar en efectivo." }],
     [{ descripcion: "x".repeat(201) }, { descripcion: "Usa como máximo 200 caracteres." }],
   ])("rechaza %o", (cambios, esperado) => {
     expect(errores(cambios)).toEqual(esperado);

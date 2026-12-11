@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Cancelaciones y devoluciones · La P
 /** La política se arma con la regla y el adelanto que guardó administración. */
 async function PoliticaDeCancelaciones() {
   const club = await consultarElClub();
-  return <DocumentoLegal titulo="Cancelaciones y devoluciones" resumen="Cuánto se devuelve si cancelas, cómo y cuándo, con un ejemplo en soles." vigenteDesde={VIGENCIA_DE_LAS_CANCELACIONES} apartados={apartadosDeLasCancelaciones(club)} />;
+  return <DocumentoLegal rutaActual="/legal/cancelaciones" titulo="Cancelaciones y devoluciones" resumen="Cuánto se devuelve si cancelas o quitas turnos, cómo y cuándo, con ejemplos en soles." vigenteDesde={VIGENCIA_DE_LAS_CANCELACIONES} apartados={apartadosDeLasCancelaciones(club)} />;
 }
 
 export default function PaginaDeCancelaciones() {

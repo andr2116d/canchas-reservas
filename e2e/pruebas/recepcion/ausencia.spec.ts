@@ -7,6 +7,7 @@ import { altaPorRecepcion, cobrosDeReserva, type EstadoParaCheckIn, limpiarReser
 import { rutaDeConfirmacion } from "../../soporte/reserva-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -55,7 +56,7 @@ test.beforeAll(async ({ browser }) => {
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   canchaId = await canchaDePrueba(ajustes(), cancha);
-  const regla = await ajustes().put("/api/cancelacion/regla", { data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] } });
+  const regla = await guardarRegla(ajustes(), "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
   expect(regla.status(), await regla.text()).toBe(200);
   await aplicarVentana(ajustes(), ventanaSinTolerancia);
   recepcion = await browser.newContext();
@@ -127,7 +128,7 @@ test("5 y 6. al marcarla desde la agenda pasa a Ausente, retiene lo pagado y no 
 
 test("8. la página de cancelaciones y la confirmación avisan antes de pagar que no presentarse no devuelve lo pagado", async ({ browser }) => {
   await pagina.goto("/legal/cancelaciones");
-  await expect(pagina.getByText(/Si no te presentas, no se devuelve lo pagado/)).toBeVisible();
+  await expect(pagina.getByText(/Si no te presentas dentro de la tolerancia de llegada, no se devuelve lo pagado/)).toBeVisible();
   const jugador = await browser.newContext();
   try {
     await registrarPorApi(jugador.request);

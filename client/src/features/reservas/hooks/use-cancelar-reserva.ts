@@ -11,7 +11,7 @@ import type { PrevisionDeCancelacion } from "../servicios/reservas";
  * Abre la cancelación con lo que pasaría ahora, deja elegir cómo recibir la devolución (a los medios
  * va marcado si se ofrece) y confirma con el total mostrado; si cambió, muestra el nuevo.
  */
-export function useCancelarReserva(codigo: string) {
+export function useCancelarReserva(codigo: string, alCancelar?: () => void) {
   const avisar = useAvisar();
   const [abierta, setAbierta] = useState(false);
   const { prevision, eleccion, setEleccion, mostrar } = usePrevisionConEleccion<PrevisionDeCancelacion>();
@@ -36,6 +36,7 @@ export function useCancelarReserva(codigo: string) {
     setEnviando(false);
     if (resultado.tipo === "cancelada") {
       setAbierta(false);
+      alCancelar?.();
       return avisar("Reserva cancelada.");
     }
     setError(resultado.mensaje);

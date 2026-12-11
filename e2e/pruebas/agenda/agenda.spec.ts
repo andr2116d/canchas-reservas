@@ -5,6 +5,7 @@ import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soport
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Usa el horario, las tarifas y las canchas «Disp» de la disponibilidad: corre después y en orden.
 test.describe.configure({ mode: "serial" });
@@ -34,7 +35,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   const contexto = await browser.newContext();
   const admin = await contexto.newPage();
   await entrarComoAdministrador(admin);
-  const regla = await admin.request.put("/api/cancelacion/regla", { data: { rangos: [{ desdeHoras: "24", porcentaje: "100", ofreceCredito: false }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false }] } });
+  const regla = await guardarRegla(admin.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "24", porcentaje: "100", ofreceCredito: false }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false }] });
   expect(regla.ok()).toBe(true);
   await contexto.close();
 });

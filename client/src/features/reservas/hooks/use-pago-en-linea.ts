@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
-import type { MedioEnLinea, ResultadoDelPago } from "../servicios/pago.api";
-import { type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
-import { facturaDelPedido } from "../utilidades/factura-del-pago";
+import type { MedioEnLinea, ResultadoDelPago, VistaDelPago } from "../servicios/pago.api";
+import { erroresDelPlan, type ParteDelPlan, partesDelPlan } from "../utilidades/plan-de-pago";
+import { comprobanteDelPedido, revisarBoletaSinDocumento } from "../utilidades/comprobante-del-plan";
 import { erroresAntesDePagar, mensajeDelPlan, pagoPideOtroCorreo } from "../utilidades/revision-del-pago";
 import { type ContextoDelCobro, cobrarParte } from "./cobrar-parte";
 import { type EstadoDeLaParte, cobrarPlan } from "./cobrar-plan";
 import { useQrPorPagar } from "./use-qr-por-pagar";
+import { useCheckoutDelPago } from "./use-checkout-del-pago";
 import { usePlanElegido } from "./use-plan-elegido";
 import { useVistaDelPago } from "./use-vista-del-pago";
 
@@ -47,26 +48,73 @@ function useEstadoDelPago() {
   return { estados, setEstados, avanzar, errores, setErrores, enviando, setEnviando, verificando, setVerificando, vuelta, recargar, cobradas, setCobradas };
 }
 
+/** Calcula las partes, el comprobante por defecto y los errores del reparto según la vista actual. */
+function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaDelPago) {
+  const falta = vista ? vista.falta[eleccion.plan.objetivo] : "0.00";
+  const partes = partesDelPlan(eleccion.plan.medios, eleccion.plan.montos, falta);
+  const invitada = vista?.invitada === true;
+  const puede = revisarBoletaSinDocumento("BOLETA_SIN_DOCUMENTO", partes, vista?.boletaSinDocumentoHasta).disponible;
+  const tipo = !eleccion.comprobanteTocado && invitada
+    ? (puede ? "BOLETA_SIN_DOCUMENTO" : "BOLETA_IDENTIFICADA")
+    : eleccion.plan.comprobante.tipo;
+  const plan = tipo === eleccion.plan.comprobante.tipo
+    ? eleccion.plan
+    : { ...eleccion.plan, comprobante: { ...eleccion.plan.comprobante, tipo } };
+  const boletaSinDocumento = revisarBoletaSinDocumento(plan.comprobante.tipo, partes, vista?.boletaSinDocumentoHasta);
+  const restantes = vista ? vista.maximoDeCobros - vista.cobrosAprobados : 0;
+  const erroresDelReparto = vista && falta !== "0.00" ? erroresDelPlan(partes, { ...vista, restantes }) : {};
+  const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
+  const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
+  return { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo };
+}
+
+type AvisoDelPago = ReturnType<typeof mensajeDelPlan>;
+
+/** Conserva cada cobro confirmado aunque se interrumpa el resto del plan. */
+async function cobrarLoElegido(contexto: ContextoDelCobro, partes: ParteDelPlan[], {
+  estado, eleccion, mostrar,
+}: { estado: ReturnType<typeof useEstadoDelPago>; eleccion: ReturnType<typeof usePlanElegido>; mostrar: (aviso: AvisoDelPago) => void }) {
+  estado.setEnviando(true);
+  estado.setEstados({});
+  const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
+  try {
+    const final = await cobrarPlan(partes, {
+      cobrarParte: (parte) => cobrarParte(parte, contexto),
+      alAvanzar: (medio, avance) => { if (contexto.sigueActivo?.()) alAvanzar(medio, avance); },
+    });
+    if (contexto.sigueActivo?.()) mostrar(mensajeDelPlan(final));
+  } catch {
+    if (contexto.sigueActivo?.()) mostrar({ error: "No se pudo continuar el pago. Revisa lo que falta antes de intentarlo de nuevo." });
+  } finally {
+    estado.setEnviando(false);
+    estado.setVerificando(false);
+    eleccion.olvidarCodigos();
+    estado.setCobradas((anteriores) => [...anteriores, ...cobradas]);
+    eleccion.quitarMedios(cobradas.map(({ medio }) => medio));
+  }
+}
+
 /**
  * El pago en línea con un solo botón: se elige el adelanto o el total y cómo repartirlo entre
  * tarjeta, Yape y QR; al pagar se cobra cada parte en orden y se detiene en la que falle. Lo ya
  * cobrado queda; el QR, al final, espera que se escanee y se pregunta solo si ya se pagó.
  */
-export function usePagoEnLinea(codigo: string) {
+export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
   const avisar = useAvisar();
+  const checkout = useCheckoutDelPago(codigo);
   const estado = useEstadoDelPago();
   const { vista, error, setError } = useVistaDelPago(codigo, estado.vuelta);
   const eleccion = usePlanElegido(() => {
     estado.setErrores({});
     setError(undefined);
   });
-  const { plan, datos } = eleccion;
-  const falta = vista ? vista.falta[plan.objetivo] : "0.00";
-  const partes = partesDelPlan(plan.medios, plan.montos, falta);
-  const otroCorreo = !!vista && pagoPideOtroCorreo(vista);
-  const correo = otroCorreo ? plan.correo.trim().toLowerCase() : (vista?.correo ?? "");
-  const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
-    if (aviso) avisar(aviso);
+  const { datos } = eleccion;
+  const { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo } = derivarPlan(eleccion, vista);
+  const mostrar = ({ aviso, error: motivo, errores }: AvisoDelPago) => {
+    if (aviso) {
+      avisar(aviso);
+      alActualizar?.();
+    }
     setError(motivo);
     if (errores) estado.setErrores(errores);
     estado.recargar();
@@ -79,23 +127,23 @@ export function usePagoEnLinea(codigo: string) {
   /** Revisa todo y cobra las partes en orden; `tokenDeDemostracion` simula la respuesta sin Culqi. */
   async function pagar(tokenDeDemostracion = "") {
     if (!vista || estado.enviando) return;
-    const encontrados = erroresAntesDePagar(plan, datos, vista);
+    const encontrados = erroresAntesDePagar(plan, datos, vista, { ...erroresDelReparto, ...(boletaSinDocumento.error && { boletaSinDocumento: boletaSinDocumento.error }) });
     if (Object.keys(encontrados).length) return estado.setErrores(encontrados);
-    estado.setEnviando(true);
+    const senal = checkout.iniciarPlan();
+    if (!senal) return;
     setError(undefined);
-    estado.setEstados({});
-    const contexto: ContextoDelCobro = { codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos, factura: facturaDelPedido(plan.factura), tokenDeDemostracion, alVerificar: () => estado.setVerificando(true) };
-    const { cobradas, alAvanzar } = seguirLoCobrado(partes, estado.avanzar);
+    const llave = vista.credenciales?.llavePublica;
+    const contexto: ContextoDelCobro = {
+      codigo, vista, objetivo: plan.objetivo, acepta: plan.acepta, correo, otroCorreo, datos,
+      comprobante: falta === "0.00" ? {} : comprobanteDelPedido(plan.comprobante, invitada),
+      tokenDeDemostracion, alVerificar: () => estado.setVerificando(true),
+      abrirFormulario: llave ? (parte) => checkout.abrir(parte, { partes, llave, correo }) : undefined,
+      sigueActivo: () => !senal.aborted,
+    };
     // Sin nada por cobrar (lo cubre el crédito), se confirma con una sola llamada sin medio que cobrar.
-    const aCobrar = falta === "0.00" ? [{ medio: "TARJETA" as const, monto: "0.00" }] : partes;
-    const final = await cobrarPlan(aCobrar, { cobrarParte: (parte) => cobrarParte(parte, contexto), alAvanzar });
-    estado.setEnviando(false);
-    estado.setVerificando(false);
-    eleccion.olvidarCodigos();
-    estado.setCobradas((anteriores) => [...anteriores, ...cobradas]);
-    eleccion.quitarMedios(cobradas.map(({ medio }) => medio));
-    mostrar(mensajeDelPlan(final));
+    const aCobrar: ParteDelPlan[] = falta === "0.00" ? [{ medio: "TARJETA", monto: "0.00" }] : partes;
+    await cobrarLoElegido(contexto, aCobrar, { estado, eleccion, mostrar }).finally(checkout.terminarPlan);
   }
 
-  return { vista, plan, datos, partes, falta, otroCorreo, ...estado, error, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar };
+  return { ...estado, vista, error, plan, datos, partes, falta, restantes, repartoValido: Object.keys(erroresDelReparto).length === 0, erroresDelReparto, boletaSinDocumento, otroCorreo, cambiar: eleccion.cambiar, cambiarDatos: eleccion.cambiarDatos, pagar, checkout };
 }

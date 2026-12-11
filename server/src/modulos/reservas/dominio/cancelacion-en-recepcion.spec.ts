@@ -14,8 +14,8 @@ const FALLA = 'Se cortó la luz en toda la cuadra.';
 function unaReserva(
   cambios: Partial<ReservaParaCancelar> = {},
 ): ReservaParaCancelar {
-  return {
-    estado: 'CONFIRMADA',
+  const base = {
+    estado: 'CONFIRMADA' as const,
     inicio: INICIO,
     venceEn: null,
     adelanto: Monto.crear('40.00'),
@@ -26,6 +26,12 @@ function unaReserva(
       { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
     ],
     ...cambios,
+  };
+  return {
+    ...base,
+    turnos: cambios.turnos ?? [
+      { inicio: base.inicio, adelanto: base.adelanto },
+    ],
   };
 }
 
@@ -137,5 +143,48 @@ describe('Cancelación desde recepción', () => {
         devolucionEnCredito: Monto.crear('80.00'),
       });
     });
+  });
+
+  it('por una falla del local cada turno devuelve el 100 % de lo pagado de su parte, aunque ya haya empezado', () => {
+    const segunda = new Date(INICIO.getTime() + 3_600_000);
+    const reserva = unaReserva({
+      pagado: Monto.crear('30.00'),
+      turnos: [
+        { inicio: INICIO, adelanto: Monto.crear('20.00') },
+        { inicio: segunda, adelanto: Monto.crear('20.00') },
+      ],
+    });
+
+    const decision = decidirCancelacionEnRecepcion(
+      reserva,
+      new Date(INICIO.getTime() + 30 * 60_000),
+      {
+        motivo: 'FALLA_DEL_LOCAL',
+        descripcion: FALLA,
+        forma: 'DINERO',
+        totalADevolver: '30.00',
+      },
+    );
+
+    expect(
+      decision.turnos.map(
+        ({
+          minutosDeAnticipacion,
+          porcentaje,
+          anticipo,
+          devuelto,
+          retenido,
+        }) => [
+          minutosDeAnticipacion,
+          porcentaje,
+          anticipo.enSoles(),
+          devuelto.enSoles(),
+          retenido.enSoles(),
+        ],
+      ),
+    ).toEqual([
+      [0, 100, '15.00', '15.00', '0.00'],
+      [30, 100, '15.00', '15.00', '0.00'],
+    ]);
   });
 });

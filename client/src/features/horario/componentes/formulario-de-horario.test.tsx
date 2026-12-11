@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDelBorrador } from "@/compartido/horario/borrador";
@@ -18,6 +18,7 @@ function conHorario(): HorarioConsultado {
   const vigente = {
     inicioDeLaNoche: "18:00",
     dias: DIAS.map((dia) => (dia === "DOMINGO" ? { dia, abierto: false } : { dia, abierto: true, abre: "08:00", cierra: "22:00" })),
+    version: 7,
     guardadoEn: "2026-11-23T01:30:00.000Z",
     guardadoPor: "Valeria León",
   };
@@ -99,7 +100,7 @@ describe("FormularioDeHorario", () => {
   });
 
   it("guarda los días que abre y la noche propia del sábado, y avisa que rige para las reservas nuevas", async () => {
-    vi.mocked(guardarHorario).mockResolvedValue({ tipo: "guardado", cambio: true });
+    vi.mocked(guardarHorario).mockResolvedValue({ tipo: "guardado", cambio: true, version: 8 });
     const usuario = userEvent.setup();
     mostrar();
 
@@ -118,7 +119,7 @@ describe("FormularioDeHorario", () => {
   });
 
   it("guardar lo mismo avisa que no hubo cambios", async () => {
-    vi.mocked(guardarHorario).mockResolvedValue({ tipo: "guardado", cambio: false });
+    vi.mocked(guardarHorario).mockResolvedValue({ tipo: "guardado", cambio: false, version: 7 });
     mostrar();
 
     await userEvent.click(screen.getByRole("button", { name: "Guardar horario" }));
@@ -136,6 +137,33 @@ describe("FormularioDeHorario", () => {
 
     expect(await screen.findByText("No pudimos conectar con La Previa. Inténtalo de nuevo.")).toBeInTheDocument();
     expect(chip("lunes")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("guarda sobre la versión vigente y, si otra persona lo cambió, lo dice sin perder lo escrito y reintenta sobre la nueva", async () => {
+    const conflicto = "El horario cambió mientras se editaba: otra persona guardó uno nuevo. Revísalo y guarda otra vez.";
+    vi.mocked(guardarHorario)
+      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 9, mensaje: conflicto, errores: {} })
+      .mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 10 });
+    mostrar();
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar horario" }));
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    expect(vi.mocked(guardarHorario).mock.calls[0].slice(1)).toEqual([7, false]);
+    expect(navegar.refresh).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Guardar horario" }));
+
+    expect(vi.mocked(guardarHorario).mock.calls[1].slice(1)).toEqual([9, false]);
+  });
+
+  it("un doble clic guarda una sola vez", async () => {
+    let responder: (resultado: Awaited<ReturnType<typeof guardarHorario>>) => void = () => undefined;
+    vi.mocked(guardarHorario).mockReturnValue(new Promise((listo) => (responder = listo)));
+    mostrar();
+
+    await userEvent.dblClick(screen.getByRole("button", { name: "Guardar horario" }));
+    await act(async () => responder({ tipo: "guardado", cambio: true, version: 8 }));
+
+    expect(guardarHorario).toHaveBeenCalledTimes(1);
   });
 
   describe("si el horario nuevo deja reservas fuera", () => {
@@ -164,13 +192,13 @@ describe("FormularioDeHorario", () => {
     });
 
     it("guardar igual vuelve a enviar con la confirmación y respeta las reservas", async () => {
-      vi.mocked(guardarHorario).mockResolvedValueOnce(FUERA).mockResolvedValueOnce({ tipo: "guardado", cambio: true });
+      vi.mocked(guardarHorario).mockResolvedValueOnce(FUERA).mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 8 });
       mostrar();
       await userEvent.click(screen.getByRole("button", { name: "Guardar horario" }));
 
       await userEvent.click(await screen.findByRole("button", { name: "Guardar igual y respetar estas reservas" }));
 
-      expect(vi.mocked(guardarHorario).mock.calls[1][1]).toBe(true);
+      expect(vi.mocked(guardarHorario).mock.calls[1].slice(1)).toEqual([7, true]);
       expect(await screen.findByRole("status")).toHaveTextContent("Horario guardado.");
       expect(screen.queryByRole("region", { name: /queda fuera/ })).not.toBeInTheDocument();
     });

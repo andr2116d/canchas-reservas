@@ -34,16 +34,22 @@ export const COLUMNAS_DEL_ADQUIRENTE = {
 } as const;
 
 interface FilaDelAdquirente {
-  adquirenteTipoDeDocumento: string;
-  adquirenteNumeroCifrado: string;
-  adquirenteNombreCifrado: string;
+  adquirenteTipoDeDocumento: string | null;
+  adquirenteNumeroCifrado: string | null;
+  adquirenteNombreCifrado: string | null;
   adquirenteDireccionCifrada: string | null;
 }
 
 export function adquirenteDeLaFila(
   cifrador: Cifrador,
   fila: FilaDelAdquirente,
-): Adquirente {
+): Adquirente | null {
+  if (fila.adquirenteTipoDeDocumento === null) return null;
+  if (
+    fila.adquirenteNumeroCifrado === null ||
+    fila.adquirenteNombreCifrado === null
+  )
+    throw new Error('El comprobante tiene datos incompletos del adquirente.');
   return {
     tipoDeDocumento: fila.adquirenteTipoDeDocumento as DocumentoDelAdquirente,
     numero: cifrador.descifrar(fila.adquirenteNumeroCifrado, CONTEXTO.numero),
@@ -70,22 +76,23 @@ export function cifrarComprobante(
     numero,
     reservaId: nuevo.reservaId,
     intentoDePagoId: nuevo.intentoDePagoId,
+    pagoId: nuevo.pagoId ?? null,
     devolucionEnLineaId: nuevo.devolucionEnLineaId,
+    devolucionEntregadaId: nuevo.devolucionEntregadaId ?? null,
+    devolucionDeRecorteId: nuevo.devolucionDeRecorteId ?? null,
     referenciaId: nuevo.referenciaId,
     motivoDeLaNota: nuevo.motivoDeLaNota,
     fechaDeEmision: new Date(`${nuevo.fechaDeEmision}T00:00:00Z`),
     emitidoEn: nuevo.emitidoEn,
     datosDelLocalId: nuevo.datosDelLocalId,
-    adquirenteTipoDeDocumento: adquirente.tipoDeDocumento,
-    adquirenteNumeroCifrado: cifrador.cifrar(
-      adquirente.numero,
-      CONTEXTO.numero,
-    ),
-    adquirenteNombreCifrado: cifrador.cifrar(
-      adquirente.nombre,
-      CONTEXTO.nombre,
-    ),
-    adquirenteDireccionCifrada: adquirente.direccion
+    adquirenteTipoDeDocumento: adquirente?.tipoDeDocumento ?? null,
+    adquirenteNumeroCifrado: adquirente
+      ? cifrador.cifrar(adquirente.numero, CONTEXTO.numero)
+      : null,
+    adquirenteNombreCifrado: adquirente
+      ? cifrador.cifrar(adquirente.nombre, CONTEXTO.nombre)
+      : null,
+    adquirenteDireccionCifrada: adquirente?.direccion
       ? cifrador.cifrar(adquirente.direccion, CONTEXTO.direccion)
       : null,
     descripcion: nuevo.descripcion,

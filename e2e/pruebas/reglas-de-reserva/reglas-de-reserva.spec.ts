@@ -3,6 +3,7 @@ import { ponerHora } from "../../soporte/horario-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // El horario y las tarifas son del local entero: las pruebas que guardan van en
 // orden y en un solo proyecto; en celular solo se comprueba que la pantalla se usa bien.
@@ -66,9 +67,7 @@ test.describe("en escritorio", () => {
     await horario(page).getByRole("button", { name: "Guardar horario" }).click();
 
     await expect(horario(page).getByText("El cierre debe ser después de la apertura.")).toBeVisible();
-    const respuesta = await page.request.put("/api/horario", {
-      data: { inicioDeLaNoche: "18:00", dias: [{ dia: "LUNES", abierto: true, abre: "22:00", cierra: "22:00" }] },
-    });
+    const respuesta = await guardarRegla(page.request, "/api/horario", { inicioDeLaNoche: "18:00", dias: [{ dia: "LUNES", abierto: true, abre: "22:00", cierra: "22:00" }] });
     expect(respuesta.status()).toBe(400);
   });
 
@@ -95,9 +94,7 @@ test.describe("en escritorio", () => {
     await tarjeta.getByRole("button", { name: /^Guardar tarifa/ }).click();
     await expect(tarjeta.getByText("El monto debe ser mayor que cero.")).toBeVisible();
 
-    const respuesta = await page.request.put("/api/tarifas/FUTBOL_5", {
-      data: { precioDia: "-5", precioNoche: "cien", duracionDelTurno: "3", ofreceTurnoCorto: false },
-    });
+    const respuesta = await guardarRegla(page.request, "/api/tarifas/FUTBOL_5", { precioDia: "-5", precioNoche: "cien", duracionDelTurno: "3", ofreceTurnoCorto: false });
     expect(respuesta.status()).toBe(400);
   });
 
@@ -118,7 +115,7 @@ test.describe("en escritorio", () => {
     await previa.getByRole("button", { name: "Fútbol 7" }).click();
     await expect(previa.getByRole("listitem")).toHaveCount(4);
     await expect(previa.getByRole("listitem").nth(3)).toContainText("17:00 a 20:00");
-    await expect(previa.getByRole("listitem").nth(3)).toContainText("S/ 83.33");
+    await expect(previa.getByRole("listitem").nth(3)).toContainText("S/ 83.30");
     await expect(previa.getByText("De 20:00 a 22:00 no se ofrece turno: no alcanza para uno completo.")).toBeVisible();
 
     await previa.getByRole("button", { name: "Domingo" }).click();
@@ -136,7 +133,7 @@ test.describe("en escritorio", () => {
     await tarjeta.getByRole("radio", { name: /Se ofrece como turno corto/ }).check();
     const corto = previa.getByRole("listitem").filter({ hasText: "Turno corto" });
     await expect(corto).toContainText("20:00 a 22:00");
-    await expect(corto).toContainText("S/ 66.67");
+    await expect(corto).toContainText("S/ 66.60");
 
     await tarjeta.getByRole("button", { name: "Guardar tarifa de fútbol 7" }).click();
     await expect(avisoFlotante(page, "Tarifa guardada")).toBeVisible();

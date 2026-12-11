@@ -1,5 +1,6 @@
+import { horaEnLima } from "@/compartido/ui/fecha-en-lima";
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import type { FormaDeRecibir, PrevisionDeCancelacion } from "./cancelacion";
+import type { FormaDeRecibir, PrevisionDeCancelacion, TurnoDeLaPrevision } from "./cancelacion";
 import { ElegirElResto, LineasASusMedios, type Voz } from "./devolucion-a-sus-medios";
 import type { EleccionDeDevolucion } from "./eleccion-de-devolucion";
 
@@ -51,6 +52,37 @@ function textoDelRango({ desdeHoras, porcentaje, totalADevolver, excedente }: Pr
   return `El adelanto se retiene; lo pagado de más (${enSoles(excedente)}) se devuelve.`;
 }
 
+/** «5 h 30 min», «45 min» o «2 h». */
+function anticipacion(minutos: number): string {
+  const [horas, resto] = [Math.floor(minutos / 60), minutos % 60];
+  return [horas > 0 && `${horas} h`, resto > 0 && `${resto} min`].filter(Boolean).join(" ") || "0 min";
+}
+
+/** Una hora en una frase: cuánto faltaba para su inicio y qué devuelve o retiene de su parte. */
+function textoDeLaHora(turno: TurnoDeLaPrevision): string {
+  const cuando = ` · faltan ${anticipacion(turno.minutosDeAnticipacion)}`;
+  if (turno.devolucion === "0.00") return `${cuando}: se retiene ${enSoles(turno.retenido)}`;
+  const devuelve = `se devuelve el ${turno.porcentaje} %, ${enSoles(turno.devolucion)}`;
+  return turno.retenido === "0.00" ? `${cuando}: ${devuelve}` : `${cuando}: ${devuelve}; se retiene ${enSoles(turno.retenido)}`;
+}
+
+/** Con varios turnos, cada hora sigue la regla según cuánto falta para su inicio. */
+function PorHora({ prevision }: { prevision: PrevisionDeCancelacion }) {
+  return (
+    <>
+      <ul aria-label="Lo que pasa con cada hora" className="grid gap-1 rounded-xl border border-linea px-4 py-3">
+        {prevision.turnos.map((turno) => (
+          <li key={turno.inicio}>
+            <b className="font-bold tabular-nums">{horaEnLima(turno.inicio)}</b>
+            {textoDeLaHora(turno)}
+          </li>
+        ))}
+      </ul>
+      {prevision.excedente !== "0.00" && <p>{`Lo pagado de más (${enSoles(prevision.excedente)}) se devuelve.`}</p>}
+    </>
+  );
+}
+
 function Fila({ concepto, monto }: { concepto: string; monto: string }) {
   return (
     <div className="flex justify-between gap-4">
@@ -98,10 +130,13 @@ function ElegirLaForma({ prevision, eleccion, alElegir, voz }: FormasProps) {
 /** Lo pagado, el rango que aplica, lo que se devuelve y se retiene y cómo recibirlo. */
 export function DesgloseDeCancelacion({ prevision, eleccion, alElegir, voz = "jugador", porFalla = false }: DesgloseProps) {
   const sinPago = prevision.pagado === "0.00";
+  const porHora = !sinPago && !porFalla && prevision.turnos.length > 1;
   const textos = TEXTOS[voz];
+  const regla = porHora ? "Cada hora sigue la regla según cuánto falta para su inicio:" : textoDelRango(prevision, voz, porFalla);
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <p>{sinPago ? textos.sinPago : `${textos.pago(enSoles(prevision.pagado))} ${textoDelRango(prevision, voz, porFalla)}`}</p>
+      <p>{sinPago ? textos.sinPago : `${textos.pago(enSoles(prevision.pagado))} ${regla}`}</p>
+      {porHora && <PorHora prevision={prevision} />}
       {!sinPago && (
         <dl className="grid gap-1.5 rounded-xl bg-tiza px-4 py-3">
           <Fila concepto="Se devuelve" monto={prevision.totalADevolver} />
@@ -109,6 +144,13 @@ export function DesgloseDeCancelacion({ prevision, eleccion, alElegir, voz = "ju
         </dl>
       )}
       {prevision.formas.length > 1 && <ElegirLaForma prevision={prevision} eleccion={eleccion} alElegir={alElegir} voz={voz} />}
+      {prevision.formas.length === 1 && prevision.formas[0] === "A_SUS_MEDIOS" && prevision.aSusMedios && (
+        <div className="rounded-xl border border-linea bg-papel px-4 py-3">
+          <p className="font-bold text-tinta">{textos.formas.A_SUS_MEDIOS.titulo}</p>
+          <p className="text-grava">{textos.formas.A_SUS_MEDIOS.detalle}</p>
+          <LineasASusMedios lineas={prevision.aSusMedios} />
+        </div>
+      )}
       {prevision.totalADevolver !== "0.00" && (
         <p className="text-xs text-grava">{textos.plazo}</p>
       )}

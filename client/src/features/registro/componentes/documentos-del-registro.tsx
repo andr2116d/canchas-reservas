@@ -11,16 +11,16 @@ interface Punto {
 const TERMINOS: Punto[] = [
   { trazo: "titular", titulo: "Tu cuenta es tuya", texto: "El titular de la reserva debe tener 18 años cumplidos. Usa tus datos reales y cuida tu contraseña." },
   { trazo: "documento", titulo: "Tu DNI se valida en la cancha", texto: "En tu primer check-in, recepción mira tu documento para validar tu cuenta. No lo copia." },
-  { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar. Separas con el adelanto o pagas todo en el plazo que se muestra; si no, la reserva vence." },
-  { trazo: "reloj", titulo: "Cancelar tiene reglas claras", texto: "Lo que vuelve depende de con cuánta anticipación cancelas, y lo ves en soles antes de pagar." },
+  { trazo: "precio", titulo: "Precio final, sin sorpresas", texto: "Ves el precio con IGV antes de pagar, redondeado a tu favor a 10 céntimos. Separas con el adelanto o pagas todo en el plazo; si no, la reserva vence." },
+  { trazo: "reloj", titulo: "Cancelar tiene reglas claras", texto: "Lo que vuelve depende de con cuánta anticipación cancelas (hora por hora si reservas varios turnos), y lo ves en soles antes de pagar." },
   { trazo: "balon", titulo: "El material se cuida", texto: "Si algo prestado se pierde o se rompe, se cobra el precio por unidad que ves antes, solo si lo aceptas." },
   { trazo: "escudo", titulo: "Si el local falla, eliges", texto: "Devolución del 100 %, reprogramar sin costo o crédito para otra reserva." },
 ];
 
 const PRIVACIDAD: Punto[] = [
-  { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir tu comprobante, y tu fecha de nacimiento para comprobar tu edad." },
+  { trazo: "candado", titulo: "Tus datos, cifrados", texto: "Usamos tus nombres, apellidos y documento para identificar al titular y emitir la boleta a tu nombre cuando corresponde. La fecha de nacimiento sirve para comprobar tu edad." },
   { trazo: "documento", titulo: "Tu DNI, solo para buscar", texto: "Con tu DNI buscamos tus nombres en APIs Perú. No guardamos lo que responde." },
-  { trazo: "decides", titulo: "Tú decides", texto: "WhatsApp solo si lo activas y nada de publicidad sin tu permiso. Puedes pedir ver, corregir o borrar tus datos." },
+  { trazo: "decides", titulo: "Tú decides", texto: "Puedes pedir vincular reservas anteriores y decidir si recibes avisos por WhatsApp. Puedes ver, corregir o pedir borrar tus datos." },
 ];
 
 const ENLACE = "font-semibold text-botella underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-botella";

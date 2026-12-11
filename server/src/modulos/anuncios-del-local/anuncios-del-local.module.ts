@@ -5,6 +5,7 @@ import {
   type Configuracion,
 } from '../../compartido/infraestructura/configuracion/configuracion';
 import { PostgresEscucha } from '../../compartido/infraestructura/tiempo-real/postgres-escucha';
+import { ConsultarDisponibilidadUseCase, DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
 import {
   ALTAVOZ_DEL_LOCAL,
   type AltavozDelLocal,
@@ -23,6 +24,7 @@ import {
 
 /** El altavoz del local: dice las reservas nuevas, las llegadas y el inicio y fin de cada turno. */
 @Module({
+  imports: [DisponibilidadModule],
   providers: [
     { provide: ANUNCIOS_DEL_LOCAL, useClass: PrismaAnunciosDelLocalAdapter },
     {
@@ -42,8 +44,9 @@ import {
         anuncios: AnunciosDelLocal,
         altavoz: AltavozDelLocal,
         reloj: Reloj,
-      ) => new AnunciarEnElLocalUseCase(anuncios, altavoz, reloj),
-      inject: [ANUNCIOS_DEL_LOCAL, ALTAVOZ_DEL_LOCAL, RELOJ],
+        mapa: ConsultarDisponibilidadUseCase,
+      ) => new AnunciarEnElLocalUseCase(anuncios, altavoz, reloj, mapa),
+      inject: [ANUNCIOS_DEL_LOCAL, ALTAVOZ_DEL_LOCAL, RELOJ, ConsultarDisponibilidadUseCase],
     },
     AnunciosDelLocalTarea,
   ],

@@ -1,6 +1,8 @@
 /** Una versión guardada del plazo para pagar el adelanto. */
 export interface VistaDelPlazo {
   minutos: number;
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: string;
   guardadaPor: string;
 }

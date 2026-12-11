@@ -31,6 +31,9 @@ locals {
     SUNAT_ENTORNO = "pruebas"
     # Sin enviar hasta que Meta apruebe las plantillas y el token esté en Secrets Manager.
     WHATSAPP_MODO = "registro"
+    # Depósito S3 privado para evidencias de pagos digitales en recepción (doble cifrado).
+    EVIDENCIAS_S3_BUCKET = aws_s3_bucket.evidencias.bucket
+    EVIDENCIAS_S3_REGION = var.region
   }, var.modos_de_la_api)
 
   contenedor_api = {

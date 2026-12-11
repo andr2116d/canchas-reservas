@@ -82,6 +82,7 @@ export interface CobroSinRespuesta {
 /** Lo que el navegador necesita para crear los tokens directo en la pasarela: nada secreto. */
 export interface CredencialesDelNavegador {
   llavePublica: string;
+  formulario: 'PROPIO' | 'CHECKOUT_CUSTOM';
   /** Si existe, el navegador cifra con ella lo que envía a la pasarela. */
   rsa: { id: string; llavePublica: string } | null;
 }

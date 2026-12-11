@@ -18,13 +18,13 @@ export function AvisoDeCookies() {
     <section aria-labelledby="aviso-de-cookies-titulo" className="aviso-de-cookies">
       <h2 id="aviso-de-cookies-titulo" className="font-titular text-3xl leading-none font-black text-cancha">Tus cookies, tu decisión.</h2>
       <p className="text-sm text-grava">
-        Usamos cookies necesarias para que inicies sesión y la web sea segura. Con tu permiso usaríamos cookies de medición para mejorarla; hoy no usamos ninguna.{" "}
+        Usamos cookies necesarias para tu sesión, tus reservas sin cuenta y la seguridad de la web. Con tu permiso usaríamos cookies de medición para mejorarla; hoy no usamos ninguna.{" "}
         <Link href="/legal/cookies" className="font-semibold text-botella underline">Política de cookies</Link>
       </p>
       {eligiendo && (
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend className="sr-only">Tipos de cookies</legend>
-          <label className="flex gap-2.5"><input type="checkbox" checked disabled className="mt-0.5 size-4 accent-botella" /><span><strong>Necesarias.</strong> Sesión y seguridad. Siempre activas.</span></label>
+          <label className="flex gap-2.5"><input type="checkbox" checked disabled className="mt-0.5 size-4 accent-botella" /><span><strong>Necesarias.</strong> Sesión, reservas sin cuenta y seguridad. Siempre activas.</span></label>
           <label className="flex gap-2.5"><input type="checkbox" checked={medicion} onChange={(e) => setMedicion(e.target.checked)} className="mt-0.5 size-4 accent-botella" /><span><strong>Medición.</strong> Cómo se usa la web, sin identificarte. Hoy no se usan.</span></label>
         </fieldset>
       )}

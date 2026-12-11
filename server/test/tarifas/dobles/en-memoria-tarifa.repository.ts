@@ -1,5 +1,5 @@
-import type { Tarifa } from '../../../src/modulos/tarifas/dominio/tarifa';
 import type {
+  DecidirTarifa,
   TarifaRepository,
   VersionDeTarifa,
 } from '../../../src/modulos/tarifas/dominio/tarifa.repository';
@@ -21,20 +21,21 @@ export class EnMemoriaTarifaRepository implements TarifaRepository {
     );
   }
 
-  async guardarSiCambia(
-    tarifa: Tarifa,
-    guardadaPorId: number,
-    guardadaEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDeTarifa }> {
-    const actual = await this.vigente(tarifa.tipo);
-    if (actual?.tarifa.igualA(tarifa))
-      return { cambio: false, version: actual };
+  async guardarSegun(
+    tipo: TipoDeCancha,
+    decidir: DecidirTarifa,
+    autor: { id: number; en: Date },
+  ) {
+    const actual = await this.vigente(tipo);
+    const tarifa = decidir(actual);
+    if (!tarifa) return { cambio: false, vigente: actual };
     const version = {
+      id: this.versiones.length + 1,
       tarifa,
-      guardadaEn,
-      guardadaPor: `Administración ${guardadaPorId}`,
+      guardadaEn: autor.en,
+      guardadaPor: `Administración ${autor.id}`,
     };
     this.versiones.push(version);
-    return { cambio: true, version };
+    return { cambio: true, vigente: version };
   }
 }

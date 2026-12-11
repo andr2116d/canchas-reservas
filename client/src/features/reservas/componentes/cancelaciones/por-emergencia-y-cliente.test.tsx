@@ -69,22 +69,47 @@ describe("BuscarReservasDelCliente", () => {
     const usuario = userEvent.setup();
     vi.mocked(buscarReservasDelCliente).mockResolvedValue({
       tipo: "aceptado",
-      cuerpo: { clientes: [{ cliente: { nombre: "Lucía Torres", tipoDocumento: "DNI", numeroDocumento: "40000001" }, proximas: [unaReservaEnMiLista()] }] },
+      cuerpo: { clientes: [{ cliente: { nombre: "Lucía Torres", tipoDocumento: "DNI", numeroDocumento: "40000001", tieneCuenta: true }, proximas: [unaReservaEnMiLista()] }] },
     });
     render(<BuscarReservasDelCliente panel="/recepcion" />);
 
     await usuario.type(screen.getByLabelText(/^Número de documento/), "40000001");
     await usuario.click(screen.getByRole("button", { name: "Buscar" }));
 
-    const cliente = await screen.findByRole("region", { name: "Lucía Torres" });
+    const cliente = await screen.findByRole("region", { name: "Lucía Torres · Cuenta web" });
     expect(within(cliente).getByRole("link", { name: /Cancelar/ })).toHaveAttribute("href", "/recepcion/reservas/7K3Q9X/cancelacion?desde=cancelaciones");
+  });
+
+  it("con la ficha sin cuenta y la cuenta web del mismo documento, muestra las dos por separado con sus reservas", async () => {
+    const usuario = userEvent.setup();
+    const documento = { tipoDocumento: "DNI", numeroDocumento: "40000001" };
+    vi.mocked(buscarReservasDelCliente).mockResolvedValue({
+      tipo: "aceptado",
+      cuerpo: {
+        clientes: [
+          { cliente: { nombre: "Lucía Torres", ...documento, tieneCuenta: false }, proximas: [unaReservaEnMiLista({ codigo: "AAAAAA" })] },
+          { cliente: { nombre: "Lucía Torres", ...documento, tieneCuenta: true }, proximas: [unaReservaEnMiLista({ codigo: "BBBBBB" })] },
+        ],
+      },
+    });
+    render(<BuscarReservasDelCliente panel="/recepcion" />);
+
+    await usuario.type(screen.getByLabelText(/^Número de documento/), "40000001");
+    await usuario.click(screen.getByRole("button", { name: "Buscar" }));
+
+    const sinCuenta = await screen.findByRole("region", { name: "Lucía Torres · Sin cuenta" });
+    const conCuenta = screen.getByRole("region", { name: "Lucía Torres · Cuenta web" });
+    expect(within(sinCuenta).getByRole("link", { name: "Cancelar la reserva AAAAAA" })).toBeInTheDocument();
+    expect(within(conCuenta).getByRole("link", { name: "Cancelar la reserva BBBBBB" })).toBeInTheDocument();
+    expect(within(sinCuenta).getByText("Sin cuenta")).toBeInTheDocument();
+    expect(within(conCuenta).getByText("Cuenta web")).toBeInTheDocument();
   });
 
   it("si el cliente no tiene reservas por jugar o no se encuentra, lo dice", async () => {
     const usuario = userEvent.setup();
     vi.mocked(buscarReservasDelCliente).mockResolvedValueOnce({
       tipo: "aceptado",
-      cuerpo: { clientes: [{ cliente: { nombre: "Lucía Torres", tipoDocumento: "DNI", numeroDocumento: "40000001" }, proximas: [] }] },
+      cuerpo: { clientes: [{ cliente: { nombre: "Lucía Torres", tipoDocumento: "DNI", numeroDocumento: "40000001", tieneCuenta: true }, proximas: [] }] },
     });
     render(<BuscarReservasDelCliente panel="/recepcion" />);
 

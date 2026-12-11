@@ -7,6 +7,8 @@ export interface Rango {
 
 export interface VistaDeLaRegla {
   rangos: Rango[];
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: string;
   guardadaPor: string;
 }

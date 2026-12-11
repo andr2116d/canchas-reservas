@@ -127,4 +127,23 @@ describe('ConsultarAgendaUseCase: llegada y ausencia', () => {
     expect(turnos[1].acciones).not.toContain('CHECK_IN');
     expect(proximoCambio).toEqual(A_LAS('05:30'));
   });
+
+  it('con varios turnos permite el check-in hasta la tolerancia del último y recién después marca sin llegar', async () => {
+    // Reloj en 05:00; reserva de 04:00 a 06:00 (último turno inicia 05:00, tolerancia hasta 05:15).
+    const agenda = crearAgenda([
+      unaReservaDeLaAgenda({
+        inicio: A_LAS('04:00'),
+        fin: A_LAS('06:00'),
+        inicioDelUltimoTurno: A_LAS('05:00'),
+      }),
+    ]);
+
+    const { turnos, proximoCambio } = await agenda.ejecutar({}, true);
+
+    expect(turnos[0]).toMatchObject({
+      sinLlegar: false,
+      acciones: ['CHECK_IN', 'CANCELAR', 'REUBICAR'],
+    });
+    expect(proximoCambio).toEqual(new Date(A_LAS('05:15').getTime() + 1));
+  });
 });

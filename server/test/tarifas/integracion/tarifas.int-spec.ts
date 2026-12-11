@@ -46,8 +46,14 @@ describe('Tarifas', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (tipo: string, datos: object = FUTBOL_7) =>
-    api().put(`/api/tarifas/${tipo}`).send(datos);
+  const definir = (
+    tipo: string,
+    datos: object = FUTBOL_7,
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put(`/api/tarifas/${tipo}`)
+      .send({ ...datos, versionLeida });
 
   it('el administrador define una tarifa y queda una versión con quién la guardó', async () => {
     const { body } = await definir('FUTBOL_7')
@@ -82,8 +88,14 @@ describe('Tarifas', () => {
   });
 
   it('cada cambio agrega una versión y la consulta trae la vigente con su historial', async () => {
-    await definir('FUTBOL_7').set('Cookie', administrador).expect(200);
-    await definir('FUTBOL_7', { ...FUTBOL_7, precioNoche: '120' })
+    const { body: primera } = await definir('FUTBOL_7')
+      .set('Cookie', administrador)
+      .expect(200);
+    await definir(
+      'FUTBOL_7',
+      { ...FUTBOL_7, precioNoche: '120' },
+      primera.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
 
@@ -99,6 +111,7 @@ describe('Tarifas', () => {
     expect(
       futbol7.historial.map((v: { precioNoche: string }) => v.precioNoche),
     ).toEqual(['120.00', '100.00']);
+    expect(futbol7.vigente.version).toEqual(expect.any(Number));
     expect(
       body.tarifas.find((t: { tipo: string }) => t.tipo === 'FUTBOL_5').vigente,
     ).toBeUndefined();
@@ -144,7 +157,7 @@ describe('Tarifas', () => {
     await definir('FUTBOL_7').set('Cookie', administrador).expect(200);
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
     const jugador = await sesionDeJugador(app);
@@ -161,10 +174,10 @@ describe('Tarifas', () => {
       desde: '17:00',
       hasta: '20:00',
       corto: false,
-      total: '83.33',
+      total: '83.30',
       tramos: [
-        { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.67' },
-        { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.66' },
+        { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.60' },
+        { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.70' },
       ],
     });
     expect(body.sinTurno).toEqual({ desde: '20:00', hasta: '22:00' });
@@ -176,7 +189,7 @@ describe('Tarifas', () => {
       .expect(200);
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
 
@@ -188,7 +201,7 @@ describe('Tarifas', () => {
       desde: '20:00',
       hasta: '22:00',
       corto: true,
-      total: '66.67',
+      total: '66.60',
     });
     expect(body.sinTurno).toBeUndefined();
   });
@@ -213,7 +226,7 @@ describe('Tarifas', () => {
 
     await api()
       .put('/api/horario')
-      .send(HORARIO)
+      .send({ ...HORARIO, versionLeida: null })
       .set('Cookie', administrador)
       .expect(200);
     const cerrado = await turnosDel(

@@ -1,16 +1,10 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
-import {
-  CancelacionModule,
-  REGLA_DE_CANCELACION_REPOSITORY,
-  type ReglaDeCancelacionRepository,
-} from '../cancelacion/api-cancelacion';
+import { CancelacionModule } from '../cancelacion/api-cancelacion';
+import { ComprobantesModule } from '../comprobantes/api-comprobantes';
 import { AvisosModule } from '../avisos/api-avisos';
-import { DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
-import {
-  PlazoDePagoModule,
-  PlazoVigenteUseCase,
-} from '../plazo-de-pago/api-plazo-de-pago';
+import { ConsultarDisponibilidadUseCase, DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
+import { PlazoDePagoModule } from '../plazo-de-pago/api-plazo-de-pago';
 import {
   AVISOS_DE_RESERVA,
   type AvisosDeReserva,
@@ -19,10 +13,7 @@ import {
   AGENDA_DEL_LOCAL,
   type AgendaDelLocal,
 } from './aplicacion/agenda-del-local.port';
-import {
-  CATALOGO_DE_ADICIONALES,
-  type CatalogoDeAdicionales,
-} from './aplicacion/catalogo-de-adicionales.port';
+import { CATALOGO_DE_ADICIONALES } from './aplicacion/catalogo-de-adicionales.port';
 import { ConsultarAgendaUseCase } from './aplicacion/consultar-agenda.use-case';
 import { ConsultarMiReservaUseCase } from './aplicacion/consultar-mi-reserva.use-case';
 import { FinalizarTurnoUseCase } from './aplicacion/finalizar-turno.use-case';
@@ -39,24 +30,13 @@ import {
 } from './aplicacion/reservas-del-titular.port';
 import { PrismaReservasDelTitularAdapter } from './infraestructura/persistencia/prisma-reservas-del-titular.adapter';
 import { ExpirarReservasVencidasUseCase } from './aplicacion/expirar-reservas-vencidas.use-case';
-import {
-  GENERADOR_DE_CODIGO,
-  type GeneradorDeCodigo,
-} from './aplicacion/generador-de-codigo.port';
+import { GENERADOR_DE_CODIGO } from './aplicacion/generador-de-codigo.port';
 import {
   PAGOS_DE_RESERVAS,
   type PagosDeReservas,
 } from './aplicacion/pagos-de-reservas.port';
-import {
-  type DependenciasDeLaReserva,
-  ReservarTurnoUseCase,
-} from './aplicacion/reservar-turno.use-case';
-import { ResumirReservaUseCase } from './aplicacion/resumir-reserva.use-case';
-import { TITULARES, type Titulares } from './aplicacion/titulares.port';
-import {
-  TURNOS_DEL_LOCAL,
-  type TurnosDelLocal,
-} from './aplicacion/turnos-del-local.port';
+import { TITULARES } from './aplicacion/titulares.port';
+import { TURNOS_DEL_LOCAL } from './aplicacion/turnos-del-local.port';
 import {
   RESERVA_REPOSITORY,
   type ReservaRepository,
@@ -105,30 +85,20 @@ import {
 import { CorreccionDeAusenciaController } from './infraestructura/http/correccion-de-ausencia.controller';
 import { PrismaRegistroDeAusenciasAdapter } from './infraestructura/persistencia/prisma-registro-de-ausencias.adapter';
 import { ReubicacionDeReservaController } from './infraestructura/http/reubicacion-de-reserva.controller';
+import { RecorteDeTurnosController } from './infraestructura/http/recorte-de-turnos.controller';
+import { PROVEEDORES_DE_RECORTE } from './proveedores-de-recorte';
+import { PROVEEDORES_DE_RESERVAR } from './proveedores-de-reservar';
 import { PROVEEDORES_DE_REUBICACION } from './proveedores-de-reubicacion';
 import { VencimientosDeReservasTarea } from './infraestructura/tareas/vencimientos-de-reservas.tarea';
-
-const LO_QUE_SE_OFRECE = Symbol('LO_QUE_SE_OFRECE');
-const REGISTRO = Symbol('REGISTRO_DE_RESERVAS');
-
-/** El turno, la regla de cancelación, el plazo para pagar y el material: lo que se muestra antes de separar. */
-type LoQueSeOfrece = Pick<
-  DependenciasDeLaReserva,
-  'turnos' | 'reglas' | 'plazos' | 'catalogo'
->;
-/** Dónde se guarda, con qué código y a quién se avisa. */
-type Registro = Pick<
-  DependenciasDeLaReserva,
-  'reservas' | 'codigos' | 'avisos'
->;
-
-const dependencias = (
-  ofrece: LoQueSeOfrece,
-  registro: Registro,
-  titulares: Titulares,
-  reloj: Reloj,
-): DependenciasDeLaReserva => ({ ...ofrece, ...registro, titulares, reloj });
-const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
+import { ReservaInvitadaModule } from '../reserva-invitada/api-reserva-invitada';
+import { CorreoModule } from '../correo/api-correo';
+import { DesafiosModule } from '../desafios/api-desafios';
+import { ReservasInvitadasController } from './infraestructura/http/reservas-invitadas.controller';
+import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
+import { ContinuarTurnoUseCase } from './aplicacion/continuar-turno.use-case';
+import { REGISTRO_DE_CONTINUACION, type RegistroDeContinuacion } from './aplicacion/registro-de-continuacion.port';
+import { ContinuacionDeReservaController } from './infraestructura/http/continuacion-de-reserva.controller';
+import { PrismaRegistroDeContinuacionAdapter } from './infraestructura/persistencia/prisma-registro-de-continuacion.adapter';
 
 /** Reservas: el jugador separa un turno y ve la suya, vencen solas y el personal ve la agenda. */
 @Module({
@@ -137,12 +107,19 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     CancelacionModule,
     PlazoDePagoModule,
     AvisosModule,
+    TopeDeTurnosModule,
+    ReservaInvitadaModule,
+    CorreoModule,
+    DesafiosModule,
+    ComprobantesModule,
   ],
   exports: [ListarMisReservasUseCase],
   controllers: [
     ReservasController,
+    ReservasInvitadasController,
     AgendaController,
     ReservasDeRecepcionController,
+    ContinuacionDeReservaController,
     CheckInDeReservaController,
     MaterialDeReservaController,
     FinalizacionDeReservaController,
@@ -150,9 +127,17 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     CorreccionDeAusenciaController,
     CancelacionDeReservaController,
     CancelacionEnRecepcionController,
+    RecorteDeTurnosController,
     ReubicacionDeReservaController,
   ],
   providers: [
+    { provide: REGISTRO_DE_CONTINUACION, useClass: PrismaRegistroDeContinuacionAdapter },
+    {
+      provide: ContinuarTurnoUseCase,
+      useFactory: (registro: RegistroDeContinuacion, mapa: ConsultarDisponibilidadUseCase, avisos: AvisosDeReserva, reloj: Reloj) =>
+        new ContinuarTurnoUseCase({ registro, mapa, avisos, reloj }),
+      inject: [REGISTRO_DE_CONTINUACION, ConsultarDisponibilidadUseCase, AVISOS_DE_RESERVA, RELOJ],
+    },
     {
       provide: FinalizarTurnoUseCase,
       useFactory: (registro: RegistroDeFinalizacion, reloj: Reloj) =>
@@ -188,6 +173,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
     },
     AusenciaDeReservaUseCase,
     ...PROVEEDORES_DE_REUBICACION,
+    ...PROVEEDORES_DE_RECORTE,
     {
       provide: REGISTRO_DE_CANCELACIONES,
       useClass: PrismaRegistroDeCancelacionesAdapter,
@@ -222,42 +208,7 @@ const INYECTADAS = [LO_QUE_SE_OFRECE, REGISTRO, TITULARES, RELOJ];
       ) => new CancelarEnRecepcionUseCase(registro, avisos, reloj),
       inject: [REGISTRO_DE_CANCELACIONES, AVISOS_DE_RESERVA, RELOJ],
     },
-    {
-      provide: LO_QUE_SE_OFRECE,
-      useFactory: (
-        turnos: TurnosDelLocal,
-        reglas: ReglaDeCancelacionRepository,
-        plazos: PlazoVigenteUseCase,
-        catalogo: CatalogoDeAdicionales,
-      ): LoQueSeOfrece => ({ turnos, reglas, plazos, catalogo }),
-      inject: [
-        TURNOS_DEL_LOCAL,
-        REGLA_DE_CANCELACION_REPOSITORY,
-        PlazoVigenteUseCase,
-        CATALOGO_DE_ADICIONALES,
-      ],
-    },
-    {
-      provide: REGISTRO,
-      useFactory: (
-        reservas: ReservaRepository,
-        codigos: GeneradorDeCodigo,
-        avisos: AvisosDeReserva,
-      ): Registro => ({ reservas, codigos, avisos }),
-      inject: [RESERVA_REPOSITORY, GENERADOR_DE_CODIGO, AVISOS_DE_RESERVA],
-    },
-    {
-      provide: ResumirReservaUseCase,
-      useFactory: (...deps: Parameters<typeof dependencias>) =>
-        new ResumirReservaUseCase(dependencias(...deps)),
-      inject: INYECTADAS,
-    },
-    {
-      provide: ReservarTurnoUseCase,
-      useFactory: (...deps: Parameters<typeof dependencias>) =>
-        new ReservarTurnoUseCase(dependencias(...deps)),
-      inject: INYECTADAS,
-    },
+    ...PROVEEDORES_DE_RESERVAR,
     {
       provide: ConsultarMiReservaUseCase,
       useFactory: (reservas: ReservaRepository, reloj: Reloj) =>

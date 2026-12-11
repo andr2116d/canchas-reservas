@@ -22,7 +22,7 @@ describe('Adelanto mínimo', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (datos: object = { porcentaje: '50' }) =>
+  const definir = (datos: object = { porcentaje: '50', versionLeida: null }) =>
     api().put('/api/adelanto').send(datos);
 
   it('sin adelanto guardado propone 50 % y no hay vigente', async () => {
@@ -42,14 +42,65 @@ describe('Adelanto mínimo', () => {
       porcentaje: 50,
       guardadaPor: 'Valeria León Paredes',
     });
+    expect(body.vigente.version).toEqual(expect.any(Number));
     expect(await prisma.adelantoMinimo.count()).toBe(1);
   });
 
+  it('el primer adelanto se guarda aunque sea el 50 % que se propone: la propuesta no rige', async () => {
+    const { body } = await definir({ porcentaje: '50', versionLeida: null })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    expect(body.cambio).toBe(true);
+    expect(await prisma.adelantoMinimo.count()).toBe(1);
+  });
+
+  it('no pisa el adelanto que otra persona guardó: responde 409 con el vigente', async () => {
+    const { body: otro } = await definir({
+      porcentaje: '40',
+      versionLeida: null,
+    })
+      .set('Cookie', administrador)
+      .expect(200);
+
+    const { body } = await definir({ porcentaje: '60', versionLeida: null })
+      .set('Cookie', administrador)
+      .expect(409);
+
+    expect(body.mensaje).toBe(
+      'El adelanto cambió mientras se editaba: ahora es de 40 %. Revísalo y guarda otra vez.',
+    );
+    expect(body.errores).toEqual({ porcentaje: body.mensaje });
+    expect(body.datos).toEqual({
+      porcentaje: 40,
+      version: otro.vigente.version,
+    });
+    expect(await prisma.adelantoMinimo.count()).toBe(1);
+  });
+
+  it('el adelanto guardado sigue rigiendo al reiniciar el server', async () => {
+    await definir({ porcentaje: '35', versionLeida: null })
+      .set('Cookie', administrador)
+      .expect(200);
+    await app.close();
+    ({ app, prisma } = await crearAppDePrueba());
+
+    const { body } = await api()
+      .get('/api/adelanto')
+      .set('Cookie', administrador)
+      .expect(200);
+    const club = await api().get('/api/club').expect(200);
+
+    expect(body.vigente.porcentaje).toBe(35);
+    expect(club.body.adelanto).toBe(35);
+  });
+
   it('guardar lo mismo, aunque sea al mismo tiempo, no crea otra versión; un cambio sí', async () => {
-    await Promise.all(
+    const iguales = await Promise.all(
       Array.from({ length: 5 }, () => definir().set('Cookie', administrador)),
     );
-    await definir({ porcentaje: '40' })
+    const version = iguales[0].body.vigente.version as number;
+    await definir({ porcentaje: '40', versionLeida: version })
       .set('Cookie', administrador)
       .expect(200);
 
@@ -65,7 +116,7 @@ describe('Adelanto mínimo', () => {
   });
 
   it('rechaza un porcentaje fuera de rango, sin guardar nada', async () => {
-    const { body } = await definir({ porcentaje: '101' })
+    const { body } = await definir({ porcentaje: '101', versionLeida: null })
       .set('Cookie', administrador)
       .expect(400);
 
@@ -76,11 +127,20 @@ describe('Adelanto mínimo', () => {
   });
 
   it('responde 400 a campos de más y a un porcentaje que no llega como texto', async () => {
-    await definir({ porcentaje: '50', activo: true })
+    await definir({ porcentaje: '50', versionLeida: null, activo: true })
       .set('Cookie', administrador)
       .expect(400);
-    await definir({ porcentaje: 50 }).set('Cookie', administrador).expect(400);
+    await definir({ porcentaje: 50, versionLeida: null })
+      .set('Cookie', administrador)
+      .expect(400);
     await definir({}).set('Cookie', administrador).expect(400);
+    const { body } = await definir({ porcentaje: '50' })
+      .set('Cookie', administrador)
+      .expect(400);
+    expect(body.errores.versionLeida).toBe(
+      'La versión que se editó no es válida. Recarga la página.',
+    );
+    expect(await prisma.adelantoMinimo.count()).toBe(0);
   });
 
   it('solo administración consulta y define el adelanto', async () => {
@@ -101,16 +161,21 @@ describe('Adelanto mínimo', () => {
 
   it('texto hostil en el porcentaje responde 400 sin guardar nada', async () => {
     for (const porcentaje of ['50\u0000', '5\u00070', '50\uD800']) {
-      await definir({ porcentaje }).set('Cookie', administrador).expect(400);
+      await definir({ porcentaje, versionLeida: null })
+        .set('Cookie', administrador)
+        .expect(400);
     }
     expect(await prisma.adelantoMinimo.count()).toBe(0);
   });
 
   it('cada cambio entra al historial como importante, con el porcentaje de antes y después', async () => {
-    await definir({ porcentaje: '40' })
+    const { body: primero } = await definir({
+      porcentaje: '40',
+      versionLeida: null,
+    })
       .set('Cookie', administrador)
       .expect(200);
-    await definir({ porcentaje: '50' })
+    await definir({ porcentaje: '50', versionLeida: primero.vigente.version })
       .set('Cookie', administrador)
       .expect(200);
 

@@ -47,8 +47,15 @@ export const consultarEmergencias = (senal?: AbortSignal): Promise<ResultadoEnVi
   consultarEnVivo("/api/compensaciones/emergencias", senal);
 
 /** Una entrega de dinero: monto, método y, con Yape o Plin, número de operación. */
-export function registrarDevolucion(codigo: string, entrega: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string }): Promise<RespuestaDeLaApi<unknown>> {
-  return enviarJson(deLaCompensacion(codigo, "devoluciones"), "POST", entrega);
+export function registrarDevolucion(
+  codigo: string,
+  entrega: { monto: string; metodo: MetodoDelLocal; numeroOperacion?: string },
+  recorteId?: number,
+): Promise<RespuestaDeLaApi<unknown>> {
+  const destino = recorteId !== undefined
+    ? `/api/compensaciones/recortes/${recorteId}/devoluciones`
+    : deLaCompensacion(codigo, "devoluciones");
+  return enviarJson(destino, "POST", entrega);
 }
 
 export function habilitarCredito(codigo: string): Promise<RespuestaDeLaApi<unknown>> {

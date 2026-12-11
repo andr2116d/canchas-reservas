@@ -1,4 +1,4 @@
-export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL" | "CAJA";
+export type Categoria = "CUENTAS" | "TARIFAS" | "HORARIO" | "CANCELACION" | "ADELANTO" | "PLAZO_DE_PAGO" | "TOPE_DE_TURNOS" | "VENTANA_DE_LLEGADA" | "CANCHAS" | "MANTENIMIENTO" | "ADICIONALES" | "ACCESOS" | "RECLAMOS" | "RESERVAS" | "DATOS_DEL_LOCAL" | "CAJA";
 
 export type Accion =
   | "ALTA"
@@ -33,6 +33,8 @@ export type Accion =
   | "AUSENCIA"
   | "CORRECCION_DE_AUSENCIA"
   | "REUBICACION"
+  | "RECORTE_DE_TURNOS"
+  | "AMPLIACION_DE_RESERVA"
   | "CANCELACION"
   | "DEVOLUCION_ENTREGADA"
   | "CREDITO_HABILITADO"
@@ -80,6 +82,7 @@ export const CATEGORIAS: { valor: Categoria; texto: string }[] = [
   { valor: "CANCELACION", texto: "Cancelación" },
   { valor: "ADELANTO", texto: "Adelanto" },
   { valor: "PLAZO_DE_PAGO", texto: "Plazo de pago" },
+  { valor: "TOPE_DE_TURNOS", texto: "Turnos por reserva" },
   { valor: "CANCHAS", texto: "Canchas" },
   { valor: "MANTENIMIENTO", texto: "Mantenimiento" },
   { valor: "ADICIONALES", texto: "Adicionales" },
@@ -124,6 +127,8 @@ export const ACCIONES: { valor: Accion; texto: string }[] = [
   { valor: "AUSENCIA", texto: "Ausencia" },
   { valor: "CORRECCION_DE_AUSENCIA", texto: "Ausencia corregida" },
   { valor: "REUBICACION", texto: "Reubicación" },
+  { valor: "RECORTE_DE_TURNOS", texto: "Recorte de turnos" },
+  { valor: "AMPLIACION_DE_RESERVA", texto: "Ampliación de reserva" },
   { valor: "CANCELACION", texto: "Cancelación" },
   { valor: "DEVOLUCION_ENTREGADA", texto: "Devolución entregada" },
   { valor: "CREDITO_HABILITADO", texto: "Crédito habilitado" },
@@ -152,12 +157,13 @@ export const ACCIONES_POR_CATEGORIA: Record<Categoria, Accion[]> = {
   CANCELACION: ["ALTA", "EDICION"],
   ADELANTO: ["ALTA", "EDICION"],
   PLAZO_DE_PAGO: ["ALTA", "EDICION"],
+  TOPE_DE_TURNOS: ["ALTA", "EDICION"],
   CANCHAS: ["ALTA", "EDICION", "DESACTIVACION", "REACTIVACION", "ELIMINACION"],
   MANTENIMIENTO: ["BLOQUEO", "LIBERACION_DE_BLOQUEO", "RETIRO_DE_BLOQUEO"],
   ADICIONALES: ["ALTA", "EDICION", "DESACTIVACION", "REACTIVACION", "ELIMINACION"],
   ACCESOS: ["INICIO_DE_SESION"],
   RECLAMOS: ["APERTURA", "CLASIFICACION", "CAMBIO_DE_TIPO", "RESPUESTA"],
-  RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "AUSENCIA", "CORRECCION_DE_AUSENCIA", "REUBICACION", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL", "COBRO_DE_MATERIAL", "FINALIZACION", "CANCELACION", "DEVOLUCION_ENTREGADA", "CREDITO_HABILITADO"],
+  RESERVAS: ["SEPARACION", "CHECK_IN", "EXPIRACION", "AUSENCIA", "CORRECCION_DE_AUSENCIA", "REUBICACION", "RECORTE_DE_TURNOS", "AMPLIACION_DE_RESERVA", "ENTREGA_DE_MATERIAL", "CORRECCION_DE_MATERIAL", "RETIRO_DE_MATERIAL", "DEVOLUCION_DE_MATERIAL", "COBRO_DE_MATERIAL", "FINALIZACION", "CANCELACION", "DEVOLUCION_ENTREGADA", "CREDITO_HABILITADO"],
   VENTANA_DE_LLEGADA: ["ALTA", "EDICION"],
   DATOS_DEL_LOCAL: ["ALTA", "EDICION"],
   CAJA: ["CIERRE_DE_CAJA", "REAPERTURA_DE_CAJA", "CORRECCION_DE_CAJA"],

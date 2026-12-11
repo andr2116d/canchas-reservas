@@ -9,7 +9,11 @@ import type {
 } from '../../dominio/finalizacion-del-turno';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
@@ -19,7 +23,9 @@ const CAMPOS = {
   checkInEn: true,
   fin: true,
   precio: true,
+  turnos: { select: { inicio: true, fin: true }, orderBy: { inicio: 'asc' } },
   pagos: PAGOS_DEL_TURNO,
+  recortes: RECORTES_DE_LA_RESERVA,
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
   },
@@ -39,7 +45,11 @@ function aReserva(fila: Fila): ReservaParaFinalizar {
     venceEn: fila.venceEn,
     checkInEn: fila.checkInEn,
     fin: fila.fin,
-    saldo: saldoDeLaReserva(aMonto(fila.precio), pagadoDeLasFilas(fila.pagos)),
+    turnos: fila.turnos,
+    saldo: saldoDeLaReserva(
+      aMonto(fila.precio),
+      pagadoAplicableDeLasFilas(fila.pagos, fila.recortes),
+    ),
     materialSinDevolver: fila._count.materialesEntregados > 0 && !devolucion,
     cargoAceptadoPorCobrar: cargoAceptado ? aMonto(devolucion.total) : null,
   };
@@ -73,8 +83,22 @@ export class PrismaFinalizacionDeReservaAdapter implements RegistroDeFinalizacio
       const cierre = decidir(aReserva(fila));
       await tx.reserva.update({
         where: { id: fila.id, estado: 'EN_JUEGO' },
-        data: { ...cierre, estado: 'FINALIZADA', finalizadaPorId: autor },
+        data: {
+          finReal: cierre.finReal,
+          finalizadaEn: cierre.finalizadaEn,
+          estado: 'FINALIZADA',
+          finalizadaPorId: autor,
+        },
       });
+      if (cierre.turnosLiberados.length > 0) {
+        await tx.turnoDeReserva.updateMany({
+          where: {
+            reservaId: fila.id,
+            inicio: { in: cierre.turnosLiberados.map((turno) => turno.inicio) },
+          },
+          data: { liberadoEn: cierre.finalizadaEn },
+        });
+      }
       return cierre;
     });
   }

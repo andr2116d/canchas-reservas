@@ -54,4 +54,28 @@ describe('Límites de llegada de un turno', () => {
       limitesDeLlegada(inicio, { minutosAntes: 0, minutosDespues: 120 }).hasta,
     ).toEqual(new Date(finDelDia.getTime() - 1));
   });
+
+  it('con varios turnos abre antes del primero y cierra tras la tolerancia del último', () => {
+    const primero = momentoEnLima('2026-12-01', '08:00');
+    const ultimo = momentoEnLima('2026-12-01', '11:00');
+
+    expect(
+      limitesDeLlegada(primero, { minutosAntes: 30, minutosDespues: 15 }, ultimo),
+    ).toEqual({
+      desde: momentoEnLima('2026-12-01', '07:30'),
+      hasta: momentoEnLima('2026-12-01', '11:15'),
+    });
+  });
+
+  it('si el último recibido es anterior al primero, no acorta la ventana', () => {
+    const primero = momentoEnLima('2026-12-01', '10:00');
+    const anterior = momentoEnLima('2026-12-01', '09:00');
+
+    expect(
+      limitesDeLlegada(primero, { minutosAntes: 30, minutosDespues: 15 }, anterior),
+    ).toEqual({
+      desde: momentoEnLima('2026-12-01', '09:30'),
+      hasta: momentoEnLima('2026-12-01', '10:15'),
+    });
+  });
 });

@@ -27,7 +27,7 @@ export function RegistrarDevolucion({ compensacion, abierta, alCerrar, alRegistr
   const avisar = useAvisar();
   const [error, setError] = useState<string>();
   const formulario = useForm<DatosDeCobro>({
-    resolver: zodResolver(esquemaDeCobro("0.01", compensacion.pendiente, "Ingresa un importe mayor que cero.")),
+    resolver: zodResolver(esquemaDeCobro("0.01", compensacion.pendiente, "Ingresa un importe mayor que cero.", "DEVOLUCION")),
     defaultValues: { cobrar: true, monto: compensacion.pendiente, metodo: compensacion.metodoDelPago ?? "", numeroOperacion: "" },
   });
   const { isSubmitting } = formulario.formState;
@@ -35,7 +35,9 @@ export function RegistrarDevolucion({ compensacion, abierta, alCerrar, alRegistr
     const entrega = cobroParaEnviar(datos);
     if (!entrega) return;
     setError(undefined);
-    const respuesta = await registrarDevolucion(compensacion.codigo, entrega);
+    const respuesta = compensacion.recorteId !== undefined
+      ? await registrarDevolucion(compensacion.codigo, entrega, compensacion.recorteId)
+      : await registrarDevolucion(compensacion.codigo, entrega);
     if (respuesta.tipo === "aceptado") {
       avisar("Devolución registrada.");
       return alRegistrar();
@@ -48,7 +50,7 @@ export function RegistrarDevolucion({ compensacion, abierta, alCerrar, alRegistr
       <FormProvider {...formulario}>
         <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
           <p className="text-sm text-grava">{`Falta entregar ${enSoles(compensacion.pendiente)} a ${compensacion.cliente.nombre}. Puede entregarse en partes.`}</p>
-          <CamposDelCobro ayuda="Lo que entregas ahora." />
+          <CamposDelCobro ayuda="Lo que entregas ahora." exacto={{ monto: compensacion.pendiente, sentido: "DEVOLUCION" }} />
           <ErrorGeneral mensaje={error} />
           <button type="submit" disabled={isSubmitting} className={`${BOTON_PRINCIPAL} self-start`}>
             <TextoDeEnvio enviando={isSubmitting} texto="Registrar devolución" textoAlEnviar="Registrando…" />

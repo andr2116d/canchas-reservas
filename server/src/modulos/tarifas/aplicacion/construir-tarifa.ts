@@ -18,8 +18,8 @@ export function construirTarifa(
   datos: DatosDeTarifa,
 ): Tarifa {
   const campos = validarCampos({
-    precioDia: () => Monto.crear(datos.precioDia),
-    precioNoche: () => Monto.crear(datos.precioNoche),
+    precioDia: () => Monto.crearCobrable(datos.precioDia),
+    precioNoche: () => Monto.crearCobrable(datos.precioNoche),
     duracionDelTurno: () => DuracionDelTurno.crear(datos.duracionDelTurno),
   });
   return new Tarifa({

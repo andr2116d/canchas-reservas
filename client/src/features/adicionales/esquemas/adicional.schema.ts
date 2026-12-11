@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
+import { reglaDeMontoCobrable } from "@/compartido/formulario/regla-de-monto";
 import { campoCon, type Regla } from "@/compartido/formulario/reglas-de-datos-personales";
 
 export const LARGO_MAXIMO_DEL_NOMBRE = 40;
@@ -18,5 +18,5 @@ const reglaDeDescripcion: Regla = (valor) => {
 export const esquemaDeAdicional = z.object({
   nombre: campoCon(reglaDeNombre),
   descripcion: campoCon(reglaDeDescripcion),
-  precio: campoCon(reglaDeMonto),
+  precio: campoCon(reglaDeMontoCobrable),
 });

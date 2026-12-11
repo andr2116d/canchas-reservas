@@ -7,6 +7,7 @@ export interface WhatsappPorEnviar {
   plantilla: string;
   parametros: string[];
   ruta: string;
+  autenticacion?: true;
 }
 
 /** Envía por WhatsApp. Devuelve el código del mensaje; lanza un error con el motivo si no se envió. */

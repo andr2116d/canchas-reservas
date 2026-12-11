@@ -17,3 +17,4 @@ export { SesionOpcional } from './infraestructura/http/sesion-opcional.decorator
 export { SesionDeLaSolicitud } from './infraestructura/http/sesion-de-la-solicitud.decorator';
 export { SesionesModule } from './sesiones.module';
 export { resumirDispositivo } from './infraestructura/http/dispositivo';
+export { PermitirTitularInvitado, TitularDeLaReserva } from './infraestructura/http/titular-de-la-reserva.decorator';

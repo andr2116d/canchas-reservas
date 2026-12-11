@@ -21,6 +21,14 @@ export function unaReservaNueva(
     creadaEn: new Date('2026-11-22T09:45:00.000Z'),
     venceEn: new Date('2026-11-22T10:00:00.000Z'),
     adicionalIds: [],
+    turnos: [
+      {
+        inicio: new Date('2026-11-23T00:00:00.000Z'),
+        fin: new Date('2026-11-23T01:00:00.000Z'),
+        precio: Monto.crear('80'),
+        adelanto: Monto.crear('40'),
+      },
+    ],
     ...cambios,
   };
 }

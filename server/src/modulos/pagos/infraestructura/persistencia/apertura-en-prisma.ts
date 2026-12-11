@@ -1,4 +1,5 @@
 import type { Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
+import { DOCUMENTO_DE_LA_BOLETA } from '../../../../compartido/infraestructura/cifrado/documento-de-la-boleta';
 import type { Monto } from '../../../../compartido/dominio/monto.value-object';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type { Pagador } from '../../aplicacion/pasarela-de-pagos.port';
@@ -95,9 +96,14 @@ export async function pagadorDe(
  * su respuesta, sin vencer. Devuelve el id del cobro, o `null` si no hace falta.
  */
 /** Los datos de la factura pedida, cifrados atados a su columna. */
-export function facturaCifrada(cifrador: Cifrador, apertura: AperturaDelCobro) {
-  if (apertura.tipo !== 'COBRAR' || !apertura.factura) return {};
-  const { ruc, razonSocial, direccion } = apertura.factura;
+export function datosFiscalesCifrados(cifrador: Cifrador, apertura: AperturaDelCobro) {
+  if (apertura.tipo !== 'COBRAR') return {};
+  const { documentoDeBoleta, factura } = apertura;
+  if (documentoDeBoleta) return {
+    documentoDeBoletaCifrado: cifrador.cifrar(documentoDeBoleta.identificador(), DOCUMENTO_DE_LA_BOLETA),
+  };
+  if (!factura) return {};
+  const { ruc, razonSocial, direccion } = factura;
   return {
     facturaRucCifrado: cifrador.cifrar(ruc, 'intento_de_pago.factura_ruc'),
     facturaRazonSocialCifrada: cifrador.cifrar(
@@ -114,7 +120,7 @@ export async function guardarCobroEnCurso(
   tx: Transaccion,
   { reservaId, ahora }: Omit<Momento, 'titularId'>,
   apertura: AperturaDelCobro,
-  factura: ReturnType<typeof facturaCifrada> = {},
+  datosFiscales: ReturnType<typeof datosFiscalesCifrados> = {},
 ): Promise<number | null> {
   if (apertura.tipo === 'CONFIRMAR_CON_CREDITO') {
     await tx.reserva.update({
@@ -129,9 +135,10 @@ export async function guardarCobroEnCurso(
       objetivo: apertura.objetivo,
       medio: apertura.medio,
       monto: apertura.monto.enSoles(),
+      boletaSinDocumento: apertura.boletaSinDocumento ?? false,
       estado: 'EN_CURSO',
       creadoEn: ahora,
-      ...factura,
+      ...datosFiscales,
     },
     select: { id: true },
   });

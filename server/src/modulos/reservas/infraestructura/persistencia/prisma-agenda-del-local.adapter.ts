@@ -15,6 +15,7 @@ import type {
   CanchaDeLaAgenda,
   ReservaDeLaAgenda,
 } from '../../aplicacion/agenda-del-local.port';
+import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
 const CANCHA = { id: true, nombre: true, tipo: true } as const;
 
@@ -25,6 +26,7 @@ const FILA = {
   estado: true,
   inicio: true,
   fin: true,
+  turnos: ULTIMO_TURNO,
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
   },
@@ -74,10 +76,12 @@ export class PrismaAgendaDelLocalAdapter implements AgendaDelLocal {
     adelanto,
     ausencias,
     devolucionDeMaterial,
+    turnos,
     ...fila
   }: FilaDeLaAgenda) {
     return {
       ...fila,
+      inicioDelUltimoTurno: inicioDelUltimoTurno(turnos, fila.inicio),
       ausenciaCorregida: ausencias.length > 0,
       cargoRechazado:
         devolucionDeMaterial?.estadoDelCargo === 'PENDIENTE' &&

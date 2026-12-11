@@ -19,8 +19,16 @@ describe('Datos del local', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (datos: object = unosDatosDelLocal()) =>
-    api().put('/api/datos-del-local').set('Cookie', administrador).send(datos);
+  const definir = (
+    datos: object = unosDatosDelLocal(),
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put('/api/datos-del-local')
+      .set('Cookie', administrador)
+      .send({ ...datos, versionLeida });
+  const versionVigente = async () =>
+    (await consultar().expect(200)).body.vigente?.version as number;
   const consultar = () =>
     api().get('/api/datos-del-local').set('Cookie', administrador);
 
@@ -56,7 +64,10 @@ describe('Datos del local', () => {
     await definir().expect(200);
 
     expect((await definir().expect(200)).body.cambio).toBe(false);
-    await definir(unosDatosDelLocal({ fijo: '044123456' })).expect(200);
+    await definir(
+      unosDatosDelLocal({ fijo: '044123456' }),
+      await versionVigente(),
+    ).expect(200);
 
     expect(await prisma.datosDelLocal.count()).toBe(2);
   });
@@ -193,6 +204,7 @@ describe('Datos del local', () => {
     await definir().expect(200);
     await definir(
       unosDatosDelLocal({ ruc: '10467793549', fijo: '044123456' }),
+      await versionVigente(),
     ).expect(200);
 
     const { body } = await api()
@@ -226,6 +238,7 @@ describe('Datos del local', () => {
           cierra: '13:00',
         },
       }),
+      await versionVigente(),
     ).expect(200);
 
     const [fila] = await prisma.$queryRaw<

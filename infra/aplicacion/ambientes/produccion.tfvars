@@ -14,6 +14,8 @@ tamano = {
 # DNI en APIs Perú y anuncia en el altavoz del local. Sus llaves van en el secreto de terceros.
 modos_de_la_api = {
   PASARELA_DE_PAGOS = "culqi"
+  # Culqi no habilita crear tokens con su API hasta aprobar el SAQ-D: se paga con su formulario.
+  CULQI_FORMULARIO  = "checkout-custom"
   WHATSAPP_MODO     = "baileys"
   CONSULTA_DE_DNI   = "apisperu"
   ALTAVOZ_DEL_LOCAL = "voicemonkey"

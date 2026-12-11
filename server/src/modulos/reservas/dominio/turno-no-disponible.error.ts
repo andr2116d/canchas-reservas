@@ -1,8 +1,11 @@
 import { ConflictoError } from '../../../compartido/dominio/dominio.error';
 
-/** El turno ya no se puede separar: otra persona lo tomó, empezó o dejó de ofrecerse. */
+/** El turno pedido no se puede separar: no existe, ya no está libre u otra persona lo ganó. */
 export class TurnoNoDisponibleError extends ConflictoError {
-  constructor() {
-    super('Este turno ya no está libre. Elige otro.', {});
+  constructor(
+    mensaje = 'Este turno ya no está libre. Elige otro.',
+    datos?: Record<string, unknown>,
+  ) {
+    super(mensaje, {}, datos);
   }
 }

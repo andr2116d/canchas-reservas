@@ -7,10 +7,12 @@ import {
   IsString,
   ValidateNested,
 } from 'class-validator';
+import { VersionLeida } from '../../../../compartido/infraestructura/http/version-leida';
 import type {
   DatosDelHorario,
   DatosDeUnDia,
 } from '../../aplicacion/construir-horario';
+import type { PedidoDelHorario } from '../../aplicacion/definir-horario.use-case';
 
 const COMO_TEXTO = { message: 'Ingresa este dato como texto.' };
 
@@ -50,4 +52,14 @@ export class DefinirHorarioDto implements DatosDelHorario {
   @IsOptional()
   @IsBoolean({ message: 'Indica si se confirma el cambio.' })
   confirmar?: boolean;
+}
+
+/** Cuerpo de `PUT /api/horario`: el horario, la versión sobre la que se editó y si se confirma. */
+export class GuardarHorarioDto
+  extends DefinirHorarioDto
+  implements PedidoDelHorario
+{
+  /** Vacía (null) si todavía no había un horario guardado. */
+  @VersionLeida()
+  versionLeida: number | null;
 }

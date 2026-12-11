@@ -8,10 +8,12 @@ import { RelojDePrueba } from '../../compartido/dobles/reloj-de-prueba';
 import { EnMemoriaReservaRepository } from '../dobles/en-memoria-reserva.repository';
 import {
   AvisosDeReservaDePrueba,
+  CanchasDelRangoDePrueba,
   CatalogoDePrueba,
   CodigosDePrueba,
   PlazoDePrueba,
   TitularesDePrueba,
+  TopeDePrueba,
 } from '../dobles/puertos-de-reserva-de-prueba';
 import { TurnosDelLocalDePrueba } from '../dobles/turnos-del-local-de-prueba';
 
@@ -50,6 +52,7 @@ export const unPedido = (
   canchaId: 1,
   fecha: '2026-11-28',
   desde: '19:00',
+  turnos: 1,
   precio: '80.00',
   adelanto: '40.00',
   adicionales: [] as number[],
@@ -96,6 +99,8 @@ export function prepararReservas({
     plazos: new PlazoDePrueba(),
     codigos: new CodigosDePrueba(codigos),
     avisos: new AvisosDeReservaDePrueba(),
+    topes: new TopeDePrueba(),
+    canchasDelRango: new CanchasDelRangoDePrueba(),
   };
   return {
     ...dependencias,

@@ -43,6 +43,14 @@ async function registrar(pagina: Page, jugador: JugadorDePrueba) {
 }
 
 test.describe("Registro de jugador", () => {
+  test("el primer paso del registro cabe en la ventana habitual", async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/registro");
+    const continuar = page.getByRole("button", { name: "Continuar" });
+    await expect(continuar).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  });
+
   test("con un DNI que se encuentra llena los nombres bloqueados, deja corregirlos y la cuenta queda por validar", async ({ page }) => {
     const jugador = { ...unJugadorNuevo(), numeroDocumento: unDniQueSeEncuentra() };
     await abrirRegistro(page);

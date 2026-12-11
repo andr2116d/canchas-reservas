@@ -6,6 +6,7 @@ interface CampoDePagoProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "
   etiqueta: string;
   ayuda?: string;
   error?: string;
+  opcional?: boolean;
   alCambiar: (valor: string) => void;
 }
 
@@ -13,11 +14,11 @@ interface CampoDePagoProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "
  * Un dato del pago que va directo a la pasarela. No tiene `name`: nunca viaja en un formulario
  * enviado a La Previa.
  */
-export function CampoDePago({ id, etiqueta, ayuda, error, alCambiar, className = "", ...entrada }: CampoDePagoProps) {
+export function CampoDePago({ id, etiqueta, ayuda, error, opcional, alCambiar, className = "", ...entrada }: CampoDePagoProps) {
   const descripcion = [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <EtiquetaDeCampo htmlFor={id}>{etiqueta}</EtiquetaDeCampo>
+      <EtiquetaDeCampo htmlFor={id} opcional={opcional}>{etiqueta}{opcional && " "}</EtiquetaDeCampo>
       <input
         id={id}
         onChange={(evento) => alCambiar(evento.currentTarget.value)}

@@ -18,6 +18,7 @@ export function crearAdministradorDePrueba() {
     cwd: resolve(__dirname, "../../server"),
     env: {
       ...process.env,
+      NODE_ENV: "test",
       DATABASE_URL: base.toString(),
       DOMINIO_CORPORATIVO: DOMINIO_DE_PRUEBA,
       CONTRASENA_TEMPORAL_ADMINISTRADOR: CONTRASENA_TEMPORAL,

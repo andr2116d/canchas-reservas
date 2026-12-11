@@ -23,9 +23,17 @@ export class AfectadasPorEmergenciaUseCase {
   }
 }
 
-/** Un cliente encontrado por documento o celular, con sus reservas por jugar. */
+/**
+ * Un cliente encontrado por documento o celular, con sus reservas por jugar. Un mismo documento
+ * puede tener la ficha sin cuenta de recepción y la cuenta web: `tieneCuenta` las distingue.
+ */
 export interface ClienteConReservas {
-  cliente: { nombre: string; tipoDocumento: string; numeroDocumento: string };
+  cliente: {
+    nombre: string;
+    tipoDocumento: string;
+    numeroDocumento: string;
+    tieneCuenta: boolean;
+  };
   proximas: ReservaEnMiLista[];
 }
 
@@ -43,12 +51,15 @@ export class BuscarReservasDelClienteUseCase {
   }): Promise<{ clientes: ClienteConReservas[] }> {
     const encontrados = await this.clientes.buscar(busqueda);
     const clientes = await Promise.all(
-      encontrados.map(
-        async ({ id, nombre, tipoDocumento, numeroDocumento }) => ({
-          cliente: { nombre, tipoDocumento, numeroDocumento },
-          proximas: (await this.reservas.ejecutar(id, {})).proximas,
-        }),
-      ),
+      encontrados.map(async (encontrado) => ({
+        cliente: {
+          nombre: encontrado.nombre,
+          tipoDocumento: encontrado.tipoDocumento,
+          numeroDocumento: encontrado.numeroDocumento,
+          tieneCuenta: encontrado.tieneCuenta,
+        },
+        proximas: (await this.reservas.ejecutar(encontrado.id, {})).proximas,
+      })),
     );
     return { clientes };
   }

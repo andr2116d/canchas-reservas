@@ -50,6 +50,12 @@ describe("PagoEnLinea", () => {
     expect(screen.getByRole("checkbox", { name: /Acepto la regla de cancelación/ })).not.toBeChecked();
   });
 
+  it("dice que los montos van en múltiplos de 10 céntimos, redondeados a favor del jugador", async () => {
+    await mostrar();
+
+    expect(screen.getByText("Los montos van en múltiplos de 10 céntimos, redondeados a tu favor.")).toBeInTheDocument();
+  });
+
   it("cada medio muestra su logo: tarjetas, Yape y QR", async () => {
     await mostrar();
 
@@ -125,8 +131,49 @@ describe("PagoEnLinea", () => {
 
     await aprobar(usuario);
 
-    expect(screen.getByText("Con QR se paga desde S/ 6.00 hasta S/ 500.00. Usa tarjeta o Yape para esta parte.")).toBeInTheDocument();
+    expect(screen.getByText("Con QR se paga desde S/ 6.00 hasta S/ 500.00. Ajusta el reparto o quita el QR.")).toBeInTheDocument();
     expect(pagarReserva).not.toHaveBeenCalled();
+  });
+
+  it("avisa que el QR no está disponible para un saldo por debajo del mínimo", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "1.50", TOTAL: "6.00" } }));
+    const qr = screen.getByRole("checkbox", { name: "QR" });
+
+    expect(qr).toBeDisabled();
+    expect(qr).toHaveAccessibleDescription("El QR requiere al menos S/ 6.00. Usa tarjeta o Yape.");
+    await usuario.click(screen.getByRole("radio", { name: /Total/ }));
+    expect(qr).toBeEnabled();
+    await medio(usuario, "QR");
+    await usuario.click(screen.getByRole("radio", { name: /Adelanto/ }));
+
+    expect(qr).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeDisabled();
+    await medio(usuario, "QR");
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
+  });
+
+  it("detiene todo el reparto cuando los medios editables superan el saldo y permite corregirlo", async () => {
+    const usuario = await mostrar();
+    await medio(usuario, "Yape");
+    await medio(usuario, "QR");
+    await usuario.type(screen.getByLabelText("Con Yape"), "15.75");
+    const tarjeta = screen.getByLabelText("Con tarjeta");
+    await usuario.type(tarjeta, "25");
+    const aprobarPago = screen.getByRole("button", { name: /Simular pago aprobado/ });
+
+    expect(screen.getByLabelText("Con QR")).toHaveValue("0.00");
+    expect(screen.getByLabelText("Con QR")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText("Yape S/ 15.75")).not.toBeInTheDocument();
+    expect(aprobarPago).toBeDisabled();
+    await aceptar(usuario);
+    await aprobar(usuario);
+    expect(pagarReserva).not.toHaveBeenCalled();
+
+    await usuario.clear(tarjeta);
+    await usuario.type(tarjeta, "18.25");
+    expect(screen.getByLabelText("Con QR")).toHaveValue("6.00");
+    expect(screen.getByLabelText("Con QR")).toHaveAttribute("aria-invalid", "false");
+    expect(aprobarPago).toBeEnabled();
   });
 
   it("si el crédito cubre lo elegido, confirma sin cobrar", async () => {
@@ -199,6 +246,34 @@ describe("PagoEnLinea", () => {
     await aprobar(usuario);
 
     expect(screen.getByRole("button", { name: /Pagando…/ })).toBeDisabled();
+  });
+
+  it("ofrece una boleta sin documento al pagar S/ 700.00 con una cuenta", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "700.00", TOTAL: "900.00" } }));
+    vi.mocked(pagarReserva).mockResolvedValue(resultado({ estado: "CONFIRMADA" }));
+
+    expect(screen.getByRole("radio", { name: /Boleta a mi nombre/ })).toBeChecked();
+    await usuario.click(screen.getByRole("radio", { name: /Boleta sin documento/ }));
+    await aceptar(usuario);
+    await aprobar(usuario);
+
+    expect(pagarReserva).toHaveBeenCalledWith("7K3Q9X", expect.objectContaining({ monto: "700.00", boletaSinDocumento: true }));
+    expect(vi.mocked(pagarReserva).mock.calls[0][1].factura).toBeUndefined();
+  });
+
+  it("avisa si la opción deja de aplicar al cambiar el monto, sin cambiar el comprobante elegido", async () => {
+    const usuario = await mostrar(vistaDelPagoDePrueba({ falta: { ADELANTO: "700.00", TOTAL: "700.01" } }));
+    const sinDocumento = screen.getByRole("radio", { name: /Boleta sin documento/ });
+    await usuario.click(sinDocumento);
+    await usuario.click(screen.getByRole("radio", { name: /Total · S/ }));
+
+    expect(sinDocumento).toBeChecked();
+    expect(screen.getByText(/algún cobro supera S\/ 700.00/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeDisabled();
+    expect(pagarReserva).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole("radio", { name: /Boleta a mi nombre/ }));
+    expect(sinDocumento).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Simular pago aprobado/ })).toBeEnabled();
   });
 
   it("pide factura para una empresa: revisa el RUC y la envía con cada parte", async () => {

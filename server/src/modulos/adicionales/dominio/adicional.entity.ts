@@ -51,7 +51,7 @@ function leerDatos(datos: DatosDeAdicional) {
   const leidos = validarCampos({
     nombre: () => NombreDeAdicional.crear(datos.nombre),
     descripcion: () => leerDescripcion(datos.descripcion),
-    precio: () => Monto.crear(datos.precio),
+    precio: () => Monto.crearCobrable(datos.precio),
   });
   return { ...leidos, nombre: leidos.nombre.valor };
 }

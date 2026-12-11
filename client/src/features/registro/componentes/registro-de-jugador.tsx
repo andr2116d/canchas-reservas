@@ -17,7 +17,7 @@ export function RegistroDeJugador({ dominioCorporativo }: { dominioCorporativo: 
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <PanelDeLaFicha />
         <TransicionDeAcceso parte="formulario">
-          <main className="px-5 py-8 sm:px-10 lg:flex lg:min-h-dvh lg:flex-col lg:justify-center lg:py-10">
+          <main className="px-4 py-3 sm:px-8 sm:py-5 lg:flex lg:min-h-dvh lg:flex-col lg:justify-center lg:py-8">
             <div className="mx-auto w-full max-w-xl">
               <p className="mb-1 flex flex-wrap items-center gap-x-2 text-sm text-grava">
                 ¿Ya tienes cuenta?
@@ -29,7 +29,7 @@ export function RegistroDeJugador({ dominioCorporativo }: { dominioCorporativo: 
                   Inicia sesión
                 </EnlaceConElTurno>
               </p>
-              <h1 className="mb-6 font-titular text-4xl font-black text-balance text-tinta sm:text-5xl">
+              <h1 className="mb-3 font-titular text-3xl leading-none font-black text-balance text-tinta sm:text-4xl lg:mb-5 lg:text-5xl">
                 Crea tu cuenta de jugador
               </h1>
               <FormularioRegistro

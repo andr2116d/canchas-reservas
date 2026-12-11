@@ -36,6 +36,8 @@ export interface ReservaParaAusencia {
   estado: EstadoDeReserva;
   inicio: Date;
   fin: Date;
+  /** Inicio del último turno de la reserva; con un solo turno coincide con `inicio`. */
+  inicioDelUltimoTurno?: Date;
   venceEn: Date | null;
   ventana: VentanaDeLlegada | null;
   cancha: string;
@@ -129,6 +131,7 @@ function exigirMarcable(
   const { hasta } = limitesDeLlegada(
     reserva.inicio,
     reserva.ventana ?? undefined,
+    reserva.inicioDelUltimoTurno,
   );
   if (!sinLlegar(estado, hasta, ahora))
     throw new ConflictoError(

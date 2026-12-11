@@ -9,12 +9,16 @@ import {
 } from 'class-validator';
 import { DefinirHorarioDto } from '../../../horario/api-horario-http';
 import { DIAS_DE_LA_SEMANA } from '../../../horario/api-horario';
-import type { DatosDeTarifa } from '../../aplicacion/definir-tarifa.use-case';
+import { VersionLeida } from '../../../../compartido/infraestructura/http/version-leida';
+import type {
+  DatosDeTarifa,
+  PedidoDeTarifa,
+} from '../../aplicacion/definir-tarifa.use-case';
 import { TIPOS_DE_CANCHA } from '../../../../compartido/dominio/tipo-de-cancha';
 
 const COMO_TEXTO = { message: 'Ingresa este dato como texto.' };
 
-/** Cuerpo de `PUT /api/tarifas/:tipo`; las reglas de cada dato las valida el dominio. */
+/** Los datos de una tarifa; las reglas de cada dato las valida el dominio. */
 export class DefinirTarifaDto implements DatosDeTarifa {
   @IsString(COMO_TEXTO)
   precioDia: string;
@@ -27,6 +31,16 @@ export class DefinirTarifaDto implements DatosDeTarifa {
 
   @IsBoolean({ message: 'Indica si se ofrece el turno corto.' })
   ofreceTurnoCorto: boolean;
+}
+
+/** Cuerpo de `PUT /api/tarifas/:tipo`: la tarifa y la versión del tipo sobre la que se editó. */
+export class GuardarTarifaDto
+  extends DefinirTarifaDto
+  implements PedidoDeTarifa
+{
+  /** Vacía (null) si el tipo todavía no tenía tarifa. */
+  @VersionLeida()
+  versionLeida: number | null;
 }
 
 /** Consulta de `GET /api/tarifas/turnos`. */

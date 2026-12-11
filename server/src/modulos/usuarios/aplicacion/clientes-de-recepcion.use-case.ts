@@ -19,6 +19,7 @@ export interface ClienteDeRecepcion {
   nombre: string;
   tipoDocumento: string;
   numeroDocumento: string;
+  tieneCuenta: boolean;
 }
 
 type DatosPersonalesValidados = ReturnType<typeof construirDatosPersonales>;
@@ -37,7 +38,7 @@ export type AltaDeCliente = {
 export interface ClientesDeRecepcion {
   buscarPorDocumento(
     documento: DocumentoIdentidad,
-  ): Promise<ClienteDeRecepcion | undefined>;
+  ): Promise<ClienteDeRecepcion[]>;
   buscarPorCelular(celular: Celular): Promise<ClienteDeRecepcion[]>;
   guardar(
     alta: AltaDeCliente,
@@ -81,10 +82,7 @@ export class ClientesDeRecepcionUseCase {
         );
       },
     });
-    const cliente = await this.clientes.buscarPorDocumento(
-      datos.numeroDocumento,
-    );
-    return cliente ? [cliente] : [];
+    return this.clientes.buscarPorDocumento(datos.numeroDocumento);
   }
 
   async registrar(datos: AltaDeClienteSolicitada, informadoPorId: number) {

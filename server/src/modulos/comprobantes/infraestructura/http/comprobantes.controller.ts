@@ -4,8 +4,8 @@ import { NoEncontradoError } from '../../../../compartido/dominio/dominio.error'
 import { idDeRuta } from '../../../../compartido/infraestructura/http/id-de-ruta.pipe';
 import {
   RequerirPermiso,
-  SesionDeLaSolicitud,
-  type SesionValida,
+  PermitirTitularInvitado,
+  TitularDeLaReserva,
 } from '../../../sesiones/api-sesiones';
 import {
   type ArchivoDelComprobante,
@@ -38,35 +38,38 @@ export class ComprobantesController {
   constructor(private readonly ver: VerComprobantesUseCase) {}
 
   @Get()
+  @PermitirTitularInvitado()
   lista(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.ver.deLaReserva(sesion.usuarioId, codigo);
+    return this.ver.deLaReserva(titularId, codigo);
   }
 
   @Get(':id/pdf')
+  @PermitirTitularInvitado()
   async pdf(
     @Param() ruta: { codigo: string },
     @Param('id', ID_DE_COMPROBANTE) id: number,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
     @Res({ passthrough: true }) respuesta: Response,
   ) {
     return comoDescarga(
-      await this.ver.descargar(sesion.usuarioId, ruta.codigo, id, 'pdf'),
+      await this.ver.descargar(titularId, ruta.codigo, id, 'pdf'),
       respuesta,
     );
   }
 
   @Get(':id/xml')
+  @PermitirTitularInvitado()
   async xml(
     @Param() ruta: { codigo: string },
     @Param('id', ID_DE_COMPROBANTE) id: number,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
     @Res({ passthrough: true }) respuesta: Response,
   ) {
     return comoDescarga(
-      await this.ver.descargar(sesion.usuarioId, ruta.codigo, id, 'xml'),
+      await this.ver.descargar(titularId, ruta.codigo, id, 'xml'),
       respuesta,
     );
   }

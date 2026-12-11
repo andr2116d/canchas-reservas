@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarRegla, simularCancelacion } from "../servicios/cancelacion.api";
@@ -18,6 +18,7 @@ const VIGENTE = {
     { desdeHoras: 1, porcentaje: 50, ofreceCredito: false },
     { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
   ],
+  version: 3,
   guardadaEn: "2026-11-23T14:10:00.000Z",
   guardadaPor: "Valeria León",
 };
@@ -96,7 +97,7 @@ describe("Regla de cancelación", () => {
   });
 
   it("guarda la regla y avisa en un aviso flotante que las ya hechas conservan la suya", async () => {
-    vi.mocked(guardarRegla).mockResolvedValue({ tipo: "guardada", cambio: true });
+    vi.mocked(guardarRegla).mockResolvedValue({ tipo: "guardado", cambio: true, version: 4 });
     const usuario = userEvent.setup();
     mostrar();
 
@@ -105,8 +106,37 @@ describe("Regla de cancelación", () => {
     await usuario.click(screen.getByRole("button", { name: "Guardar regla" }));
 
     expect(vi.mocked(guardarRegla).mock.calls[0][0].rangos[1]).toEqual({ desdeHoras: "1", porcentaje: "40", ofreceCredito: false });
+    expect(vi.mocked(guardarRegla).mock.calls[0][1]).toBe(3);
     expect(await screen.findByText("Regla guardada. Rige para las reservas nuevas; las ya hechas conservan la suya.")).toBeInTheDocument();
     expect(navegar.refresh).toHaveBeenCalled();
+  });
+
+  it("si otra persona cambió la regla, lo dice para todo el formulario, conserva lo escrito y reintenta sobre la versión nueva", async () => {
+    const conflicto = "La regla de cancelación cambió mientras se editaba: ahora devuelve el 100 % desde 24 h y el 0 % desde 0 h. Revísala y guarda otra vez.";
+    vi.mocked(guardarRegla)
+      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 5, mensaje: conflicto, errores: {} })
+      .mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 6 });
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.clear(porcentajeDe(2));
+    await usuario.type(porcentajeDe(2), "40");
+    await usuario.click(screen.getByRole("button", { name: "Guardar regla" }));
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    expect(porcentajeDe(2)).toHaveValue("40");
+    await usuario.click(screen.getByRole("button", { name: "Guardar regla" }));
+
+    expect(vi.mocked(guardarRegla).mock.lastCall?.[1]).toBe(5);
+  });
+
+  it("sin regla guardada, la primera se guarda sobre la versión vacía", async () => {
+    vi.mocked(guardarRegla).mockResolvedValue({ tipo: "guardado", cambio: true, version: 1 });
+    mostrar({ vigente: undefined, historial: [], propuesta: VIGENTE.rangos });
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar regla" }));
+
+    await waitFor(() => expect(guardarRegla).toHaveBeenCalled());
+    expect(vi.mocked(guardarRegla).mock.lastCall?.[1]).toBeNull();
   });
 
   it("marca en su rango lo que el server rechaza al guardar", async () => {

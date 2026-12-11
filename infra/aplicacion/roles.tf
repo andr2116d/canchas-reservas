@@ -32,8 +32,28 @@ resource "aws_iam_role_policy" "leer_secreto" {
   })
 }
 
-# Rol de las tareas: no necesitan permisos de AWS mientras corren.
+# Rol de las tareas: solo accede al depósito S3 cifrado de evidencias (sin permiso de borrado).
 resource "aws_iam_role" "tarea" {
   name               = "${local.nombre}-tarea"
   assume_role_policy = data.aws_iam_policy_document.ecs_asume.json
+}
+
+resource "aws_iam_role_policy" "evidencias_s3" {
+  name = "evidencias-de-pago-s3"
+  role = aws_iam_role.tarea.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:GetObject"]
+        Resource = "${aws_s3_bucket.evidencias.arn}/evidencias/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = aws_s3_bucket.evidencias.arn
+      },
+    ]
+  })
 }

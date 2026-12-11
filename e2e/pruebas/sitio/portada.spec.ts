@@ -31,6 +31,26 @@ test("la portada presenta el club con sus secciones, sin ensanchar la página", 
   await sinDesborde(page);
 });
 
+test("Reservar conserva la barra de La Previa y la marca es el acceso al inicio", async ({ page }) => {
+  await page.goto("/");
+  const barra = page.getByRole("banner").filter({ has: page.getByRole("link", { name: "La Previa, inicio" }) });
+  await barra.evaluate((elemento) => elemento.setAttribute("data-barra-original", ""));
+  const reservar = barra.getByRole("link", { name: "Reservar", exact: true });
+
+  await reservar.click();
+
+  await expect(page).toHaveURL("/reservar", { timeout: 15_000 });
+  await expect(barra).toHaveAttribute("data-barra-original", "");
+  await expect(reservar).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1, name: "¿Cuándo juegan?" })).toBeVisible();
+  await sinDesborde(page);
+  await expect(page.getByRole("main").getByRole("link", { name: "Volver al inicio" })).toHaveCount(0);
+  await barra.getByRole("link", { name: "La Previa, inicio" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Nos vemos en la cancha." })).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+
 test("en el celular las pestañas van abajo desde que carga y la marca arriba; en pantallas anchas todo va arriba", async ({ page, isMobile }) => {
   await page.goto("/precios");
   const secciones = page.getByRole("navigation", { name: "Principal" });

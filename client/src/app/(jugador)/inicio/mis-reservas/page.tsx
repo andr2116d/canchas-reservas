@@ -1,6 +1,8 @@
+import { VINCULAR_RESERVAS } from "@/features/vinculacion-de-reservas/rutas-de-vinculacion";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ContenidoDelJugador } from "@/compartido/sitio/marco-del-jugador";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { MisReservas } from "@/features/reservas/componentes/mis-reservas";
@@ -18,15 +20,18 @@ async function ListaDeLaPagina({ busqueda }: { busqueda: Busqueda }) {
 
 export default function PaginaDeMisReservas({ searchParams }: { searchParams: Busqueda }) {
   return (
-    <>
+    <ContenidoDelJugador>
       <EncabezadoDeSeccion
         titulo="Mis reservas"
         descripcion="Tus turnos por jugar y los que ya jugaste. Toca una reserva para ver su detalle."
         accion={<Link href={RUTA_DE_RESERVAR} className="font-bold text-capitan underline underline-offset-2">Reservar un turno</Link>}
       />
+      <Link href={VINCULAR_RESERVAS} className="mb-4 inline-flex min-h-11 w-fit items-center rounded-full bg-tiza px-4 font-bold text-botella underline underline-offset-4">
+        Vincular reservas anteriores
+      </Link>
       <Suspense fallback={<CargaDeContenido texto="Cargando tus reservas…" />}>
         <ListaDeLaPagina busqueda={searchParams} />
       </Suspense>
-    </>
+    </ContenidoDelJugador>
   );
 }

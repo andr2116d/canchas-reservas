@@ -56,7 +56,7 @@ function MomentoDelRango({ id, etiqueta, valor, alCambiar, error, hastaMedianoch
         <span aria-hidden="true" className="text-xs font-bold tracking-wide text-grava uppercase">{etiqueta}</span>
         {atajo}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={`${id}-fecha`} className="sr-only">{`Fecha de ${etiqueta.toLowerCase()}`}</label>
         <SelectorDeFecha id={`${id}-fecha`} etiqueta={`Fecha de ${etiqueta.toLowerCase()}`} valor={valor.fecha} alCambiar={(fecha) => alCambiar({ ...valor, fecha })} permitidoSegunHoy={desdeHoy} invalido={Boolean(error)} className={FECHA} />
         <MarcadorDeHora id={`${id}-hora`} etiqueta={etiqueta} valor={valor.hora} alCambiar={(hora) => alCambiar({ ...valor, hora })} hastaMedianoche={hastaMedianoche} chico etiquetaOculta error={error} />

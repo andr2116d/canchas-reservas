@@ -36,6 +36,19 @@ test("entrar directo a la dirección de ingresar muestra su página completa", a
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("la página de ingreso permite mostrar y ocultar la contraseña", async ({ page }) => {
+  await page.goto("/iniciar-sesion");
+  const contrasena = page.getByLabel("Contraseña", { exact: true });
+  await contrasena.fill("una-clave-local");
+  await expect(contrasena).toHaveAttribute("type", "password");
+
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(contrasena).toHaveAttribute("type", "text");
+  await expect(contrasena).toHaveValue("una-clave-local");
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await expect(contrasena).toHaveAttribute("type", "password");
+});
+
 test("el jugador entra por la página completa y al cerrar sesión vuelve a la página principal", async ({ page, browser }) => {
   const jugador = await registrarPorApi((await browser.newContext()).request);
   await page.goto("/iniciar-sesion");

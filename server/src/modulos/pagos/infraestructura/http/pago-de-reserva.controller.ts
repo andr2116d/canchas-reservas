@@ -11,8 +11,8 @@ import { Throttle } from '@nestjs/throttler';
 import { leerEntero } from '../../../../compartido/infraestructura/configuracion/configuracion';
 import {
   RequerirPermiso,
-  SesionDeLaSolicitud,
-  type SesionValida,
+  PermitirTitularInvitado,
+  TitularDeLaReserva,
 } from '../../../sesiones/api-sesiones';
 import { AutenticarPagoUseCase } from '../../aplicacion/autenticar-pago.use-case';
 import { ConsultarPagoUseCase } from '../../aplicacion/consultar-pago.use-case';
@@ -45,40 +45,44 @@ export class PagoDeReservaController {
   ) {}
 
   @Get()
+  @PermitirTitularInvitado()
   vista(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.consultar.ejecutar(sesion.usuarioId, codigo);
+    return this.consultar.ejecutar(titularId, codigo);
   }
 
   @Post()
+  @PermitirTitularInvitado()
   @HttpCode(200)
   @Throttle(LIMITE_DE_COBROS)
   cobrar(
     @Param('codigo') codigo: string,
     @Body() pedido: PagoDeReservaDto,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.pagar.ejecutar(sesion.usuarioId, codigo, pedido);
+    return this.pagar.ejecutar(titularId, codigo, pedido);
   }
 
   @Post('autenticacion')
+  @PermitirTitularInvitado()
   @HttpCode(200)
   @Throttle(LIMITE_DE_COBROS)
   cobrarConAutenticacion(
     @Param('codigo') codigo: string,
     @Body() pedido: AutenticacionDePagoDto,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.autenticar.ejecutar(sesion.usuarioId, codigo, pedido);
+    return this.autenticar.ejecutar(titularId, codigo, pedido);
   }
 
   @Delete('autenticacion')
+  @PermitirTitularInvitado()
   dejarAutenticacion(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.dejar.ejecutar(sesion.usuarioId, codigo);
+    return this.dejar.ejecutar(titularId, codigo);
   }
 }

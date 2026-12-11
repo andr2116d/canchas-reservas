@@ -1,12 +1,13 @@
 import { type APIRequestContext, expect } from "@playwright/test";
 import { fechaDeLima } from "./local-de-prueba";
+import { guardarRegla } from "./reglas-de-prueba";
 import { altaPorRecepcion, type CobroDePrueba, datosDeCliente, type EstadoParaCheckIn, moverParaCheckIn, reservarPorRecepcion } from "./recepcion-de-prueba";
 
 /** Una ventana de llegada amplia, para que el turno de hoy tenga el check-in abierto. */
 export const VENTANA_AMPLIA = { minutosAntes: 120, minutosDespues: 120 };
 
 export async function aplicarVentana(administracion: APIRequestContext, data: { minutosAntes: number; minutosDespues: number }) {
-  const respuesta = await administracion.put("/api/ventana-de-llegada", { data });
+  const respuesta = await guardarRegla(administracion, "/api/ventana-de-llegada", data);
   expect(respuesta.status(), await respuesta.text()).toBe(200);
 }
 

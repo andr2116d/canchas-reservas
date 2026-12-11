@@ -1,4 +1,7 @@
-import { Monto } from '../../../compartido/dominio/monto.value-object';
+import {
+  MONEDA_MAS_CHICA,
+  Monto,
+} from '../../../compartido/dominio/monto.value-object';
 import { ValorInvalidoError } from '../../../compartido/dominio/valor-invalido.error';
 
 const ENTERO = /^\d{1,3}$/;
@@ -26,10 +29,16 @@ export class PorcentajeDeAdelanto {
     return new PorcentajeDeAdelanto(valor);
   }
 
-  /** Adelanto de un precio, redondeado a céntimos y nunca menor que un céntimo. */
+  /**
+   * Adelanto de un precio, a 10 céntimos hacia abajo (a favor del cliente). Nunca es menor
+   * que 10 céntimos, la moneda más chica, ni mayor que el precio.
+   */
   adelantoDe(precio: Monto): Monto {
-    const centimos = Math.round((precio.centimos * this.valor) / MAXIMO);
-    return Monto.desdeCentimos(Math.max(1, centimos));
+    const exacto = Math.floor((precio.centimos * this.valor) / MAXIMO);
+    const redondeado = Monto.desdeCentimos(exacto).haciaAbajo().centimos;
+    return Monto.desdeCentimos(
+      Math.min(precio.centimos, Math.max(MONEDA_MAS_CHICA, redondeado)),
+    );
   }
 
   igualA(otro: PorcentajeDeAdelanto): boolean {

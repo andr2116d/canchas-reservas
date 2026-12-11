@@ -8,12 +8,14 @@ export interface EleccionDeDevolucion {
 
 export const ELEGIR_FORMA = "Elige cómo recibir la devolución.";
 
+export type OpcionesDeMedios = Pick<PrevisionDeCancelacion, "formas" | "aSusMedios">;
+
 /** Lo que no vuelve solo: crédito o recepción, entre las formas que da la regla. */
-export const formasDelResto = (prevision: PrevisionDeCancelacion): FormaDeDevolucion[] =>
+export const formasDelResto = (prevision: OpcionesDeMedios): FormaDeDevolucion[] =>
   prevision.formas.filter((forma): forma is FormaDeDevolucion => forma !== "A_SUS_MEDIOS");
 
 /** Si a los medios queda algo que no vuelve solo (QR, pagos en el local, crédito usado). */
-export const quedaUnResto = (prevision: PrevisionDeCancelacion) => (prevision.aSusMedios ?? []).some(({ vuelveSolo }) => !vuelveSolo);
+export const quedaUnResto = (prevision: OpcionesDeMedios) => (prevision.aSusMedios ?? []).some(({ vuelveSolo }) => !vuelveSolo);
 
 /** Devolver a los medios va marcado si se ofrece; si hay una sola forma, esa. */
 export function formaPorDefecto(prevision: PrevisionDeCancelacion): FormaDeRecibir | undefined {

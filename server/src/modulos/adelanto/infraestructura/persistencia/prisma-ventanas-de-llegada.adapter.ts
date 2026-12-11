@@ -7,19 +7,22 @@ import {
   COLUMNAS_DEL_AUTOR,
   nombreDelAutor,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
-import type { VentanasDeLlegada } from '../../dominio/ventanas-de-llegada.repository';
-import {
-  type VentanaDeLlegada,
-  VENTANA_INICIAL,
-} from '../../dominio/ventana-de-llegada';
+import type { VentanaDeLlegada } from '../../dominio/ventana-de-llegada';
+import type {
+  DecidirVentana,
+  VentanasDeLlegada,
+} from '../../dominio/ventanas-de-llegada.repository';
 
-const MAS_RECIENTE_PRIMERO = [
-  { guardadoEn: 'desc' },
-  { id: 'desc' },
-] satisfies Prisma.VentanaDeLlegadaOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.VentanaDeLlegadaOrderByWithRelationInput;
 
+/** Versiones de la ventana de llegada sobre PostgreSQL. Solo se agregan: la base impide editarlas. */
 @Injectable()
 export class PrismaVentanasDeLlegadaAdapter implements VentanasDeLlegada {
   constructor(
@@ -29,40 +32,52 @@ export class PrismaVentanasDeLlegadaAdapter implements VentanasDeLlegada {
 
   async historial() {
     const filas = await this.prisma.ventanaDeLlegada.findMany({
-      orderBy: MAS_RECIENTE_PRIMERO,
+      orderBy: LA_ULTIMA_PRIMERO,
       include: { guardadoPor: { select: COLUMNAS_DEL_AUTOR } },
       take: 20,
     });
     return filas.map(
-      ({ minutosAntes, minutosDespues, guardadoEn, guardadoPor }) => ({
+      ({ id, minutosAntes, minutosDespues, guardadoEn, guardadoPor }) => ({
         minutosAntes,
         minutosDespues,
+        version: id,
         guardadaEn: guardadoEn,
         guardadaPor: nombreDelAutor(this.cifrador, guardadoPor),
       }),
     );
   }
 
-  guardar(
-    datos: VentanaDeLlegada,
-    guardadoPorId: number,
-    guardadoEn: Date,
+  async guardarSegun(
+    decidir: DecidirVentana,
+    autor: { id: number; en: Date },
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('ventana_de_llegada'))::text`;
-      const anterior =
-        (await tx.ventanaDeLlegada.findFirst({
-          orderBy: MAS_RECIENTE_PRIMERO,
-        })) ?? VENTANA_INICIAL;
-      if (
-        datos.minutosAntes === anterior.minutosAntes &&
-        datos.minutosDespues === anterior.minutosDespues
-      )
-        return false;
-      await tx.ventanaDeLlegada.create({
-        data: { ...datos, guardadoEn, guardadoPorId },
-      });
-      return true;
-    });
+    const { cambio } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'ventana_de_llegada',
+        ultima: (tx) =>
+          tx.ventanaDeLlegada.findFirst({ orderBy: LA_ULTIMA_PRIMERO }),
+        agregar: (tx, ventana: VentanaDeLlegada) =>
+          tx.ventanaDeLlegada.create({
+            data: {
+              minutosAntes: ventana.minutosAntes,
+              minutosDespues: ventana.minutosDespues,
+              guardadoPorId: autor.id,
+              guardadoEn: autor.en,
+            },
+          }),
+      },
+      (fila) =>
+        decidir(
+          fila && {
+            id: fila.id,
+            ventana: {
+              minutosAntes: fila.minutosAntes,
+              minutosDespues: fila.minutosDespues,
+            },
+          },
+        ),
+    );
+    return cambio;
   }
 }

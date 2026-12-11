@@ -1,5 +1,5 @@
-import type { ReglaDeCancelacion } from '../../../src/modulos/cancelacion/dominio/regla-de-cancelacion';
 import type {
+  DecidirRegla,
   ReglaDeCancelacionRepository,
   VersionDeLaRegla,
 } from '../../../src/modulos/cancelacion/dominio/regla-de-cancelacion.repository';
@@ -16,20 +16,17 @@ export class EnMemoriaReglaDeCancelacionRepository implements ReglaDeCancelacion
     return Promise.resolve([...this.versiones].reverse());
   }
 
-  async guardarSiCambia(
-    regla: ReglaDeCancelacion,
-    guardadaPorId: number,
-    guardadaEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDeLaRegla }> {
+  async guardarSegun(decidir: DecidirRegla, autor: { id: number; en: Date }) {
     const actual = await this.vigente();
-    if (actual?.regla.igualA(regla)) return { cambio: false, version: actual };
+    const regla = decidir(actual);
+    if (!regla) return { cambio: false, vigente: actual };
     const version = {
       id: this.versiones.length + 1,
       regla,
-      guardadaEn,
-      guardadaPor: `Administración ${guardadaPorId}`,
+      guardadaEn: autor.en,
+      guardadaPor: `Administración ${autor.id}`,
     };
     this.versiones.push(version);
-    return { cambio: true, version };
+    return { cambio: true, vigente: version };
   }
 }

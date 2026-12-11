@@ -2,6 +2,7 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { quitarTarifaDe } from "./base-de-pruebas";
 import { registrarPorApi } from "./jugador-de-prueba";
 import { entrarComoAdministrador } from "./sesiones-de-prueba";
+import { guardarRegla, tieneVersiones } from "./reglas-de-prueba";
 
 const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DOMINGO"];
 const CANCHAS = [
@@ -19,7 +20,7 @@ const FORMATO_DE_LIMA = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Li
 export const fechaDeLima = (dias = 0) => FORMATO_DE_LIMA.format(new Date(Date.now() + dias * 24 * 60 * 60 * 1000));
 
 async function guardar(pagina: Page, metodo: "put" | "post", ruta: string, datos: object) {
-  const respuesta = await pagina.request[metodo](ruta, { data: datos });
+  const respuesta = metodo === "put" && tieneVersiones(ruta) ? await guardarRegla(pagina.request, ruta, datos) : await pagina.request[metodo](ruta, { data: datos });
   expect(respuesta.ok(), `${ruta} respondió ${respuesta.status()}`).toBe(true);
   return respuesta;
 }
@@ -56,7 +57,7 @@ export async function prepararElLocal(navegador: Browser): Promise<CanchasDelLoc
     dias: DIAS.map((dia) => ({ dia, abierto: true, abre: "00:30", cierra: "23:30" })),
   });
   await guardar(admin, "put", "/api/tarifas/FUTBOL_5", { precioDia: "60", precioNoche: "80", duracionDelTurno: "1", ofreceTurnoCorto: false });
-  await guardar(admin, "put", "/api/adelanto", { porcentaje: "50" });
+  expect((await guardarRegla(admin.request, "/api/adelanto", { porcentaje: "50" })).ok()).toBe(true);
   await quitarTarifaDe("futbol_7");
   const canchas = await prepararCanchas(admin);
   await contexto.close();

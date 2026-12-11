@@ -29,8 +29,13 @@ describe('Regla de cancelación', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (datos: object = DEL_NEGOCIO) =>
-    api().put('/api/cancelacion/regla').send(datos);
+  const definir = (
+    datos: object = DEL_NEGOCIO,
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put('/api/cancelacion/regla')
+      .send({ ...datos, versionLeida });
 
   it('el administrador define la regla y queda una versión con quién la guardó', async () => {
     const { body } = await definir().set('Cookie', administrador).expect(200);
@@ -42,16 +47,40 @@ describe('Regla de cancelación', () => {
       porcentaje: 100,
       ofreceCredito: true,
     });
+    expect(body.vigente.version).toEqual(expect.any(Number));
     expect(await prisma.rangoDeCancelacion.count()).toBe(3);
   });
 
-  it('guardar lo mismo, aunque sea al mismo tiempo, no crea otra versión; un cambio sí', async () => {
-    await Promise.all(
-      Array.from({ length: 5 }, () => definir().set('Cookie', administrador)),
-    );
-    await definir({
+  it('no pisa la regla que otra persona guardó: responde 409 con la vigente para todo el formulario', async () => {
+    const { body: otra } = await definir()
+      .set('Cookie', administrador)
+      .expect(200);
+
+    const { body } = await definir({
       rangos: [{ desdeHoras: '0', porcentaje: '100', ofreceCredito: false }],
     })
+      .set('Cookie', administrador)
+      .expect(409);
+
+    expect(body.mensaje).toBe(
+      'La regla de cancelación cambió mientras se editaba: ahora devuelve el 100 % desde 2 h, el 50 % desde 1 h y el 0 % desde 0 h. Revísala y guarda otra vez.',
+    );
+    expect(body.errores).toEqual({});
+    expect(body.datos.version).toBe(otra.vigente.version);
+    expect(body.datos.rangos).toHaveLength(3);
+    expect(await prisma.reglaDeCancelacion.count()).toBe(1);
+  });
+
+  it('guardar lo mismo, aunque sea al mismo tiempo, no crea otra versión; un cambio sí', async () => {
+    const iguales = await Promise.all(
+      Array.from({ length: 5 }, () => definir().set('Cookie', administrador)),
+    );
+    await definir(
+      {
+        rangos: [{ desdeHoras: '0', porcentaje: '100', ofreceCredito: false }],
+      },
+      iguales[0].body.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
 
@@ -124,6 +153,14 @@ describe('Regla de cancelación', () => {
     await definir({ ...DEL_NEGOCIO, activa: false })
       .set('Cookie', administrador)
       .expect(400);
+    const sinVersion = await api()
+      .put('/api/cancelacion/regla')
+      .send(DEL_NEGOCIO)
+      .set('Cookie', administrador)
+      .expect(400);
+    expect(sinVersion.body.errores.versionLeida).toBe(
+      'La versión que se editó no es válida. Recarga la página.',
+    );
     await api()
       .post('/api/cancelacion/simulacion')
       .send({

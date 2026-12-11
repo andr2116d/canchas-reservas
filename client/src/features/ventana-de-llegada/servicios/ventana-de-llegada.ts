@@ -4,6 +4,8 @@ export interface LimitesDeLlegada {
 }
 
 export interface VersionDeLlegada extends LimitesDeLlegada {
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: string;
   guardadaPor: string;
 }

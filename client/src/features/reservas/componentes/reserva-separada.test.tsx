@@ -246,4 +246,25 @@ describe("ReservaSeparada", () => {
 
     expect(screen.getByRole("img", { name: "QR para pagar S/ 40.00" })).toHaveAttribute("src", "/api/reservas/7K3Q9X/pago/qr?vez=0");
   });
+
+  it("con varios turnos muestra el desglose hora por hora en el detalle y marca si alguno fue liberado", () => {
+    const turnos = [
+      { desde: "19:00", hasta: "20:00", precio: "80.00", adelanto: "40.00" },
+      { desde: "20:00", hasta: "21:00", precio: "80.00", adelanto: "40.00", liberado: true as const },
+    ];
+    const { rerender } = render(
+      <ReservaSeparada reserva={miReservaDePrueba({ estado: "CONFIRMADA", venceEn: null, acciones: [], desde: "19:00", hasta: "21:00", turnos })} />,
+      { wrapper: ProveedorDeAvisos },
+    );
+
+    const lista = screen.getByRole("list", { name: "Detalle por turno" });
+    expect(lista).toHaveTextContent("19:00–20:00");
+    expect(lista).toHaveTextContent("20:00–21:00");
+    expect(lista).toHaveTextContent("Liberado");
+
+    rerender(
+      <ReservaSeparada reserva={miReservaDePrueba({ estado: "FINALIZADA", venceEn: null, acciones: [], desde: "19:00", hasta: "21:00", turnos })} />,
+    );
+    expect(screen.getByRole("list", { name: "Detalle por turno" })).toHaveTextContent("Liberado");
+  });
 });

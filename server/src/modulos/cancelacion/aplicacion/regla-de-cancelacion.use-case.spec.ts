@@ -1,6 +1,7 @@
 import { EnMemoriaReglaDeCancelacionRepository } from '../../../../test/cancelacion/dobles/en-memoria-regla-de-cancelacion.repository';
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import type { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
+import { ReglaCambioMientrasSeEditabaError } from '../dominio/guardado-de-la-regla';
 import { ConsultarReglaDeCancelacionUseCase } from './consultar-regla-de-cancelacion.use-case';
 import { DefinirReglaDeCancelacionUseCase } from './definir-regla-de-cancelacion.use-case';
 import { SimularCancelacionUseCase } from './simular-cancelacion.use-case';
@@ -38,7 +39,7 @@ describe('Definir la regla de cancelación', () => {
     const { definir, reglas, reloj } = preparar();
 
     const { cambio, vigente } = await definir.ejecutar(
-      { rangos: DEL_NEGOCIO },
+      { rangos: DEL_NEGOCIO, versionLeida: null },
       ADMINISTRADOR,
     );
 
@@ -53,15 +54,73 @@ describe('Definir la regla de cancelación', () => {
 
   it('guardar los mismos valores no crea otra versión', async () => {
     const { definir, reglas } = preparar();
-    await definir.ejecutar({ rangos: DEL_NEGOCIO }, ADMINISTRADOR);
+    await definir.ejecutar(
+      { rangos: DEL_NEGOCIO, versionLeida: null },
+      ADMINISTRADOR,
+    );
 
     const { cambio } = await definir.ejecutar(
-      { rangos: [...DEL_NEGOCIO].reverse() },
+      { rangos: [...DEL_NEGOCIO].reverse(), versionLeida: null },
       ADMINISTRADOR,
     );
 
     expect(cambio).toBe(false);
     expect(reglas.versiones).toHaveLength(1);
+  });
+
+  it('la vista dice la versión sobre la que se edita', async () => {
+    const { definir } = preparar();
+
+    const { vigente } = await definir.ejecutar(
+      { rangos: DEL_NEGOCIO, versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    expect(vigente.version).toBe(1);
+  });
+
+  it('no pisa la regla que otra persona guardó mientras se editaba y dice cuál rige', async () => {
+    const { definir, reglas } = preparar();
+    await definir.ejecutar(
+      { rangos: DEL_NEGOCIO, versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    const rechazo = definir.ejecutar(
+      {
+        rangos: [{ desdeHoras: '0', porcentaje: '100', ofreceCredito: false }],
+        versionLeida: null,
+      },
+      ADMINISTRADOR,
+    );
+
+    await expect(rechazo).rejects.toThrow(ReglaCambioMientrasSeEditabaError);
+    await expect(rechazo).rejects.toMatchObject({
+      message:
+        'La regla de cancelación cambió mientras se editaba: ahora devuelve el 100 % desde 2 h, el 50 % desde 1 h y el 0 % desde 0 h. Revísala y guarda otra vez.',
+      errores: {},
+      datos: {
+        version: 1,
+        rangos: [
+          { desdeHoras: 2, porcentaje: 100, ofreceCredito: true },
+          { desdeHoras: 1, porcentaje: 50, ofreceCredito: false },
+          { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },
+        ],
+      },
+    });
+    expect(reglas.versiones).toHaveLength(1);
+  });
+
+  it('una versión leída que no existe, sin regla guardada, pide recargar', async () => {
+    const { definir } = preparar();
+
+    await expect(
+      definir.ejecutar({ rangos: DEL_NEGOCIO, versionLeida: 3 }, ADMINISTRADOR),
+    ).rejects.toMatchObject({
+      message:
+        'La regla de cancelación cambió mientras se editaba: ya no hay una guardada. Recarga la página.',
+      datos: { version: null, rangos: null },
+    });
   });
 
   it('no guarda una regla inválida y dice qué rango corregir', async () => {
@@ -73,6 +132,7 @@ describe('Definir la regla de cancelación', () => {
           rangos: [
             { desdeHoras: '-2', porcentaje: '100', ofreceCredito: false },
           ],
+          versionLeida: null,
         },
         ADMINISTRADOR,
       ),
@@ -103,10 +163,14 @@ describe('Consultar la regla de cancelación', () => {
 
   it('trae la vigente y las anteriores, de la más reciente a la más antigua', async () => {
     const { definir, consultar } = preparar();
-    await definir.ejecutar({ rangos: DEL_NEGOCIO }, ADMINISTRADOR);
+    await definir.ejecutar(
+      { rangos: DEL_NEGOCIO, versionLeida: null },
+      ADMINISTRADOR,
+    );
     await definir.ejecutar(
       {
         rangos: [{ desdeHoras: '0', porcentaje: '100', ofreceCredito: false }],
+        versionLeida: 1,
       },
       ADMINISTRADOR,
     );

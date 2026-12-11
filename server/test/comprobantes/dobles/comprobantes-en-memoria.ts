@@ -34,19 +34,58 @@ export class ComprobantesEnMemoria implements Comprobantes {
   cobrosSinComprobante() {
     return Promise.resolve(
       this.cobros.filter(
-        ({ intentoId }) =>
-          !this.guardados.some((c) => c.intentoDePagoId === intentoId),
+        ({ intentoId, pagoId }) =>
+          !this.guardados.some(
+            (c) =>
+              (intentoId != null && c.intentoDePagoId === intentoId) ||
+              (pagoId != null && c.pagoId === pagoId),
+          ),
       ),
     );
+  }
+
+  pagoPresencialSinComprobante(pagoId: number) {
+    const encontrado = this.cobros.find(
+      (c) =>
+        c.pagoId === pagoId && !this.guardados.some((g) => g.pagoId === pagoId),
+    );
+    return Promise.resolve(encontrado ?? null);
   }
 
   devolucionesSinNota() {
     return Promise.resolve(
       this.devoluciones.filter(
-        ({ devolucionId }) =>
-          !this.guardados.some((c) => c.devolucionEnLineaId === devolucionId),
+        ({ devolucionId, devolucionEntregadaId, devolucionDeRecorteId }) =>
+          !this.guardados.some(
+            (c) =>
+              (devolucionId != null && c.devolucionEnLineaId === devolucionId) ||
+              (devolucionEntregadaId != null &&
+                c.devolucionEntregadaId === devolucionEntregadaId) ||
+              (devolucionDeRecorteId != null &&
+                c.devolucionDeRecorteId === devolucionDeRecorteId),
+          ),
       ),
     );
+  }
+
+  devolucionPresencialSinNota(origen: {
+    entregadaId?: number;
+    recorteId?: number;
+  }) {
+    const encontrado = this.devoluciones.find(
+      (d) =>
+        (origen.entregadaId != null &&
+          d.devolucionEntregadaId === origen.entregadaId &&
+          !this.guardados.some(
+            (g) => g.devolucionEntregadaId === origen.entregadaId,
+          )) ||
+        (origen.recorteId != null &&
+          d.devolucionDeRecorteId === origen.recorteId &&
+          !this.guardados.some(
+            (g) => g.devolucionDeRecorteId === origen.recorteId,
+          )),
+    );
+    return Promise.resolve(encontrado ?? null);
   }
 
   guardar(

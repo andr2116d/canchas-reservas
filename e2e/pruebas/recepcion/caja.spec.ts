@@ -5,6 +5,8 @@ import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { altaPorRecepcion, reservarPorRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
+import { conDetallePorTurno } from "../../soporte/cancelacion-en-la-base";
 
 const propia = "/api/recepcion/caja";
 const todas = "/api/administracion/caja/cierres";
@@ -20,9 +22,7 @@ test.beforeAll(async ({ browser }) => {
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const regla = await administracion.request.put("/api/cancelacion/regla", {
-    data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] },
-  });
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
   expect(regla.status(), await regla.text()).toBe(200);
   const respuesta = await administracion.request.post("/api/canchas", {
     data: { canchas: [{ nombre: `Caja ${randomUUID().slice(0, 8)}`, tipo: "FUTBOL_5",
@@ -111,11 +111,11 @@ test("2. incluye cobros y devoluciones entregadas y excluye el crédito y lo pen
   await agregarPago(dinero, "material", "efectivo", "5");
   await enLaBase(async (db) => {
     await db.query(
-      `INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
+      conDetallePorTurno(`INSERT INTO cancelacion_de_reserva (reserva_id, cancelada_en, cancelada_por_id, minutos_de_anticipacion,
          desde_horas, porcentaje, pagado, devolucion_en_dinero, devolucion_en_credito, retenido, motivo)
        SELECT id, now(), $3, 0, 0, 100, 30, CASE WHEN codigo = $1 THEN 30 ELSE 0 END,
          CASE WHEN codigo = $2 THEN 30 ELSE 0 END, 0, 'a_pedido_del_cliente'
-       FROM reserva WHERE codigo IN ($1, $2)`, [dinero, credito, titular.id],
+       FROM reserva WHERE codigo IN ($1, $2)`), [dinero, credito, titular.id],
     );
     await db.query(
       `INSERT INTO devolucion_entregada (reserva_id, monto, metodo, entregada_por_id, entregada_en)

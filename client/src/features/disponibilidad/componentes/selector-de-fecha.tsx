@@ -13,7 +13,7 @@ interface SelectorDeFechaProps {
 }
 
 const FLECHA =
-  "grid size-11 max-[359px]:size-10 place-items-center rounded-xl text-xl font-bold text-botella transition-colors hover:bg-tiza " +
+  "selector-de-fecha__flecha grid size-11 max-[359px]:size-10 place-items-center rounded-xl text-xl font-bold text-botella transition-colors hover:bg-tiza " +
   "focus-visible:outline-2 focus-visible:outline-botella disabled:cursor-not-allowed disabled:text-linea disabled:hover:bg-transparent";
 
 /** Días de hoy a la última fecha que se puede consultar: siete a la vista, cinco en el celular. */
@@ -28,10 +28,10 @@ export function SelectorDeFecha({ fecha, hoy, ultimaFecha, alElegir }: SelectorD
   const mover = (paso: number) => setInicio(limitar(inicio + paso));
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <div role="group" aria-label="Fecha" className="vidrio-claro flex max-w-full items-center gap-0.5 rounded-2xl p-1">
+    <div className="selector-de-fecha flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div role="group" aria-label="Fecha" className="selector-de-fecha__tira vidrio-claro flex max-w-full items-center gap-0.5 rounded-2xl p-1">
         <button type="button" aria-label="Días anteriores" disabled={inicio === 0} onClick={() => mover(-aLaVista)} className={FLECHA}>‹</button>
-        <div className="flex gap-0.5">
+        <div className="selector-de-fecha__dias flex gap-0.5">
           {visibles.map((dia) => (
             <button
               key={dia}
@@ -39,16 +39,16 @@ export function SelectorDeFecha({ fecha, hoy, ultimaFecha, alElegir }: SelectorD
               aria-pressed={dia === fecha}
               aria-label={diaLargo(dia)}
               onClick={() => alElegir(dia)}
-              className="group grid w-12 max-[359px]:w-10 justify-items-center rounded-xl py-1 transition-colors hover:bg-tiza focus-visible:outline-2 focus-visible:outline-botella aria-pressed:bg-cancha aria-pressed:text-papel aria-pressed:hover:bg-cancha"
+              className="selector-de-fecha__dia group grid w-12 max-[359px]:w-10 justify-items-center rounded-xl py-1 transition-colors hover:bg-tiza focus-visible:outline-2 focus-visible:outline-botella aria-pressed:bg-cancha aria-pressed:text-papel aria-pressed:hover:bg-cancha"
             >
-              <span className="text-[0.7rem] font-semibold text-grava capitalize group-aria-pressed:text-capitan">{nombreCorto(dia, hoy)}</span>
+              <span className="selector-de-fecha__nombre text-[0.7rem] font-semibold text-grava capitalize group-aria-pressed:text-capitan">{nombreCorto(dia, hoy)}</span>
               <span className="font-titular text-2xl leading-none font-extrabold tabular-nums">{numeroDelDia(dia)}</span>
             </button>
           ))}
         </div>
         <button type="button" aria-label="Días siguientes" disabled={inicio + aLaVista >= dias.length} onClick={() => mover(aLaVista)} className={FLECHA}>›</button>
       </div>
-      <p className="text-sm text-grava">
+      <p className="selector-de-fecha__limite text-sm text-grava">
         {nombreDelMes(visibles[0])} · puedes ver hasta el {diaLargo(ultimaFecha).replace(/^\S+ /, "")}
       </p>
     </div>

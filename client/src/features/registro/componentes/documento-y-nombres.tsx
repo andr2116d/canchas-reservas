@@ -22,7 +22,7 @@ const BLOQUEADO = "read-only:cursor-default read-only:bg-tiza read-only:pr-10";
 /** Lo que dice la búsqueda del DNI, anunciado al cambiar. */
 function EstadoDeLaBusqueda({ estado }: { estado: EstadoDeLaConsulta }) {
   return (
-    <p aria-live="polite" className="-mt-2 text-sm text-grava">
+    <p aria-live="polite" className="-mt-1 text-sm text-grava">
       {estado === "consultando" ? <TextoDeEnvio enviando texto="" textoAlEnviar="Buscando tus nombres…" /> : MENSAJES[estado]}
     </p>
   );
@@ -51,9 +51,9 @@ const candado = (
 
 /** Los nombres y apellidos; bloqueados, llevan un candado y dicen de dónde salen. */
 function NombresDelDocumento({ bloqueados }: { bloqueados: boolean }) {
-  const comunes = { maxLength: LARGOS.nombre, readOnly: bloqueados, className: BLOQUEADO, accesorio: bloqueados ? candado : undefined, placeholder: bloqueados ? "Se llenan con tu DNI" : undefined };
+  const comunes = { maxLength: LARGOS.nombre, readOnly: bloqueados, className: BLOQUEADO, accesorio: bloqueados ? candado : undefined, placeholder: bloqueados ? "Del DNI" : undefined };
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
       <CampoDeTexto nombre="nombres" etiqueta="Nombres" autoComplete="given-name" {...comunes} />
       <CampoDeTexto nombre="apellidos" etiqueta="Apellidos" autoComplete="family-name" {...comunes} />
     </div>
@@ -63,11 +63,11 @@ function NombresDelDocumento({ bloqueados }: { bloqueados: boolean }) {
 /** Qué pasa después con la cuenta: a la vista, sin competir con el formulario. */
 function AvisoDeLaValidacion() {
   return (
-    <p className="flex gap-3 rounded-xl bg-capitan/25 px-4 py-3 text-sm text-tinta">
+    <p className="flex gap-2.5 rounded-xl bg-capitan/25 px-3 py-2 text-sm leading-snug text-tinta">
       <TrazoDelRegistro nombre="documento" className="mt-0.5 size-5 shrink-0 text-botella" />
       <span>
         <strong className="font-semibold">Tu cuenta se valida en el local.</strong>{" "}
-        La primera vez que vengas a jugar, muestra tu DNI en recepción para confirmar que eres tú. Solo lo miran: no lo copian.
+        Muestra tu documento en recepción la primera vez que juegues. Solo lo revisan, sin copiarlo.
       </span>
     </p>
   );
@@ -81,8 +81,8 @@ export function DocumentoYNombres({ consulta }: { consulta: ReturnType<typeof us
   const { estado, nombresBloqueados, corrigiendo, setCorrigiendo, desafio } = consulta;
 
   return (
-    <div className="flex flex-col gap-4">
-      <CamposDelDocumento enFila />
+    <div className="flex flex-col gap-2.5 sm:gap-3">
+      <CamposDelDocumento enFila className="documento-en-registro" />
       <EstadoDeLaBusqueda estado={estado} />
       <NombresDelDocumento bloqueados={nombresBloqueados} />
       {estado === "encontrado" && <CasillaParaCorregir marcada={corrigiendo} alCambiar={setCorrigiendo} />}

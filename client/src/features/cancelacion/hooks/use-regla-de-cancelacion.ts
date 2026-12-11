@@ -1,12 +1,9 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-server";
-import { useAvisar } from "@/compartido/ui/avisos-flotantes";
-import { type MensajesDeGuardado, mensajeDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
+import { useEffect } from "react";
+import { useFieldArray, useWatch } from "react-hook-form";
+import type { MensajesDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
+import { useFormularioDeVersion } from "@/compartido/formulario/use-formulario-de-version";
 import { useReglaEnEdicion } from "../componentes/proveedor-de-la-regla";
 import { type DatosDeLaRegla, esquemaDeLaRegla } from "../esquemas/regla.schema";
 import { guardarRegla } from "../servicios/cancelacion.api";
@@ -28,29 +25,17 @@ function usePublicarRangos(valores: DatosDeLaRegla) {
   }, [clave, publicarRangos]);
 }
 
-/** Edita la regla de cancelación: agrega, quita y ordena rangos, y la guarda. */
+/** Edita la regla de cancelación sobre su versión vigente: agrega, quita y ordena rangos, y la guarda. */
 export function useReglaDeCancelacion(consultada: ReglaConsultada) {
-  const router = useRouter();
-  const avisar = useAvisar();
-  const [errorGeneral, setErrorGeneral] = useState<string>();
-  const formulario = useForm<DatosDeLaRegla>({
-    resolver: zodResolver(esquemaDeLaRegla),
-    mode: "onTouched",
-    defaultValues: { rangos: rangosDelFormulario(consultada) },
+  const { formulario, enviar, errorGeneral } = useFormularioDeVersion({
+    esquema: esquemaDeLaRegla,
+    valoresIniciales: { rangos: rangosDelFormulario(consultada) },
+    guardar: guardarRegla,
+    mensajes: MENSAJES,
+    version: consultada.vigente?.version ?? null,
   });
   const { fields, insert, remove } = useFieldArray({ control: formulario.control, name: "rangos" });
   usePublicarRangos(useWatch({ control: formulario.control }) as DatosDeLaRegla);
-
-  const enviar = formulario.handleSubmit(async (datos) => {
-    setErrorGeneral(undefined);
-    const resultado = await guardarRegla(datos);
-    if (resultado.tipo === "guardada") {
-      avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
-      router.refresh();
-    } else {
-      setErrorGeneral(atenderRechazo(formulario, resultado));
-    }
-  });
 
   return {
     formulario,

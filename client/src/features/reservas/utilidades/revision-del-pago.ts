@@ -3,8 +3,7 @@ import type { ResultadoDelPlan } from "../hooks/cobrar-plan";
 import type { PlanElegido } from "../hooks/use-plan-elegido";
 import type { VistaDelPago } from "../servicios/pago.api";
 import { errorDelCorreoDelPago, pideOtroCorreo } from "./correo-del-pago";
-import { erroresDeLaFactura } from "./factura-del-pago";
-import { erroresDelPlan, partesDelPlan } from "./plan-de-pago";
+import { erroresDeLaFactura } from "./comprobante-del-plan";
 import { erroresDeLaTarjeta } from "./tarjeta";
 import { erroresDeYape } from "./yape";
 
@@ -14,17 +13,14 @@ const ACEPTAR = "Acepta la regla de cancelación de esta reserva.";
 export const pagoPideOtroCorreo = (vista: VistaDelPago) => pideOtroCorreo(vista.correo, vista.largoMaximoDelCorreo);
 
 /** Los errores del plan y de los datos de cada medio elegido, con las reglas del server y de Culqi. */
-export function erroresAntesDePagar(plan: PlanElegido, datos: DatosDeLosMedios, vista: VistaDelPago): Record<string, string> {
-  const falta = vista.falta[plan.objetivo];
-  const encontrados: Record<string, string> = {};
+export function erroresAntesDePagar(plan: PlanElegido, datos: DatosDeLosMedios, vista: VistaDelPago, erroresDelReparto: Record<string, string>): Record<string, string> {
+  const encontrados = { ...erroresDelReparto };
   if (!plan.acepta) encontrados.aceptaCondiciones = ACEPTAR;
-  if (falta === "0.00") return encontrados;
-  const restantes = vista.maximoDeCobros - vista.cobrosAprobados;
-  Object.assign(encontrados, erroresDelPlan(partesDelPlan(plan.medios, plan.montos, falta), { ...vista, restantes }));
+  if (vista.falta[plan.objetivo] === "0.00") return encontrados;
   const correo = pagoPideOtroCorreo(vista) ? errorDelCorreoDelPago(plan.correo, vista.largoMaximoDelCorreo) : undefined;
   if (correo) encontrados.correo = correo;
-  Object.assign(encontrados, erroresDeLaFactura(plan.factura));
-  if (!vista.credenciales) return encontrados;
+  Object.assign(encontrados, erroresDeLaFactura(plan.comprobante, vista.invitada === true));
+  if (!vista.credenciales || vista.credenciales.formulario === "CHECKOUT_CUSTOM") return encontrados;
   if (plan.medios.includes("TARJETA")) Object.assign(encontrados, erroresDeLaTarjeta(datos.tarjeta, new Date()));
   if (plan.medios.includes("YAPE")) Object.assign(encontrados, erroresDeYape(datos.yape));
   return encontrados;

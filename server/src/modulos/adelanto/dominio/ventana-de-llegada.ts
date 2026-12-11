@@ -24,14 +24,16 @@ export function leerMinutos(valor: number): number {
 export function limitesDeLlegada(
   inicio: Date,
   ventana: VentanaDeLlegada = VENTANA_INICIAL,
+  inicioDelUltimo: Date = inicio,
 ) {
   const fecha = fechaEnLima(inicio);
+  const referenciaFinal = Math.max(inicio.getTime(), inicioDelUltimo.getTime());
   const desde = Math.max(
     inicio.getTime() - ventana.minutosAntes * 60_000,
     momentoEnLima(fecha, '00:00').getTime(),
   );
   const hasta = Math.min(
-    inicio.getTime() + ventana.minutosDespues * 60_000,
+    referenciaFinal + ventana.minutosDespues * 60_000,
     momentoEnLima(fecha, '24:00').getTime() - 1,
   );
   return { desde: new Date(desde), hasta: new Date(hasta) };

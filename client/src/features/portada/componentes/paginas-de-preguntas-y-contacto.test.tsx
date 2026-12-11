@@ -19,14 +19,37 @@ describe("PaginaDePreguntas", () => {
     expect(within(screen.getByRole("region", { name: "Pagar" })).getByText("¿Cómo pago?")).toBeInTheDocument();
   });
 
-  it("responde con las reglas que guardó administración: plazo, adelanto, llegada, cancelación y material", () => {
-    render(<PaginaDePreguntas club={{ ...club, minutosParaPagar: 20, llegada: { minutosAntes: 20, minutosDespues: 10 } }} />);
+  it("explica por qué los montos terminan en 0 y que el redondeo es a favor del jugador", () => {
+    render(<PaginaDePreguntas club={club} />);
+
+    const pagar = screen.getByRole("region", { name: "Pagar" });
+    expect(within(pagar).getByText("¿Por qué los montos terminan en 0?")).toBeInTheDocument();
+    expect(within(pagar).getByText(/no hay monedas de 1 ni de 5 céntimos/)).toHaveTextContent("en efectivo, un saldo de S/ 29.75 se paga con S/ 29.70");
+  });
+
+  it("responde con las reglas que guardó administración: plazo, adelanto, tope de turnos, llegada, cancelación y material", () => {
+    render(<PaginaDePreguntas club={{ ...club, minutosParaPagar: 20, turnosPorReserva: 5, llegada: { minutosAntes: 20, minutosDespues: 10 } }} />);
 
     expect(screen.getByText(/tienes 20 min para pagar el adelanto o el total/)).toBeInTheDocument();
-    expect(screen.getByText(/el adelanto \(el 50 % del turno\)/)).toBeInTheDocument();
+    expect(screen.getByText(/hasta 5 turnos seguidos/i)).toBeInTheDocument();
+    expect(screen.getByText(/el adelanto \(el 50 % del total\)/)).toBeInTheDocument();
     expect(screen.getByText(/desde 20 min antes hasta 10 min después del inicio/)).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveTextContent("24 horas antes o más");
     expect(screen.getByText("Balón")).toBeInTheDocument();
+  });
+
+  it("explica la reserva sin cuenta, la boleta sin documento, la cancelación hora por hora y la salida anticipada", () => {
+    render(<PaginaDePreguntas club={club} />);
+
+    expect(within(screen.getByRole("region", { name: "Reservar" })).getByText(/sin crear cuenta/i)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Pagar" })).getByText(/boleta sin documento hasta S\/ 700\.00/i)).toBeInTheDocument();
+    const cancelar = screen.getByRole("region", { name: "Cancelar y devoluciones" });
+    expect(within(cancelar).getByText(/se mide hora por hora según el inicio de cada turno/i)).toBeInTheDocument();
+    expect(within(cancelar).getByText(/cada turno quitado sigue la regla hora por hora/i)).toBeInTheDocument();
+    expect(within(cancelar).getByText(/el local puede volver a venderlos/i)).toBeInTheDocument();
+    expect(within(cancelar).getByText(/si reservaste sin cuenta, vuelve solo al medio en línea/i)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "El día del partido" })).getByText(/inicio del último turno/i)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Tu cuenta y tus datos" })).getByText(/vincular/i)).toBeInTheDocument();
   });
 
   it("lleva al Libro de Reclamaciones y a su seguimiento", () => {

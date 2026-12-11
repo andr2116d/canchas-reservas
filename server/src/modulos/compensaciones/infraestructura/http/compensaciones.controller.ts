@@ -42,6 +42,20 @@ export class CompensacionesController {
     return this.devolver.ejecutar(codigo, sesion.usuarioId, entrega);
   }
 
+  @Post('recortes/:id/devoluciones')
+  @HttpCode(200)
+  registrarDevolucionDeRecorte(
+    @Param('id') id: string,
+    @Body() entrega: CobroDto,
+    @SesionDeLaSolicitud() sesion: SesionValida,
+  ) {
+    return this.devolver.ejecutarDeRecorte(
+      Number(id),
+      sesion.usuarioId,
+      entrega,
+    );
+  }
+
   @Post(':codigo/credito')
   @HttpCode(200)
   habilitarCredito(

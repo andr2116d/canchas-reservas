@@ -2,15 +2,16 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type BaseSyntheticEvent, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useBorrador } from "@/compartido/horario/borrador";
 import type { HorarioConsultado } from "@/compartido/horario/horario";
-import { marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
+import { atenderRechazo, marcarErroresDelServer } from "@/compartido/formulario/marcar-errores-del-server";
+import { comoRechazo, useVersionLeida } from "@/compartido/formulario/use-formulario-de-version";
 import { useAvisar } from "@/compartido/ui/avisos-flotantes";
 import { type MensajesDeGuardado, mensajeDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
 import { type DatosDelFormularioDeHorario, esquemaDeHorario } from "../esquemas/horario.schema";
-import { guardarHorario, type ReservaFueraDeHorario } from "../servicios/horario.api";
+import { guardarHorario, type ReservaFueraDeHorario, type ResultadoDeGuardado } from "../servicios/horario.api";
 import { datosParaGuardar, ubicarErrores, valoresDelFormulario } from "../utilidades/datos-del-horario";
 
 const MENSAJES: MensajesDeGuardado = {
@@ -29,8 +30,9 @@ function usePublicarHorario(valores: DatosDelFormularioDeHorario) {
 }
 
 /**
- * Edita el horario de la semana y refresca la pantalla al guardar. Si deja reservas fuera,
- * las muestra y espera a que se revise el horario o se confirme guardarlo igual.
+ * Edita el horario de la semana sobre su versión vigente y refresca la pantalla al guardar. Si
+ * deja reservas fuera, las muestra y espera a que se revise o se confirme guardarlo igual; si
+ * otra persona lo cambió, lo dice y el siguiente intento va sobre la versión nueva.
  */
 export function useHorario(consultado: HorarioConsultado) {
   const router = useRouter();
@@ -39,6 +41,8 @@ export function useHorario(consultado: HorarioConsultado) {
   // Lo que se quiso guardar y las reservas que deja fuera, mientras se decide.
   const [porConfirmar, setPorConfirmar] = useState<{ valores: DatosDelFormularioDeHorario; reservas: readonly ReservaFueraDeHorario[] }>();
   const [confirmando, setConfirmando] = useState(false);
+  const versionLeida = useVersionLeida(consultado.vigente?.version ?? null);
+  const enviando = useRef(false);
   const formulario = useForm<DatosDelFormularioDeHorario>({
     resolver: zodResolver(esquemaDeHorario),
     mode: "onTouched",
@@ -46,21 +50,31 @@ export function useHorario(consultado: HorarioConsultado) {
   });
   usePublicarHorario(useWatch({ control: formulario.control }) as DatosDelFormularioDeHorario);
 
-  async function guardar(valores: DatosDelFormularioDeHorario, confirmar: boolean) {
-    setErrorGeneral(undefined);
-    const resultado = await guardarHorario(datosParaGuardar(valores), confirmar);
+  function atender(valores: DatosDelFormularioDeHorario, resultado: ResultadoDeGuardado) {
     setPorConfirmar(resultado.tipo === "reservas-fuera" ? { valores, reservas: resultado.reservas } : undefined);
-    if (resultado.tipo === "guardado") {
-      avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
+    if (resultado.tipo === "guardado" || resultado.tipo === "cambio-mientras-se-editaba") {
+      versionLeida.poner(resultado.version);
       router.refresh();
-    } else if (resultado.tipo === "datos-rechazados") {
-      marcarErroresDelServer(formulario, ubicarErrores(resultado.errores, valores));
-    } else if (resultado.tipo === "error") {
-      setErrorGeneral(resultado.mensaje);
     }
+    if (resultado.tipo === "guardado") avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
+    else if (resultado.tipo === "cambio-mientras-se-editaba") setErrorGeneral(atenderRechazo(formulario, comoRechazo(resultado)));
+    else if (resultado.tipo === "datos-rechazados") marcarErroresDelServer(formulario, ubicarErrores(resultado.errores, valores));
+    else if (resultado.tipo === "error") setErrorGeneral(resultado.mensaje);
   }
 
-  const enviar = formulario.handleSubmit((valores) => guardar(valores, false));
+  // Un guardado a la vez: el botón se desactiva recién al volver a dibujarse.
+  async function guardar(valores: DatosDelFormularioDeHorario, confirmar: boolean) {
+    if (enviando.current) return;
+    enviando.current = true;
+    setErrorGeneral(undefined);
+    const resultado = await guardarHorario(datosParaGuardar(valores), versionLeida.leer(), confirmar).finally(() => {
+      enviando.current = false;
+    });
+    atender(valores, resultado);
+  }
+
+  // La validación corre al enviar, no al dibujar: así las refs solo se leen en el evento.
+  const enviar = (evento?: BaseSyntheticEvent) => formulario.handleSubmit((valores) => guardar(valores, false))(evento);
   async function guardarIgual() {
     if (!porConfirmar || confirmando) return;
     setConfirmando(true);
@@ -68,6 +82,5 @@ export function useHorario(consultado: HorarioConsultado) {
     setConfirmando(false);
   }
 
-  const reservasFuera = porConfirmar?.reservas;
-  return { formulario, enviar, errorGeneral, reservasFuera, confirmando, guardarIgual, revisar: () => setPorConfirmar(undefined) };
+  return { formulario, enviar, errorGeneral, reservasFuera: porConfirmar?.reservas, confirmando, guardarIgual, revisar: () => setPorConfirmar(undefined) };
 }

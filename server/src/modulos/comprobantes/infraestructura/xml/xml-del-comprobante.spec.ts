@@ -106,6 +106,31 @@ describe('XML del comprobante (UBL 2.1)', () => {
     expect(xml).not.toContain('InvoiceTypeCode');
   });
 
+  it('una boleta y su nota sin documento usan el consumidor final aceptado por SUNAT Beta', () => {
+    const boleta = unaBoleta({ adquirente: null });
+    const nota = unaBoleta({
+      adquirente: null,
+      tipo: 'NOTA_DE_CREDITO',
+      serie: 'BC01',
+      nota: {
+        modifica: {
+          tipo: 'BOLETA',
+          serie: boleta.serie,
+          numero: boleta.numero,
+        },
+        motivo: '01',
+        sustento: 'Devolución de prueba',
+      },
+    });
+
+    for (const documento of [boleta, nota]) {
+      const xml = xmlDelComprobante(documento);
+      expect(xml).toContain('<cbc:ID schemeID="-">-</cbc:ID>');
+      expect(xml).toContain('<![CDATA[CONSUMIDOR FINAL]]>');
+      expect(xml).not.toContain('60994046</cbc:ID>');
+    }
+  });
+
   it('un texto no puede cerrar su sección CDATA ni romper el XML', () => {
     const xml = xmlDelComprobante(
       unaBoleta({

@@ -1,6 +1,7 @@
 import { RelojDePrueba } from '../../../../test/compartido/dobles/reloj-de-prueba';
 import { EnMemoriaPlazoDePagoRepository } from '../../../../test/plazo-de-pago/dobles/en-memoria-plazo-de-pago.repository';
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
+import { PlazoCambioMientrasSeEditabaError } from '../dominio/guardado-del-plazo';
 import { ConsultarPlazoDePagoUseCase } from './consultar-plazo-de-pago.use-case';
 import { DefinirPlazoDePagoUseCase } from './definir-plazo-de-pago.use-case';
 import { PlazoVigenteUseCase } from './plazo-vigente.use-case';
@@ -24,35 +25,91 @@ describe('Definir el plazo para pagar el adelanto', () => {
     const { definir, reloj } = preparar();
 
     const { cambio, vigente } = await definir.ejecutar(
-      { minutos: '30' },
+      { minutos: '30', versionLeida: null },
       ADMINISTRADOR,
     );
 
     expect(cambio).toBe(true);
     expect(vigente).toEqual({
       minutos: 30,
+      version: 1,
       guardadaEn: reloj.ahora(),
       guardadaPor: `Administración ${ADMINISTRADOR}`,
     });
   });
 
-  it('guardar los mismos minutos no crea otra versión', async () => {
+  it('guardar los mismos minutos no crea otra versión, aunque el formulario esté desactualizado', async () => {
     const { definir, plazos } = preparar();
-    await definir.ejecutar({ minutos: '30' }, ADMINISTRADOR);
+    await definir.ejecutar(
+      { minutos: '30', versionLeida: null },
+      ADMINISTRADOR,
+    );
 
-    const { cambio } = await definir.ejecutar(
-      { minutos: ' 30' },
+    const { cambio, vigente } = await definir.ejecutar(
+      { minutos: ' 30', versionLeida: null },
       ADMINISTRADOR,
     );
 
     expect(cambio).toBe(false);
+    expect(vigente?.version).toBe(1);
     expect(plazos.versiones).toHaveLength(1);
+  });
+
+  it('guardar los 15 minutos por defecto sin plazo guardado no crea versión', async () => {
+    const { definir, plazos } = preparar();
+
+    const { cambio, vigente } = await definir.ejecutar(
+      { minutos: '15', versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    expect(cambio).toBe(false);
+    expect(vigente).toBeNull();
+    expect(plazos.versiones).toHaveLength(0);
+  });
+
+  it('no pisa el plazo que otra persona guardó mientras se editaba', async () => {
+    const { definir, plazos } = preparar();
+    await definir.ejecutar(
+      { minutos: '45', versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    const rechazo = definir.ejecutar(
+      { minutos: '30', versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    await expect(rechazo).rejects.toThrow(PlazoCambioMientrasSeEditabaError);
+    await expect(rechazo).rejects.toMatchObject({
+      datos: { minutos: 45, version: 1 },
+    });
+    expect(plazos.versiones).toHaveLength(1);
+  });
+
+  it('sobre la versión vigente sí guarda el cambio', async () => {
+    const { definir } = preparar();
+    await definir.ejecutar(
+      { minutos: '45', versionLeida: null },
+      ADMINISTRADOR,
+    );
+
+    const { cambio, vigente } = await definir.ejecutar(
+      { minutos: '30', versionLeida: 1 },
+      ADMINISTRADOR,
+    );
+
+    expect(cambio).toBe(true);
+    expect(vigente?.version).toBe(2);
   });
 
   it('rechaza minutos fuera de rango y dice en qué campo', async () => {
     const { definir, plazos } = preparar();
 
-    const rechazo = definir.ejecutar({ minutos: '1441' }, ADMINISTRADOR);
+    const rechazo = definir.ejecutar(
+      { minutos: '1441', versionLeida: null },
+      ADMINISTRADOR,
+    );
 
     await expect(rechazo).rejects.toThrow(ReglaInvalidaError);
     await expect(rechazo).rejects.toMatchObject({
@@ -74,8 +131,11 @@ describe('Consultar el plazo para pagar', () => {
 
   it('muestra el vigente y las versiones, de la más reciente a la más antigua', async () => {
     const { definir, consultar } = preparar();
-    await definir.ejecutar({ minutos: '30' }, ADMINISTRADOR);
-    await definir.ejecutar({ minutos: '45' }, ADMINISTRADOR);
+    await definir.ejecutar(
+      { minutos: '30', versionLeida: null },
+      ADMINISTRADOR,
+    );
+    await definir.ejecutar({ minutos: '45', versionLeida: 1 }, ADMINISTRADOR);
 
     const { vigente, historial } = await consultar.ejecutar();
 
@@ -93,7 +153,10 @@ describe('El plazo que rige para una reserva nueva', () => {
 
   it('con plazo guardado es el más reciente', async () => {
     const { definir, vigente } = preparar();
-    await definir.ejecutar({ minutos: '60' }, ADMINISTRADOR);
+    await definir.ejecutar(
+      { minutos: '60', versionLeida: null },
+      ADMINISTRADOR,
+    );
 
     expect((await vigente.ejecutar()).valor).toBe(60);
   });

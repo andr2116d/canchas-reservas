@@ -40,7 +40,7 @@ describe("FinalizarTurno", () => {
 
     await usuario.click(await screen.findByRole("button", { name: "Confirmar finalización" }));
 
-    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", undefined);
+    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", { finVisto: "2026-12-06T01:00:00.000Z" });
     expect(await screen.findByRole("status")).toHaveTextContent("Reserva 7K3Q9X · Hora real de término 19:41.");
   });
 
@@ -54,7 +54,7 @@ describe("FinalizarTurno", () => {
     await usuario.keyboard("2005");
     await usuario.click(screen.getByRole("button", { name: "Confirmar finalización" }));
 
-    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", "2026-12-05T20:05:00-05:00");
+    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", { finReal: "2026-12-05T20:05:00-05:00", finVisto: "2026-12-06T01:00:00.000Z" });
   });
 
   it("si el server no cierra, dice por qué", async () => {
@@ -64,5 +64,56 @@ describe("FinalizarTurno", () => {
     await usuario.click(await screen.findByRole("button", { name: "Confirmar finalización" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("La reserva ya se finalizó.");
+  });
+
+  it("con turnos sin empezar ofrece marcar «Se fueron antes», detalla las horas que quedarán libres y avisa que no se devuelve ni se deshace", async () => {
+    const usuario = mostrar(unaRevision({
+      fin: "2026-12-06T02:00:00.000Z",
+      ahora: "2026-12-05T23:40:00.000Z",
+      turnos: [
+        { inicio: "2026-12-05T23:00:00.000Z", fin: "2026-12-06T00:00:00.000Z", sinEmpezar: false },
+        { inicio: "2026-12-06T00:00:00.000Z", fin: "2026-12-06T01:00:00.000Z", sinEmpezar: true },
+        { inicio: "2026-12-06T01:00:00.000Z", fin: "2026-12-06T02:00:00.000Z", sinEmpezar: true },
+      ],
+      turnosPorLiberar: [
+        { inicio: "2026-12-06T00:00:00.000Z", fin: "2026-12-06T01:00:00.000Z" },
+        { inicio: "2026-12-06T01:00:00.000Z", fin: "2026-12-06T02:00:00.000Z" },
+      ],
+    }));
+    vi.mocked(confirmarCierre).mockResolvedValue({
+      tipo: "aceptado",
+      cuerpo: {
+        finReal: "2026-12-05T23:41:00.000Z",
+        finalizadaEn: "2026-12-05T23:41:00.000Z",
+        turnosLiberados: [
+          { inicio: "2026-12-06T00:00:00.000Z", fin: "2026-12-06T01:00:00.000Z" },
+          { inicio: "2026-12-06T01:00:00.000Z", fin: "2026-12-06T02:00:00.000Z" },
+        ],
+      },
+    });
+
+    await usuario.click(await screen.findByRole("checkbox", { name: /Se fueron antes/i }));
+    expect(screen.getByText("Quedarán libres para otros jugadores: 19:00 – 20:00 y 20:00 – 21:00.")).toBeInTheDocument();
+    expect(screen.getByText(/No se devuelve dinero/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se puede deshacer/i)).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar que se fueron antes" }));
+
+    expect(confirmarCierre).toHaveBeenCalledWith("7K3Q9X", {
+      liberarTurnos: true,
+      liberarDesde: "2026-12-06T00:00:00.000Z",
+      finVisto: "2026-12-06T02:00:00.000Z",
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent(/Quedaron libres.*19:00 – 20:00 y 20:00 – 21:00/i);
+  });
+
+  it("si todas las horas ya empezaron no muestra la opción de liberar", async () => {
+    mostrar(unaRevision({
+      turnos: [{ inicio: "2026-12-06T00:00:00.000Z", fin: "2026-12-06T01:00:00.000Z", sinEmpezar: false }],
+      turnosPorLiberar: [],
+    }));
+
+    await screen.findByRole("button", { name: "Confirmar finalización" });
+    expect(screen.queryByRole("checkbox", { name: /Se fueron antes/i })).not.toBeInTheDocument();
   });
 });

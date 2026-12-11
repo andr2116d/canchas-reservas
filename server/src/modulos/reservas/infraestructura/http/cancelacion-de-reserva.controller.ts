@@ -1,8 +1,8 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import {
+  PermitirTitularInvitado,
   RequerirPermiso,
-  SesionDeLaSolicitud,
-  type SesionValida,
+  TitularDeLaReserva,
 } from '../../../sesiones/api-sesiones';
 import { CancelarMiReservaUseCase } from '../../aplicacion/cancelar-mi-reserva.use-case';
 import { PreverCancelacionUseCase } from '../../aplicacion/prever-cancelacion.use-case';
@@ -18,20 +18,22 @@ export class CancelacionDeReservaController {
   ) {}
 
   @Get()
+  @PermitirTitularInvitado()
   prevision(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.prever.ejecutar(sesion.usuarioId, codigo);
+    return this.prever.ejecutar(titularId, codigo);
   }
 
   @Post()
+  @PermitirTitularInvitado()
   @HttpCode(200)
   confirmar(
     @Param('codigo') codigo: string,
     @Body() pedido: CancelacionDeReservaDto,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.cancelar.ejecutar(sesion.usuarioId, codigo, pedido);
+    return this.cancelar.ejecutar(titularId, codigo, pedido);
   }
 }

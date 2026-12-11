@@ -16,6 +16,7 @@ const FECHA = { message: 'Elige una fecha del mapa.' };
 const HORA = { message: 'Elige un turno del mapa.' };
 const MONTO = { message: 'Ingresa el monto en soles.' };
 const MATERIAL = { message: 'Elige el material de la lista.' };
+const TURNOS = { message: 'Elige cuántos turnos seguidos, de 1 a 24.' };
 
 /** Consulta de `GET /api/reservas`: la página del historial; su rango lo valida el caso de uso. */
 export class MisReservasDto {
@@ -38,6 +39,12 @@ export class ResumenDeReservaDto {
   @IsString(HORA)
   @MaxLength(5, HORA)
   desde: string;
+
+  /** Cuántos turnos seguidos desde `desde`; uno si no se indica. */
+  @IsOptional()
+  @IsString(TURNOS)
+  @Matches(/^([1-9]|1\d|2[0-4])$/, TURNOS)
+  turnos?: string;
 }
 
 /** Cuerpo de `POST /api/reservas`: el turno, los montos que se mostraron y el material pedido. */
@@ -55,6 +62,14 @@ export class TurnoConMontosDto {
   @MaxLength(5, HORA)
   desde: string;
 
+  /** Cuántos turnos seguidos desde `desde`; uno si no se indica. */
+  @IsOptional()
+  @IsInt(TURNOS)
+  @Min(1, TURNOS)
+  @Max(24, TURNOS)
+  turnos?: number;
+
+  /** El total de los turnos, como se mostró. */
   @IsString(MONTO)
   @MaxLength(12, MONTO)
   precio: string;

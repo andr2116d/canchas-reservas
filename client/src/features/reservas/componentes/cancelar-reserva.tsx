@@ -8,8 +8,8 @@ import { useCancelarReserva } from "../hooks/use-cancelar-reserva";
 import { DesgloseDeCancelacion } from "@/compartido/reservas/desglose-de-cancelacion";
 
 /** «Cancelar reserva» y, en una tarjeta flotante, qué pasará con lo pagado antes de confirmar. */
-export function CancelarReserva({ codigo }: { codigo: string }) {
-  const cancelacion = useCancelarReserva(codigo);
+export function CancelarReserva({ codigo, alCancelar }: { codigo: string; alCancelar?: () => void }) {
+  const cancelacion = useCancelarReserva(codigo, alCancelar);
   const { prevision, error, enviando } = cancelacion;
   return (
     <>

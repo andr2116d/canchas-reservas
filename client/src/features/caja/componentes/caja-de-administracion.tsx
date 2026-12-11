@@ -3,6 +3,8 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ListaDePestanas } from "@/compartido/ui/lista-de-pestanas";
+import { PagosConBilletera } from "./pagos-con-billetera";
 import { SelectorDeFecha } from "@/compartido/calendario/selector-de-fecha";
 import { CampoDeTexto } from "@/compartido/formulario/campo-de-texto";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
@@ -152,7 +154,7 @@ function leerFiltros(evento: FormEvent<HTMLFormElement>) {
   };
 }
 
-export function CajaDeAdministracion() {
+function CierresDeCaja() {
   const [filtros, setFiltros] = useState({ titular: "", desde: "", hasta: "", pagina: 1 });
   const [seleccion, setSeleccion] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
@@ -192,6 +194,27 @@ export function CajaDeAdministracion() {
             irA={(pagina) => setFiltros({ ...filtros, pagina })} />
         </>
       )}
+    </div>
+  );
+}
+
+const PESTANAS = [
+  { valor: "cierres", texto: "Cierres" },
+  { valor: "billeteras", texto: "Pagos con billetera" },
+] as const;
+
+/** Permite revisar cierres y conciliar abonos recibidos por Yape o Plin. */
+export function CajaDeAdministracion() {
+  const [activa, elegir] = useState<typeof PESTANAS[number]["valor"]>("cierres");
+  return (
+    <div className="grid gap-4">
+      <ListaDePestanas etiqueta="Caja" pestanas={PESTANAS} activa={activa} alElegir={elegir} />
+      <div role="tabpanel" id="panel-cierres" aria-labelledby="pestana-cierres" hidden={activa !== "cierres"}>
+        <CierresDeCaja />
+      </div>
+      <div role="tabpanel" id="panel-billeteras" aria-labelledby="pestana-billeteras" hidden={activa !== "billeteras"}>
+        {activa === "billeteras" && <PagosConBilletera />}
+      </div>
     </div>
   );
 }

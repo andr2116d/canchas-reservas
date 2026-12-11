@@ -20,7 +20,7 @@ export function configurarApp(app: NestExpressApplication): void {
   app.setGlobalPrefix('api');
   app.useSecurityHeaders();
   app.enableCsrfProtection();
-  app.useBodyParser('json');
+  app.useBodyParser('json', { limit: '4mb' });
   app.use(cookieParser());
   app.useGlobalPipes(new TextoNoValidoPipe(), crearValidationPipe());
   app.useGlobalFilters(new ErroresHttpFilter());

@@ -95,6 +95,22 @@ describe("ArmaTuPartido", () => {
     expect(consultarMapa).toHaveBeenLastCalledWith("2026-11-28", expect.any(AbortSignal));
   });
 
+  it("al cambiar de día, no deja escoger una hora del día anterior mientras llega el mapa", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await screen.findByRole("link", { name: "Elegir cancha" });
+    const consulta = Promise.withResolvers<Awaited<ReturnType<typeof consultarMapa>>>();
+    vi.mocked(consultarMapa).mockReturnValueOnce(consulta.promise);
+    const fecha = "2026-11-28";
+    await usuario.click(within(await panel()).getByRole("button", { name: /28 de noviembre/ }));
+
+    expect(within(horas()).getByRole("button", { name: "17:00, 1 libre" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
+
+    consulta.resolve({ tipo: "consultado", mapa: mapaDePrueba({ fecha }) });
+    expect(await screen.findByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining(`fecha=${fecha}`));
+  });
+
   it("un día que el local no abre lo dice y no ofrece elegir cancha", async () => {
     mostrar(mapaDePrueba({ local: "CERRADO" }));
 
@@ -120,6 +136,20 @@ describe("ArmaTuPartido", () => {
 
     expect(await panel()).toHaveTextContent("Fútbol 7 todavía no tiene precio: pronto se podrá reservar.");
     expect(screen.queryByRole("link", { name: "Elegir cancha" })).not.toBeInTheDocument();
+  });
+
+  it("si falla la consulta de otro día, lo dice y deja volver a intentarlo", async () => {
+    const usuario = userEvent.setup();
+    mostrar();
+    await panel();
+    vi.mocked(consultarMapa).mockResolvedValueOnce({ tipo: "error", mensaje: "No hay conexión con el servidor." });
+
+    await usuario.click(await screen.findByRole("button", { name: /26 de noviembre/i }));
+
+    expect(await within(await panel()).findByRole("alert")).toHaveTextContent("No hay conexión con el servidor.");
+    vi.mocked(consultarMapa).mockResolvedValueOnce({ tipo: "consultado", mapa: mapaDePrueba({ fecha: "2026-11-26" }) });
+    await usuario.click(screen.getByRole("button", { name: "Volver a intentar" }));
+    expect(await screen.findByRole("link", { name: "Elegir cancha" })).toHaveAttribute("href", expect.stringContaining("fecha=2026-11-26"));
   });
 
   it("si no se pudo consultar lo dice dentro del panel", async () => {

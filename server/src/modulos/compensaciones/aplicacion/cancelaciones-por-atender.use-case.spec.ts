@@ -21,7 +21,7 @@ describe('Cancelaciones por atender', () => {
     expect(porEmergencia).toHaveBeenCalledWith(AHORA);
   });
 
-  it('trae cada cliente encontrado con sus reservas por jugar, sin su id', async () => {
+  it('trae cada cliente encontrado con sus reservas por jugar y si tiene cuenta web, sin su id', async () => {
     const buscar = jest.fn(() =>
       Promise.resolve([
         {
@@ -29,6 +29,7 @@ describe('Cancelaciones por atender', () => {
           nombre: 'Lucía Torres',
           tipoDocumento: 'DNI',
           numeroDocumento: '40000001',
+          tieneCuenta: true,
         },
       ]),
     );
@@ -53,6 +54,7 @@ describe('Cancelaciones por atender', () => {
             nombre: 'Lucía Torres',
             tipoDocumento: 'DNI',
             numeroDocumento: '40000001',
+            tieneCuenta: true,
           },
           proximas: [{ codigo: '7K3Q9X' }],
         },

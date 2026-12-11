@@ -1,0 +1,38 @@
+/* La vaca: un tramo por medio, del ancho de lo que pone; cambia de tamaño al escribir. */
+.barra-de-la-vaca {
+  display: flex;
+  gap: 3px;
+  height: 2.25rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+}
+
+.barra-de-la-vaca:empty {
+  background: var(--color-linea);
+}
+
+.barra-de-la-vaca span {
+  display: flex;
+  flex: var(--parte) 1 0;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: 0.7rem;
+  background: var(--color-del-medio);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: white;
+  transition: flex-grow 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.barra-de-la-vaca span[data-medio="BILLETERA"] {
+  background: var(--color-capitan);
+  color: var(--color-tinta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-de-la-vaca span {
+    transition: none;
+  }
+}

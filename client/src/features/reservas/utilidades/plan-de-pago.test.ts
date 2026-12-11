@@ -21,6 +21,13 @@ describe("partesDelPlan", () => {
   it("sin medios no hay partes", () => {
     expect(partesDelPlan([], {}, "30.00")).toEqual([]);
   });
+
+  it("si S/ 0.75 de Yape y S/ 1.00 de tarjeta superan S/ 1.50, el QR queda en cero y el plan es inválido", () => {
+    const partes = partesDelPlan(["YAPE", "TARJETA", "BILLETERA"], { YAPE: "0.75", TARJETA: "1" }, "1.50");
+
+    expect(partes.at(-1)).toEqual({ medio: "BILLETERA", monto: "0.00" });
+    expect(erroresDelPlan(partes, LIMITES)).toHaveProperty("BILLETERA");
+  });
 });
 
 describe("erroresDelPlan", () => {
@@ -51,7 +58,7 @@ describe("erroresDelPlan", () => {
   it("con Yape no pasa del máximo y con QR va de S/ 6 a S/ 500", () => {
     expect(erroresDelPlan(partesDelPlan(["YAPE"], {}, "2500.00"), LIMITES)).toEqual({ YAPE: "Con Yape se paga como máximo S/ 2000.00 por vez." });
     expect(errores(["TARJETA", "BILLETERA"], { TARJETA: "55" })).toEqual({
-      BILLETERA: "Con QR se paga desde S/ 6.00 hasta S/ 500.00. Usa tarjeta o Yape para esta parte.",
+      BILLETERA: "Con QR se paga desde S/ 6.00 hasta S/ 500.00. Ajusta el reparto o quita el QR.",
     });
   });
 });

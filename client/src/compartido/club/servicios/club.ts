@@ -69,4 +69,6 @@ export interface ClubPublico {
   minutosParaPagar: number;
   /** Desde cuántos minutos antes del inicio hasta cuántos después se hace el check-in. */
   llegada: { minutosAntes: number; minutosDespues: number };
+  /** Cuántos turnos seguidos puede tener una reserva hecha desde la web. */
+  turnosPorReserva: number;
 }

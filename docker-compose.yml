@@ -21,5 +21,20 @@ services:
     ports:
       - "${SMTP_PUERTO:-1025}:1025"
       - "${CORREO_WEB_PUERTO:-8025}:8025"
+  # Almacenamiento compatible con S3 (RustFS) para evidencias cifradas de pagos en desarrollo y pruebas.
+  evidencias:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: ${EVIDENCIAS_S3_CLAVE_ACCESO:-laprevia}
+      RUSTFS_SECRET_KEY: ${EVIDENCIAS_S3_CLAVE_SECRETA:-laprevia123}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    ports:
+      - "${S3_PUERTO:-9000}:9000"
+      - "${S3_CONSOLA_PUERTO:-9001}:9001"
+    volumes:
+      - evidencias:/data
 volumes:
   db:
+  evidencias:

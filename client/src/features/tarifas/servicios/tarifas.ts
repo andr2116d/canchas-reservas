@@ -6,6 +6,8 @@ export interface VistaDeTarifa {
   precioNoche: string;
   duracionDelTurnoHoras: number;
   ofreceTurnoCorto: boolean;
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: string;
   guardadaPor: string;
 }

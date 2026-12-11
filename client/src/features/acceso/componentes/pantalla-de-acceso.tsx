@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { EnlaceConElTurno } from "@/compartido/sesion/enlace-con-el-turno";
+import { EnlaceSinCuenta } from "@/compartido/sesion/enlace-sin-cuenta";
 import { FondoDeCancha } from "@/compartido/ui/fondo-de-cancha";
 import { TransicionDeAcceso } from "@/compartido/ui/transicion-de-acceso";
 import { AvisoDeInactividad, type ParametrosDeAcceso } from "./aviso-de-inactividad";
@@ -35,6 +36,7 @@ export function PantallaDeAcceso({ parametros }: { parametros: ParametrosDeAcces
               Crea tu cuenta de jugador
             </EnlaceConElTurno>
           </p>
+          <EnlaceSinCuenta completo />
         </TarjetaDeAcceso>
       </TransicionDeAcceso>
     </div>

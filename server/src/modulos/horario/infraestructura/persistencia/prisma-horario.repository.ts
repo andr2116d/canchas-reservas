@@ -7,10 +7,12 @@ import {
   CIFRADOR,
   type Cifrador,
 } from '../../../../compartido/aplicacion/cifrador.port';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import { DIAS_DE_LA_SEMANA } from '../../dominio/dia-de-la-semana';
 import type {
+  DecidirHorario,
   HorarioRepository,
   VersionDeHorario,
 } from '../../dominio/horario.repository';
@@ -22,11 +24,11 @@ const COMPLETO = {
   guardadoPor: { select: COLUMNAS_DEL_AUTOR },
 } as const satisfies Prisma.HorarioDeAtencionInclude;
 
-// El más reciente primero; el id desempata dos guardados en el mismo milisegundo.
-const MAS_RECIENTE_PRIMERO = [
-  { guardadoEn: 'desc' },
-  { id: 'desc' },
-] as const satisfies Prisma.HorarioDeAtencionOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.HorarioDeAtencionOrderByWithRelationInput;
 
 type FilaDeHorario = Prisma.HorarioDeAtencionGetPayload<{
   include: typeof COMPLETO;
@@ -44,7 +46,7 @@ export class PrismaHorarioRepository implements HorarioRepository {
 
   async vigente(): Promise<VersionDeHorario | undefined> {
     const fila = await this.prisma.horarioDeAtencion.findFirst({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: COMPLETO,
     });
     return fila ? this.aVersion(fila) : undefined;
@@ -52,41 +54,42 @@ export class PrismaHorarioRepository implements HorarioRepository {
 
   async historial(): Promise<VersionDeHorario[]> {
     const filas = await this.prisma.horarioDeAtencion.findMany({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: COMPLETO,
       take: LIMITE_DEL_HISTORIAL,
     });
     return filas.map((fila) => this.aVersion(fila));
   }
 
-  guardarSiCambia(
-    horario: HorarioSemanal,
-    guardadoPorId: number,
-    guardadoEn: Date,
+  async guardarSegun(
+    decidir: DecidirHorario,
+    autor: { id: number; en: Date },
     reservasFueraDeHorario: string[],
-  ): Promise<{ cambio: boolean; version: VersionDeHorario }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez: dos iguales al mismo tiempo no se duplican.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('horario_de_atencion'))::text`;
-      const actual = await tx.horarioDeAtencion.findFirst({
-        orderBy: [...MAS_RECIENTE_PRIMERO],
-        include: COMPLETO,
-      });
-      if (actual && this.aVersion(actual).horario.igualA(horario)) {
-        return { cambio: false, version: this.aVersion(actual) };
-      }
-      const creado = await tx.horarioDeAtencion.create({
-        data: {
-          minutoDeInicioDeLaNoche: horario.inicioDeLaNoche.minutos,
-          guardadoPorId,
-          guardadoEn,
-          reservasFueraDeHorario,
-          dias: { create: this.filasDeLosDias(horario) },
-        },
-        include: COMPLETO,
-      });
-      return { cambio: true, version: this.aVersion(creado) };
-    });
+  ): Promise<{ cambio: boolean; vigente: VersionDeHorario | undefined }> {
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'horario_de_atencion',
+        ultima: (tx) =>
+          tx.horarioDeAtencion.findFirst({
+            orderBy: LA_ULTIMA_PRIMERO,
+            include: COMPLETO,
+          }),
+        agregar: (tx, horario: HorarioSemanal) =>
+          tx.horarioDeAtencion.create({
+            data: {
+              minutoDeInicioDeLaNoche: horario.inicioDeLaNoche.minutos,
+              guardadoPorId: autor.id,
+              guardadoEn: autor.en,
+              reservasFueraDeHorario,
+              dias: { create: this.filasDeLosDias(horario) },
+            },
+            include: COMPLETO,
+          }),
+      },
+      (fila) => decidir(fila && this.aVersion(fila)),
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private filasDeLosDias(horario: HorarioSemanal) {
@@ -116,6 +119,7 @@ export class PrismaHorarioRepository implements HorarioRepository {
       ]),
     );
     return {
+      id: fila.id,
       horario: HorarioSemanal.restaurar(fila.minutoDeInicioDeLaNoche, dias),
       guardadoEn: fila.guardadoEn,
       guardadoPor: nombreDelAutor(this.cifrador, fila.guardadoPor),

@@ -7,10 +7,12 @@ import {
   COLUMNAS_DEL_AUTOR,
   nombreDelAutor,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import { MinutosParaPagar } from '../../dominio/minutos-para-pagar.value-object';
 import type {
+  DecidirPlazo,
   PlazoDePagoRepository,
   VersionDelPlazo,
 } from '../../dominio/plazo-de-pago.repository';
@@ -19,11 +21,11 @@ const CON_QUIEN_LO_GUARDO = {
   guardadoPor: { select: COLUMNAS_DEL_AUTOR },
 } as const satisfies Prisma.PlazoDePagoInclude;
 
-// El más reciente primero; el id desempata dos guardados en el mismo milisegundo.
-const MAS_RECIENTE_PRIMERO = [
-  { guardadoEn: 'desc' },
-  { id: 'desc' },
-] as const satisfies Prisma.PlazoDePagoOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.PlazoDePagoOrderByWithRelationInput;
 
 type FilaDelPlazo = Prisma.PlazoDePagoGetPayload<{
   include: typeof CON_QUIEN_LO_GUARDO;
@@ -41,7 +43,7 @@ export class PrismaPlazoDePagoRepository implements PlazoDePagoRepository {
 
   async vigente(): Promise<VersionDelPlazo | undefined> {
     const fila = await this.prisma.plazoDePago.findFirst({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: CON_QUIEN_LO_GUARDO,
     });
     return fila ? this.aVersion(fila) : undefined;
@@ -49,38 +51,44 @@ export class PrismaPlazoDePagoRepository implements PlazoDePagoRepository {
 
   async historial(): Promise<VersionDelPlazo[]> {
     const filas = await this.prisma.plazoDePago.findMany({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: CON_QUIEN_LO_GUARDO,
       take: LIMITE_DEL_HISTORIAL,
     });
     return filas.map((fila) => this.aVersion(fila));
   }
 
-  guardarSiCambia(
-    minutos: MinutosParaPagar,
-    guardadoPorId: number,
-    guardadoEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDelPlazo }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez: dos iguales al mismo tiempo no se duplican.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('plazo_de_pago'))::text`;
-      const actual = await tx.plazoDePago.findFirst({
-        orderBy: [...MAS_RECIENTE_PRIMERO],
-        include: CON_QUIEN_LO_GUARDO,
-      });
-      if (actual?.minutos === minutos.valor) {
-        return { cambio: false, version: this.aVersion(actual) };
-      }
-      const creado = await tx.plazoDePago.create({
-        data: { minutos: minutos.valor, guardadoPorId, guardadoEn },
-        include: CON_QUIEN_LO_GUARDO,
-      });
-      return { cambio: true, version: this.aVersion(creado) };
-    });
+  async guardarSegun(
+    decidir: DecidirPlazo,
+    autor: { id: number; en: Date },
+  ): Promise<{ cambio: boolean; vigente: VersionDelPlazo | undefined }> {
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'plazo_de_pago',
+        ultima: (tx) =>
+          tx.plazoDePago.findFirst({
+            orderBy: LA_ULTIMA_PRIMERO,
+            include: CON_QUIEN_LO_GUARDO,
+          }),
+        agregar: (tx, minutos: MinutosParaPagar) =>
+          tx.plazoDePago.create({
+            data: {
+              minutos: minutos.valor,
+              guardadoPorId: autor.id,
+              guardadoEn: autor.en,
+            },
+            include: CON_QUIEN_LO_GUARDO,
+          }),
+      },
+      (fila) => decidir(fila && this.aVersion(fila)),
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private aVersion(fila: FilaDelPlazo): VersionDelPlazo {
     return {
+      id: fila.id,
       minutos: MinutosParaPagar.restaurar(fila.minutos),
       guardadoEn: fila.guardadoEn,
       guardadoPor: nombreDelAutor(this.cifrador, fila.guardadoPor),

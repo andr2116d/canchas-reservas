@@ -32,10 +32,23 @@ describe('Atender una compensación', () => {
         monto: Monto.crear('25.00'),
         metodo: 'EFECTIVO',
         numeroOperacion: null,
+        redondeo: Monto.desdeCentimos(0),
       });
       expect(() =>
-        decidirDevolucion(pendiente, { monto: '25.01', metodo: 'EFECTIVO' }),
+        decidirDevolucion(pendiente, { monto: '25.10', metodo: 'EFECTIVO' }),
       ).toThrow(ReglaInvalidaError);
+    });
+
+    it('lo pendiente con céntimos sueltos se entrega en efectivo a 10 céntimos hacia arriba', () => {
+      const pendiente = unaCompensacion({ importe: Monto.crear('37.75') });
+
+      const devolucion = decidirDevolucion(pendiente, {
+        monto: '37.80',
+        metodo: 'EFECTIVO',
+      });
+
+      expect(devolucion.monto.enSoles()).toBe('37.75');
+      expect(devolucion.redondeo.enSoles()).toBe('0.05');
     });
 
     it('con Yape o Plin exige el número de operación', () => {

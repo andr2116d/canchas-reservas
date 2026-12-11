@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ReservaInvitadaModule } from '../reserva-invitada/reserva-invitada.module';
 import { APP_GUARD } from '@nestjs/core';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { AbrirSesionUseCase } from './aplicacion/abrir-sesion.use-case';
@@ -25,6 +26,7 @@ const DEPENDENCIAS = [SESION_REPOSITORY, GENERADOR_TOKEN_SESION, RELOJ];
 
 /** Sesiones de usuario y protección de todas las rutas privadas. */
 @Module({
+  imports: [ReservaInvitadaModule],
   controllers: [SesionesController, PanelesController, MisSesionesController],
   providers: [
     { provide: SESION_REPOSITORY, useClass: PrismaSesionRepository },

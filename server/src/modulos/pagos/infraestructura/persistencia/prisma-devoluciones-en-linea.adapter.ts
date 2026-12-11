@@ -41,7 +41,7 @@ export class PrismaDevolucionesEnLineaAdapter implements DevolucionesEnLinea {
           AND NOT EXISTS (
             SELECT 1 FROM devolucion_en_linea d WHERE d.intento_de_pago_id = i.id
           )
-        ON CONFLICT (intento_de_pago_id, motivo) DO NOTHING`;
+        ON CONFLICT (intento_de_pago_id, motivo) WHERE recorte_id IS NULL DO NOTHING`;
     });
   }
 

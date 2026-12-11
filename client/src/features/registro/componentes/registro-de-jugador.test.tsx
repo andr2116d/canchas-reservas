@@ -117,6 +117,7 @@ describe("RegistroDeJugador", () => {
       expect(screen.getByRole("heading", { name: punto })).toBeVisible();
     }
     expect(screen.getByRole("link", { name: /política de cancelaciones/i })).toHaveAttribute("href", "/legal/cancelaciones");
+    expect(screen.getByText(/redondeado a tu favor a 10 céntimos/)).toBeVisible();
   });
 
   describe("envío", () => {
@@ -170,7 +171,7 @@ describe("RegistroDeJugador", () => {
         correo: "valeria@gmail.com",
         contrasena: "pichanga10",
         dorsal: "",
-        versionLegalAceptada: "2026-12-06",
+        versionLegalAceptada: "2026-12-11",
       });
       expect(reemplazarRuta).toHaveBeenCalledWith("/inicio");
     });

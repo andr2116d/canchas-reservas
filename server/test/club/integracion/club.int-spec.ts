@@ -7,6 +7,7 @@ import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-loca
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeAdministrador } from '../../compartido/soporte/sesiones-de-prueba';
+import { guardarComo } from '../../compartido/soporte/guardar-sobre-la-vigente';
 
 describe('Lo que se muestra del club', () => {
   let app: NestExpressApplication;
@@ -25,14 +26,7 @@ describe('Lo que se muestra del club', () => {
     metodo: 'post' | 'put',
     ruta: string,
     cuerpo: object = {},
-  ) =>
-    api()
-      [metodo](ruta)
-      .set('Cookie', administrador)
-      .send(cuerpo)
-      .expect((r) => {
-        if (r.status >= 300) throw new Error(`${ruta} respondió ${r.status}`);
-      });
+  ) => guardarComo(app, administrador, [metodo, ruta, cuerpo]);
 
   it('cualquiera, sin sesión, ve las canchas operativas y los adicionales activos, sin lo desactivado', async () => {
     const { body: canchas } = await comoAdministrador('post', '/api/canchas', {
@@ -89,7 +83,10 @@ describe('Lo que se muestra del club', () => {
       duracionDelTurno: '1',
       ofreceTurnoCorto: false,
     });
-    await comoAdministrador('put', '/api/adelanto', { porcentaje: '50' });
+    await comoAdministrador('put', '/api/adelanto', {
+      porcentaje: '50',
+      versionLeida: null,
+    });
     await comoAdministrador('put', '/api/cancelacion/regla', {
       rangos: [
         { desdeHoras: '24', porcentaje: '100', ofreceCredito: true },
@@ -121,10 +118,14 @@ describe('Lo que se muestra del club', () => {
     expect(antes.minutosParaPagar).toBe(15);
     expect(antes.llegada).toEqual({ minutosAntes: 30, minutosDespues: 15 });
 
-    await comoAdministrador('put', '/api/plazo-de-pago', { minutos: '20' });
+    await comoAdministrador('put', '/api/plazo-de-pago', {
+      minutos: '20',
+      versionLeida: null,
+    });
     await comoAdministrador('put', '/api/ventana-de-llegada', {
       minutosAntes: 20,
       minutosDespues: 10,
+      versionLeida: null,
     });
 
     const despues = (await api().get('/api/club').expect(200)).body;
@@ -140,7 +141,7 @@ describe('Lo que se muestra del club', () => {
     await api()
       .put('/api/datos-del-local')
       .set('Cookie', administrador)
-      .send(unosDatosDelLocal())
+      .send({ ...unosDatosDelLocal(), versionLeida: null })
       .expect(200);
 
     const { body } = await api().get('/api/club').expect(200);

@@ -11,6 +11,7 @@ import { ComprobantesDeLaReserva } from "./comprobantes-de-la-reserva";
 import { PagosDeMiReserva } from "./pagos-de-mi-reserva";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+import { DetalleDeTurnos } from "./detalle-de-turnos";
 import { ReservaConfirmada } from "./confirmada/reserva-confirmada";
 
 
@@ -28,11 +29,19 @@ function usePagaEnLinea(reserva: MiReserva): boolean {
 
 const VOLVER = { href: "/inicio/mis-reservas", texto: "Mis reservas" };
 
+interface ReservaSeparadaProps {
+  reserva: MiReserva;
+  direccion?: string | null;
+  volver?: { href: string; texto: string };
+  sinCredito?: boolean;
+  alActualizar?: () => void;
+}
+
 /**
  * El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la
  * regla y su estado. Mientras espera el pago es el paso 3: el pago a lo ancho y el turno al costado.
  */
-export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiReserva; direccion?: string | null }) {
+export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, sinCredito = false, alActualizar }: ReservaSeparadaProps) {
   const pagaEnLinea = usePagaEnLinea(reserva);
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   // Mientras se paga, incluso con un cobro por validar, el diseño no cambia: no se pierde lo escrito.
@@ -44,21 +53,26 @@ export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiRese
         <ReservaConfirmada reserva={reserva} direccion={direccion} />
       ) : (
         <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
-          <FichaDelPartido tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha} />
+          <FichaDelPartido
+            tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta}
+            turnos={reserva.turnos?.length} cancha={reserva.cancha}
+          />
+          <DetalleDeTurnos turnos={reserva.turnos} />
         </section>
       )}
       {reserva.reubicacion && <CambioDeCancha reubicacion={reserva.reubicacion} cancha={reserva.cancha.nombre} />}
+      {reserva.soloConsulta && <p className="rounded-xl bg-tiza p-3 text-cancha">Reserva vinculada. Para hacer un cambio, acude a recepción.</p>}
       <PagosDeMiReserva reserva={reserva} />
       <ComprobantesDeLaReserva codigo={reserva.codigo} pagado={reserva.pagado} />
       {reserva.cargoPorMaterial && <CargoPorMaterial cargo={reserva.cargoPorMaterial} />}
       {/* Mientras se paga, la regla va en el pago, junto a la casilla que la acepta. */}
-      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
+      {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} turnos={reserva.turnos} sinCredito={sinCredito} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
     </>
   );
-  const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />;
+  const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} alActualizar={alActualizar} />;
   return (
     <>
-      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : confirmada ? "Nos vemos en la cancha" : "Tu reserva"} volver={VOLVER} />
+      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : confirmada ? "Nos vemos en la cancha" : "Tu reserva"} volver={volver} />
       <div className="envoltura-del-sitio pb-16">
         {pagando ? (
           <div className="reserva-en-pago">

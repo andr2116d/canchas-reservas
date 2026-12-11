@@ -166,4 +166,63 @@ describe('EmitirComprobantesUseCase', () => {
     expect(await caso.ejecutar()).toBe(0);
     expect(comprobantes.guardados).toEqual([]);
   });
+
+  it('emitirDePago firma al instante un pago presencial sin bloquear en el envío a SUNAT', async () => {
+    const presencial = unCobro({
+      intentoId: null,
+      pagoId: 55,
+      conceptos: ['SALDO'],
+      descripcionPropia: 'Reposición de material deportivo: Balón (1) (reserva LP-123)',
+    });
+    const { caso, sunat, comprobantes } = preparar(
+      new ComprobantesEnMemoria([presencial]),
+    );
+
+    expect(await caso.emitirDePago(55)).toBe(true);
+    expect(comprobantes.guardados[0]).toMatchObject({
+      pagoId: 55,
+      intentoDePagoId: null,
+      descripcion: 'Reposición de material deportivo: Balón (1) (reserva LP-123)',
+    });
+    expect(sunat.enviados).toEqual([]);
+  });
+
+  it('emite nota de crédito de una devolución entregada en recepción', async () => {
+    const modifica = {
+      id: 2,
+      tipo: 'BOLETA' as const,
+      serie: 'B001',
+      numero: 4,
+      total: Monto.crear('40'),
+      adquirente: null,
+      descripcion: 'Alquiler de Cancha 1 el 05/12/2026 de 19:00 a 20:00 (adelanto)',
+    };
+    const { caso, sunat, comprobantes } = preparar(
+      new ComprobantesEnMemoria(
+        [],
+        [
+          {
+            devolucionId: null,
+            devolucionEntregadaId: 9,
+            sustento: 'Devolución en recepción',
+            reservaId: 1,
+            monto: Monto.crear('40'),
+            modifica,
+          },
+        ],
+      ),
+    );
+
+    await caso.ejecutar();
+
+    expect(sunat.firmados[0].nota).toMatchObject({
+      motivo: '01',
+      sustento: 'Devolución en recepción',
+    });
+    expect(comprobantes.guardados[0]).toMatchObject({
+      devolucionEnLineaId: null,
+      devolucionEntregadaId: 9,
+      referenciaId: 2,
+    });
+  });
 });

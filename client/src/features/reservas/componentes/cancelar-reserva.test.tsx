@@ -18,6 +18,7 @@ const CON_TIEMPO: PrevisionDeCancelacion = {
   excedente: "0.00",
   retenido: "0.00",
   totalADevolver: "40.00",
+  turnos: [{ inicio: "2026-12-05T00:00:00.000Z", minutosDeAnticipacion: 1800, desdeHoras: 24, porcentaje: 100, anticipo: "40.00", devolucion: "40.00", retenido: "0.00" }],
 };
 const TARDE: PrevisionDeCancelacion = { ...CON_TIEMPO, desdeHoras: 0, porcentaje: 0, formas: [], devolucionDelAnticipo: "0.00", retenido: "40.00", totalADevolver: "0.00" };
 

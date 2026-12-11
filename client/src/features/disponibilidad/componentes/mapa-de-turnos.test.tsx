@@ -130,4 +130,41 @@ describe("MapaDeTurnos", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos conectar con La Previa.");
   });
+
+  it("en recepción permite alargar a varios turnos seguidos libres, resalta el bloque y lleva turnos en el enlace", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba(), "recepcion");
+
+    await usuario.click(await screen.findByRole("button", { name: /Cancha 1, de 17:00 a 18:00: libre/ }));
+    const duracion = within(tuTurno()).getByRole("group", { name: "Turnos seguidos" });
+    await usuario.click(within(duracion).getByRole("button", { name: /^2 turnos/ }));
+
+    expect(within(fila("17:00")).getByRole("button", { name: /Cancha 1, de 17:00/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(fila("18:00")).getByRole("button", { name: /Cancha 1, de 18:00/ })).toHaveAttribute("aria-pressed", "true");
+    expect(tuTurno()).toHaveTextContent("17:00–19:00");
+    expect(tuTurno()).toHaveTextContent("2 turnos seguidos");
+    expect(tuTurno()).toHaveTextContent("S/ 140.00");
+    expect(within(tuTurno()).getByRole("link", { name: "Reservar Cancha 1 · 17:00–19:00" })).toHaveAttribute(
+      "href",
+      "/recepcion/disponibilidad/reservar?cancha=1&fecha=2026-11-25&desde=17%3A00&turnos=2",
+    );
+  });
+
+  it("en recepción si una hora posterior del bloque se ocupa en vivo, recorta al tramo libre y avisa", async () => {
+    const usuario = userEvent.setup();
+    mostrar(mapaDePrueba(), "recepcion");
+    await usuario.click(await screen.findByRole("button", { name: /Cancha 1, de 17:00 a 18:00: libre/ }));
+    await usuario.click(within(tuTurno()).getByRole("button", { name: /^2 turnos/ }));
+
+    const actualizado = mapaDePrueba();
+    const tipo = actualizado.tipos[0];
+    if (tipo.estado === "CON_TURNOS") tipo.turnos[2].canchas[0].estado = "OCUPADO";
+    vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: actualizado });
+
+    await act(async () => vi.mocked(escucharCambios).mock.lastCall![0].alCambiar());
+
+    expect(await screen.findByText(/El turno de las 18:00 ya no está libre/)).toBeInTheDocument();
+    expect(tuTurno()).toHaveTextContent("17:00–18:00");
+    expect(tuTurno()).toHaveTextContent("S/ 60.00");
+  });
 });

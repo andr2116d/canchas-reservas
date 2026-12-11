@@ -8,7 +8,10 @@ interface ReservaDePrueba {
   canchaId: number;
   /** Inicio con zona, como `2026-11-27T10:00:00-05:00`. */
   inicio: string;
+  /** Lo que dura cada turno. */
   minutos?: number;
+  /** Turnos seguidos de S/ 60 con S/ 30 de adelanto cada uno; uno si no se indica. */
+  turnos?: number;
   estado?: EstadoDeReserva;
   titularId?: number;
   /** Solo para las pendientes de pago; si falta, retienen el turno hasta su inicio. */
@@ -28,7 +31,7 @@ export async function reglaDePrueba(
   autorId: number,
 ): Promise<number> {
   const vigente = await prisma.reglaDeCancelacion.findFirst({
-    orderBy: { guardadaEn: 'desc' },
+    orderBy: { id: 'desc' },
   });
   if (vigente) return vigente.id;
   const nueva = await prisma.reglaDeCancelacion.create({
@@ -52,6 +55,7 @@ export async function guardarReserva(
     canchaId,
     inicio,
     minutos = 60,
+    turnos = 1,
     estado = 'CONFIRMADA',
     titularId,
     venceEn,
@@ -61,21 +65,32 @@ export async function guardarReserva(
     titularId ??
     (await prisma.usuario.findFirstOrThrow({ where: { rol: 'JUGADOR' } })).id;
   const desde = new Date(inicio);
+  const aLos = (turno: number) =>
+    new Date(desde.getTime() + turno * minutos * 60 * 1000);
+  const fin = aLos(turnos);
   return prisma.reserva.create({
     data: {
       canchaId,
       titularId: titular,
       creadaPorId: titular,
       inicio: desde,
-      fin: new Date(desde.getTime() + minutos * 60 * 1000),
+      fin,
       estado,
       codigo: unCodigoDePrueba(),
-      precio: '60.00',
+      precio: (60 * turnos).toFixed(2),
       porcentajeDeAdelanto: 50,
-      adelanto: '30.00',
+      adelanto: (30 * turnos).toFixed(2),
       reglaDeCancelacionId: await reglaDePrueba(prisma, titular),
       canal: 'WEB',
       venceEn: estado === 'PENDIENTE_DE_PAGO' ? (venceEn ?? desde) : null,
+      turnos: {
+        create: Array.from({ length: turnos }, (_, i) => ({
+          inicio: aLos(i),
+          fin: aLos(i + 1),
+          precio: '60.00',
+          adelanto: '30.00',
+        })),
+      },
     },
   });
 }

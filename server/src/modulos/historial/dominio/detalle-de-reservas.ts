@@ -1,5 +1,14 @@
 import type { Accion } from './categorias-del-historial';
-import { enSoles, type LineaDeDetalle, rangoEnLima } from './linea-de-detalle';
+import {
+  detalleDeFinalizacion,
+  detalleDeRecorte,
+} from './detalle-de-cierre-y-recorte';
+import {
+  enSoles,
+  horaEnLima,
+  type LineaDeDetalle,
+  rangoEnLima,
+} from './linea-de-detalle';
 
 const NOMBRE_DEL_CANAL: Record<string, string> = {
   web: 'Web',
@@ -170,6 +179,22 @@ const MOTIVOS: Record<string, string> = {
   FALLA_DEL_LOCAL: 'Falla del local',
 };
 
+/** El rango que siguió cada hora; con una sola, el de la cancelación como siempre. */
+function reglaAplicada(detalle: Record<string, unknown>): string | null {
+  const regla = entero(detalle.regla);
+  if (!regla) return null;
+  const porTurno = Array.isArray(detalle.porTurno)
+    ? (detalle.porTurno as Record<string, unknown>[])
+    : [];
+  if (porTurno.length < 2)
+    return `Versión ${regla} · desde ${entero(detalle.desdeHoras)} h, ${entero(detalle.porcentaje)} %`;
+  const horas = porTurno.map(
+    (turno) =>
+      `${horaEnLima(texto(turno.inicio) ?? '')} desde ${entero(turno.desdeHoras)} h, ${entero(turno.porcentaje)} %`,
+  );
+  return `Versión ${regla} · hora por hora: ${horas.join(' · ')}`;
+}
+
 /** Una cancelación: la reserva, la regla que aplicó, lo pagado y su reparto. */
 export function detalleDeCancelacion(
   detalle: Record<string, unknown>,
@@ -178,11 +203,6 @@ export function detalleDeCancelacion(
     const monto = texto(valor);
     return monto && enSoles(monto);
   };
-  const [regla, desde, porcentaje] = [
-    entero(detalle.regla),
-    entero(detalle.desdeHoras),
-    entero(detalle.porcentaje),
-  ];
   const linea = (campo: string, despues: string | null) => ({
     campo,
     antes: null,
@@ -193,10 +213,7 @@ export function detalleDeCancelacion(
     linea('Motivo', MOTIVOS[texto(detalle.motivo) ?? ''] ?? null),
     linea('Qué falló', texto(detalle.descripcion)),
     ...detalleDeReserva(detalle),
-    linea(
-      'Regla aplicada',
-      regla && `Versión ${regla} · desde ${desde} h, ${porcentaje} %`,
-    ),
+    linea('Regla aplicada', reglaAplicada(detalle)),
     linea('Pagado', soles(detalle.pagado)),
     linea(
       'Compensación',
@@ -233,12 +250,25 @@ function detalleDeCompensacion(
   ];
 }
 
+function detalleDeAmpliacion(detalle: Record<string, unknown>): LineaDeDetalle[] {
+  const { cancha, inicio, fin, monto } = detalle;
+  return [
+    { campo: 'Cancha', antes: null, despues: texto(cancha) },
+    { campo: 'Turno agregado', antes: null,
+      despues: typeof inicio === 'string' && typeof fin === 'string' ? rangoEnLima(inicio, fin) : null },
+    { campo: 'Cobrado', antes: null, despues: typeof monto === 'string' ? enSoles(monto) : null },
+  ];
+}
+
 /** El detalle de cada acción sobre una reserva. */
 export function detalleDeReservas(
   accion: Accion,
   detalle: Record<string, unknown>,
 ): LineaDeDetalle[] {
   if (accion === 'CHECK_IN') return detalleDelCheckIn(detalle);
+  if (accion === 'FINALIZACION') return detalleDeFinalizacion(detalle);
+  if (accion === 'RECORTE_DE_TURNOS') return detalleDeRecorte(detalle);
+  if (accion === 'AMPLIACION_DE_RESERVA') return detalleDeAmpliacion(detalle);
   if (accion === 'CANCELACION') return detalleDeCancelacion(detalle);
   if (accion === 'REUBICACION') return detalleDeReubicacion(detalle);
   if (accion === 'DEVOLUCION_ENTREGADA' || accion === 'CREDITO_HABILITADO')

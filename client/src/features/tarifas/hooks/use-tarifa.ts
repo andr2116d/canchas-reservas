@@ -1,13 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useEffect } from "react";
+import { useWatch } from "react-hook-form";
 import { useBorrador } from "@/compartido/horario/borrador";
-import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-server";
-import { useAvisar } from "@/compartido/ui/avisos-flotantes";
-import { type MensajesDeGuardado, mensajeDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
+import type { MensajesDeGuardado } from "@/compartido/formulario/mensajes-de-guardado";
+import { useFormularioDeVersion } from "@/compartido/formulario/use-formulario-de-version";
 import { type DatosDeTarifa, esquemaDeTarifa } from "../esquemas/tarifa.schema";
 import { guardarTarifa } from "../servicios/tarifas.api";
 import type { TarifaDelTipo } from "../servicios/tarifas";
@@ -36,28 +33,15 @@ function usePublicarTarifa(tipo: string, valores: DatosDeTarifa) {
   }, [clave, tipo, publicarTarifa]);
 }
 
-/** Edita la tarifa de un tipo de cancha y refresca la pantalla al guardar. */
+/** Edita la tarifa de un tipo de cancha sobre su versión vigente y comparte lo escrito con la vista previa. */
 export function useTarifa(tarifa: TarifaDelTipo) {
-  const router = useRouter();
-  const avisar = useAvisar();
-  const [errorGeneral, setErrorGeneral] = useState<string>();
-  const formulario = useForm<DatosDeTarifa>({
-    resolver: zodResolver(esquemaDeTarifa),
-    mode: "onTouched",
-    defaultValues: valoresIniciales(tarifa),
+  const edicion = useFormularioDeVersion({
+    esquema: esquemaDeTarifa,
+    valoresIniciales: valoresIniciales(tarifa),
+    guardar: (datos, versionLeida) => guardarTarifa(tarifa.tipo, datos, versionLeida),
+    mensajes: MENSAJES,
+    version: tarifa.vigente?.version ?? null,
   });
-  usePublicarTarifa(tarifa.tipo, useWatch({ control: formulario.control }) as DatosDeTarifa);
-
-  const enviar = formulario.handleSubmit(async (datos) => {
-    setErrorGeneral(undefined);
-    const resultado = await guardarTarifa(tarifa.tipo, datos);
-    if (resultado.tipo === "guardada") {
-      avisar(mensajeDeGuardado(resultado.cambio, MENSAJES));
-      router.refresh();
-    } else {
-      setErrorGeneral(atenderRechazo(formulario, resultado));
-    }
-  });
-
-  return { formulario, enviar, errorGeneral };
+  usePublicarTarifa(tarifa.tipo, useWatch({ control: edicion.formulario.control }) as DatosDeTarifa);
+  return edicion;
 }

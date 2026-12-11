@@ -1,6 +1,6 @@
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import type { PlazoDeCancelacion } from "../servicios/reservas";
-import { devolucionDelPlazo } from "../utilidades/parte-del-pago";
+import type { PlazoDeCancelacion, TurnoDeMiReserva } from "../servicios/reservas";
+import { devolucionDelAdelanto } from "@/compartido/dinero/redondeo";
 import { momentoDelLocal } from "../utilidades/textos-de-la-reserva";
 
 const ENLACE = "font-bold text-botella underline underline-offset-2";
@@ -15,6 +15,7 @@ const DOCUMENTOS = [
 interface CondicionesDelPagoProps {
   adelanto: string;
   plazos: PlazoDeCancelacion[];
+  turnos?: TurnoDeMiReserva[];
   aceptarTerminos: boolean;
   acepta: boolean;
   error?: string;
@@ -22,15 +23,18 @@ interface CondicionesDelPagoProps {
 }
 
 /** La regla de cancelación de la reserva en soles, los documentos que rigen y la casilla para aceptarla, sin marcar. */
-export function CondicionesDelPago({ adelanto, plazos, aceptarTerminos, acepta, error, alCambiar }: CondicionesDelPagoProps) {
+export function CondicionesDelPago({ adelanto, plazos, turnos, aceptarTerminos, acepta, error, alCambiar }: CondicionesDelPagoProps) {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div>
         <p className="font-bold">Si cancelas después de pagar</p>
         <ul className="mt-1 text-grava">
           {plazos.map(({ hasta, porcentaje }) => (
-            <li key={hasta}>{`Hasta el ${momentoDelLocal(hasta)}: ${porcentaje === 0 ? "el adelanto no se devuelve" : `se devuelven ${enSoles(devolucionDelPlazo(adelanto, porcentaje))} del adelanto`}.`}</li>
+            <li key={hasta}>{`Hasta el ${momentoDelLocal(hasta)}: ${porcentaje === 0 ? "el adelanto no se devuelve" : `se devuelven ${enSoles(devolucionDelAdelanto(adelanto, porcentaje))} del adelanto`}.`}</li>
           ))}
+          {turnos && turnos.length > 1 && (
+            <li>Con varios turnos, cada hora sigue la regla según su propia hora de inicio.</li>
+          )}
           <li>Lo que pagues por encima del adelanto se devuelve siempre.</li>
         </ul>
       </div>

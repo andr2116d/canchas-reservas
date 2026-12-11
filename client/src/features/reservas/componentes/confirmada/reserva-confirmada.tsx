@@ -3,6 +3,7 @@ import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { MiReserva } from "../../servicios/reservas";
 import { mensajeParaElEquipo } from "../../utilidades/mensaje-para-el-equipo";
 import { ConvocaATuEquipo } from "./convoca-a-tu-equipo";
+import { DetalleDeTurnos } from "../detalle-de-turnos";
 import { LoQueSigue } from "./lo-que-sigue";
 
 /** El talón del pase: el código que se muestra en recepción y lo que queda por pagar en el local. */
@@ -26,13 +27,15 @@ export function ReservaConfirmada({ reserva, direccion }: { reserva: MiReserva; 
       <section aria-label="Tu pase" className="pase-confirmado">
         <div className="pase-confirmado__cuerpo">
           <FichaDelPartido
-            tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta} cancha={reserva.cancha}
+            tipo={reserva.cancha.tipo} fecha={reserva.fecha} desde={reserva.desde} hasta={reserva.hasta}
+            turnos={reserva.turnos?.length} cancha={reserva.cancha}
             detalles={reserva.adicionales.map(({ nombre }) => `${nombre} pedido`)}
           >
             <span aria-hidden="true" className="pase-confirmado__sello">Confirmada</span>
           </FichaDelPartido>
           <Talon codigo={reserva.codigo} saldo={reserva.saldo} />
         </div>
+        <DetalleDeTurnos turnos={reserva.turnos} />
         <ConvocaATuEquipo mensaje={mensaje} />
       </section>
       <LoQueSigue llegada={reserva.llegada} saldo={reserva.saldo} />

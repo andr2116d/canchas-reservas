@@ -27,6 +27,7 @@ export function AjusteDeLaVentana({ consultada }: { consultada: VentanaConsultad
     valoresIniciales: { minutosAntes: String(limites.minutosAntes), minutosDespues: String(limites.minutosDespues) },
     guardar: guardarVentanaDeLlegada,
     mensajes: MENSAJES,
+    version: vigente?.version ?? null,
   });
   const sinVersion = `Rige la ventana inicial: ${inicial.minutosAntes} min antes y ${inicial.minutosDespues} min después.`;
 

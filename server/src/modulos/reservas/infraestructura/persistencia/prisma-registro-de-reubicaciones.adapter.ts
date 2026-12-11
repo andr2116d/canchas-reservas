@@ -18,6 +18,7 @@ import type {
   ReubicacionGuardada,
 } from '../../aplicacion/reubicar-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
+import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
 
 const CAMPOS = {
   id: true,
@@ -83,6 +84,7 @@ export class PrismaRegistroDeReubicacionesAdapter implements RegistroDeReubicaci
     pedido: PedidoDeReubicacion,
     exigir: Parameters<RegistroDeReubicaciones['reubicar']>[2],
   ): Promise<ReubicacionGuardada> {
+    await esperarTurnoEnLaCancha(tx, pedido.canchaId);
     const fila = await this.bloquear(tx, codigo);
     exigir(this.aReserva(fila));
     const cancha = await this.canchaDeDestino(tx, fila, pedido);

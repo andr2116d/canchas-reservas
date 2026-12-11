@@ -1,3 +1,4 @@
+import { reservasVisibles } from '../../../../compartido/infraestructura/prisma/reservas-visibles';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
@@ -44,7 +45,9 @@ export class PrismaReservasDelTitularAdapter implements ReservasDelTitular {
 
   async proximas(titularId: number, ahora: Date): Promise<ReservaDelTitular[]> {
     const filas = await this.prisma.reserva.findMany({
-      where: { titularId, ...porJugar(ahora) },
+      where: {
+        AND: [await reservasVisibles(this.prisma, titularId), porJugar(ahora)],
+      },
       select: COLUMNAS,
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
       take: TOPE_DE_PROXIMAS,
@@ -57,7 +60,10 @@ export class PrismaReservasDelTitularAdapter implements ReservasDelTitular {
     ahora: Date,
     { pagina, porPagina }: { pagina: number; porPagina: number },
   ) {
-    const where = { titularId, NOT: porJugar(ahora) };
+    const where = {
+      ...(await reservasVisibles(this.prisma, titularId)),
+      NOT: porJugar(ahora),
+    };
     const [filas, total] = await this.prisma.$transaction([
       this.prisma.reserva.findMany({
         where,

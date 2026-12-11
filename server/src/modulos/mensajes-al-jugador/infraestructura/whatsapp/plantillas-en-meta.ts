@@ -1,4 +1,7 @@
-import type { PlantillaDeWhatsapp } from '../../dominio/plantillas-de-whatsapp';
+import {
+  PLANTILLA_DEL_CODIGO_DE_RESERVAS,
+  type PlantillaDeWhatsapp,
+} from '../../dominio/plantillas-de-whatsapp';
 
 const RUTA_DE_EJEMPLO = 'inicio/mis-reservas/7K3Q9X';
 
@@ -54,4 +57,23 @@ export function queHacerConLaPlantilla(
 ): 'CREAR' | 'EDITAR' | 'ESPERAR' {
   if (!existente) return 'CREAR';
   return existente.status === 'REJECTED' ? 'EDITAR' : 'ESPERAR';
+}
+
+/** La plantilla de autenticación usa el texto de Meta y permite copiar el código. */
+export function cuerpoDeLaPlantillaDelCodigo() {
+  return {
+    name: PLANTILLA_DEL_CODIGO_DE_RESERVAS,
+    language: 'es',
+    category: 'AUTHENTICATION',
+    components: [
+      { type: 'BODY', add_security_recommendation: true },
+      { type: 'FOOTER', code_expiration_minutes: 10 },
+      {
+        type: 'BUTTONS',
+        buttons: [
+          { type: 'OTP', otp_type: 'COPY_CODE', text: 'Copiar código' },
+        ],
+      },
+    ],
+  };
 }

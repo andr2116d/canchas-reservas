@@ -6,6 +6,7 @@ import {
 import { PostgresEscucha } from '../../compartido/infraestructura/tiempo-real/postgres-escucha';
 import { SesionesModule } from '../sesiones/api-sesiones';
 import { CajaService } from './aplicacion/caja.service';
+import { PagosDigitalesService } from './aplicacion/pagos-digitales.service';
 import { CANAL_DE_CORRECCIONES } from './dominio/aviso-de-correccion';
 import {
   CajaDeAdministracionController,
@@ -22,6 +23,7 @@ import {
   controllers: [CajaDeAdministracionController, CajaDeRecepcionController],
   providers: [
     CajaService,
+    PagosDigitalesService,
     PrismaCajaRepository,
     CajaGateway,
     {

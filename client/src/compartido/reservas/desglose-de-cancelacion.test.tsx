@@ -14,6 +14,46 @@ const PREVISION: PrevisionDeCancelacion = {
   excedente: "0.00",
   retenido: "0.00",
   totalADevolver: "40.00",
+  turnos: [
+    { inicio: "2026-12-05T00:00:00.000Z", minutosDeAnticipacion: 1800, desdeHoras: 24, porcentaje: 100, anticipo: "40.00", devolucion: "40.00", retenido: "0.00" },
+  ],
+};
+
+/** Un turno de la previsión: a las 18:00, 19:00 o 20:00 de Lima, con S/ 30 de adelanto pagado. */
+const hora = (inicio: string, [minutosDeAnticipacion, desdeHoras, porcentaje]: [number, number, number], devolucion: string) => ({
+  inicio,
+  minutosDeAnticipacion,
+  desdeHoras,
+  porcentaje,
+  anticipo: "30.00",
+  devolucion,
+  retenido: (30 - Number(devolucion)).toFixed(2),
+});
+const A_LAS = { 18: "2026-12-12T23:00:00.000Z", 19: "2026-12-13T00:00:00.000Z", 20: "2026-12-13T01:00:00.000Z" };
+
+/** De 18:00 a 21:00, cancelada a las 18:30 del día anterior: 100 % desde 24 h y 50 % desde 6 h. */
+const EL_DIA_ANTERIOR: PrevisionDeCancelacion = {
+  ...PREVISION,
+  pagado: "100.00",
+  desdeHoras: 6,
+  porcentaje: 50,
+  formas: ["DINERO", "CREDITO"],
+  devolucionDelAnticipo: "75.00",
+  excedente: "10.00",
+  retenido: "15.00",
+  totalADevolver: "85.00",
+  turnos: [hora(A_LAS[18], [1410, 6, 50], "15.00"), hora(A_LAS[19], [1470, 24, 100], "30.00"), hora(A_LAS[20], [1530, 24, 100], "30.00")],
+};
+
+/** La misma reserva cancelada a las 12:30 del mismo día: la de 18:00 cae en 0 %. */
+const EL_MISMO_DIA: PrevisionDeCancelacion = {
+  ...EL_DIA_ANTERIOR,
+  desdeHoras: 0,
+  porcentaje: 0,
+  devolucionDelAnticipo: "30.00",
+  retenido: "60.00",
+  totalADevolver: "40.00",
+  turnos: [hora(A_LAS[18], [330, 0, 0], "0.00"), hora(A_LAS[19], [390, 6, 50], "15.00"), hora(A_LAS[20], [450, 6, 50], "15.00")],
 };
 
 describe("DesgloseDeCancelacion", () => {
@@ -37,6 +77,38 @@ describe("DesgloseDeCancelacion", () => {
     render(<DesgloseDeCancelacion prevision={PREVISION} eleccion={{}} alElegir={() => undefined} voz="personal" porFalla />);
 
     expect(screen.getByText("El cliente pagó S/ 40.00. Por una falla del local se devuelve el 100 % de lo pagado.")).toBeInTheDocument();
+  });
+
+  describe("con varias horas", () => {
+    const LISTA = { name: "Lo que pasa con cada hora" };
+
+    it("dice cuánto falta para cada hora y cuánto devuelve, y que lo pagado de más se devuelve", () => {
+      render(<DesgloseDeCancelacion prevision={EL_DIA_ANTERIOR} eleccion={{}} alElegir={() => undefined} />);
+
+      expect(screen.getByText("Pagaste S/ 100.00. Cada hora sigue la regla según cuánto falta para su inicio:")).toBeInTheDocument();
+      const horas = screen.getAllByRole("listitem").map((item) => item.textContent);
+      expect(screen.getByRole("list", LISTA)).toBeInTheDocument();
+      expect(horas).toEqual([
+        "18:00 · faltan 23 h 30 min: se devuelve el 50 %, S/ 15.00; se retiene S/ 15.00",
+        "19:00 · faltan 24 h 30 min: se devuelve el 100 %, S/ 30.00",
+        "20:00 · faltan 25 h 30 min: se devuelve el 100 %, S/ 30.00",
+      ]);
+      expect(screen.getByText("Lo pagado de más (S/ 10.00) se devuelve.")).toBeInTheDocument();
+    });
+
+    it("una hora que cae en 0 % retiene su parte", () => {
+      render(<DesgloseDeCancelacion prevision={EL_MISMO_DIA} eleccion={{}} alElegir={() => undefined} voz="personal" />);
+
+      expect(screen.getByText("El cliente pagó S/ 100.00. Cada hora sigue la regla según cuánto falta para su inicio:")).toBeInTheDocument();
+      expect(screen.getByRole("list", LISTA)).toHaveTextContent("18:00 · faltan 5 h 30 min: se retiene S/ 30.00");
+    });
+
+    it("por una falla del local no detalla las horas: se devuelve todo", () => {
+      render(<DesgloseDeCancelacion prevision={EL_MISMO_DIA} eleccion={{}} alElegir={() => undefined} voz="personal" porFalla />);
+
+      expect(screen.getByText("El cliente pagó S/ 100.00. Por una falla del local se devuelve el 100 % de lo pagado.")).toBeInTheDocument();
+      expect(screen.queryByRole("list", LISTA)).not.toBeInTheDocument();
+    });
   });
 
   describe("a los medios con que se pagó", () => {

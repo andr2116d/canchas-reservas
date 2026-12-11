@@ -8,6 +8,7 @@ export type MedioEnLinea = "TARJETA" | "YAPE" | "BILLETERA";
 /** Lo que falta pagar de una reserva propia y las condiciones para pagarla en línea. */
 export interface VistaDelPago {
   codigo: string;
+  invitada?: true;
   estado: string;
   precio: string;
   adelanto: string;
@@ -18,6 +19,7 @@ export interface VistaDelPago {
   cobrosAprobados: number;
   maximoDeCobros: number;
   maximoConYape: string;
+  boletaSinDocumentoHasta: string;
   /** Lo que se paga con QR en una parte: va al final y completa lo que falta. */
   conQr: { minimo: string; maximo: string };
   /** Un QR que espera que se escanee: cuánto y hasta cuándo. */
@@ -27,7 +29,7 @@ export interface VistaDelPago {
   /** En demostración no se cobra dinero: se simula la respuesta de la pasarela. */
   modo: "DEMOSTRACION" | "CULQI";
   /** Lo público de la pasarela para crear los tokens aquí; en demostración no hay. */
-  credenciales: { llavePublica: string } | null;
+  credenciales: { llavePublica: string; formulario?: "PROPIO" | "CHECKOUT_CUSTOM" } | null;
   /** El correo de la cuenta, que piden los tokens. */
   correo: string;
   /** El tope de largo del correo de la pasarela; `null` si no tiene. */
@@ -45,6 +47,9 @@ export interface PedidoDePago {
   dispositivo?: string;
   /** Otro correo solo para este pago. */
   correo?: string;
+  boletaSinDocumento?: boolean;
+  /** En una reserva sin cuenta, el documento para emitir una boleta identificada. */
+  documentoDeBoleta?: { tipo: "DNI" | "CARNE_EXTRANJERIA"; numero: string };
   /** Si el comprobante va como factura a una empresa. */
   factura?: { ruc: string; razonSocial: string; direccion?: string };
 }

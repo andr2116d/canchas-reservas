@@ -12,5 +12,12 @@ export {
   type Compensacion,
   type FormaDeDevolucion,
 } from './dominio/compensacion';
+export {
+  calcularCompensacionPorTurnos,
+  repartirLoPagado,
+  type CompensacionDelTurno,
+  type CompensacionPorTurnos,
+  type TurnoParaCompensar,
+} from './dominio/compensacion-por-turnos';
 export type { VersionDeLaRegla } from './dominio/regla-de-cancelacion.repository';
 export { CancelacionModule } from './cancelacion.module';

@@ -87,6 +87,23 @@ describe("FormularioDeAcceso", () => {
     expect(navegar.replace).not.toHaveBeenCalled();
   });
 
+  it("permite ver y volver a ocultar la contraseña sin enviarla ni perder lo escrito", async () => {
+    const usuario = userEvent.setup();
+    render(<FormularioDeAcceso />);
+    await escribirCredenciales(usuario);
+    const contrasena = screen.getByLabelText("Contraseña");
+    expect(contrasena).toHaveAttribute("type", "password");
+
+    await usuario.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(contrasena).toHaveAttribute("type", "text");
+    expect(contrasena).toHaveValue(CONTRASENA);
+
+    await usuario.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(contrasena).toHaveAttribute("type", "password");
+    expect(contrasena).toHaveValue(CONTRASENA);
+    expect(iniciarSesion).not.toHaveBeenCalled();
+  });
+
   it("para reservar, pide solo una cuenta de jugador y muestra por qué no entra una del personal", async () => {
     const mensaje = "Con una cuenta del personal no se reserva. Ingresa con una cuenta de jugador.";
     vi.mocked(iniciarSesion).mockResolvedValue({ tipo: "error", mensaje });

@@ -1,12 +1,13 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { operacionDePrueba, subirFotoPorApi } from "../../soporte/evidencia-de-pago";
 import { datosDeReserva } from "../../soporte/base-de-pruebas";
-import { registrarPorApi } from "../../soporte/jugador-de-prueba";
+import { llenarRegistro, registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda, tuTurno } from "../../soporte/mapa-de-prueba";
 import { altaPorRecepcion, buscarDocumento, campo, cobrosDeReserva, datosDeCliente, datosDelAviso, llenarAlta, pedirDesdeRecepcion, reservarPorRecepcion, rutaDeReservaEnRecepcion } from "../../soporte/recepcion-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -17,7 +18,6 @@ let recepcionistaId: number;
 
 const efectivo = { monto: "30.00", metodo: "EFECTIVO" } as const;
 const turno = (desde: string, nombre: keyof CanchasDelLocal = "Disp Uno", dia = fecha) => ({ canchaId: canchas[nombre], fecha: dia, desde });
-const operacion = () => randomUUID();
 const api = () => recepcion.request;
 const alta = async () => (await altaPorRecepcion(api())).cliente.id;
 const nombre = (datos: ReturnType<typeof datosDeCliente>) => `${datos.nombres} ${datos.apellidos} · DNI ${datos.numeroDocumento}`;
@@ -36,9 +36,9 @@ test.beforeAll(async ({ browser }, info) => {
   canchas = await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  const regla = await administracion.request.put("/api/cancelacion/regla", { data: { rangos: [
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", { rangos: [
     { desdeHoras: "24", porcentaje: "100", ofreceCredito: true }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false },
-  ] } });
+  ] });
   expect(regla.ok()).toBe(true);
   recepcion = await browser.newContext();
   recepcionistaId = (await entrarComoRecepcion(await recepcion.newPage())).id;
@@ -74,7 +74,7 @@ test("2. registra a un titular mayor de edad con sus datos y correo opcional", a
   await expect(pagina.getByText(nombre(datos), { exact: true })).toBeVisible();
 });
 
-test("3. un alta simultánea usa la cuenta existente e informa el duplicado", async () => {
+test("3. un alta simultánea usa el registro existente e informa el duplicado", async () => {
   const datos = datosDeCliente();
   await pagina.goto(rutaDeReservaEnRecepcion(turno("08:30")));
   await buscarDocumento(pagina, datos.numeroDocumento);
@@ -83,8 +83,28 @@ test("3. un alta simultánea usa la cuenta existente e informa el duplicado", as
   await llenarAlta(pagina, datos);
   await pagina.getByRole("checkbox", { name: /Informé al cliente/ }).check();
   await pagina.getByRole("button", { name: "Guardar cliente" }).click();
-  await expect(pagina.getByText(/Se usará la cuenta existente/)).toBeVisible();
+  await expect(pagina.getByText(/Se usará el registro existente/)).toBeVisible();
   expect(await altaPorRecepcion(api(), datos)).toMatchObject({ cliente: { id: alta.cliente.id }, existente: true });
+});
+
+test("un cliente de recepción puede registrarse en la web y recepción distingue las dos fichas", async ({ page }) => {
+  const datos = datosDeCliente();
+  const altaDeRecepcion = await altaPorRecepcion(api(), datos);
+  const elegido = turno("14:30", "Disp Dos");
+  const { codigo } = await reservarPorRecepcion(api(), elegido, altaDeRecepcion.cliente.id, efectivo);
+
+  await page.goto("/registro");
+  await llenarRegistro(page, { ...datos, contrasena: "pichanga10" });
+  await page.getByRole("checkbox", { name: /acepto los términos/i }).check();
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page).toHaveURL("/inicio");
+  expect((await page.request.get(`/api/reservas/${codigo}`)).status()).toBe(404);
+
+  await pagina.goto(rutaDeReservaEnRecepcion(turno("08:30")));
+  await buscarDocumento(pagina, datos.numeroDocumento);
+  const clientes = pagina.getByRole("list", { name: "Clientes encontrados" });
+  await expect(clientes.getByRole("button", { name: /Sin cuenta/ })).toBeVisible();
+  await expect(clientes.getByRole("button", { name: /Cuenta web/ })).toBeVisible();
 });
 
 test("4. exige el aviso de privacidad y deja constancia de canal, fecha y autor", async () => {
@@ -116,12 +136,12 @@ test("6. muestra precio con IGV, adelanto mínimo y regla, con precio proporcion
 
 test("7. la reserva guarda el precio, porcentaje y versión vigentes al crearla", async () => {
   const { codigo } = await reservarPorRecepcion(api(), turno("08:30"), await alta(), efectivo);
-  await administracion.request.put("/api/adelanto", { data: { porcentaje: "60" } });
+  expect((await guardarRegla(administracion.request, "/api/adelanto", { porcentaje: "60" })).ok()).toBe(true);
   try {
     const guardada = await datosDeReserva(codigo);
     expect(guardada).toMatchObject({ precio: "60.00", porcentaje: 50, adelanto: "30.00", reglaId: guardada.reglaVigenteId });
   } finally {
-    await administracion.request.put("/api/adelanto", { data: { porcentaje: "50" } });
+    expect((await guardarRegla(administracion.request, "/api/adelanto", { porcentaje: "50" })).ok()).toBe(true);
   }
 });
 
@@ -138,8 +158,9 @@ test("8. una disputa por el turno deja una sola reserva y avisa que se elija otr
 test("9. registra un adelanto en efectivo, Yape o Plin", async () => {
   const id = await alta();
   for (const [desde, metodo] of [["10:30", "EFECTIVO"], ["11:30", "YAPE"], ["12:30", "PLIN"]] as const) {
-    const numeroOperacion = metodo === "EFECTIVO" ? undefined : operacion();
-    const { codigo } = await reservarPorRecepcion(api(), turno(desde), id, { monto: "30.00", metodo, numeroOperacion });
+    const numeroOperacion = metodo === "EFECTIVO" ? undefined : operacionDePrueba();
+    const evidenciaId = numeroOperacion ? await subirFotoPorApi(api(), pagina) : undefined;
+    const { codigo } = await reservarPorRecepcion(api(), turno(desde), id, { monto: "30.00", metodo, numeroOperacion, evidenciaId });
     expect(await cobrosDeReserva(codigo)).toMatchObject([{ monto: "30.00", metodo: metodo.toLowerCase(), operacion: numeroOperacion?.toUpperCase() ?? null }]);
   }
 });
@@ -148,8 +169,12 @@ test("10. exige número electrónico e impide repetirlo en dos reservas", async 
   const id = await alta();
   const sinNumero = await pedirDesdeRecepcion(api(), turno("13:30"), id, { ...efectivo, metodo: "YAPE" });
   expect(sinNumero.status()).toBe(400);
-  const cobro = { ...efectivo, metodo: "YAPE", numeroOperacion: operacion() } as const;
-  const dos = await Promise.all([pedirDesdeRecepcion(api(), turno("13:30"), id, cobro), pedirDesdeRecepcion(api(), turno("14:30"), id, cobro)]);
+  const cobro = { ...efectivo, metodo: "YAPE", numeroOperacion: operacionDePrueba() } as const;
+  const [primera, segunda] = await Promise.all([subirFotoPorApi(api(), pagina), subirFotoPorApi(api(), pagina)]);
+  const dos = await Promise.all([
+    pedirDesdeRecepcion(api(), turno("13:30"), id, { ...cobro, evidenciaId: primera }),
+    pedirDesdeRecepcion(api(), turno("14:30"), id, { ...cobro, evidenciaId: segunda }),
+  ]);
   const ganador = await dos.find((r) => r.status() === 201)?.json();
   const duplicado = dos.find((r) => r.status() === 409);
   expect(ganador?.codigo).toBeTruthy();
@@ -158,7 +183,7 @@ test("10. exige número electrónico e impide repetirlo en dos reservas", async 
 
 test("11. rechaza adelantos por debajo del mínimo y por encima del total", async () => {
   const id = await alta();
-  for (const monto of ["29.99", "60.01"]) {
+  for (const monto of ["29.90", "60.10"]) {
     const respuesta = await pedirDesdeRecepcion(api(), turno("15:30"), id, { ...efectivo, monto });
     expect(respuesta.status()).toBe(400);
     expect((await respuesta.json()).errores.monto).toMatch(/S\/ (30|60)\.00/);

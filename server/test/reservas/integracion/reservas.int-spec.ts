@@ -92,7 +92,10 @@ describe('Reservar un turno desde el mapa', () => {
 
   it('el plazo para pagar que guarda administración rige solo para las reservas nuevas', async () => {
     const { body: anterior } = await separar(separarALas19(cancha)).expect(201);
-    await local.guardar('put', '/api/plazo-de-pago', { minutos: '45' });
+    await local.guardar('put', '/api/plazo-de-pago', {
+      minutos: '45',
+      versionLeida: null,
+    });
 
     const resumen = await api()
       .get('/api/reservas/resumen')
@@ -224,7 +227,12 @@ describe('Reservar un turno desde el mapa', () => {
   });
 
   it('mientras falte la regla de cancelación no se puede reservar', async () => {
-    await prisma.reglaDeCancelacion.deleteMany();
+    // Las versiones no se borran: el candado se apaga solo dentro de esta transacción.
+    await prisma.$transaction([
+      prisma.$executeRaw`ALTER TABLE regla_de_cancelacion DISABLE TRIGGER regla_de_cancelacion_solo_se_agregan`,
+      prisma.reglaDeCancelacion.deleteMany(),
+      prisma.$executeRaw`ALTER TABLE regla_de_cancelacion ENABLE TRIGGER regla_de_cancelacion_solo_se_agregan`,
+    ]);
 
     const { body } = await separar(separarALas19(cancha)).expect(409);
 

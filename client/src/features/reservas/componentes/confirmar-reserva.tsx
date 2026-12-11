@@ -6,12 +6,15 @@ import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { BOTON_PRINCIPAL, TARJETA } from "@/compartido/ui/estilos";
 import { useResumenDeReserva } from "../hooks/use-resumen-de-reserva";
 import { useSepararTurno } from "../hooks/use-separar-turno";
-import type { ResumenDeReserva } from "../servicios/reservas";
+import type { OtraCanchaLibre, ResumenDeReserva } from "../servicios/reservas";
 import { FichaDelPartido } from "@/compartido/reservas/ficha-del-partido";
+import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
 import { RUTA_DE_RESERVAR } from "@/compartido/sitio/rutas-del-sitio";
 import { ventanaDeCheckIn } from "../utilidades/textos-de-la-reserva";
 import { AntesDeLlegar } from "./antes-de-llegar";
+import { DetalleDeTurnos } from "./detalle-de-turnos";
 import { MaterialDelLocal } from "./material-del-local";
+import { OtrasCanchasLibres } from "./otras-canchas-libres";
 import { PlazosDeCancelacion } from "./plazos-de-cancelacion";
 import { TotalDeLaReserva } from "./total-de-la-reserva";
 
@@ -21,13 +24,23 @@ export interface LocalParaConfirmar {
   direccion: string | null;
 }
 
-/** Cuando el turno ya no se puede separar: por qué y cómo elegir otro. */
-export function TurnoNoDisponible({ mensaje }: { mensaje: string }) {
+/** Cuando el turno ya no se puede separar: por qué, canchas alternas si hay y cómo elegir otro. */
+export function TurnoNoDisponible({
+  mensaje,
+  turno,
+  otrasCanchas,
+}: {
+  mensaje: string;
+  turno?: TurnoElegido;
+  otrasCanchas?: OtraCanchaLibre[];
+}) {
+  const volver = turno?.turnos && turno.turnos > 1 ? direccionDeLaEleccion({ turnos: turno.turnos }) : RUTA_DE_RESERVAR;
   return (
     <section role="alert" className={`${TARJETA} flex max-w-xl flex-col items-start gap-4`}>
       <h2 className="font-titular text-3xl font-black text-cancha">Este turno no se puede separar</h2>
       <p>{mensaje}</p>
-      <Link href={RUTA_DE_RESERVAR} className={BOTON_PRINCIPAL}>Elegir otro turno</Link>
+      {turno && <OtrasCanchasLibres turno={turno} canchas={otrasCanchas} />}
+      <Link href={volver} className={BOTON_PRINCIPAL}>Elegir otro turno</Link>
     </section>
   );
 }
@@ -40,19 +53,30 @@ interface ResumenProps {
 }
 
 function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
-  const { pedidos, alternar, separar, enviando, aviso } = useSepararTurno(turno, resumen, recargar);
+  const { pedidos, alternar, separar, enviando, aviso, otrasCanchas } = useSepararTurno(turno, resumen, recargar);
+  const cantidadDeTurnos = resumen.turnos?.length ?? turno.turnos;
   return (
     <div className="confirmar-reserva confirmar-reserva--pase">
       <div className="confirmar-reserva__principal">
         <section aria-label="Tu turno" className="tarjeta-de-la-ficha">
-          <FichaDelPartido tipo={resumen.cancha.tipo} fecha={resumen.fecha} desde={resumen.desde} hasta={resumen.hasta} cancha={resumen.cancha} />
+          <FichaDelPartido
+            tipo={resumen.cancha.tipo} fecha={resumen.fecha} desde={resumen.desde} hasta={resumen.hasta}
+            turnos={cantidadDeTurnos} cancha={resumen.cancha}
+          />
+          <DetalleDeTurnos turnos={resumen.turnos} />
         </section>
-        <PlazosDeCancelacion plazos={resumen.plazos} adelanto={resumen.adelanto} nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado." />
+        <PlazosDeCancelacion
+          plazos={resumen.plazos} adelanto={resumen.adelanto} turnos={resumen.turnos}
+          nota="La regla queda guardada con tu reserva: un cambio posterior no la afecta. Si no te presentas, no se devuelve lo pagado."
+        />
       </div>
       <div className="confirmar-reserva__lateral">
         <MaterialDelLocal adicionales={resumen.adicionales} pedidos={pedidos} alternar={alternar} />
-        <AntesDeLlegar checkIn={ventanaDeCheckIn(resumen.desde, local.llegada)} direccion={local.direccion} />
-        <TotalDeLaReserva resumen={resumen} enviando={enviando} aviso={aviso} separar={() => void separar()} />
+        <AntesDeLlegar
+          checkIn={ventanaDeCheckIn(resumen.desde, local.llegada, resumen.turnos?.at(-1)?.desde)}
+          direccion={local.direccion}
+        />
+        <TotalDeLaReserva turno={turno} resumen={resumen} enviando={enviando} aviso={aviso} otrasCanchas={otrasCanchas} separar={() => void separar()} />
       </div>
     </div>
   );
@@ -62,6 +86,7 @@ function Resumen({ turno, resumen, local, recargar }: ResumenProps) {
 export function ConfirmarReserva({ turno, local }: { turno: TurnoElegido; local: LocalParaConfirmar }) {
   const { estado, recargar } = useResumenDeReserva(turno);
   if (estado.tipo === "cargando") return <CargaDeContenido texto="Cargando tu turno…" />;
-  if (estado.tipo !== "listo") return <TurnoNoDisponible mensaje={estado.mensaje} />;
+  if (estado.tipo === "no-disponible") return <TurnoNoDisponible mensaje={estado.mensaje} turno={turno} otrasCanchas={estado.otrasCanchas} />;
+  if (estado.tipo !== "listo") return <TurnoNoDisponible mensaje={estado.mensaje} turno={turno} />;
   return <Resumen turno={turno} resumen={estado.resumen} local={local} recargar={recargar} />;
 }

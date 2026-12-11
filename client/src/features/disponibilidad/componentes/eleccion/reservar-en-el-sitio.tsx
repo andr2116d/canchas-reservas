@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { consultarElClub } from "@/compartido/club/servicios/club.servidor";
 import { sesionDeLaVisita } from "@/compartido/sesion/sesion.servidor";
 import { EncabezadoDeLaReserva } from "@/compartido/reservas/encabezado-de-la-reserva";
+import { FondoDelPartido } from "@/compartido/sitio/fondo-del-partido";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { contextoDeLaVisita } from "../../utilidades/contexto-de-la-visita";
 import { leerEleccionDeLaDireccion } from "../../utilidades/eleccion-de-la-direccion";
@@ -18,13 +19,22 @@ function soloTextos(valores: Record<string, string | string[] | undefined>): URL
 async function EleccionDeLaVisita({ parametros }: { parametros: Parametros }) {
   const [club, sesion, valores] = await Promise.all([consultarElClub(), sesionDeLaVisita(), parametros]);
   const caracteristicas = Object.fromEntries(club.canchas.map((cancha) => [cancha.id, cancha.caracteristicas]));
-  return <ElegirTurno contexto={contextoDeLaVisita(sesion)} inicial={leerEleccionDeLaDireccion(soloTextos(valores))} caracteristicas={caracteristicas} />;
+  const inicial = leerEleccionDeLaDireccion(soloTextos(valores));
+  return (
+    <ElegirTurno
+      contexto={contextoDeLaVisita(sesion)}
+      inicial={inicial}
+      caracteristicas={caracteristicas}
+      topeDeTurnos={club.turnosPorReserva}
+    />
+  );
 }
 
 /** Página pública para elegir un turno, de noche de estadio: cualquiera mira; para reservar se entra con la cuenta. */
 export function ReservarEnElSitio({ parametros }: { parametros: Parametros }) {
   return (
-    <div className="pagina-de-la-reserva">
+    <div className="pagina-de-la-reserva pagina-de-la-reserva--entrada">
+      <FondoDelPartido />
       <EncabezadoDeLaReserva paso={1} titulo="¿Cuándo juegan?" />
       <div className="envoltura-del-sitio pb-16">
         <Suspense fallback={<CargaDeContenido texto="Cargando turnos…" />}>

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
-import { direccionDeLaEleccion } from "@/compartido/sitio/direccion-de-reservar";
+import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
+import { conElTurno, RUTA_DE_CONFIRMACION } from "@/compartido/sesion/turno-elegido";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import type { CanchaDelMapa, EstadoDelTurno, MapaDelDia, TipoDelMapa } from "../../servicios/disponibilidad";
 import { notaDelCobro, rangoDelTurno } from "../../utilidades/duracion-del-turno";
@@ -11,6 +12,7 @@ import { proximaHoraLibre } from "../../utilidades/plano-del-local";
 import { canchasALaHora, type HoraDelTipo } from "../../utilidades/turnos-por-hora";
 import { usePartido } from "../partido/contexto-del-partido";
 import type { Detalles } from "./cancha-del-plano";
+import { EnlaceQueAbreLaVentana } from "@/compartido/sesion/enlace-que-abre-la-ventana";
 
 /** Cómo se llama cada estado en la tarjeta y por qué esa cancha no se reserva a esa hora. */
 const POR_QUE_NO: Record<Exclude<EstadoDelTurno, "DISPONIBLE">, [string, string]> = {
@@ -32,8 +34,16 @@ function SinCanchaParaMostrar({ tipo, hora }: { tipo: TipoDelMapa; hora?: HoraDe
 }
 
 /** El precio, el adelanto y el botón para reservar la cancha a esa hora. */
-function ParaReservar({ mapa, tipo, hora, cancha }: { mapa: MapaDelDia; tipo: TipoDelMapa & { inicioDeLaNoche: string }; hora: HoraDelTipo; cancha: CanchaDelMapa }) {
+function ParaReservar({ mapa, tipo, hora, cancha, conSesionDeJugador }: {
+  mapa: MapaDelDia;
+  tipo: TipoDelMapa & { inicioDeLaNoche: string };
+  hora: HoraDelTipo;
+  cancha: CanchaDelMapa;
+  conSesionDeJugador: boolean;
+}) {
   const nota = notaDelCobro(hora, tipo.inicioDeLaNoche);
+  const ruta = conSesionDeJugador ? RUTA_DE_CONFIRMACION : RUTA_DE_ACCESO;
+  const href = conElTurno(ruta, { fecha: mapa.fecha, desde: hora.desde, canchaId: cancha.id });
   return (
     <>
       <div className="tarjeta-de-la-cancha__precio">
@@ -41,9 +51,15 @@ function ParaReservar({ mapa, tipo, hora, cancha }: { mapa: MapaDelDia; tipo: Ti
         <span>{hora.adelanto ? `separas con ${enSoles(hora.adelanto)}` : "Adelanto por definir"}</span>
       </div>
       {nota && <p className="tarjeta-de-la-cancha__nota">{nota}</p>}
-      <Link href={direccionDeLaEleccion({ fecha: mapa.fecha, tipo: tipo.tipo, desde: hora.desde, canchaId: cancha.id })} className="tarjeta-de-la-cancha__reservar">
-        Reservar {cancha.nombre}
-      </Link>
+      {conSesionDeJugador ? (
+        <Link href={href} className="tarjeta-de-la-cancha__reservar">
+          Reservar {cancha.nombre}
+        </Link>
+      ) : (
+        <EnlaceQueAbreLaVentana href={href} className="tarjeta-de-la-cancha__reservar">
+          Reservar {cancha.nombre}
+        </EnlaceQueAbreLaVentana>
+      )}
     </>
   );
 }
@@ -69,6 +85,7 @@ function CuandoSeLibera({ estado, posicion, hora }: { estado: Exclude<EstadoDelT
 interface TarjetaDeLaCanchaProps {
   detalles: Detalles;
   canchaId?: number;
+  conSesionDeJugador: boolean;
   /** Si es la que sugiere el panel porque no se tocó ninguna. */
   esSugerida: boolean;
 }
@@ -77,7 +94,7 @@ interface TarjetaDeLaCanchaProps {
  * La cancha que se tocó en la maqueta, o la que sugiere el panel: cómo está a la hora que se ve. Si
  * está libre, su precio y el botón para reservarla; si no, por qué y cuándo se libera.
  */
-export function TarjetaDeLaCancha({ detalles, canchaId, esSugerida }: TarjetaDeLaCanchaProps) {
+export function TarjetaDeLaCancha({ detalles, canchaId, esSugerida, conSesionDeJugador }: TarjetaDeLaCanchaProps) {
   const { mapa, tipo, hora } = usePartido();
   if (!mapa || !tipo) return null;
   const aLaHora = tipo.estado === "CON_TURNOS" && hora ? canchasALaHora(tipo, hora.desde) : [];
@@ -96,7 +113,11 @@ export function TarjetaDeLaCancha({ detalles, canchaId, esSugerida }: TarjetaDeL
       <p className="tarjeta-de-la-cancha__turno">
         {NOMBRE_DEL_TIPO[tipo.tipo]} {cancha.tieneIluminacion ? "con luz" : "solo de día"}{techada}, {dia} {rangoDelTurno(hora)}.
       </p>
-      {estado === "DISPONIBLE" ? <ParaReservar mapa={mapa} tipo={tipo} hora={hora} cancha={cancha} /> : <CuandoSeLibera estado={estado} posicion={posicion} hora={hora} />}
+      {estado === "DISPONIBLE" ? (
+        <ParaReservar mapa={mapa} tipo={tipo} hora={hora} cancha={cancha} conSesionDeJugador={conSesionDeJugador} />
+      ) : (
+        <CuandoSeLibera estado={estado} posicion={posicion} hora={hora} />
+      )}
     </article>
   );
 }

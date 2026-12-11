@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { reservasVisibles } from '../../../../compartido/infraestructura/prisma/reservas-visibles';
+import { CIFRADOR, type Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/exclusion-violada';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
@@ -6,17 +8,26 @@ import type { Prisma } from '../../../../generated/prisma/client';
 import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import { CodigoRepetidoError } from '../../dominio/codigo-repetido.error';
-import { LimiteDePendientesError } from '../../dominio/limite-de-pendientes.error';
 import type {
+  AccesoParaSeparar,
   CargoPorMaterialGuardado,
+  DatosDeReservaInvitada,
+  LimitesDePendientes,
   ReservaExpirada,
   ReservaGuardada,
   ReservaNueva,
   ReservaRepository,
 } from '../../dominio/reserva.repository';
 import { TurnoNoDisponibleError } from '../../dominio/turno-no-disponible.error';
-import { exigirCanchaComoSeEligio } from './cancha-de-la-reserva';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
+import { crearReservaEn } from './crear-reserva-en-prisma';
+import { crearReservaInvitadaEn } from './crear-reserva-invitada-en-prisma';
+import { RepartoDeCorreos } from '../../../correo/api-correo';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
+import { descuentoDeRecortes, RECORTES_DE_LA_RESERVA } from './pagos-del-turno';
 import { vencerPendientes } from './vencer-pendientes';
 
 const DETALLE = {
@@ -28,9 +39,26 @@ const DETALLE = {
     orderBy: { adicionalId: 'asc' },
   },
   pagos: {
-    select: { concepto: true, monto: true, metodo: true, registradoEn: true },
+    select: {
+      concepto: true,
+      monto: true,
+      redondeo: true,
+      metodo: true,
+      registradoEn: true,
+    },
     orderBy: [{ registradoEn: 'asc' }, { id: 'asc' }],
   },
+  turnos: {
+    select: {
+      inicio: true,
+      fin: true,
+      precio: true,
+      adelanto: true,
+      liberadoEn: true,
+    },
+    orderBy: { inicio: 'asc' },
+  },
+  recortes: RECORTES_DE_LA_RESERVA,
   devolucionDeMaterial: {
     select: {
       total: true,
@@ -70,16 +98,23 @@ type FilaDeReserva = Prisma.ReservaGetPayload<{ include: typeof DETALLE }>;
 /** Reservas sobre PostgreSQL: la base impide que dos reservas que retienen su turno se pisen. */
 @Injectable()
 export class PrismaReservaRepository implements ReservaRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    private readonly reparto: RepartoDeCorreos,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
+  ) {}
 
   async crear(
     reserva: ReservaNueva,
-    maximoDePendientes: number,
+    limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
     try {
-      return await this.prisma.$transaction((tx) =>
-        this.crearEn(tx, reserva, maximoDePendientes),
+      const { expiradas, pagoId } = await this.prisma.$transaction((tx) =>
+        crearReservaEn(tx, reserva, limites, this.cifrador),
       );
+      await intentarEmitirDePago(this.comprobantes, pagoId);
+      return expiradas;
     } catch (error) {
       if (exclusionViolada(error, 'reserva_sin_cruces_excl'))
         throw new TurnoNoDisponibleError();
@@ -93,6 +128,18 @@ export class PrismaReservaRepository implements ReservaRepository {
     }
   }
 
+  async crearInvitada(datos: DatosDeReservaInvitada, acceso: AccesoParaSeparar, limites: LimitesDePendientes) {
+    try {
+      const resultado = await this.prisma.$transaction((tx) => crearReservaInvitadaEn(tx, { datos, acceso, limites, cifrador: this.cifrador }));
+      if (resultado.creada) void this.reparto.disparar();
+      return resultado;
+    } catch (error) {
+      if (exclusionViolada(error, 'reserva_sin_cruces_excl')) throw new TurnoNoDisponibleError();
+      if (indiceUnicoViolado(error) === 'reserva_codigo_key') throw new CodigoRepetidoError();
+      throw error;
+    }
+  }
+
   expirarVencidas(ahora: Date): Promise<ReservaExpirada[]> {
     return this.prisma.$transaction((tx) => vencerPendientes(tx, {}, ahora));
   }
@@ -100,86 +147,25 @@ export class PrismaReservaRepository implements ReservaRepository {
   async delTitular(
     titularId: number,
     codigo: string,
+    incluirVinculadas = false,
   ): Promise<ReservaGuardada | undefined> {
     const fila = await this.prisma.reserva.findFirst({
-      where: { codigo, titularId },
+      where: {
+        codigo,
+        ...(incluirVinculadas
+          ? await reservasVisibles(this.prisma, titularId)
+          : { titularId }),
+      },
       include: DETALLE,
     });
-    return fila ? aGuardada(fila) : undefined;
-  }
-
-  /**
-   * Con la cuenta bloqueada, expira las pendientes vencidas que estorban (las del titular y
-   * las que chocan con el turno), cuenta las pendientes vigentes, guarda y devuelve las expiradas.
-   */
-  private async crearEn(
-    tx: Prisma.TransactionClient,
-    reserva: ReservaNueva,
-    maximoDePendientes: number,
-  ): Promise<ReservaExpirada[]> {
-    const { titularId, canchaId, inicio, fin, creadaEn } = reserva;
-    await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${titularId} FOR UPDATE`;
-    await exigirCanchaComoSeEligio(tx, reserva);
-    const expiradas = await vencerPendientes(
-      tx,
-      {
-        OR: [
-          { titularId },
-          { canchaId, inicio: { lt: fin }, fin: { gt: inicio } },
-        ],
-      },
-      creadaEn,
-    );
-    if (!reserva.cobro) {
-      const pendientes = await tx.reserva.count({
-        where: { titularId, estado: 'PENDIENTE_DE_PAGO' },
-      });
-      if (pendientes >= maximoDePendientes)
-        throw new LimiteDePendientesError(maximoDePendientes);
-    }
-    const ventana = await tx.ventanaDeLlegada.findFirst({
-      where: { guardadoEn: { lte: creadaEn } },
-      orderBy: [{ guardadoEn: 'desc' }, { id: 'desc' }],
-      select: { id: true },
-    });
-    await tx.reserva.create({
-      data: { ...aFila(reserva), ventanaDeLlegadaId: ventana?.id },
-    });
-    return expiradas;
-  }
-}
-
-function aFila({
-  adicionalIds,
-  canchaElegida: _comoSeEligio,
-  precio,
-  adelanto,
-  creadaEn,
-  cobro,
-  ...resto
-}: ReservaNueva): Prisma.ReservaUncheckedCreateInput {
-  return {
-    ...resto,
-    estado: cobro ? 'CONFIRMADA' : 'PENDIENTE_DE_PAGO',
-    precio: precio.enSoles(),
-    adelanto: adelanto.enSoles(),
-    creadoEn: creadaEn,
-    pagos: cobro
+    return fila
       ? {
-          create: {
-            concepto: 'ADELANTO',
-            monto: cobro.monto.enSoles(),
-            metodo: cobro.metodo,
-            numeroOperacion: cobro.numeroOperacion,
-            registradoPorId: resto.creadaPorId,
-            registradoEn: creadaEn,
-          },
+          ...aGuardada(fila),
+          ...(fila.titularId !== titularId ? { soloConsulta: true } : {}),
         }
-      : undefined,
-    adicionalesPedidos: {
-      create: adicionalIds.map((adicionalId) => ({ adicionalId })),
-    },
-  };
+      : undefined;
+  }
+
 }
 
 function aGuardada(fila: FilaDeReserva): ReservaGuardada {
@@ -206,26 +192,48 @@ function aGuardada(fila: FilaDeReserva): ReservaGuardada {
       nombre: adicional.nombre,
       precio: aMonto(adicional.precio),
     })),
-    pagos: fila.pagos.map((pago) => ({ ...pago, monto: aMonto(pago.monto) })),
+    pagos: fila.pagos.map((pago) => ({
+      ...pago,
+      monto: aMonto(pago.monto),
+      redondeo: aMonto(pago.redondeo),
+    })),
+    turnos: fila.turnos.map(({ inicio, fin, precio, adelanto, liberadoEn }) => ({
+      inicio,
+      fin,
+      precio: aMonto(precio),
+      adelanto: aMonto(adelanto),
+      ...(liberadoEn !== null && { liberado: true }),
+    })),
+    descuentoDeRecortes: totalDescuentoDeRecortes(fila.recortes),
     cargoPorMaterial: aCargo(fila.devolucionDeMaterial),
     reubicacion: fila.reubicaciones[0] ?? null,
     ventanaDeLlegada: fila.ventanaDeLlegada,
-    cancelacion: fila.cancelacion && {
-      canceladaEn: fila.cancelacion.canceladaEn,
-      devolucionEnDinero: aMonto(fila.cancelacion.devolucionEnDinero),
-      devolucionEnCredito: aMonto(fila.cancelacion.devolucionEnCredito),
-      devolucionPorLaPasarela: aMonto(
-        fila.cancelacion.devolucionPorLaPasarela,
+    cancelacion: aCancelacion(fila.cancelacion),
+  };
+}
+
+function totalDescuentoDeRecortes(recortes: FilaDeReserva['recortes']): Monto {
+  const { retenido, devuelto } = descuentoDeRecortes(recortes);
+  return Monto.desdeCentimos(retenido + devuelto);
+}
+
+function aCancelacion(
+  cancelacion: FilaDeReserva['cancelacion'],
+): ReservaGuardada['cancelacion'] {
+  if (!cancelacion) return null;
+  return {
+    canceladaEn: cancelacion.canceladaEn,
+    devolucionEnDinero: aMonto(cancelacion.devolucionEnDinero),
+    devolucionEnCredito: aMonto(cancelacion.devolucionEnCredito),
+    devolucionPorLaPasarela: aMonto(cancelacion.devolucionPorLaPasarela),
+    retenido: aMonto(cancelacion.retenido),
+    entregado: Monto.desdeCentimos(
+      cancelacion.devoluciones.reduce(
+        (suma, { monto }) => suma + aMonto(monto).centimos,
+        0,
       ),
-      retenido: aMonto(fila.cancelacion.retenido),
-      entregado: Monto.desdeCentimos(
-        fila.cancelacion.devoluciones.reduce(
-          (suma, { monto }) => suma + aMonto(monto).centimos,
-          0,
-        ),
-      ),
-      creditoHabilitado: fila.cancelacion.credito !== null,
-    },
+    ),
+    creditoHabilitado: cancelacion.credito !== null,
   };
 }
 

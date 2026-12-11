@@ -23,6 +23,20 @@ export interface CanchaDeLaReserva {
   tieneIluminacion: boolean;
 }
 
+/** Cada turno seguido de la reserva con su precio y su parte del adelanto. */
+export interface TurnoDelResumen {
+  desde: string;
+  hasta: string;
+  precio: string;
+  adelanto: string;
+}
+
+/** Otra cancha del mismo tipo libre durante todo el rango pedido. */
+export interface OtraCanchaLibre {
+  id: number;
+  nombre: string;
+}
+
 /** Lo que se ve antes de separar el turno, con las reglas vigentes. */
 export interface ResumenDeReserva {
   cancha: CanchaDeLaReserva & { id: number };
@@ -30,6 +44,7 @@ export interface ResumenDeReserva {
   desde: string;
   hasta: string;
   inicio: string;
+  turnos?: TurnoDelResumen[];
   precio: string;
   adelanto: string;
   porcentajeDeAdelanto: number;
@@ -40,8 +55,11 @@ export interface ResumenDeReserva {
 
 export type { EstadoDeReserva } from "@/compartido/reservas/estado-de-reserva";
 
+export type TurnoDeMiReserva = TurnoDelResumen & { liberado?: true };
+
 /** Una reserva propia, con la hora del server para medir cuánto falta. */
 export interface MiReserva {
+  soloConsulta?: boolean;
   codigo: string;
   estado: EstadoDeReserva;
   cancha: CanchaDeLaReserva;
@@ -49,6 +67,7 @@ export interface MiReserva {
   desde: string;
   hasta: string;
   inicio: string;
+  turnos?: TurnoDeMiReserva[];
   precio: string;
   adelanto: string;
   porcentajeDeAdelanto: number;
@@ -91,6 +110,8 @@ export type MetodoDePago = MetodoDelLocal | "TARJETA" | "CREDITO" | "BILLETERA";
 export interface PagoDeMiReserva {
   concepto: "ADELANTO" | "SALDO" | "MATERIAL";
   monto: string;
+  /** Solo en efectivo con céntimos sueltos: lo que se redondeó a favor del jugador. */
+  redondeo?: string;
   metodo: MetodoDePago;
   fecha: string;
 }
@@ -127,6 +148,7 @@ export interface PedidoDeReserva {
   canchaId: number;
   fecha: string;
   desde: string;
+  turnos?: number;
   precio: string;
   adelanto: string;
   adicionales: number[];

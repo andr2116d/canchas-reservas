@@ -23,6 +23,7 @@ const PERMISOS_POR_ROL = {
     'adelanto:gestionar',
     'ventana-de-llegada:gestionar',
     'plazo-de-pago:gestionar',
+    'tope-de-turnos:gestionar',
     'datos-del-local:gestionar',
     'canchas:gestionar',
     'adicionales:gestionar',
