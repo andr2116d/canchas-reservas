@@ -7,6 +7,9 @@ const CON_SUJETO: Partial<Record<Categoria, Verbos>> = {
     CIERRE_DE_CAJA: "registró el",
     REAPERTURA_DE_CAJA: "reabrió el",
     CORRECCION_DE_CAJA: "corrigió el",
+    DEVOLUCION_EN_LINEA: "procesó la devolución en línea de",
+    REINTENTO_DE_DEVOLUCION: "reintentó la devolución en línea de",
+    REINTENTO_DE_COMPROBANTE: "reintentó el envío a SUNAT de",
   },
   CUENTAS: {
     ALTA: "creó la cuenta de",

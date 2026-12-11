@@ -33,6 +33,9 @@ describe("fraseDelRegistro", () => {
     { categoria: "RESERVAS", accion: "CANCELACION", sujeto: "Reserva 7K3Q9X", verbo: "canceló la", destacado: "Reserva 7K3Q9X" },
     { categoria: "RESERVAS", accion: "DEVOLUCION_ENTREGADA", sujeto: "Reserva 7K3Q9X", verbo: "entregó una devolución de la", destacado: "Reserva 7K3Q9X" },
     { categoria: "RESERVAS", accion: "CREDITO_HABILITADO", sujeto: "Reserva 7K3Q9X", verbo: "habilitó el crédito de la", destacado: "Reserva 7K3Q9X" },
+    { categoria: "CAJA", accion: "DEVOLUCION_EN_LINEA", sujeto: "Reserva 7K3Q9X", verbo: "procesó la devolución en línea de", destacado: "Reserva 7K3Q9X" },
+    { categoria: "CAJA", accion: "REINTENTO_DE_DEVOLUCION", sujeto: "Reserva 7K3Q9X", verbo: "reintentó la devolución en línea de", destacado: "Reserva 7K3Q9X" },
+    { categoria: "CAJA", accion: "REINTENTO_DE_COMPROBANTE", sujeto: "B001-00000014", verbo: "reintentó el envío a SUNAT de", destacado: "B001-00000014" },
   ] as const)("$categoria · $accion", ({ categoria, accion, sujeto, verbo, destacado }) => {
     expect(fraseDelRegistro({ categoria, accion, sujeto })).toEqual({ verbo, sujeto: destacado });
   });
