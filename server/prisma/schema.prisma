@@ -802,12 +802,24 @@ model Pago {
   observacionDeVerificacion String?                     @map("observacion_de_verificacion")
   evidencia                 EvidenciaDePago?
   comprobante               Comprobante?
+  ampliacion                AmpliacionDeReserva?
 
   @@index([reservaId])
   @@index([intentoDePagoId])
   @@index([registradoPorId, registradoEn])
   @@index([estadoDeVerificacion, registradoEn])
   @@map("pago")
+}
+
+/// El tramo añadido por un cobro en recepción. Conserva las horas aun si luego se recorta.
+model AmpliacionDeReserva {
+  pagoId Int      @id @map("pago_id")
+  inicio DateTime @db.Timestamptz(3)
+  fin    DateTime @db.Timestamptz(3)
+  cancha String
+  pago   Pago     @relation(fields: [pagoId], references: [id], onDelete: Restrict)
+
+  @@map("ampliacion_de_reserva")
 }
 
 /// Captura fotográfica de un cobro presencial con billetera digital, almacenada cifrada en S3.
