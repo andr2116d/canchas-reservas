@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { operacionDePrueba, subirFotoPorApi } from "../../soporte/evidencia-de-pago";
 import { datosDeReserva } from "../../soporte/base-de-pruebas";
 import { llenarRegistro, registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
@@ -18,7 +18,6 @@ let recepcionistaId: number;
 
 const efectivo = { monto: "30.00", metodo: "EFECTIVO" } as const;
 const turno = (desde: string, nombre: keyof CanchasDelLocal = "Disp Uno", dia = fecha) => ({ canchaId: canchas[nombre], fecha: dia, desde });
-const operacion = () => randomUUID();
 const api = () => recepcion.request;
 const alta = async () => (await altaPorRecepcion(api())).cliente.id;
 const nombre = (datos: ReturnType<typeof datosDeCliente>) => `${datos.nombres} ${datos.apellidos} · DNI ${datos.numeroDocumento}`;
@@ -159,8 +158,9 @@ test("8. una disputa por el turno deja una sola reserva y avisa que se elija otr
 test("9. registra un adelanto en efectivo, Yape o Plin", async () => {
   const id = await alta();
   for (const [desde, metodo] of [["10:30", "EFECTIVO"], ["11:30", "YAPE"], ["12:30", "PLIN"]] as const) {
-    const numeroOperacion = metodo === "EFECTIVO" ? undefined : operacion();
-    const { codigo } = await reservarPorRecepcion(api(), turno(desde), id, { monto: "30.00", metodo, numeroOperacion });
+    const numeroOperacion = metodo === "EFECTIVO" ? undefined : operacionDePrueba();
+    const evidenciaId = numeroOperacion ? await subirFotoPorApi(api(), pagina) : undefined;
+    const { codigo } = await reservarPorRecepcion(api(), turno(desde), id, { monto: "30.00", metodo, numeroOperacion, evidenciaId });
     expect(await cobrosDeReserva(codigo)).toMatchObject([{ monto: "30.00", metodo: metodo.toLowerCase(), operacion: numeroOperacion?.toUpperCase() ?? null }]);
   }
 });
@@ -169,8 +169,12 @@ test("10. exige número electrónico e impide repetirlo en dos reservas", async 
   const id = await alta();
   const sinNumero = await pedirDesdeRecepcion(api(), turno("13:30"), id, { ...efectivo, metodo: "YAPE" });
   expect(sinNumero.status()).toBe(400);
-  const cobro = { ...efectivo, metodo: "YAPE", numeroOperacion: operacion() } as const;
-  const dos = await Promise.all([pedirDesdeRecepcion(api(), turno("13:30"), id, cobro), pedirDesdeRecepcion(api(), turno("14:30"), id, cobro)]);
+  const cobro = { ...efectivo, metodo: "YAPE", numeroOperacion: operacionDePrueba() } as const;
+  const [primera, segunda] = await Promise.all([subirFotoPorApi(api(), pagina), subirFotoPorApi(api(), pagina)]);
+  const dos = await Promise.all([
+    pedirDesdeRecepcion(api(), turno("13:30"), id, { ...cobro, evidenciaId: primera }),
+    pedirDesdeRecepcion(api(), turno("14:30"), id, { ...cobro, evidenciaId: segunda }),
+  ]);
   const ganador = await dos.find((r) => r.status() === 201)?.json();
   const duplicado = dos.find((r) => r.status() === 409);
   expect(ganador?.codigo).toBeTruthy();

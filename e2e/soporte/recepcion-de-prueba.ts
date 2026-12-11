@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import type { Client } from "pg";
 import { enLaBase } from "./base-de-pruebas";
 import { unJugadorNuevo, VERSION_LEGAL_DEL_REGISTRO } from "./jugador-de-prueba";
 import { montosDelTurno, type TurnoDePrueba } from "./reserva-de-prueba";
@@ -14,7 +15,7 @@ export async function altaPorRecepcion(request: APIRequestContext, datos = datos
   return ((await respuesta.json()) as { cliente: { id: number }; existente: boolean });
 }
 
-export type CobroDePrueba = { monto: string; metodo: "EFECTIVO" | "YAPE" | "PLIN"; numeroOperacion?: string };
+export type CobroDePrueba = { monto: string; metodo: "EFECTIVO" | "YAPE" | "PLIN"; numeroOperacion?: string; evidenciaId?: number };
 
 export function pedirDesdeRecepcion(peticion: APIRequestContext, turno: TurnoDePrueba, titularId: number, cobro?: CobroDePrueba, montos = montosDelTurno(turno.desde)) {
   return peticion.post("/api/recepcion/reservas", { data: { ...turno, ...montos, titularId, cobro } });
@@ -103,27 +104,49 @@ export function moverParaCheckIn(codigo: string, comienzo: Date, estado: EstadoP
 
 export function limpiarReservaDeRecepcion(codigo: string) {
   return enLaBase(async (db) => {
-    await db.query("DELETE FROM ausencia_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
-    // Las reubicaciones y recortes no se borran en el sistema: la prueba suelta la protección solo para limpiar.
-    await db.query("ALTER TABLE reubicacion_de_reserva DISABLE TRIGGER reubicacion_de_reserva_no_cambia");
-    await db.query("ALTER TABLE recorte_de_reserva DISABLE TRIGGER recorte_de_reserva_solo_se_agrega");
-    await db.query("ALTER TABLE turno_recortado DISABLE TRIGGER turno_recortado_solo_se_agrega");
-    await db.query("ALTER TABLE devolucion_de_recorte DISABLE TRIGGER devolucion_de_recorte_solo_se_agrega");
-    await db.query("ALTER TABLE credito_de_recorte DISABLE TRIGGER credito_de_recorte_solo_se_agrega");
+    await db.query("BEGIN");
     try {
-      await db.query("DELETE FROM reubicacion_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
-      await db.query("DELETE FROM devolucion_de_recorte WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
-      await db.query("DELETE FROM credito_de_recorte WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
-      await db.query("DELETE FROM turno_recortado WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
-      await db.query("DELETE FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
-    } finally {
-      await db.query("ALTER TABLE credito_de_recorte ENABLE TRIGGER credito_de_recorte_solo_se_agrega");
-      await db.query("ALTER TABLE devolucion_de_recorte ENABLE TRIGGER devolucion_de_recorte_solo_se_agrega");
-      await db.query("ALTER TABLE turno_recortado ENABLE TRIGGER turno_recortado_solo_se_agrega");
-      await db.query("ALTER TABLE recorte_de_reserva ENABLE TRIGGER recorte_de_reserva_solo_se_agrega");
-      await db.query("ALTER TABLE reubicacion_de_reserva ENABLE TRIGGER reubicacion_de_reserva_no_cambia");
+      await quitarComprobantesDePrueba(db, codigo);
+      await limpiarMovimientosDePrueba(db, codigo);
+      await db.query("COMMIT");
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
     }
-    await db.query("DELETE FROM pago WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
-    await db.query("DELETE FROM reserva WHERE codigo = $1", [codigo]);
   });
+}
+
+async function quitarComprobantesDePrueba(db: Client, codigo: string) {
+  await db.query("ALTER TABLE comprobante DISABLE TRIGGER comprobante_firmado_no_cambia");
+  await db.query("ALTER TABLE evidencia_de_pago DISABLE TRIGGER evidencia_asociada_no_cambia");
+  await db.query("DELETE FROM comprobante WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+  await db.query(`DELETE FROM evidencia_de_pago WHERE pago_id IN (SELECT p.id
+    FROM pago p JOIN reserva r ON r.id = p.reserva_id WHERE r.codigo = $1)`, [codigo]);
+  await db.query("ALTER TABLE comprobante ENABLE TRIGGER comprobante_firmado_no_cambia");
+  await db.query("ALTER TABLE evidencia_de_pago ENABLE TRIGGER evidencia_asociada_no_cambia");
+}
+
+async function limpiarMovimientosDePrueba(db: Client, codigo: string) {
+  await db.query("DELETE FROM ausencia_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+  // Las reubicaciones y recortes no se borran en el sistema: la prueba suelta la protección solo para limpiar.
+  await db.query("ALTER TABLE reubicacion_de_reserva DISABLE TRIGGER reubicacion_de_reserva_no_cambia");
+  await db.query("ALTER TABLE recorte_de_reserva DISABLE TRIGGER recorte_de_reserva_solo_se_agrega");
+  await db.query("ALTER TABLE turno_recortado DISABLE TRIGGER turno_recortado_solo_se_agrega");
+  await db.query("ALTER TABLE devolucion_de_recorte DISABLE TRIGGER devolucion_de_recorte_solo_se_agrega");
+  await db.query("ALTER TABLE credito_de_recorte DISABLE TRIGGER credito_de_recorte_solo_se_agrega");
+  try {
+    await db.query("DELETE FROM reubicacion_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+    await db.query("DELETE FROM devolucion_de_recorte WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
+    await db.query("DELETE FROM credito_de_recorte WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
+    await db.query("DELETE FROM turno_recortado WHERE recorte_id IN (SELECT id FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1))", [codigo]);
+    await db.query("DELETE FROM recorte_de_reserva WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+  } finally {
+    await db.query("ALTER TABLE credito_de_recorte ENABLE TRIGGER credito_de_recorte_solo_se_agrega");
+    await db.query("ALTER TABLE devolucion_de_recorte ENABLE TRIGGER devolucion_de_recorte_solo_se_agrega");
+    await db.query("ALTER TABLE turno_recortado ENABLE TRIGGER turno_recortado_solo_se_agrega");
+    await db.query("ALTER TABLE recorte_de_reserva ENABLE TRIGGER recorte_de_reserva_solo_se_agrega");
+    await db.query("ALTER TABLE reubicacion_de_reserva ENABLE TRIGGER reubicacion_de_reserva_no_cambia");
+  }
+  await db.query("DELETE FROM pago WHERE reserva_id IN (SELECT id FROM reserva WHERE codigo = $1)", [codigo]);
+  await db.query("DELETE FROM reserva WHERE codigo = $1", [codigo]);
 }

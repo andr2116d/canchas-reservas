@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { adjuntarFotoDePago, operacionDePrueba, subirFotoPorApi } from "../../soporte/evidencia-de-pago";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { abrirElDia, celda } from "../../soporte/mapa-de-prueba";
@@ -30,6 +31,7 @@ async function prepararReserva(opciones: Omit<ReservaParaCheckIn, "cobro"> & { c
 }
 
 test.beforeAll(async ({ browser }) => {
+  test.setTimeout(60_000);
   await prepararElLocal(browser);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
@@ -124,7 +126,8 @@ test("5. Yape y Plin piden operación, y efectivo deja el número vacío", async
   await metodo.selectOption("EFECTIVO");
   await expect(campo(pagina, "Número de operación")).toHaveCount(0);
   await metodo.selectOption("PLIN");
-  await campo(pagina, "Número de operación").fill("SALDO-PLIN-" + randomUUID());
+  await campo(pagina, "Número de operación").fill(operacionDePrueba());
+  await adjuntarFotoDePago(pagina);
   await pagina.getByRole("button", { name: "Cobrar y hacer check-in" }).click();
   await expect(pagina.getByRole("heading", { name: "Check-in registrado" })).toBeVisible();
 });
@@ -172,8 +175,9 @@ test("8. cambia a En juego y guarda el momento y la persona", async () => {
 
 test("9. el saldo queda disponible para la caja del cobrador, separado por método", async () => {
   const { codigo } = await prepararReserva();
-  const numeroOperacion = randomUUID();
-  const respuesta = await enviar(codigo, { monto: "30.00", metodo: "YAPE", numeroOperacion });
+  const numeroOperacion = operacionDePrueba();
+  const evidenciaId = await subirFotoPorApi(recepcion.request, pagina);
+  const respuesta = await enviar(codigo, { monto: "30.00", metodo: "YAPE", numeroOperacion, evidenciaId });
   expect(respuesta.status()).toBe(200);
   expect(await cobrosDeReserva(codigo)).toMatchObject([
     { concepto: "adelanto", metodo: "efectivo" },
@@ -182,9 +186,11 @@ test("9. el saldo queda disponible para la caja del cobrador, separado por méto
 });
 
 test("10. una operación electrónica repetida revierte el estado, la hora y el cobro", async () => {
-  const numeroOperacion = randomUUID();
-  const { codigo } = await prepararReserva({ cobro: { ...adelanto, metodo: "YAPE", numeroOperacion } });
-  const respuesta = await enviar(codigo, { monto: "30.00", metodo: "PLIN", numeroOperacion });
+  const numeroOperacion = operacionDePrueba();
+  const evidenciaId = await subirFotoPorApi(recepcion.request, pagina);
+  const { codigo } = await prepararReserva({ cobro: { ...adelanto, metodo: "YAPE", numeroOperacion, evidenciaId } });
+  const evidenciaDeSaldo = await subirFotoPorApi(recepcion.request, pagina);
+  const respuesta = await enviar(codigo, { monto: "30.00", metodo: "PLIN", numeroOperacion, evidenciaId: evidenciaDeSaldo });
   expect(respuesta.status()).toBe(409);
   expect((await respuesta.json()).errores.numeroOperacion).toContain(codigo);
   expect(await datosDelCheckIn(codigo)).toMatchObject({ estado: "confirmada", checkInEn: null, checkInPorId: null });
@@ -258,10 +264,12 @@ for (const acepta of [true, false]) {
     const botonCobro = pagina.getByRole("button", { name: "Registrar cobro" });
     if (acepta) {
       await pagina.getByLabel("Método de pago").selectOption("PLIN");
-      const numeroOperacion = randomUUID();
-      await pagina.getByLabel("Número de operación").fill(numeroOperacion);
+      const numeroOperacion = operacionDePrueba();
+      await pagina.getByLabel(/^Número de operación/).fill(numeroOperacion);
+      await adjuntarFotoDePago(pagina);
+      const evidenciaId = await subirFotoPorApi(recepcion.request, pagina);
       const respuestaDePantalla = pagina.waitForResponse((respuesta) => respuesta.url().endsWith(urlCobro) && respuesta.request().method() === "POST");
-      const directo = recepcion.request.post(urlCobro, { data: { monto: "15.00", metodo: "PLIN", numeroOperacion } });
+      const directo = recepcion.request.post(urlCobro, { data: { monto: "15.00", metodo: "PLIN", numeroOperacion, evidenciaId } });
       await botonCobro.click();
       const [respuestaUi, respuestaApi] = await Promise.all([respuestaDePantalla, directo]);
       expect([respuestaUi.status(), respuestaApi.status()].sort()).toEqual([201, 409]);
