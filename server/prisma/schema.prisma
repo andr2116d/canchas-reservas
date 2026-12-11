@@ -1429,8 +1429,9 @@ enum TipoDeAviso {
   CREDITO_HABILITADO          @map("credito_habilitado")
   RESERVA_REUBICADA           @map("reserva_reubicada")
   RESTABLECIMIENTO_SOLICITADO @map("restablecimiento_solicitado")
-  PICO_DE_HOJAS               @map("pico_de_hojas")
-  RESERVA_PAGADA              @map("reserva_pagada")
+  PICO_DE_HOJAS                   @map("pico_de_hojas")
+  RESERVA_PAGADA                  @map("reserva_pagada")
+  RESERVA_AFECTADA_POR_EMERGENCIA @map("reserva_afectada_por_emergencia")
 
   @@map("tipo_de_aviso")
 }
