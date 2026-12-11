@@ -2,12 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { crearAdministradorDePrueba } from "../../soporte/personal-de-prueba";
 import { crearPorApi } from "../../soporte/recepcionistas-de-prueba";
-import { completarDatosDelAdministrador, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, completarDatosDelAdministrador, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 
 async function abrirHistorial(pagina: Page) {
   await entrarComoAdministrador(pagina);
-  await pagina.getByRole("button", { name: "Mi cuenta" }).click();
-  await pagina.getByRole("link", { name: "Historial de cambios" }).click();
+  await abrirEnConfiguracion(pagina, "Historial de cambios");
   await expect(pagina).toHaveURL("/administracion/historial");
   await expect(pagina.getByRole("heading", { name: "Historial de cambios" })).toBeVisible();
 }
@@ -21,8 +20,7 @@ test.describe("en escritorio", () => {
     await entrarComoAdministrador(page);
     const recepcionista = await crearPorApi(page);
     await page.request.post(`/api/recepcionistas/${recepcionista.id}/desactivacion`);
-    await page.getByRole("button", { name: "Mi cuenta" }).click();
-    await page.getByRole("link", { name: "Historial de cambios" }).click();
+    await abrirEnConfiguracion(page, "Historial de cambios");
 
     await page.getByRole("group", { name: "Categoría" }).getByRole("button", { name: "Cuentas" }).click();
     await page.getByLabel("Acción").selectOption("DESACTIVACION");

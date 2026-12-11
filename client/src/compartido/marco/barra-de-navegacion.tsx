@@ -9,12 +9,14 @@ import type { Rol } from "../sesion/destino-de-sesion";
 import { useCerrarSesion } from "../sesion/use-cerrar-sesion";
 import { useVigenciaDeSesion } from "../sesion/use-vigencia-de-sesion";
 import { ContadorDeReclamos } from "./contador-de-reclamos";
+import { MenuDeConfiguracion } from "./menu-de-configuracion";
 import { MenuDeLaCuenta } from "./menu-de-la-cuenta";
-import { DESTINO_DE_LA_MARCA, esSeccionActual, NOMBRE_DEL_PANEL, SECCIONES_DEL_PANEL } from "./secciones-del-panel";
+import { DESTINO_DE_LA_MARCA, esSeccionActual, NOMBRE_DEL_PANEL, SECCIONES_DE_CONFIGURACION, SECCIONES_DEL_PANEL } from "./secciones-del-panel";
 
 function SeccionesDelRol({ rol }: { rol: Rol }) {
   const rutaActual = usePathname();
   const secciones = SECCIONES_DEL_PANEL[rol];
+  const configuracion = SECCIONES_DE_CONFIGURACION[rol];
 
   return (
     <nav aria-label="Secciones" className="barra-de-vidrio__secciones">
@@ -32,6 +34,7 @@ function SeccionesDelRol({ rol }: { rol: Rol }) {
           </Link>
         );
       })}
+      {configuracion && <MenuDeConfiguracion inicio={secciones[0].ruta} secciones={configuracion} />}
     </nav>
   );
 }
@@ -97,8 +100,10 @@ export function BarraDeNavegacion({ rol, venceEn, conSecciones = true }: BarraDe
   useVigenciaDeSesion(venceEn);
   const barra = useEspacioParaLaBarra();
 
+  const cantidadDeElementos = rol ? SECCIONES_DEL_PANEL[rol].length + (SECCIONES_DE_CONFIGURACION[rol] ? 1 : 0) : 0;
+
   return (
-    <header ref={barra} className="barra-de-vidrio group" data-muchas-secciones={rol && conSecciones && SECCIONES_DEL_PANEL[rol].length > MAXIMO_DE_SECCIONES_EN_UNA_FILA ? "" : undefined}>
+    <header ref={barra} className="barra-de-vidrio group" data-muchas-secciones={rol && conSecciones && cantidadDeElementos > MAXIMO_DE_SECCIONES_EN_UNA_FILA ? "" : undefined}>
       <div className="barra-de-vidrio__fila">
         <div className="flex items-center gap-3">
           <MarcaDelPanel rol={rol} enlazada={conSecciones} />

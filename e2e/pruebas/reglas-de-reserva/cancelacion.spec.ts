@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
-import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
@@ -9,7 +9,7 @@ test.describe.configure({ mode: "serial" });
 
 async function abrirCancelacion(pagina: Page) {
   await entrarComoAdministrador(pagina);
-  await pagina.getByRole("link", { name: "Reglas de reserva" }).first().click();
+  await abrirEnConfiguracion(pagina, "Reglas de reserva");
   await expect(pagina).toHaveURL("/administracion/reglas-de-reserva");
   await pagina.getByRole("tab", { name: "Cancelación" }).click();
 }

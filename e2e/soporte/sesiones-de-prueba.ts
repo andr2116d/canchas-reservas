@@ -47,6 +47,13 @@ export async function entrarComoAdministrador(pagina: Page) {
   return admin;
 }
 
+/** Abre una sección de administración agrupada dentro del menú «Configuración» de la barra. */
+export async function abrirEnConfiguracion(pagina: Page, seccion: string) {
+  const navegacion = pagina.getByRole("navigation", { name: "Secciones", exact: true });
+  await navegacion.getByRole("button", { name: "Configuración", exact: true }).click();
+  await navegacion.getByRole("link", { name: seccion, exact: true }).click();
+}
+
 /** Cierra la sesión desde «Mi cuenta». El personal sale al inicio de sesión; el jugador, a la página principal. */
 export async function cerrarSesion(pagina: Page, salida: "/iniciar-sesion" | "/" = "/iniciar-sesion") {
   await pagina.getByRole("button", { name: "Mi cuenta" }).click();

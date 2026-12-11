@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
-import { correoDe, crearPorApi } from "../../soporte/recepcionistas-de-prueba";
+import { correoDe, crearPorApi, entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { cerrarSesion, confirmarMisDatos, entrarComoAdministrador, iniciarSesion } from "../../soporte/sesiones-de-prueba";
 
 async function abrirMiCuenta(pagina: Page) {
@@ -96,7 +96,9 @@ test("Canchas vuelve a mostrar el título compartido al cambiar de pestaña con 
   await entrarComoAdministrador(page);
   await page.setViewportSize({ width: 320, height: 540 });
   await page.getByRole("button", { name: "Descartar aviso" }).click();
-  await page.getByRole("navigation", { name: "Secciones", exact: true }).getByRole("link", { name: "Canchas", exact: true }).click();
+  const secciones = page.getByRole("navigation", { name: "Secciones", exact: true });
+  await secciones.getByRole("button", { name: "Configuración", exact: true }).click();
+  await secciones.getByRole("link", { name: "Canchas", exact: true }).click();
   const pestanas = page.getByRole("navigation", { name: "Secciones de canchas" });
   const mantenimiento = pestanas.getByRole("link", { name: "Mantenimiento" });
   await expect(mantenimiento).toBeVisible();
@@ -109,4 +111,50 @@ test("Canchas vuelve a mostrar el título compartido al cambiar de pestaña con 
   const formulario = page.getByRole("heading", { name: "Bloquear canchas" });
   await expect(formulario.or(page.getByText("No hay canchas operativas para bloquear."))).toBeVisible();
   await comprobarEncabezado(page, "Canchas");
+});
+
+test("la barra de administración muestra Caja, Reclamos y Configuración sin recortar ni desbordar", async ({ page }) => {
+  await entrarComoAdministrador(page);
+  const navegacion = page.getByRole("navigation", { name: "Secciones", exact: true });
+  const ancho = page.viewportSize()!.width;
+
+  for (const nombre of ["Resumen", "Agenda", "Caja", "Cancelaciones", "Reclamos"]) {
+    const enlace = navegacion.getByRole("link", { name: new RegExp(`^${nombre}`) });
+    await expect(enlace).toBeVisible();
+    const caja = await enlace.boundingBox();
+    expect(caja).not.toBeNull();
+    expect(caja!.x).toBeGreaterThanOrEqual(0);
+    expect(caja!.x + caja!.width).toBeLessThanOrEqual(ancho);
+  }
+
+  const configuracion = navegacion.getByRole("button", { name: "Configuración", exact: true });
+  await expect(configuracion).toBeVisible();
+  await configuracion.click();
+  for (const nombre of ["Reglas de reserva", "Canchas", "Adicionales", "Recepcionistas", "Datos del local", "Historial de cambios"]) {
+    const opcion = navegacion.getByRole("link", { name: nombre, exact: true });
+    await expect(opcion).toBeVisible();
+    const caja = await opcion.boundingBox();
+    expect(caja).not.toBeNull();
+    expect(caja!.x).toBeGreaterThanOrEqual(0);
+    expect(caja!.x + caja!.width).toBeLessThanOrEqual(ancho);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+});
+
+test("en celular, recepción ve Mi caja y todas sus secciones sin deslizar de lado", async ({ page }) => {
+  await entrarComoRecepcion(page);
+
+  for (const ancho of [390, 320]) {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    const navegacion = page.getByRole("navigation", { name: "Secciones", exact: true });
+    for (const nombre of ["Agenda", "Disponibilidad", "Cancelaciones", "Mi caja"]) {
+      const enlace = navegacion.getByRole("link", { name: nombre, exact: true });
+      await expect(enlace).toBeVisible();
+      const caja = await enlace.boundingBox();
+      expect(caja).not.toBeNull();
+      expect(caja!.x).toBeGreaterThanOrEqual(0);
+      expect(caja!.x + caja!.width).toBeLessThanOrEqual(ancho);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+  }
 });

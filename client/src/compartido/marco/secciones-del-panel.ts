@@ -30,12 +30,21 @@ export const SECCIONES_DEL_PANEL: Record<Rol, Seccion[]> = {
   ADMINISTRADOR: [
     { ruta: "/administracion", texto: "Resumen" },
     { ruta: "/administracion/agenda", texto: "Agenda" },
+    { ruta: "/administracion/caja", texto: "Caja" },
     { ruta: "/administracion/cancelaciones", texto: "Cancelaciones" },
-    { ruta: "/administracion/recepcionistas", texto: "Recepcionistas" },
+    { ruta: "/administracion/reclamos", texto: "Reclamos", contador: "reclamos" },
+  ],
+};
+
+/** Secciones menos frecuentes agrupadas en el menú «Configuración» de la barra. */
+export const SECCIONES_DE_CONFIGURACION: Partial<Record<Rol, Seccion[]>> = {
+  ADMINISTRADOR: [
     { ruta: "/administracion/reglas-de-reserva", texto: "Reglas de reserva" },
     { ruta: "/administracion/canchas", texto: "Canchas" },
     { ruta: "/administracion/adicionales", texto: "Adicionales" },
-    { ruta: "/administracion/reclamos", texto: "Reclamos", contador: "reclamos" },
+    { ruta: "/administracion/recepcionistas", texto: "Recepcionistas" },
+    { ruta: "/administracion/datos-del-local", texto: "Datos del local" },
+    { ruta: "/administracion/historial", texto: "Historial de cambios" },
   ],
 };
 
@@ -66,13 +75,13 @@ export const OPCIONES_DE_LA_CUENTA: Record<Rol, Seccion[]> = {
     { ruta: "/inicio/reclamos", texto: "Mis reclamos" },
   ],
   RECEPCIONISTA: [{ ruta: RUTA_DE_LA_CUENTA.RECEPCIONISTA, texto: "Ver mi cuenta" }],
-  ADMINISTRADOR: [
-    { ruta: RUTA_DE_LA_CUENTA.ADMINISTRADOR, texto: "Ver mi cuenta" },
-    { ruta: "/administracion/historial", texto: "Historial de cambios" },
-    { ruta: "/administracion/caja", texto: "Cierres de caja" },
-    { ruta: "/administracion/datos-del-local", texto: "Datos del local" },
-  ],
+  ADMINISTRADOR: [{ ruta: RUTA_DE_LA_CUENTA.ADMINISTRADOR, texto: "Ver mi cuenta" }],
 };
+
+/** Todas las secciones que pertenecen al panel del rol (operativas y de configuración). */
+export function todasLasSeccionesDelPanel(rol: Rol): Seccion[] {
+  return [...SECCIONES_DEL_PANEL[rol], ...(SECCIONES_DE_CONFIGURACION[rol] ?? [])];
+}
 
 /** El inicio del rol solo está activo en su ruta exacta; las demás, también en sus subrutas. */
 export function esSeccionActual(seccion: Seccion, inicio: string, rutaActual: string): boolean {
