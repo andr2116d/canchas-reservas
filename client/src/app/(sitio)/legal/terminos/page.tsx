@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Términos y condiciones · La Previa
 
 /** Los términos dicen quién presta el servicio con los datos del local que guardó administración. */
 async function TerminosDelServicio() {
-  const { local } = await consultarElClub();
-  return <DocumentoLegal titulo="Términos y condiciones" resumen="Cómo funciona tu cuenta, cómo se reserva y qué se espera de cada uno, en palabras simples." vigenteDesde={VIGENCIA_DE_LOS_TERMINOS} apartados={apartadosDeLosTerminos(local)} />;
+  const { local, turnosPorReserva } = await consultarElClub();
+  return <DocumentoLegal rutaActual="/legal/terminos" titulo="Términos y condiciones" resumen="Cómo funciona tu cuenta o una reserva sin cuenta, cómo se reserva y qué se espera de cada uno." vigenteDesde={VIGENCIA_DE_LOS_TERMINOS} apartados={apartadosDeLosTerminos(local, turnosPorReserva)} />;
 }
 
 export default function PaginaDeTerminos() {
