@@ -33,6 +33,7 @@ const PERMISOS_POR_ROL = {
     'agenda:consultar',
     'reservas:marcar-ausente',
     'reservas:corregir-ausencia',
+    'reservas:reubicar',
     'reservas:cancelar-en-recepcion',
     'compensaciones:atender',
   ],

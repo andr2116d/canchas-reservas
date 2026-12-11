@@ -23,47 +23,53 @@ const reubica = (turno: { acciones: string[] }) =>
   turno.acciones.includes('REUBICAR');
 
 describe('ConsultarAgendaUseCase: reubicar', () => {
-  it('solo recepción reubica, y una reserva que espera su turno o lo juega', async () => {
+  it('recepción y administración reubican solo reservas pendientes de pago o confirmadas, nunca en juego', async () => {
     const pendiente = unaReservaDeLaAgenda({
       estado: 'PENDIENTE_DE_PAGO',
       venceEn: A_LAS('05:10'),
       cancha: CANCHA_2,
+    });
+    const confirmada = unaReservaDeLaAgenda({
+      estado: 'CONFIRMADA',
+      inicio: A_LAS('05:30'),
+      fin: A_LAS('06:30'),
     });
     const enJuego = unaReservaDeLaAgenda({
       estado: 'EN_JUEGO',
       inicio: A_LAS('04:30'),
       fin: A_LAS('05:30'),
     });
-    const agenda = crearAgenda([pendiente, enJuego]);
+    const agenda = crearAgenda([pendiente, confirmada, enJuego]);
 
     const deRecepcion = await agenda.ejecutar({}, true);
     const deAdministracion = await agenda.ejecutar({}, false, true);
 
-    expect(deRecepcion.turnos.map(reubica)).toEqual([true, true]);
-    expect(deAdministracion.turnos.map(reubica)).toEqual([false, false]);
+    // Orden por hora: enJuego (04:30), confirmada (05:30), pendiente (19:00).
+    expect(deRecepcion.turnos.map(reubica)).toEqual([false, true, true]);
+    expect(deAdministracion.turnos.map(reubica)).toEqual([false, true, true]);
   });
 
-  it('una reserva que no espera su turno ni lo juega no se reubica', async () => {
+  it('una reserva que no está pendiente de pago ni confirmada no se reubica', async () => {
     const agenda = crearAgenda(
-      (['EXPIRADA', 'CANCELADA', 'AUSENTE', 'FINALIZADA'] as const).map(
+      (['EN_JUEGO', 'EXPIRADA', 'CANCELADA', 'AUSENTE', 'FINALIZADA'] as const).map(
         (estado) => unaReservaDeLaAgenda({ estado }),
       ),
     );
 
     const { turnos } = await agenda.ejecutar({}, true, true);
 
-    expect(turnos.map(reubica)).toEqual([false, false, false, false]);
+    expect(turnos.map(reubica)).toEqual([false, false, false, false, false]);
   });
 
   it('al terminar el turno ya no se reubica', async () => {
     const terminada = unaReservaDeLaAgenda({
-      estado: 'EN_JUEGO',
+      estado: 'CONFIRMADA',
       inicio: A_LAS('03:00'),
       fin: A_LAS('04:30'),
       cancha: CANCHA_2,
     });
     const enCurso = unaReservaDeLaAgenda({
-      estado: 'EN_JUEGO',
+      estado: 'CONFIRMADA',
       inicio: A_LAS('04:00'),
       fin: A_LAS('05:30'),
     });
@@ -74,16 +80,16 @@ describe('ConsultarAgendaUseCase: reubicar', () => {
     expect(turnos.map(reubica)).toEqual([false, true]);
   });
 
-  it('la agenda de recepción cambia sola cuando el turno termina y deja de ofrecer reubicar', async () => {
+  it('la agenda cambia sola cuando el turno termina y deja de ofrecer reubicar', async () => {
     const agenda = crearAgenda([
       unaReservaDeLaAgenda({
-        estado: 'EN_JUEGO',
+        estado: 'CONFIRMADA',
         inicio: A_LAS('04:00'),
         fin: A_LAS('05:30'),
       }),
     ]);
 
-    const { proximoCambio } = await agenda.ejecutar({}, true);
+    const { proximoCambio } = await agenda.ejecutar({}, false, true);
 
     expect(proximoCambio).toEqual(A_LAS('05:30'));
   });

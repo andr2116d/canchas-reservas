@@ -60,15 +60,18 @@ describe('Reubicar una reserva: el registro y los horarios que cambiaron', () =>
     ]);
   });
 
-  it('el check-in muestra la cancha con la que empezó la reserva, aunque después se reubique', async () => {
+  it('el check-in muestra la cancha reubicada y ya no deja volver a reubicar en juego', async () => {
     const codigo = await reservarEn();
+    await ahora('18:55');
+    await reubicar(codigo, { canchaId: cancha(2), motivo: MOTIVO }).expect(200);
     await ahora('19:05');
     await checkIn(codigo, { monto: '40.00', metodo: 'EFECTIVO' }).expect(200);
     await ahora('19:30');
 
-    await reubicar(codigo, { canchaId: cancha(2), motivo: MOTIVO }).expect(200);
+    await reubicar(codigo, { canchaId: cancha(1), motivo: MOTIVO }).expect(409);
 
-    expect(await canchaDe('CHECK_IN')).toMatchObject({ despues: 'Cancha 1' });
+    expect(await canchaDe('SEPARACION')).toMatchObject({ despues: 'Cancha 1' });
+    expect(await canchaDe('CHECK_IN')).toMatchObject({ despues: 'Cancha 2' });
   });
 
   it('la ausencia muestra la cancha en que se marcó, aunque después se reubique', async () => {

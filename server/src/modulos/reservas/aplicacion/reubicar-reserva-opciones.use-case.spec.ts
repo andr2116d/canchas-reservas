@@ -59,16 +59,15 @@ describe('ReubicarReservaUseCase: consultar', () => {
     });
   });
 
-  it.each(['EN_JUEGO', 'PENDIENTE_DE_PAGO'] as const)(
-    'una %s también se puede reubicar',
-    async (estado) => {
-      const { reubicar } = crear(
-        unaReserva({ estado, venceEn: A_LAS('05:10') }),
-      );
+  it('una pendiente de pago también se puede reubicar', async () => {
+    const { reubicar } = crear(
+      unaReserva({ estado: 'PENDIENTE_DE_PAGO', venceEn: A_LAS('05:10') }),
+    );
 
-      expect((await reubicar.consultar(CODIGO)).reserva.estado).toBe(estado);
-    },
-  );
+    expect((await reubicar.consultar(CODIGO)).reserva.estado).toBe(
+      'PENDIENTE_DE_PAGO',
+    );
+  });
 
   it('un turno que ya empezó se sigue pudiendo reubicar hasta que termina', async () => {
     const { reubicar, reloj } = crear();
@@ -82,6 +81,7 @@ describe('ReubicarReservaUseCase: consultar', () => {
   });
 
   it.each([
+    ['EN_JUEGO', 'en juego'],
     ['CANCELADA', 'cancelada'],
     ['AUSENTE', 'ausente'],
     ['FINALIZADA', 'finalizada'],
@@ -91,7 +91,7 @@ describe('ReubicarReservaUseCase: consultar', () => {
 
     await expect(reubicar.consultar(CODIGO)).rejects.toThrow(
       new ConflictoError(
-        `La reserva está ${nombre}. Solo se reubica una reserva pendiente de pago, confirmada o en juego.`,
+        `La reserva está ${nombre}. Solo se reubica una reserva pendiente de pago o confirmada.`,
         {},
       ),
     );
