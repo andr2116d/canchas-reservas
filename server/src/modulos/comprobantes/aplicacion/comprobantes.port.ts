@@ -10,15 +10,17 @@ import type { DesgloseDelIgv } from '../dominio/montos-del-comprobante';
 
 export const COMPROBANTES = Symbol('COMPROBANTES');
 
-/** Un cobro en línea aprobado que aún no tiene su boleta o factura. */
+/** Un cobro aprobado (en línea o en recepción) que aún no tiene su boleta o factura. */
 export interface CobroSinComprobante {
-  intentoId: number;
+  intentoId: number | null;
+  pagoId?: number | null;
   reservaId: number;
   cancha: string;
   inicio: Date;
   fin: Date;
   monto: Monto;
   conceptos: ('ADELANTO' | 'SALDO')[];
+  descripcionPropia?: string;
   titular: TitularDelCobro | null;
   boletaSinDocumento?: boolean;
   factura: FacturaPedida | null;
@@ -35,9 +37,12 @@ export interface ComprobanteModificado {
   descripcion: string;
 }
 
-/** Una devolución en línea ya hecha cuyo comprobante aún no tiene su nota de crédito. */
+/** Una devolución ya hecha (en línea o en recepción) que aún no tiene su nota de crédito. */
 export interface DevolucionSinNota {
-  devolucionId: number;
+  devolucionId: number | null;
+  devolucionEntregadaId?: number | null;
+  devolucionDeRecorteId?: number | null;
+  sustento?: string;
   reservaId: number;
   monto: Monto;
   modifica: ComprobanteModificado;
@@ -49,7 +54,10 @@ export interface ComprobanteNuevo {
   serie: string;
   reservaId: number;
   intentoDePagoId: number | null;
+  pagoId?: number | null;
   devolucionEnLineaId: number | null;
+  devolucionEntregadaId?: number | null;
+  devolucionDeRecorteId?: number | null;
   referenciaId: number | null;
   motivoDeLaNota: MotivoDeLaNota | null;
   fechaDeEmision: string;
@@ -83,10 +91,21 @@ export interface RespuestaGuardada {
   cdr: string | null;
 }
 
+export interface OrigenDeDevolucionPresencial {
+  entregadaId?: number;
+  recorteId?: number;
+}
+
 /** Los comprobantes electrónicos: lo que falta emitir, lo que falta enviar y sus respuestas. */
 export interface Comprobantes {
   cobrosSinComprobante(limite: number): Promise<CobroSinComprobante[]>;
+  pagoPresencialSinComprobante(
+    pagoId: number,
+  ): Promise<CobroSinComprobante | null>;
   devolucionesSinNota(limite: number): Promise<DevolucionSinNota[]>;
+  devolucionPresencialSinNota(
+    origen: OrigenDeDevolucionPresencial,
+  ): Promise<DevolucionSinNota | null>;
   /**
    * Toma el siguiente número de la serie con su fila bloqueada, firma con él y guarda el
    * comprobante en la misma operación. Si ese cobro o devolución ya tenía uno, no hace nada.

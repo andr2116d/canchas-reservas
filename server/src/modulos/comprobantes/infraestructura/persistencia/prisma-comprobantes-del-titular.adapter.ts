@@ -50,11 +50,16 @@ export class PrismaComprobantesDelTitularAdapter implements ComprobantesDelTitul
     return reserva.id;
   }
 
-  async deLaReserva(
-    titularId: number,
-    codigo: string,
-  ): Promise<ComprobanteDeLaReserva[]> {
-    const reservaId = await this.reservaDelTitular(titularId, codigo);
+  private async reservaPorCodigo(codigo: string): Promise<number> {
+    const reserva = await this.prisma.reserva.findUnique({
+      where: { codigo },
+      select: { id: true },
+    });
+    if (!reserva) throw new ReservaNoEncontradaError();
+    return reserva.id;
+  }
+
+  private async listarDe(reservaId: number): Promise<ComprobanteDeLaReserva[]> {
     const filas = await this.prisma.comprobante.findMany({
       where: { reservaId },
       select: DE_LA_LISTA,
@@ -63,12 +68,23 @@ export class PrismaComprobantesDelTitularAdapter implements ComprobantesDelTitul
     return filas.map((fila) => ({ ...fila, total: aMonto(fila.total) }));
   }
 
-  async paraImprimir(
+  async deLaReserva(
     titularId: number,
     codigo: string,
+  ): Promise<ComprobanteDeLaReserva[]> {
+    return this.listarDe(await this.reservaDelTitular(titularId, codigo));
+  }
+
+  async deLaReservaPorCodigo(
+    codigo: string,
+  ): Promise<ComprobanteDeLaReserva[]> {
+    return this.listarDe(await this.reservaPorCodigo(codigo));
+  }
+
+  private async leerParaImprimir(
+    reservaId: number,
     id: number,
   ): Promise<ComprobanteParaImprimir> {
-    const reservaId = await this.reservaDelTitular(titularId, codigo);
     const fila = await this.prisma.comprobante.findFirst({
       where: { id, reservaId },
       select: {
@@ -98,5 +114,23 @@ export class PrismaComprobantesDelTitularAdapter implements ComprobantesDelTitul
         ? { ...fila.referencia, motivo: fila.motivoDeLaNota as MotivoDeLaNota }
         : null,
     };
+  }
+
+  async paraImprimir(
+    titularId: number,
+    codigo: string,
+    id: number,
+  ): Promise<ComprobanteParaImprimir> {
+    return this.leerParaImprimir(
+      await this.reservaDelTitular(titularId, codigo),
+      id,
+    );
+  }
+
+  async paraImprimirPorCodigo(
+    codigo: string,
+    id: number,
+  ): Promise<ComprobanteParaImprimir> {
+    return this.leerParaImprimir(await this.reservaPorCodigo(codigo), id);
   }
 }

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RELOJ, type Reloj } from '../../compartido/aplicacion/reloj.port';
 import { CancelacionModule } from '../cancelacion/api-cancelacion';
+import { ComprobantesModule } from '../comprobantes/api-comprobantes';
 import { AvisosModule } from '../avisos/api-avisos';
 import { DisponibilidadModule } from '../disponibilidad/api-disponibilidad';
 import { PlazoDePagoModule } from '../plazo-de-pago/api-plazo-de-pago';
@@ -106,6 +107,7 @@ import { TopeDeTurnosModule } from '../tope-de-turnos/api-tope-de-turnos';
     ReservaInvitadaModule,
     CorreoModule,
     DesafiosModule,
+    ComprobantesModule,
   ],
   exports: [ListarMisReservasUseCase],
   controllers: [

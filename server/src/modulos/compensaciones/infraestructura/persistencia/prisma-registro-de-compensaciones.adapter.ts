@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CIFRADOR,
   type Cifrador,
@@ -18,6 +18,10 @@ import { creditoDisponible } from '../../../../compartido/infraestructura/prisma
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDeDevolucion,
+} from '../../../comprobantes/api-comprobantes';
 import type { CompensacionPorAtender } from '../../dominio/atencion-de-compensacion';
 import { CompensacionNoEncontradaError } from '../../dominio/compensacion-no-encontrada.error';
 import type {
@@ -101,6 +105,7 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
   ) {}
 
   async pendientes(): Promise<CompensacionEnLista[]> {
@@ -145,29 +150,37 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
     decidir: (compensacion: CompensacionPorAtender) => Cobro,
   ): Promise<CompensacionAtendida> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const fila = await this.bloquear(tx, codigo);
-        const compensacion = aCompensacion(fila);
-        const entrega = decidir(compensacion);
-        await tx.devolucionEntregada.create({
-          data: {
-            reservaId: fila.reservaId,
-            monto: entrega.monto.enSoles(),
-            redondeo: entrega.redondeo.enSoles(),
-            metodo: entrega.metodo,
-            numeroOperacion: entrega.numeroOperacion,
-            entregadaPorId: personalId,
-            entregadaEn: en,
-          },
-        });
-        return {
-          titularId: fila.reserva.titularId,
-          importe: compensacion.importe,
-          entregado: Monto.desdeCentimos(
-            compensacion.entregado.centimos + entrega.monto.centimos,
-          ),
-        };
-      });
+      const { atendida, entregadaId } = await this.prisma.$transaction(
+        async (tx) => {
+          const fila = await this.bloquear(tx, codigo);
+          const compensacion = aCompensacion(fila);
+          const entrega = decidir(compensacion);
+          const creada = await tx.devolucionEntregada.create({
+            data: {
+              reservaId: fila.reservaId,
+              monto: entrega.monto.enSoles(),
+              redondeo: entrega.redondeo.enSoles(),
+              metodo: entrega.metodo,
+              numeroOperacion: entrega.numeroOperacion,
+              entregadaPorId: personalId,
+              entregadaEn: en,
+            },
+            select: { id: true },
+          });
+          return {
+            entregadaId: creada.id,
+            atendida: {
+              titularId: fila.reserva.titularId,
+              importe: compensacion.importe,
+              entregado: Monto.desdeCentimos(
+                compensacion.entregado.centimos + entrega.monto.centimos,
+              ),
+            },
+          };
+        },
+      );
+      await intentarEmitirDeDevolucion(this.comprobantes, { entregadaId });
+      return atendida;
     } catch (error) {
       relanzarSiOperacionRepetida(
         error,
@@ -176,12 +189,21 @@ export class PrismaRegistroDeCompensacionesAdapter implements RegistroDeCompensa
     }
   }
 
-  registrarDevolucionDeRecorte(
+  async registrarDevolucionDeRecorte(
     recorteId: number,
     quien: { personalId: number; en: Date },
     decidir: (compensacion: CompensacionPorAtender) => Cobro,
   ): Promise<CompensacionAtendida & { codigo: string }> {
-    return entregarDevolucionDeRecorte(this.prisma, recorteId, quien, decidir);
+    const { atendida, devolucionId } = await entregarDevolucionDeRecorte(
+      this.prisma,
+      recorteId,
+      quien,
+      decidir,
+    );
+    await intentarEmitirDeDevolucion(this.comprobantes, {
+      recorteId: devolucionId,
+    });
+    return atendida;
   }
 
   habilitarCredito(

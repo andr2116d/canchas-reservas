@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CIFRADOR,
   type Cifrador,
@@ -16,6 +16,10 @@ import type {
 } from '../../aplicacion/entregar-material.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import type { SolicitudDeCobroDeMaterial } from '../../aplicacion/cobrar-material';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
 import { cobrarMaterialEnPrisma } from './cobrar-material-en-prisma';
 
 const SELECT_ENTREGAS = {
@@ -147,10 +151,17 @@ export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
   ) {}
 
-  cobrar(solicitud: SolicitudDeCobroDeMaterial) {
-    return cobrarMaterialEnPrisma(this.prisma, this.cifrador, solicitud);
+  async cobrar(solicitud: SolicitudDeCobroDeMaterial) {
+    const { cargo, pagoId } = await cobrarMaterialEnPrisma(
+      this.prisma,
+      this.cifrador,
+      solicitud,
+    );
+    await intentarEmitirDePago(this.comprobantes, pagoId);
+    return cargo;
   }
 
   devolver({ codigo, recepcionistaId, preparar }: SolicitudDeDevolucion) {

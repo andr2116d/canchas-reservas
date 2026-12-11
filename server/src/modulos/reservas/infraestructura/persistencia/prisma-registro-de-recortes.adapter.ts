@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CIFRADOR,
   type Cifrador,
@@ -27,6 +27,11 @@ import {
   pagosDisponiblesParaPasarela,
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDeDevolucion,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { registrarPagoPresencialEn } from './registrar-pago-presencial';
 
@@ -87,19 +92,13 @@ function aReserva(cifrador: Cifrador, fila: Fila): ReservaParaRecortar {
     pagos: pagosDisponiblesParaPasarela(fila.pagos),
     rangos: fila.reglaDeCancelacion.rangos,
     turnos: fila.turnos.map(({ inicio, fin, precio, adelanto }) => ({
-      inicio,
-      fin,
-      precio: aMonto(precio),
-      adelanto: aMonto(adelanto),
+      inicio, fin, precio: aMonto(precio), adelanto: aMonto(adelanto),
     })),
   };
 }
 
 function datosDelRecorte(
-  reservaId: number,
-  personalId: number,
-  recortadaEn: Date,
-  decision: DecisionDeRecorte,
+  reservaId: number, personalId: number, recortadaEn: Date, decision: DecisionDeRecorte,
 ): Prisma.RecorteDeReservaUncheckedCreateInput {
   return {
     reservaId,
@@ -139,13 +138,11 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
   ) {}
 
   async buscar(codigo: string): Promise<ReservaParaRecortar | undefined> {
-    const fila = await this.prisma.reserva.findUnique({
-      where: { codigo },
-      select: CAMPOS,
-    });
+    const fila = await this.prisma.reserva.findUnique({ where: { codigo }, select: CAMPOS });
     return fila ? aReserva(this.cifrador, fila) : undefined;
   }
 
@@ -158,26 +155,23 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
     let operacionDeCobro: string | null = null;
     let operacionDeDevolucion: string | null = null;
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
-        const fila = await tx.reserva.findUnique({
-          where: { codigo },
-          select: CAMPOS,
-        });
-        if (!fila) throw new ReservaNoEncontradaError();
-        const decision = decidir(aReserva(this.cifrador, fila));
-        operacionDeCobro = decision.cobro?.numeroOperacion ?? null;
-        operacionDeDevolucion = decision.entregaEnElActo?.numeroOperacion ?? null;
-        return this.persistir(tx, { fila, personalId, recortadaEn, decision });
-      });
+      const { guardado, pagoId, devolucionId } = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
+          const fila = await tx.reserva.findUnique({ where: { codigo }, select: CAMPOS });
+          if (!fila) throw new ReservaNoEncontradaError();
+          const decision = decidir(aReserva(this.cifrador, fila));
+          operacionDeCobro = decision.cobro?.numeroOperacion ?? null;
+          operacionDeDevolucion = decision.entregaEnElActo?.numeroOperacion ?? null;
+          return this.persistir(tx, { fila, personalId, recortadaEn, decision });
+        },
+      );
+      await intentarEmitirDePago(this.comprobantes, pagoId);
+      await intentarEmitirDeDevolucion(this.comprobantes, { recorteId: devolucionId });
+      return guardado;
     } catch (error) {
-      if (
-        operacionDeDevolucion &&
-        indiceUnicoViolado(error) ===
-          'devolucion_de_recorte_numero_operacion_key'
-      ) {
-        const mensaje =
-          'Ese número de operación ya se usó en otra devolución.';
+      if (operacionDeDevolucion && indiceUnicoViolado(error) === 'devolucion_de_recorte_numero_operacion_key') {
+        const mensaje = 'Ese número de operación ya se usó en otra devolución.';
         throw new ConflictoError(mensaje, { numeroOperacion: mensaje });
       }
       return rechazarOperacionRepetida(this.prisma, error, operacionDeCobro);
@@ -186,18 +180,13 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
 
   private async persistir(
     tx: Prisma.TransactionClient,
-    {
-      fila,
-      personalId,
-      recortadaEn,
-      decision,
-    }: {
+    { fila, personalId, recortadaEn, decision }: {
       fila: Fila;
       personalId: number;
       recortadaEn: Date;
       decision: DecisionDeRecorte;
     },
-  ): Promise<RecorteGuardado> {
+  ): Promise<{ guardado: RecorteGuardado; pagoId?: number; devolucionId?: number }> {
     await tx.reserva.update({
       where: { id: fila.id, estado: fila.estado },
       data: {
@@ -225,18 +214,24 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
       recortadaEn,
       decision,
     };
-    await this.registrarCobroYEntrega(tx, contexto);
+    const { pagoId, devolucionId } = await this.registrarCobroYEntrega(tx, contexto);
     await this.registrarCreditoYPasarela(tx, contexto);
-    return { recorteId: recorte.id, titularId: fila.titularId, decision };
+    return {
+      guardado: { recorteId: recorte.id, titularId: fila.titularId, decision },
+      pagoId,
+      devolucionId,
+    };
   }
 
   private async registrarCobroYEntrega(
     tx: Prisma.TransactionClient,
     c: ContextoDeMovimientos,
-  ) {
+  ): Promise<{ pagoId?: number; devolucionId?: number }> {
     const { decision } = c;
+    let pagoId: number | undefined;
+    let devolucionId: number | undefined;
     if (decision.cobro) {
-      await registrarPagoPresencialEn(tx, this.cifrador, {
+      const creado = await registrarPagoPresencialEn(tx, this.cifrador, {
         reservaId: c.reservaId,
         titularTieneDocumento: c.titularTieneDocumento,
         concepto: 'SALDO',
@@ -244,9 +239,10 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
         registradoPorId: c.personalId,
         registradoEn: c.recortadaEn,
       });
+      pagoId = creado.pagoId;
     }
     if (decision.entregaEnElActo) {
-      await tx.devolucionDeRecorte.create({
+      const creada = await tx.devolucionDeRecorte.create({
         data: {
           recorteId: c.recorteId,
           monto: decision.entregaEnElActo.monto.enSoles(),
@@ -256,8 +252,11 @@ export class PrismaRegistroDeRecortesAdapter implements RegistroDeRecortes {
           entregadaPorId: c.personalId,
           entregadaEn: c.recortadaEn,
         },
+        select: { id: true },
       });
+      devolucionId = creada.id;
     }
+    return { pagoId, devolucionId };
   }
 
   private async registrarCreditoYPasarela(

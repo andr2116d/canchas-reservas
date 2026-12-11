@@ -1,6 +1,6 @@
 import { reservasVisibles } from '../../../../compartido/infraestructura/prisma/reservas-visibles';
 import { CIFRADOR, type Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { exclusionViolada } from '../../../../compartido/infraestructura/prisma/exclusion-violada';
 import { indiceUnicoViolado } from '../../../../compartido/infraestructura/prisma/indice-unico-violado';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
@@ -23,6 +23,10 @@ import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { crearReservaEn } from './crear-reserva-en-prisma';
 import { crearReservaInvitadaEn } from './crear-reserva-invitada-en-prisma';
 import { RepartoDeCorreos } from '../../../correo/api-correo';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
 import { descuentoDeRecortes, RECORTES_DE_LA_RESERVA } from './pagos-del-turno';
 import { vencerPendientes } from './vencer-pendientes';
 
@@ -98,6 +102,7 @@ export class PrismaReservaRepository implements ReservaRepository {
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
     private readonly reparto: RepartoDeCorreos,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
   ) {}
 
   async crear(
@@ -105,9 +110,10 @@ export class PrismaReservaRepository implements ReservaRepository {
     limites: LimitesDePendientes,
   ): Promise<ReservaExpirada[]> {
     try {
-      const { expiradas } = await this.prisma.$transaction((tx) =>
+      const { expiradas, pagoId } = await this.prisma.$transaction((tx) =>
         crearReservaEn(tx, reserva, limites, this.cifrador),
       );
+      await intentarEmitirDePago(this.comprobantes, pagoId);
       return expiradas;
     } catch (error) {
       if (exclusionViolada(error, 'reserva_sin_cruces_excl'))

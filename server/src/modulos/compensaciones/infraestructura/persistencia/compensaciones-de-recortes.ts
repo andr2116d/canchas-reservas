@@ -107,7 +107,7 @@ export async function entregarDevolucionDeRecorte(
   recorteId: number,
   { personalId, en }: { personalId: number; en: Date },
   decidir: (compensacion: CompensacionPorAtender) => Cobro,
-): Promise<CompensacionAtendida & { codigo: string }> {
+): Promise<{ atendida: CompensacionAtendida & { codigo: string }; devolucionId: number }> {
   try {
     return await prisma.$transaction(async (tx) => {
       const fila = await bloquearRecorte(tx, recorteId);
@@ -118,7 +118,7 @@ export async function entregarDevolucionDeRecorte(
         creditoHabilitado: false,
       };
       const entrega = decidir(compensacion);
-      await tx.devolucionDeRecorte.create({
+      const creada = await tx.devolucionDeRecorte.create({
         data: {
           recorteId: fila.id,
           monto: entrega.monto.enSoles(),
@@ -128,14 +128,18 @@ export async function entregarDevolucionDeRecorte(
           entregadaPorId: personalId,
           entregadaEn: en,
         },
+        select: { id: true },
       });
       return {
-        codigo: fila.reserva.codigo,
-        titularId: fila.reserva.titularId,
-        importe: compensacion.importe,
-        entregado: Monto.desdeCentimos(
-          compensacion.entregado.centimos + entrega.monto.centimos,
-        ),
+        devolucionId: creada.id,
+        atendida: {
+          codigo: fila.reserva.codigo,
+          titularId: fila.reserva.titularId,
+          importe: compensacion.importe,
+          entregado: Monto.desdeCentimos(
+            compensacion.entregado.centimos + entrega.monto.centimos,
+          ),
+        },
       };
     });
   } catch (error) {

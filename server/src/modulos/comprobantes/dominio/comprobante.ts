@@ -142,3 +142,19 @@ export function descripcionDelTurno(turno: {
     .join(' y ');
   return `Alquiler de ${turno.cancha} el ${dia}/${mes}/${anio} de ${horaEnLima(turno.inicio)} a ${horaEnLima(turno.fin)} (${partes})`;
 }
+
+const MAXIMO_DE_DESCRIPCION = 250;
+
+/** Descripción para el comprobante de un cobro de material deportivo, dentro del límite SUNAT. */
+export function descripcionDelMaterial(
+  materiales: string[],
+  codigo: string,
+): string {
+  const sufijo = ` (reserva ${codigo})`;
+  if (!materiales.length) return `Reposición de material deportivo${sufijo}`;
+  const prefijo = 'Reposición de material deportivo: ';
+  const completo = `${prefijo}${materiales.join(', ')}${sufijo}`;
+  if (completo.length <= MAXIMO_DE_DESCRIPCION) return completo;
+  const cupo = MAXIMO_DE_DESCRIPCION - prefijo.length - sufijo.length - 1;
+  return `${prefijo}${materiales.join(', ').slice(0, Math.max(0, cupo))}…${sufijo}`;
+}

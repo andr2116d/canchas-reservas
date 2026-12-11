@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CIFRADOR,
   type Cifrador,
@@ -16,6 +16,10 @@ import {
   PAGOS_DEL_TURNO,
   RECORTES_DE_LA_RESERVA,
 } from './pagos-del-turno';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
 import { rechazarOperacionRepetida } from './prisma-pagos-de-reservas.adapter';
 import { registrarPagoPresencialEn } from './registrar-pago-presencial';
 import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
@@ -79,6 +83,7 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
   ) {}
 
   async buscar(codigo: string) {
@@ -96,8 +101,9 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
     decidirCobro: Parameters<RegistroDeCheckIn['registrar']>[3],
   ) {
     let numeroOperacion: string | null = null;
+    let pagoId: number | null = null;
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const resultado = await this.prisma.$transaction(async (tx) => {
         // Una solicitud espera a la otra antes de volver a leer el estado y el saldo.
         await tx.$queryRaw`SELECT id FROM reserva WHERE codigo = ${codigo} FOR UPDATE`;
         const fila = await tx.reserva.findUnique({
@@ -117,7 +123,7 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
         });
         if (cobro) {
           numeroOperacion = cobro.numeroOperacion;
-          await registrarPagoPresencialEn(tx, this.cifrador, {
+          const creado = await registrarPagoPresencialEn(tx, this.cifrador, {
             reservaId: fila.id,
             titularTieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
             concepto: 'SALDO',
@@ -125,9 +131,12 @@ export class PrismaRegistroDeCheckInAdapter implements RegistroDeCheckIn {
             registradoPorId: recepcionistaId,
             registradoEn: checkInEn,
           });
+          pagoId = creado.pagoId;
         }
         return { tipo: 'realizado' as const, codigo, checkInEn };
       });
+      await intentarEmitirDePago(this.comprobantes, pagoId);
+      return resultado;
     } catch (error) {
       return rechazarOperacionRepetida(this.prisma, error, numeroOperacion);
     }

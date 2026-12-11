@@ -2,6 +2,7 @@ import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
   adquirenteDelCobro,
   contenidoDelQr,
+  descripcionDelMaterial,
   descripcionDelTurno,
   motivoDeLaNota,
   nombreDelArchivo,
@@ -141,5 +142,19 @@ describe('Comprobante', () => {
         conceptos: ['ADELANTO', 'SALDO'],
       }),
     ).toMatch(/\(adelanto y saldo\)$/);
+  });
+
+  it('describe el cobro de material con los artículos y limita a 250 caracteres', () => {
+    expect(descripcionDelMaterial(['Balón (1)', 'Conos (2)'], 'LP-ABC123')).toBe(
+      'Reposición de material deportivo: Balón (1), Conos (2) (reserva LP-ABC123)',
+    );
+    expect(descripcionDelMaterial([], 'LP-ABC123')).toBe(
+      'Reposición de material deportivo (reserva LP-ABC123)',
+    );
+    const larga = descripcionDelMaterial(
+      Array.from({ length: 20 }, (_, i) => `Artículo largo número ${i}`),
+      'LP-ABC123',
+    );
+    expect(larga.length).toBeLessThanOrEqual(250);
   });
 });

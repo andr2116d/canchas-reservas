@@ -39,7 +39,7 @@ export async function cobrarMaterialEnPrisma(
   prisma: PrismaService,
   cifrador: Cifrador,
   { codigo, recepcionistaId, ocurridoEn, datos }: SolicitudDeCobroDeMaterial,
-): Promise<CargoDeMaterial> {
+): Promise<{ cargo: CargoDeMaterial; pagoId: number }> {
   let numeroOperacion: string | null = null;
   try {
     return await prisma.$transaction(async (tx) => {
@@ -49,7 +49,7 @@ export async function cobrarMaterialEnPrisma(
       );
       const cobro = validarCobroDeMaterial(cargo, datos);
       numeroOperacion = cobro.numeroOperacion;
-      await registrarPagoPresencialEn(tx, cifrador, {
+      const pago = await registrarPagoPresencialEn(tx, cifrador, {
         reservaId,
         titularTieneDocumento,
         concepto: 'MATERIAL',
@@ -66,9 +66,12 @@ export async function cobrarMaterialEnPrisma(
         data: { estadoDelCargo: 'COBRADO' },
       });
       return {
-        total: cobro.monto.enSoles(),
-        estadoDelCargo: 'COBRADO',
-        decisionDelCargo: 'ACEPTADO',
+        pagoId: pago.pagoId,
+        cargo: {
+          total: cobro.monto.enSoles(),
+          estadoDelCargo: 'COBRADO',
+          decisionDelCargo: 'ACEPTADO',
+        },
       };
     });
   } catch (error) {
