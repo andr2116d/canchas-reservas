@@ -86,7 +86,10 @@ function leerTitular(
   const titular = fila.reserva.titular;
   const documento = fila.documentoDeBoletaCifrado
     ? crearDocumentoDesdeValor(
-        cifrador.descifrar(fila.documentoDeBoletaCifrado, DOCUMENTO_DE_LA_BOLETA),
+        cifrador.descifrar(
+          fila.documentoDeBoletaCifrado,
+          DOCUMENTO_DE_LA_BOLETA,
+        ),
       )
     : titular.tipoDocumento && titular.numeroDocumentoCifrado
       ? DocumentoIdentidad.crear(
@@ -113,7 +116,9 @@ function mapearPago(
   const titular = leerTitular(cifrador, fila);
   const boletaSinDocumento =
     fila.boletaSinDocumento ||
-    (!factura && !titular && cobrado <= MAXIMO_DE_BOLETA_SIN_DOCUMENTO.centimos);
+    (!factura &&
+      !titular &&
+      cobrado <= MAXIMO_DE_BOLETA_SIN_DOCUMENTO.centimos);
   if (!factura && !boletaSinDocumento && !titular) return null;
   const esMaterial = fila.concepto === 'MATERIAL';
   const articulos =
@@ -150,6 +155,7 @@ export async function pagosPresencialesSinComprobante(
     where: {
       ...(pagoId !== undefined ? { id: pagoId } : {}),
       intentoDePagoId: null,
+      emitirComprobante: true,
       comprobante: { is: null },
       monto: { gt: 0 },
     },

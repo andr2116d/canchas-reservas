@@ -35,6 +35,7 @@ export interface ComprobanteModificado {
   total: Monto;
   adquirente: Adquirente | null;
   descripcion: string;
+  datosDelLocalId?: number;
 }
 
 /** Una devolución ya hecha (en línea o en recepción) que aún no tiene su nota de crédito. */

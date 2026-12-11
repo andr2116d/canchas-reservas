@@ -26,6 +26,7 @@ import {
 } from './comprobante-cifrado';
 import { pagosPresencialesSinComprobante } from './comprobantes-presenciales';
 import { devolucionesPresencialesSinNota } from './notas-presenciales';
+import { sePuedeGuardarNota } from './saldo-para-nota';
 
 // Tras estos envíos sin respuesta, deja de intentarse solo: lo revisa una persona.
 const MAXIMO_DE_ENVIOS = 20;
@@ -34,8 +35,8 @@ const INDICES_DE_ORIGEN = new Set([
   'comprobante_un_comprobante_por_cobro_key',
   'comprobante_pago_id_key',
   'comprobante_devolucion_en_linea_id_key',
-  'comprobante_devolucion_entregada_id_key',
-  'comprobante_devolucion_de_recorte_id_key',
+  'comprobante_entregada_referencia_key',
+  'comprobante_recorte_referencia_key',
 ]);
 
 /** Los comprobantes sobre PostgreSQL: el número sale del correlativo de su serie, bloqueado. */
@@ -104,6 +105,11 @@ export class PrismaComprobantesAdapter implements Comprobantes {
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
+        if (
+          nuevo.tipo === 'NOTA_DE_CREDITO' &&
+          !(await sePuedeGuardarNota(tx, nuevo))
+        )
+          return;
         await tx.$executeRaw`
           INSERT INTO correlativo_de_comprobante (tipo, serie, ultimo)
           VALUES (${TIPO_EN_LA_BASE[nuevo.tipo]}::tipo_de_comprobante, ${nuevo.serie}, 0)

@@ -163,6 +163,7 @@ const SELECT_DEVOLUCION = {
           total: true,
           descripcion: true,
           reservaId: true,
+          datosDelLocalId: true,
           ...COLUMNAS_DEL_ADQUIRENTE,
         },
       },

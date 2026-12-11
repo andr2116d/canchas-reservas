@@ -2,8 +2,8 @@ import type { Cifrador } from '../../../../compartido/aplicacion/cifrador.port';
 import { Monto } from '../../../../compartido/dominio/monto.value-object';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
 import type { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
+import { Prisma } from '../../../../generated/prisma/client';
 import type {
-  ComprobanteModificado,
   DevolucionSinNota,
   OrigenDeDevolucionPresencial,
 } from '../../aplicacion/comprobantes.port';
@@ -12,14 +12,44 @@ import {
   COLUMNAS_DEL_ADQUIRENTE,
 } from './comprobante-cifrado';
 
-async function comprobanteAcreditable(
-  prisma: PrismaService,
-  cifrador: Cifrador,
-  reservaId: number,
-  solicitado: Monto,
-): Promise<{ modifica: ComprobanteModificado; monto: Monto } | null> {
-  const candidatos = await prisma.comprobante.findMany({
-    where: { reservaId, tipo: { in: ['BOLETA', 'FACTURA'] } },
+interface EntregaPendiente {
+  tipo: 'cancelacion' | 'recorte';
+  id: number;
+  reserva_id: number;
+  por_acreditar: Prisma.Decimal;
+}
+
+const NOTAS_DEL_ORIGINAL = {
+  total: true,
+  devolucionEntregadaId: true,
+  devolucionDeRecorteId: true,
+} as const;
+
+function esDeLaEntrega(
+  nota: {
+    devolucionEntregadaId: number | null;
+    devolucionDeRecorteId: number | null;
+  },
+  entrega: EntregaPendiente,
+) {
+  return entrega.tipo === 'cancelacion'
+    ? nota.devolucionEntregadaId === entrega.id
+    : nota.devolucionDeRecorteId === entrega.id;
+}
+
+function desdeCobrosDeTurno(reservaId: number): Prisma.ComprobanteWhereInput {
+  return {
+    reservaId,
+    OR: [
+      { intentoDePagoId: { not: null } },
+      { pago: { concepto: { in: ['ADELANTO', 'SALDO'] } } },
+    ],
+  };
+}
+
+function candidatosPorReserva(prisma: PrismaService, reservaId: number) {
+  return prisma.comprobante.findMany({
+    where: desdeCobrosDeTurno(reservaId),
     select: {
       id: true,
       tipo: true,
@@ -27,129 +57,113 @@ async function comprobanteAcreditable(
       numero: true,
       total: true,
       descripcion: true,
+      datosDelLocalId: true,
       ...COLUMNAS_DEL_ADQUIRENTE,
-      notas: { select: { total: true } },
+      notas: { select: NOTAS_DEL_ORIGINAL },
+      intentoDePago: {
+        select: {
+          devoluciones: {
+            where: { notaDeCredito: { is: null } },
+            select: { monto: true },
+          },
+        },
+      },
     },
     orderBy: { id: 'desc' },
   });
-  const conSaldo = candidatos
-    .map((c) => {
-      const usado = c.notas.reduce((s, n) => s + aMonto(n.total).centimos, 0);
-      return { c, disponible: aMonto(c.total).centimos - usado };
-    })
-    .filter((item) => item.disponible > 0);
-  if (!conSaldo.length) return null;
-  const elegido =
-    conSaldo.find((item) => item.disponible >= solicitado.centimos) ??
-    conSaldo.reduce((mayor, actual) =>
-      actual.disponible > mayor.disponible ? actual : mayor,
-    );
-  const { c } = elegido;
-  if (c.tipo === 'NOTA_DE_CREDITO') return null;
-  return {
-    monto: Monto.desdeCentimos(Math.min(solicitado.centimos, elegido.disponible)),
-    modifica: {
-      id: c.id,
-      tipo: c.tipo,
-      serie: c.serie,
-      numero: c.numero,
-      total: aMonto(c.total),
-      adquirente: adquirenteDeLaFila(cifrador, c),
-      descripcion: c.descripcion,
-    },
-  };
 }
 
-async function entregadasSinNota(
+async function comprobanteAcreditable(
   prisma: PrismaService,
   cifrador: Cifrador,
-  limite: number,
-  entregadaId?: number,
-): Promise<DevolucionSinNota[]> {
-  const entregadas = await prisma.devolucionEntregada.findMany({
-    where: {
-      ...(entregadaId !== undefined ? { id: entregadaId } : {}),
-      notaDeCredito: { is: null },
-      monto: { gt: 0 },
-    },
-    select: { id: true, reservaId: true, monto: true },
-    orderBy: { id: 'asc' },
-    take: limite,
-  });
-  const notas: DevolucionSinNota[] = [];
-  for (const fila of entregadas) {
-    const base = await comprobanteAcreditable(
-      prisma,
-      cifrador,
-      fila.reservaId,
-      aMonto(fila.monto),
+  entrega: EntregaPendiente,
+): Promise<DevolucionSinNota | null> {
+  const candidatos = await candidatosPorReserva(prisma, entrega.reserva_id);
+  for (const { notas, intentoDePago, ...original } of candidatos) {
+    if (
+      original.tipo === 'NOTA_DE_CREDITO' ||
+      notas.some((nota) => esDeLaEntrega(nota, entrega))
+    )
+      continue;
+    const yaAcreditado = notas.reduce(
+      (suma, nota) => suma + aMonto(nota.total).centimos,
+      0,
     );
-    if (!base) continue;
-    notas.push({
+    const reservado =
+      intentoDePago?.devoluciones.reduce(
+        (suma, devolucion) => suma + aMonto(devolucion.monto).centimos,
+        0,
+      ) ?? 0;
+    const total = aMonto(original.total);
+    const centimos = Math.min(
+      total.centimos - yaAcreditado - reservado,
+      aMonto(entrega.por_acreditar).centimos,
+    );
+    if (centimos <= 0) continue;
+    return {
       devolucionId: null,
-      devolucionEntregadaId: fila.id,
-      sustento: 'Devolución en recepción',
-      reservaId: fila.reservaId,
-      monto: base.monto,
-      modifica: base.modifica,
-    });
+      devolucionEntregadaId: entrega.tipo === 'cancelacion' ? entrega.id : null,
+      devolucionDeRecorteId: entrega.tipo === 'recorte' ? entrega.id : null,
+      sustento:
+        entrega.tipo === 'cancelacion'
+          ? 'Devolución en recepción'
+          : 'Devolución por recorte de turnos en recepción',
+      reservaId: entrega.reserva_id,
+      monto: Monto.desdeCentimos(centimos),
+      modifica: {
+        ...original,
+        tipo: original.tipo,
+        total,
+        adquirente: adquirenteDeLaFila(cifrador, original),
+      },
+    };
   }
-  return notas;
+  return null;
 }
 
-async function recortesSinNota(
-  prisma: PrismaService,
-  cifrador: Cifrador,
-  limite: number,
-  recorteId?: number,
-): Promise<DevolucionSinNota[]> {
-  const recortes = await prisma.devolucionDeRecorte.findMany({
-    where: {
-      ...(recorteId !== undefined ? { id: recorteId } : {}),
-      notaDeCredito: { is: null },
-      monto: { gt: 0 },
-    },
-    select: { id: true, monto: true, recorte: { select: { reservaId: true } } },
-    orderBy: { id: 'asc' },
-    take: limite,
-  });
-  const notas: DevolucionSinNota[] = [];
-  for (const fila of recortes) {
-    const base = await comprobanteAcreditable(
-      prisma,
-      cifrador,
-      fila.recorte.reservaId,
-      aMonto(fila.monto),
-    );
-    if (!base) continue;
-    notas.push({
-      devolucionId: null,
-      devolucionDeRecorteId: fila.id,
-      sustento: 'Devolución por recorte de turnos en recepción',
-      reservaId: fila.recorte.reservaId,
-      monto: base.monto,
-      modifica: base.modifica,
-    });
-  }
-  return notas;
+function devolucionesPendientes(origen?: OrigenDeDevolucionPresencial) {
+  const cancelaciones =
+    !origen || origen.entregadaId !== undefined
+      ? Prisma.sql`SELECT 'cancelacion' AS tipo, d.id, d.reserva_id,
+        d.monto - COALESCE((SELECT SUM(n.total) FROM comprobante n WHERE n.devolucion_entregada_id = d.id), 0) AS por_acreditar
+        FROM devolucion_entregada d
+        WHERE ${origen ? Prisma.sql`d.id = ${origen.entregadaId}` : Prisma.sql`TRUE`}`
+      : Prisma.empty;
+  const recortes =
+    !origen || origen.recorteId !== undefined
+      ? Prisma.sql`SELECT 'recorte' AS tipo, d.id, r.reserva_id,
+        d.monto - COALESCE((SELECT SUM(n.total) FROM comprobante n WHERE n.devolucion_de_recorte_id = d.id), 0) AS por_acreditar
+        FROM devolucion_de_recorte d JOIN recorte_de_reserva r ON r.id = d.recorte_id
+        WHERE ${origen ? Prisma.sql`d.id = ${origen.recorteId}` : Prisma.sql`TRUE`}`
+      : Prisma.empty;
+  return Prisma.join(
+    [cancelaciones, recortes].filter((consulta) => consulta !== Prisma.empty),
+    ' UNION ALL ',
+  );
 }
 
-/** Devoluciones presenciales (por cancelación o recorte) que aún no tienen nota de crédito. */
+/** Devuelve la próxima nota de cada entrega que todavía tiene importe por acreditar. */
 export async function devolucionesPresencialesSinNota(
   prisma: PrismaService,
   cifrador: Cifrador,
   limite: number,
   origen?: OrigenDeDevolucionPresencial,
 ): Promise<DevolucionSinNota[]> {
-  if (limite <= 0) return [];
-  const entregadas =
-    !origen || origen.entregadaId !== undefined
-      ? await entregadasSinNota(prisma, cifrador, limite, origen?.entregadaId)
-      : [];
-  const restante = limite - entregadas.length;
-  const recortes =
-    restante > 0 && (!origen || origen.recorteId !== undefined)
-      ? await recortesSinNota(prisma, cifrador, restante, origen?.recorteId)
-      : [];
-  return [...entregadas, ...recortes];
+  if (limite <= 0 || (origen && !origen.entregadaId && !origen.recorteId))
+    return [];
+  const notas: DevolucionSinNota[] = [];
+  let desplazamiento = 0;
+  while (notas.length < limite) {
+    const entregas = await prisma.$queryRaw<EntregaPendiente[]>`
+      SELECT tipo, id, reserva_id, por_acreditar FROM (${devolucionesPendientes(origen)}) AS entregas
+      WHERE por_acreditar > 0 ORDER BY tipo, id LIMIT ${limite} OFFSET ${desplazamiento}`;
+    for (const entrega of entregas) {
+      const nota = await comprobanteAcreditable(prisma, cifrador, entrega);
+      if (nota) notas.push(nota);
+      if (notas.length === limite) break;
+    }
+    if (entregas.length < limite) break;
+    desplazamiento += entregas.length;
+  }
+  return notas;
 }

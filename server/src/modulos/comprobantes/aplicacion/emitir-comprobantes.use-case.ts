@@ -90,7 +90,8 @@ export class EmitirComprobantesUseCase {
   async emitirDePago(pagoId: number): Promise<boolean> {
     const emisor = await this.d.emisor.vigente();
     if (!emisor) return false;
-    const cobro = await this.d.comprobantes.pagoPresencialSinComprobante(pagoId);
+    const cobro =
+      await this.d.comprobantes.pagoPresencialSinComprobante(pagoId);
     if (!cobro) return false;
     await this.emitirDelCobro(cobro, emisor);
     return true;
@@ -102,11 +103,15 @@ export class EmitirComprobantesUseCase {
   ): Promise<boolean> {
     const emisor = await this.d.emisor.vigente();
     if (!emisor) return false;
-    const devolucion =
-      await this.d.comprobantes.devolucionPresencialSinNota(origen);
-    if (!devolucion) return false;
-    await this.emitirNota(devolucion, emisor);
-    return true;
+    let emitidas = 0;
+    while (emitidas < POR_VUELTA) {
+      const devolucion =
+        await this.d.comprobantes.devolucionPresencialSinNota(origen);
+      if (!devolucion) break;
+      await this.emitirNota(devolucion, emisor);
+      emitidas++;
+    }
+    return emitidas > 0;
   }
 
   private momento() {
@@ -173,7 +178,7 @@ export class EmitirComprobantesUseCase {
     return this.emitir(nuevo, emisor, null);
   }
 
-  private emitirNota(
+  private async emitirNota(
     devolucion: DevolucionSinNota,
     emisor: Emisor & { version: number },
   ) {
@@ -203,7 +208,12 @@ export class EmitirComprobantesUseCase {
       motivo,
       sustento: devolucion.sustento ?? SUSTENTO,
     };
-    return this.emitir(nuevo, emisor, nota);
+    const version = modifica.datosDelLocalId ?? emisor.version;
+    const original =
+      version === emisor.version
+        ? emisor
+        : await this.d.emisor.deLaVersion(version);
+    if (original) await this.emitir(nuevo, { ...original, version }, nota);
   }
 
   private async enviarPendientes(): Promise<void> {

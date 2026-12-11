@@ -84,6 +84,7 @@ export async function registrarPagoPresencialEn(
       numeroOperacion: cobro.numeroOperacion,
       registradoPorId: datos.registradoPorId,
       registradoEn: datos.registradoEn,
+      emitirComprobante: true,
       ...cifrarComprobanteDePago(cifrador, comprobante),
       estadoDeVerificacion: esBilletera ? 'PENDIENTE' : null,
     },

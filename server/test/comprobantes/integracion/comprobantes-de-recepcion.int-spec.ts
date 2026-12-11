@@ -1,20 +1,12 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { RELOJ } from '../../../src/compartido/aplicacion/reloj.port';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { EmitirComprobantesUseCase } from '../../../src/modulos/comprobantes/aplicacion/emitir-comprobantes.use-case';
-import { SUNAT } from '../../../src/modulos/comprobantes/aplicacion/sunat.port';
-import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
-import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
-import {
-  sesionDeJugador,
-  sesionDeRecepcionista,
-} from '../../compartido/soporte/sesiones-de-prueba';
-import { unosDatosDelLocal } from '../../datos-del-local/fabricas/datos-del-local-validos';
 import { enLima } from '../../reservas/fabricas/local-de-reservas';
-import { MANANA, prepararElLocal } from '../../reservas/fabricas/local-listo';
-import { SunatDePrueba } from '../dobles/comprobantes-en-memoria';
+import { MANANA } from '../../reservas/fabricas/local-listo';
+import type { SunatDePrueba } from '../dobles/comprobantes-en-memoria';
+import { recepcionConComprobantes } from '../fabricas/recepcion-con-comprobantes';
 
 describe('Comprobantes electrónicos de cobros y devoluciones en recepción', () => {
   let app: NestExpressApplication;
@@ -31,28 +23,8 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
   beforeEach(async () => {
     fecha = MANANA();
     ahora = enLima(fecha, '18:35');
-    sunat = new SunatDePrueba();
-    ({ app, prisma } = await crearAppDePrueba((modulo) =>
-      modulo
-        .overrideProvider(SUNAT)
-        .useValue(sunat)
-        .overrideProvider(RELOJ)
-        .useValue({ ahora: () => ahora }),
-    ));
-    await limpiarTablas(prisma);
-    const local = await prepararElLocal(app);
-    admin = local.administrador;
-    canchaId = local.canchas[0].id;
-    await request(app.getHttpServer())
-      .put('/api/datos-del-local')
-      .set('Cookie', admin)
-      .send({ ...unosDatosDelLocal(), versionLeida: null })
-      .expect(200);
-    recepcion = await sesionDeRecepcionista(app, admin);
-    jugador = await sesionDeJugador(app);
-    titularId = (
-      await prisma.usuario.findFirstOrThrow({ where: { rol: 'JUGADOR' } })
-    ).id;
+    ({ app, prisma, sunat, admin, recepcion, jugador, titularId, canchaId } =
+      await recepcionConComprobantes(() => ahora));
   });
 
   afterEach(() => app.close());
@@ -87,7 +59,6 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
       .expect(201);
     const codigo = String(creada.body.codigo);
 
-    // Ya quedó firmada al instante, sin esperar la tarea de fondo.
     const enRecepcion = await api()
       .get(`/api/recepcion/reservas/${codigo}/comprobantes`)
       .set('Cookie', recepcion)
@@ -104,17 +75,24 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
 
     const comprobanteId = Number(enRecepcion.body[0].id);
     const pdfImprimir = await api()
-      .get(`/api/recepcion/reservas/${codigo}/comprobantes/${comprobanteId}/pdf?imprimir=1`)
+      .get(
+        `/api/recepcion/reservas/${codigo}/comprobantes/${comprobanteId}/pdf?imprimir=1`,
+      )
       .set('Cookie', recepcion)
       .buffer(true)
       .expect(200);
     expect(pdfImprimir.headers['content-type']).toBe('application/pdf');
-    expect(pdfImprimir.headers['content-disposition']).toMatch(/^inline; filename="20131312955-01-F001-1\.pdf"$/);
+    expect(pdfImprimir.headers['content-disposition']).toMatch(
+      /^inline; filename="20131312955-01-F001-1\.pdf"$/,
+    );
     expect(pdfImprimir.headers['cache-control']).toBe('no-store');
     expect(pdfImprimir.headers['x-content-type-options']).toBe('nosniff');
-    expect(Buffer.from(pdfImprimir.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      Buffer.from(pdfImprimir.body as Buffer)
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
 
-    // El jugador ve y descarga el mismo comprobante desde su cuenta web.
     const enWeb = await api()
       .get(`/api/reservas/${codigo}/comprobantes`)
       .set('Cookie', jugador)
@@ -122,7 +100,6 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
     expect(enWeb.body).toHaveLength(1);
     expect(enWeb.body[0].id).toBe(comprobanteId);
 
-    // Concurrencia al ejecutar la tarea: envía a SUNAT y no duplica.
     await Promise.all([emitir(), emitir()]);
     expect(await prisma.comprobante.count()).toBe(1);
     const final = await prisma.comprobante.findFirstOrThrow();
@@ -209,13 +186,22 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
       .expect(201);
     const codigo = String(creada.body.codigo);
 
-    // Seguridad en rutas de personal: 401 sin sesión, 403 jugador, 404 id inválido.
-    await api().get(`/api/recepcion/reservas/${codigo}/comprobantes`).expect(401);
-    await api().get(`/api/recepcion/reservas/${codigo}/comprobantes`).set('Cookie', jugador).expect(403);
-    await api().get(`/api/recepcion/reservas/${codigo}/comprobantes/abc/pdf`).set('Cookie', recepcion).expect(404);
-    await api().get(`/api/recepcion/reservas/${codigo}/comprobantes/999999999999/pdf`).set('Cookie', recepcion).expect(404);
+    await api()
+      .get(`/api/recepcion/reservas/${codigo}/comprobantes`)
+      .expect(401);
+    await api()
+      .get(`/api/recepcion/reservas/${codigo}/comprobantes`)
+      .set('Cookie', jugador)
+      .expect(403);
+    await api()
+      .get(`/api/recepcion/reservas/${codigo}/comprobantes/abc/pdf`)
+      .set('Cookie', recepcion)
+      .expect(404);
+    await api()
+      .get(`/api/recepcion/reservas/${codigo}/comprobantes/999999999999/pdf`)
+      .set('Cookie', recepcion)
+      .expect(404);
 
-    // Cancelar por falla del local para generar devolución presencial del 100 % y entregarla.
     await api()
       .post(`/api/recepcion/reservas/${codigo}/cancelacion`)
       .set('Cookie', admin)
@@ -237,8 +223,78 @@ describe('Comprobantes electrónicos de cobros y devoluciones en recepción', ()
       .set('Cookie', admin)
       .expect(200);
     expect(lista.body).toEqual([
-      expect.objectContaining({ tipo: 'BOLETA', serie: 'B001', numero: 1, total: '40.00' }),
-      expect.objectContaining({ tipo: 'NOTA_DE_CREDITO', serie: 'BC01', numero: 1, total: '40.00' }),
+      expect.objectContaining({
+        tipo: 'BOLETA',
+        serie: 'B001',
+        numero: 1,
+        total: '40.00',
+      }),
+      expect.objectContaining({
+        tipo: 'NOTA_DE_CREDITO',
+        serie: 'BC01',
+        numero: 1,
+        total: '40.00',
+      }),
+    ]);
+  });
+  it('reparte una devolución entre sus comprobantes de turno sin modificar el cobro de material', async () => {
+    const creada = await api()
+      .post('/api/recepcion/reservas')
+      .set('Cookie', recepcion)
+      .send({
+        titularId,
+        canchaId,
+        fecha,
+        desde: '19:00',
+        precio: '80.00',
+        adelanto: '40.00',
+        cobro: { monto: '40.00', metodo: 'EFECTIVO' },
+      })
+      .expect(201);
+    const codigo = String(creada.body.codigo);
+    const anticipo = await prisma.pago.findFirstOrThrow();
+    for (const concepto of ['SALDO', 'MATERIAL'] as const) {
+      const pago = await prisma.pago.create({
+        data: {
+          reservaId: anticipo.reservaId,
+          registradoPorId: anticipo.registradoPorId,
+          registradoEn: ahora,
+          monto: '20.00',
+          emitirComprobante: true,
+          metodo: 'EFECTIVO',
+          concepto,
+        },
+      });
+      await app.get(EmitirComprobantesUseCase).emitirDePago(pago.id);
+    }
+    await api()
+      .post(`/api/recepcion/reservas/${codigo}/cancelacion`)
+      .set('Cookie', admin)
+      .send({
+        motivo: 'FALLA_DEL_LOCAL',
+        descripcion: 'Lluvia intensa en la cancha.',
+        forma: 'DINERO',
+        totalADevolver: '60.00',
+      })
+      .expect(200);
+    await api()
+      .post(`/api/compensaciones/${codigo}/devoluciones`)
+      .set('Cookie', recepcion)
+      .send({ monto: '60.00', metodo: 'EFECTIVO' })
+      .expect(200);
+    const notas = await prisma.comprobante.findMany({
+      where: { tipo: 'NOTA_DE_CREDITO' },
+      include: { referencia: { include: { pago: true } } },
+      orderBy: { total: 'asc' },
+    });
+    expect(
+      notas.map(({ total, referencia }) => [
+        total.toFixed(2),
+        referencia?.pago?.concepto,
+      ]),
+    ).toEqual([
+      ['20.00', 'SALDO'],
+      ['40.00', 'ADELANTO'],
     ]);
   });
 });

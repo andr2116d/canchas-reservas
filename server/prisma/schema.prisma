@@ -788,6 +788,7 @@ model Pago {
   intentoDePagoId           Int?                        @map("intento_de_pago_id")
   intentoDePago             IntentoDePago?              @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
   /// Elección de comprobante para cobros presenciales en recepción.
+  emitirComprobante         Boolean                     @default(false) @map("emitir_comprobante")
   boletaSinDocumento        Boolean                     @default(false) @map("boleta_sin_documento")
   documentoDeBoletaCifrado  String?                     @map("documento_de_boleta_cifrado")
   facturaRucCifrado         String?                     @map("factura_ruc_cifrado")
@@ -843,7 +844,7 @@ model DevolucionEntregada {
   entregadaEn      DateTime                  @map("entregada_en") @db.Timestamptz(3)
   cancelacion      CancelacionDeReserva      @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
   entregadaPor     Usuario                   @relation("DevolucionesEntregadas", fields: [entregadaPorId], references: [id])
-  notaDeCredito    Comprobante?
+  notasDeCredito   Comprobante[]
 
   @@index([reservaId])
   @@index([entregadaPorId, entregadaEn])
@@ -965,7 +966,7 @@ model DevolucionDeRecorte {
   recorte          RecorteDeReserva                   @relation(fields: [recorteId], references: [id], onDelete: Restrict)
   entregadaPor     Usuario                            @relation("DevolucionesDeRecorteEntregadas", fields: [entregadaPorId], references: [id])
   asignacionDeCaja DevolucionDeRecorteEnCierreDeCaja?
-  notaDeCredito    Comprobante?
+  notasDeCredito   Comprobante[]
 
   @@index([recorteId])
   @@index([entregadaPorId, entregadaEn])
@@ -1471,8 +1472,8 @@ model Comprobante {
   pagoId                     Int?                 @unique @map("pago_id")
   /// La nota de crédito de esta devolución (en línea o presencial), y el comprobante que modifica.
   devolucionEnLineaId        Int?                 @unique @map("devolucion_en_linea_id")
-  devolucionEntregadaId      Int?                 @unique @map("devolucion_entregada_id")
-  devolucionDeRecorteId      Int?                 @unique @map("devolucion_de_recorte_id")
+  devolucionEntregadaId      Int?                 @map("devolucion_entregada_id")
+  devolucionDeRecorteId      Int?                 @map("devolucion_de_recorte_id")
   referenciaId               Int?                 @map("referencia_id")
   /// Catálogo 09 de SUNAT: 01 anulación de la operación, 09 disminución en el valor.
   motivoDeLaNota             String?             @map("motivo_de_la_nota")
@@ -1509,6 +1510,8 @@ model Comprobante {
   datosDelLocal              DatosDelLocal       @relation(fields: [datosDelLocalId], references: [id], onDelete: Restrict)
 
   @@unique([tipo, serie, numero])
+  @@unique([devolucionEntregadaId, referenciaId], map: "comprobante_entregada_referencia_key")
+  @@unique([devolucionDeRecorteId, referenciaId], map: "comprobante_recorte_referencia_key")
   @@index([reservaId])
   @@index([estado])
   @@map("comprobante")
