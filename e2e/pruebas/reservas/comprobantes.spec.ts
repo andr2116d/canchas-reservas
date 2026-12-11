@@ -66,8 +66,13 @@ test("al confirmar el pago, la boleta electrónica queda validada por SUNAT y se
 test("con factura para una empresa, la factura electrónica queda validada por SUNAT", async ({ browser }) => {
   const { contexto, pagina } = await pagarUnaReserva(browser, "12:30", async (pagina) => {
     await pagina.getByRole("radio", { name: /Factura para una empresa/ }).check({ force: true });
+    await pagina.getByLabel(/^RUC/).fill("20100047218");
+    await expect(pagina.getByText("Este RUC figura como BAJA DEFINITIVA en SUNAT y no puede recibir facturas.")).toBeVisible();
     await pagina.getByLabel(/^RUC/).fill("20131312955");
-    await pagina.getByLabel(/^Razón social/).fill("Deportes del Norte S.A.C.");
+    await expect(pagina.getByLabel(/^Razón social/)).toHaveValue("DEPORTES DEL NORTE S.A.C.");
+    await expect(pagina.getByLabel(/^Razón social/)).not.toBeEditable();
+    await expect(pagina.getByLabel(/^Dirección fiscal/)).toHaveValue("AV. LARCO 450, TRUJILLO");
+    await expect(pagina.getByRole("checkbox", { name: /corregir/i })).toHaveCount(0);
   });
 
   const comprobantes = pagina.getByRole("region", { name: "Comprobantes" });
