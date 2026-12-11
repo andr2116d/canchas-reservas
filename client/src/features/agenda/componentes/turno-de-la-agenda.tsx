@@ -11,7 +11,7 @@ function Cliente({ cliente }: { cliente: TurnoDeLaAgenda["cliente"] }) {
     <span className="col-span-2 flex min-w-0 flex-col lg:order-2 lg:col-span-1">
       <span className="truncate font-semibold text-tinta">{cliente.nombre}</span>
       {cliente.celular ? (
-        <a href={`tel:+51${cliente.celular}`} className="w-fit text-sm text-botella tabular-nums underline-offset-4 hover:underline">
+        <a href={`tel:+51${cliente.celular}`} className="w-fit py-0.5 text-sm text-botella tabular-nums underline-offset-4 hover:underline">
           {celularLegible(cliente.celular)}
         </a>
       ) : (

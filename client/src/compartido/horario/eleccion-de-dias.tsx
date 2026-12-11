@@ -9,7 +9,7 @@ const ATAJOS: { texto: string; dias: DiaDeLaSemana[] }[] = [
 ];
 
 export const ENLACE =
-  "text-sm font-bold text-botella underline decoration-botella/30 underline-offset-4 hover:decoration-botella " +
+  "py-0.5 text-sm font-bold text-botella underline decoration-botella/30 underline-offset-4 hover:decoration-botella " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botella";
 
 export const CHIP =
