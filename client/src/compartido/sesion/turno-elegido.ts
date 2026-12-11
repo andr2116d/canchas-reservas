@@ -10,6 +10,7 @@ export interface TurnoElegido {
 }
 
 export const RUTA_DE_CONFIRMACION = "/inicio/reservar/confirmar";
+export const RUTA_SIN_CUENTA = "/reservar/sin-cuenta";
 
 // Los mismos topes que la API: ids `integer` de PostgreSQL, fechas AAAA-MM-DD, horas HH:MM y 1 a 24 turnos.
 const MAXIMO_ID = 2_147_483_647;

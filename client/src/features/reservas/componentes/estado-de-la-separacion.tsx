@@ -30,7 +30,7 @@ function Codigo({ codigo }: { codigo: string }) {
   );
 }
 
-function PorPagar({ reserva, restantes }: { reserva: MiReserva; restantes: number }) {
+function PorPagar({ reserva, restantes, alActualizar }: { reserva: MiReserva; restantes: number; alActualizar?: () => void }) {
   return (
     <>
       <p className="flex items-baseline justify-between gap-3 rounded-xl bg-capitan/35 px-4 py-3">
@@ -40,7 +40,7 @@ function PorPagar({ reserva, restantes }: { reserva: MiReserva; restantes: numbe
       <p className="text-sm text-grava">
         Si no se paga el adelanto antes de las {horaEnLima(reserva.venceEn ?? reserva.inicio)}, el turno se libera solo y lo que hayas pagado se devuelve.
       </p>
-      <PagoEnLinea reserva={reserva} />
+      <PagoEnLinea reserva={reserva} alActualizar={alActualizar} />
     </>
   );
 }
@@ -75,7 +75,7 @@ function Ausente({ ausencia }: { ausencia: MiReserva["ausencia"] }) {
 }
 
 /** El código, en qué está la reserva y, si espera pago, cuánto falta para que se libere el turno. */
-export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea }: { reserva: MiReserva; restantes?: number; pagaEnLinea: boolean }) {
+export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea, alActualizar }: { reserva: MiReserva; restantes?: number; pagaEnLinea: boolean; alActualizar?: () => void }) {
   // Con el adelanto cubierto, el server la confirma al vencer: no se anuncia como vencida.
   const vencida = reserva.estado === "EXPIRADA" || (reserva.estado === "PENDIENTE_DE_PAGO" && restantes === 0 && !cubreElAdelanto(reserva));
   return (
@@ -89,8 +89,8 @@ export function EstadoDeLaSeparacion({ reserva, restantes, pagaEnLinea }: { rese
       {reserva.estado === "AUSENTE" && <Ausente ausencia={reserva.ausencia} />}
       {reserva.cancelacion && <CancelacionDeLaReserva cancelacion={reserva.cancelacion} />}
       {!vencida && restantes === 0 && <p>Tu adelanto está pagado: confirmamos tu reserva en un momento y lo que falta lo pagas en el local.</p>}
-      {!vencida && pagaEnLinea && !!restantes && <PorPagar reserva={reserva} restantes={restantes} />}
-      {reserva.acciones.includes("CANCELAR") && <CancelarReserva codigo={reserva.codigo} />}
+      {!vencida && pagaEnLinea && !!restantes && <PorPagar reserva={reserva} restantes={restantes} alActualizar={alActualizar} />}
+      {reserva.acciones.includes("CANCELAR") && <CancelarReserva codigo={reserva.codigo} alCancelar={alActualizar} />}
     </section>
   );
 }

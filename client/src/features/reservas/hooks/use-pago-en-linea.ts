@@ -72,7 +72,7 @@ function derivarPlan(eleccion: ReturnType<typeof usePlanElegido>, vista?: VistaD
  * tarjeta, Yape y QR; al pagar se cobra cada parte en orden y se detiene en la que falle. Lo ya
  * cobrado queda; el QR, al final, espera que se escanee y se pregunta solo si ya se pagó.
  */
-export function usePagoEnLinea(codigo: string) {
+export function usePagoEnLinea(codigo: string, alActualizar?: () => void) {
   const avisar = useAvisar();
   const estado = useEstadoDelPago();
   const { vista, error, setError } = useVistaDelPago(codigo, estado.vuelta);
@@ -83,7 +83,10 @@ export function usePagoEnLinea(codigo: string) {
   const { datos } = eleccion;
   const { plan, falta, partes, invitada, boletaSinDocumento, restantes, erroresDelReparto, otroCorreo, correo } = derivarPlan(eleccion, vista);
   const mostrar = ({ aviso, error: motivo, errores }: { aviso?: string; error?: string; errores?: Record<string, string> }) => {
-    if (aviso) avisar(aviso);
+    if (aviso) {
+      avisar(aviso);
+      alActualizar?.();
+    }
     setError(motivo);
     if (errores) estado.setErrores(errores);
     estado.recargar();

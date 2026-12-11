@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NOMBRE_DEL_TIPO, type TipoDeCancha } from "@/compartido/canchas/tipo-de-cancha";
 import { RUTA_DE_ACCESO } from "@/compartido/sesion/destino-de-sesion";
-import { conElTurno, RUTA_DE_CONFIRMACION } from "@/compartido/sesion/turno-elegido";
+import { conElTurno, RUTA_DE_CONFIRMACION, RUTA_SIN_CUENTA } from "@/compartido/sesion/turno-elegido";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/compartido/ui/estilos";
 import { diaLargo, enSoles } from "@/compartido/ui/textos-del-local";
 import type { CanchaDelMapa, TurnoDelMapa } from "../servicios/disponibilidad";
@@ -50,6 +50,9 @@ export function AccionesDelTurno({ contexto, fecha, elegido }: { contexto: Conte
           <EnlaceQueAbreLaVentana href={conElTurno(RUTA_DE_ACCESO, elegidoEnLaDireccion)} className={BOTON_PRINCIPAL}>Ingresar para reservar</EnlaceQueAbreLaVentana>
           <EnlaceQueAbreLaVentana href={conElTurno("/registro", elegidoEnLaDireccion)} className={BOTON_SECUNDARIO}>Crear cuenta</EnlaceQueAbreLaVentana>
         </div>
+        <Link href={conElTurno(RUTA_SIN_CUENTA, elegidoEnLaDireccion)} className="inline-flex min-h-10 items-center self-start text-sm font-bold text-botella underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-botella">
+          Continuar sin crear cuenta
+        </Link>
       </div>
     );
   }

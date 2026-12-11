@@ -65,8 +65,8 @@ function DatosDeLosMedios({ pago }: { pago: Pago }) {
  * Pagar la reserva en línea con un solo botón: el adelanto o el total, repartido entre tarjeta, Yape
  * y QR, después de aceptar su regla de cancelación. Mientras un QR espera, se muestra solo el QR.
  */
-export function PagoEnLinea({ reserva }: { reserva: MiReserva }) {
-  const pago = usePagoEnLinea(reserva.codigo);
+export function PagoEnLinea({ reserva, alActualizar }: { reserva: MiReserva; alActualizar?: () => void }) {
+  const pago = usePagoEnLinea(reserva.codigo, alActualizar);
   const { vista, plan, errores, error } = pago;
   if (!vista) return error ? <p role="alert" className="text-sm font-semibold text-error">{error}</p> : <CargaDeContenido texto="Calculando lo que falta pagar…" />;
   if (vista.estado === "PENDIENTE_DE_VALIDACION" && !vista.qrEnCurso && !pago.enviando)

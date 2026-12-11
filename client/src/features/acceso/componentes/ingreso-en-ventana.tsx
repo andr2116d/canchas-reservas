@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { EnlaceConElTurno } from "@/compartido/sesion/enlace-con-el-turno";
+import { EnlaceSinCuenta } from "@/compartido/sesion/enlace-sin-cuenta";
 import { LateralDeLaVentana } from "@/compartido/ui/lateral-de-la-ventana";
 import foto from "../../../../public/imagenes/futbol-de-barrio.webp";
 import { FormularioDeAcceso } from "./formulario-de-acceso";
@@ -19,6 +20,7 @@ export function IngresoEnVentana({ lateral }: { lateral: ReactNode }) {
           <p className="mt-4 text-sm text-grava">
             ¿Primera vez en La Previa? <EnlaceConElTurno href="/registro" className={ENLACE}>Crea tu cuenta de jugador</EnlaceConElTurno>
           </p>
+          <EnlaceSinCuenta />
         </div>
       </div>
     </div>

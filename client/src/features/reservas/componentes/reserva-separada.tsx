@@ -28,11 +28,18 @@ function usePagaEnLinea(reserva: MiReserva): boolean {
 
 const VOLVER = { href: "/inicio/mis-reservas", texto: "Mis reservas" };
 
+interface ReservaSeparadaProps {
+  reserva: MiReserva;
+  direccion?: string | null;
+  volver?: { href: string; texto: string };
+  alActualizar?: () => void;
+}
+
 /**
  * El detalle de una reserva propia: el turno, si le cambiaron la cancha, los pagos, el material, la
  * regla y su estado. Mientras espera el pago es el paso 3: el pago a lo ancho y el turno al costado.
  */
-export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiReserva; direccion?: string | null }) {
+export function ReservaSeparada({ reserva, direccion = null, volver = VOLVER, alActualizar }: ReservaSeparadaProps) {
   const pagaEnLinea = usePagaEnLinea(reserva);
   const restantes = useCuentaRegresiva(pagaEnLinea ? reserva.venceEn : null, reserva.ahora);
   // Mientras se paga, incluso con un cobro por validar, el diseño no cambia: no se pierde lo escrito.
@@ -56,10 +63,10 @@ export function ReservaSeparada({ reserva, direccion = null }: { reserva: MiRese
       {reserva.plazos.length > 0 && !pagando && <PlazosDeCancelacion plazos={reserva.plazos} adelanto={reserva.adelanto} nota="La regla que regía al separarla. Un cambio posterior no la afecta." />}
     </>
   );
-  const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} />;
+  const estado = <EstadoDeLaSeparacion reserva={reserva} restantes={restantes} pagaEnLinea={pagaEnLinea} alActualizar={alActualizar} />;
   return (
     <>
-      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : confirmada ? "Nos vemos en la cancha" : "Tu reserva"} volver={VOLVER} />
+      <EncabezadoDeLaReserva paso={pagando ? 3 : undefined} titulo={pagando ? "Paga y asegura tu turno" : confirmada ? "Nos vemos en la cancha" : "Tu reserva"} volver={volver} />
       <div className="envoltura-del-sitio pb-16">
         {pagando ? (
           <div className="reserva-en-pago">

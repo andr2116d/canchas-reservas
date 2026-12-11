@@ -27,10 +27,14 @@ export function otrasCanchasDe(datos: Record<string, unknown> | undefined): Otra
 }
 
 /** El resumen del turno elegido antes de separarlo; dice por qué si ya no se puede. */
-export async function consultarResumen(turno: TurnoElegido, senal?: AbortSignal): Promise<ResultadoDelResumen> {
+export async function consultarResumen(
+  turno: TurnoElegido,
+  senal?: AbortSignal,
+  rutaBase = "/api/reservas/resumen",
+): Promise<ResultadoDelResumen> {
   const parametros = new URLSearchParams({ canchaId: String(turno.canchaId), fecha: turno.fecha, desde: turno.desde });
   if (turno.turnos && turno.turnos > 1) parametros.set("turnos", String(turno.turnos));
-  const respuesta = await enviarJson<ResumenDeReserva>(`/api/reservas/resumen?${parametros.toString()}`, "GET", undefined, senal);
+  const respuesta = await enviarJson<ResumenDeReserva>(`${rutaBase}?${parametros.toString()}`, "GET", undefined, senal);
   if (respuesta.tipo === "aceptado") return { tipo: "consultado", resumen: respuesta.cuerpo };
   if (respuesta.tipo === "sin-conexion") return { tipo: "error", mensaje: respuesta.mensaje };
   if (respuesta.estado === SIN_SESION) return { tipo: "sin-sesion" };
