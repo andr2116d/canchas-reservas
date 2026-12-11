@@ -4,12 +4,12 @@ import { formasDelResto, type OpcionesDeMedios, quedaUnResto } from "./eleccion-
 
 export type Voz = "jugador" | "personal";
 
-const LINEA: Record<LineaASuMedio["medio"], (monto: string) => string> = {
+const LINEA: Record<LineaASuMedio["medio"], (monto: string, voz: Voz) => string> = {
   TARJETA: (monto) => `Tarjeta: ${monto}, vuelve sola`,
   YAPE: (monto) => `Yape: ${monto}, vuelve solo`,
   BILLETERA: (monto) => `Pagado con QR: ${monto}, no se devuelve al QR`,
   EN_EL_LOCAL: (monto) => `Pagado en el local: ${monto}, no vuelve solo`,
-  CREDITO: (monto) => `Pagado con crédito: ${monto}, no vuelve solo`,
+  CREDITO: (monto, voz) => `Pagado con crédito: ${monto}, vuelve solo a ${voz === "jugador" ? "tu" : "su"} crédito`,
 };
 
 const DEL_RESTO: Record<Voz, Record<FormaDeDevolucion, { titulo: string; detalle: string }>> = {
@@ -24,12 +24,12 @@ const DEL_RESTO: Record<Voz, Record<FormaDeDevolucion, { titulo: string; detalle
 };
 
 /** Cuánto vuelve a cada medio; lo que no vuelve solo queda marcado. */
-export function LineasASusMedios({ lineas }: { lineas: LineaASuMedio[] }) {
+export function LineasASusMedios({ lineas, voz = "jugador" }: { lineas: LineaASuMedio[]; voz?: Voz }) {
   return (
     <ul className="mt-1 flex flex-col gap-0.5 text-grava">
       {lineas.map(({ medio, monto, vuelveSolo }) => (
         <li key={medio} className={vuelveSolo ? undefined : "font-semibold text-tinta"}>
-          {LINEA[medio](enSoles(monto))}
+          {LINEA[medio](enSoles(monto), voz)}
         </li>
       ))}
     </ul>

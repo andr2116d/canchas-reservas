@@ -116,7 +116,7 @@ function ElegirLaForma({ prevision, eleccion, alElegir, voz }: FormasProps) {
           <span>
             <span className="block font-bold text-tinta">{textos.formas[opcion].titulo}</span>
             <span className="text-grava">{textos.formas[opcion].detalle}</span>
-            {opcion === "A_SUS_MEDIOS" && prevision.aSusMedios && <LineasASusMedios lineas={prevision.aSusMedios} />}
+            {opcion === "A_SUS_MEDIOS" && prevision.aSusMedios && <LineasASusMedios lineas={prevision.aSusMedios} voz={voz} />}
           </span>
         </label>
       ))}
@@ -148,7 +148,7 @@ export function DesgloseDeCancelacion({ prevision, eleccion, alElegir, voz = "ju
         <div className="rounded-xl border border-linea bg-papel px-4 py-3">
           <p className="font-bold text-tinta">{textos.formas.A_SUS_MEDIOS.titulo}</p>
           <p className="text-grava">{textos.formas.A_SUS_MEDIOS.detalle}</p>
-          <LineasASusMedios lineas={prevision.aSusMedios} />
+          <LineasASusMedios lineas={prevision.aSusMedios} voz={voz} />
         </div>
       )}
       {prevision.totalADevolver !== "0.00" && (

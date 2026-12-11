@@ -114,7 +114,7 @@ function OpcionesDeDevolucion({ prevision, estado, alCambiar }: AccionProps) {
             <span>
               <span className="block font-bold text-tinta">{ETIQUETA_FORMA[opcion].titulo}</span>
               <span className="text-xs text-grava">{ETIQUETA_FORMA[opcion].detalle}</span>
-              {opcion === "A_SUS_MEDIOS" && prevision.aSusMedios && <LineasASusMedios lineas={prevision.aSusMedios} />}
+              {opcion === "A_SUS_MEDIOS" && prevision.aSusMedios && <LineasASusMedios lineas={prevision.aSusMedios} voz="personal" />}
             </span>
           </label>
         ))}
