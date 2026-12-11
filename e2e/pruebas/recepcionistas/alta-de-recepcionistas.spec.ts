@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { correoDe, crearPorApi, unaRecepcionistaNueva, type RecepcionistaDePrueba } from "../../soporte/recepcionistas-de-prueba";
-import { cerrarSesion, confirmarMisDatos, entrarComoAdministrador, iniciarSesion } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, cerrarSesion, confirmarMisDatos, entrarComoAdministrador, iniciarSesion } from "../../soporte/sesiones-de-prueba";
 
 async function llenarDatos(pagina: Page, recepcionista: RecepcionistaDePrueba) {
   await pagina.goto("/administracion/recepcionistas/nueva");
@@ -14,7 +14,7 @@ async function llenarDatos(pagina: Page, recepcionista: RecepcionistaDePrueba) {
 test("el administrador crea una recepcionista con correo y contraseña generados", async ({ page }) => {
   const recepcionista = unaRecepcionistaNueva();
   await entrarComoAdministrador(page);
-  await page.getByRole("link", { name: "Recepcionistas" }).first().click();
+  await abrirEnConfiguracion(page, "Recepcionistas");
   await page.getByRole("link", { name: "Agregar recepcionista" }).click();
   await llenarDatos(page, recepcionista);
 

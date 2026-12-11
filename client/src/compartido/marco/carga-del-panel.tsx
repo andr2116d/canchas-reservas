@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { CargaDeContenido } from "../ui/carga-de-contenido";
-import { esSeccionActual, RUTA_DE_LA_CUENTA, SECCIONES_DEL_PANEL } from "./secciones-del-panel";
+import { esSeccionActual, RUTA_DE_LA_CUENTA, SECCIONES_DEL_PANEL, todasLasSeccionesDelPanel } from "./secciones-del-panel";
 import type { Rol } from "../sesion/destino-de-sesion";
 
 const TITULO_DE_LA_CUENTA = "Mi cuenta";
@@ -12,8 +12,8 @@ function tituloDeLaRuta(ruta: string): string {
   for (const rol of Object.keys(SECCIONES_DEL_PANEL) as Rol[]) {
     const cuenta = RUTA_DE_LA_CUENTA[rol];
     if (ruta === cuenta || ruta.startsWith(`${cuenta}/`)) return TITULO_DE_LA_CUENTA;
-    const secciones = SECCIONES_DEL_PANEL[rol];
-    const seccion = secciones.find((posible) => esSeccionActual(posible, secciones[0].ruta, ruta));
+    const inicio = SECCIONES_DEL_PANEL[rol][0].ruta;
+    const seccion = todasLasSeccionesDelPanel(rol).find((posible) => esSeccionActual(posible, inicio, ruta));
     if (seccion) return seccion.texto;
   }
   return "La Previa";

@@ -40,10 +40,11 @@ test.describe("como administración", () => {
   test.describe.configure({ mode: "serial" });
   test.skip(({ isMobile }) => isMobile, "Los datos del local son uno: los cambia un solo proyecto.");
 
-  test("define los datos del local desde el menú de su cuenta y quedan vigentes", async ({ page }) => {
+  test("define los datos del local desde Configuración y quedan vigentes", async ({ page }) => {
     await entrarComoAdministrador(page);
-    await page.getByRole("button", { name: "Mi cuenta" }).click();
-    await page.getByRole("link", { name: "Datos del local", exact: true }).click();
+    const secciones = page.getByRole("navigation", { name: "Secciones", exact: true });
+    await secciones.getByRole("button", { name: "Configuración", exact: true }).click();
+    await secciones.getByRole("link", { name: "Datos del local", exact: true }).click();
     await expect(page).toHaveURL("/administracion/datos-del-local");
 
     await campo(page, "Razón social").fill(VARIANTE_A.razonSocial);

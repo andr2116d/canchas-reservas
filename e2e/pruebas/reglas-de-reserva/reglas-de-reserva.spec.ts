@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ponerHora } from "../../soporte/horario-de-prueba";
 import { registrarPorApi } from "../../soporte/jugador-de-prueba";
-import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
 import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
@@ -13,7 +13,7 @@ const RUTA = "/administracion/reglas-de-reserva";
 
 async function abrirPantalla(pagina: Page, pestana: "Horario" | "Tarifas" | "Cancelación" = "Horario") {
   await entrarComoAdministrador(pagina);
-  await pagina.getByRole("link", { name: "Reglas de reserva" }).first().click();
+  await abrirEnConfiguracion(pagina, "Reglas de reserva");
   await expect(pagina).toHaveURL(RUTA);
   await pagina.getByRole("tab", { name: pestana }).click();
 }

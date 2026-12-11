@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // El catálogo es del local: la lista vacía y los nombres únicos necesitan un orden.
@@ -8,7 +8,7 @@ test.describe.configure({ mode: "serial" });
 
 async function abrirAdicionales(pagina: Page) {
   await entrarComoAdministrador(pagina);
-  await pagina.getByRole("link", { name: "Adicionales" }).first().click();
+  await abrirEnConfiguracion(pagina, "Adicionales");
   await expect(pagina).toHaveURL("/administracion/adicionales");
 }
 

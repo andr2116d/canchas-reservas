@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { abrirEnConfiguracion, entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
 
 // Las canchas son del local: la primera vez necesita la lista vacía, así que el archivo va en orden.
@@ -8,7 +8,7 @@ test.describe.configure({ mode: "serial" });
 
 async function abrirCanchas(pagina: Page) {
   await entrarComoAdministrador(pagina);
-  await pagina.getByRole("link", { name: "Canchas" }).first().click();
+  await abrirEnConfiguracion(pagina, "Canchas");
   await expect(pagina).toHaveURL("/administracion/canchas");
 }
 
