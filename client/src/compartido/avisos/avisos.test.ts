@@ -91,6 +91,17 @@ describe("describirAviso", () => {
     });
   });
 
+  it("a administración le avisa de la hoja por vencer o vencida y la lleva a responderla", () => {
+    expect(describirAviso({ tipo: "RECLAMO_POR_VENCER", referencia: "000007-2026" }, "ADMINISTRADOR")).toEqual({
+      titulo: "La hoja 000007-2026 está por vencer: quedan 3 días hábiles o menos para responderla",
+      enlace: "/administracion/reclamos/000007-2026",
+    });
+    expect(describirAviso({ tipo: "RECLAMO_VENCIDO", referencia: "000003-2026" }, "ADMINISTRADOR")).toEqual({
+      titulo: "La hoja 000003-2026 venció sin respuesta: respóndela cuanto antes",
+      enlace: "/administracion/reclamos/000003-2026",
+    });
+  });
+
   it("los reclamos siguen llevando a su hoja", () => {
     expect(describirAviso({ tipo: "NUEVO_RECLAMO", referencia: "000014-2026" }, "ADMINISTRADOR").enlace).toBe("/administracion/reclamos/000014-2026");
     expect(describirAviso({ tipo: "RECLAMO_RESPONDIDO", referencia: "000014-2026" }, "JUGADOR").enlace).toBe("/inicio/reclamos/000014-2026");
