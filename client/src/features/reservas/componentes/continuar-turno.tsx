@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { RespuestaDeLaApi } from "@/compartido/api/enviar-json";
-import { ErrorGeneral } from "@/compartido/formulario/error-general";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
-import { BOTON_SECUNDARIO, TARJETA } from "@/compartido/ui/estilos";
+import { TARJETA } from "@/compartido/ui/estilos";
 import { consultarContinuacion, type CotizacionDeContinuacion, type TurnoDeContinuacion } from "../servicios/continuacion.api";
-import { mensajeDeRecepcion } from "../servicios/recepcion.api";
+import { AccionNoDisponible } from "./accion-no-disponible";
 import { ComprobantesEnRecepcion } from "./comprobantes-en-recepcion";
 import { FormularioDeContinuacion } from "./formulario-de-continuacion";
 
@@ -39,11 +38,6 @@ export function ContinuarTurno({ codigo }: { codigo: string }) {
     </div>
   );
   if (!consulta) return <CargaDeContenido texto="Consultando el siguiente turno…" />;
-  if (consulta.tipo !== "aceptado") return (
-    <section className={`${TARJETA} flex flex-col items-start gap-3`}>
-      <ErrorGeneral mensaje={mensajeDeRecepcion(consulta)} />
-      <button type="button" onClick={volverAConsultar} className={BOTON_SECUNDARIO}>Volver a consultar</button>
-    </section>
-  );
+  if (consulta.tipo !== "aceptado") return <AccionNoDisponible codigo={codigo} respuesta={consulta} alConsultar={volverAConsultar} />;
   return <FormularioDeContinuacion codigo={codigo} turno={consulta.cuerpo} alRegistrar={setGuardado} alConsultar={volverAConsultar} />;
 }
