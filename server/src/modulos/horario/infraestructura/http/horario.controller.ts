@@ -6,7 +6,7 @@ import {
 } from '../../../sesiones/api-sesiones';
 import { ConsultarHorarioUseCase } from '../../aplicacion/consultar-horario.use-case';
 import { DefinirHorarioUseCase } from '../../aplicacion/definir-horario.use-case';
-import { DefinirHorarioDto } from './horario.dto';
+import { GuardarHorarioDto } from './horario.dto';
 
 /** Horario de atención del local: solo administración lo consulta y lo define. */
 @Controller('horario')
@@ -25,7 +25,7 @@ export class HorarioController {
   @Put()
   @RequerirPermiso('horario:gestionar')
   guardar(
-    @Body() datos: DefinirHorarioDto,
+    @Body() datos: GuardarHorarioDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.definir.ejecutar(datos, sesion.usuarioId);

@@ -1,17 +1,23 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { clubDePrueba } from "../../../../test/compartido/club/club-de-prueba";
-import { apartadosDeLasCancelaciones } from "../documentos/cancelaciones";
-import { apartadosDeLosTerminos } from "../documentos/terminos";
-import { apartadosDeLaPrivacidad } from "../documentos/privacidad";
+import { apartadosDeLasCancelaciones, VIGENCIA_DE_LAS_CANCELACIONES } from "../documentos/cancelaciones";
+import { APARTADOS_DE_LAS_COOKIES, VIGENCIA_DE_LAS_COOKIES } from "../documentos/cookies";
+import { apartadosDeLosTerminos, VIGENCIA_DE_LOS_TERMINOS } from "../documentos/terminos";
+import { apartadosDeLaPrivacidad, VIGENCIA_DE_LA_PRIVACIDAD } from "../documentos/privacidad";
 import { DocumentoLegal } from "./documento-legal";
 
 describe("DocumentoLegal", () => {
-  it("dice desde cuándo rige y tiene un índice que lleva a cada apartado", () => {
-    render(<DocumentoLegal titulo="Términos y condiciones" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(null)} />);
+  it("dice desde cuándo rige, enlaza los otros documentos legales y tiene un índice que lleva a cada apartado", () => {
+    render(<DocumentoLegal rutaActual="/legal/terminos" titulo="Términos y condiciones" resumen="…" vigenteDesde="24 de noviembre de 2026" apartados={apartadosDeLosTerminos(null)} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Términos y condiciones" })).toBeInTheDocument();
     expect(screen.getByText(/Vigente desde el/)).toHaveTextContent("24 de noviembre de 2026");
+    const documentos = screen.getByRole("navigation", { name: "Documentos legales" });
+    expect(within(documentos).getByRole("link", { name: "Términos y condiciones" })).toHaveAttribute("aria-current", "page");
+    expect(within(documentos).getByRole("link", { name: "Cancelaciones y devoluciones" })).toHaveAttribute("href", "/legal/cancelaciones");
+    expect(within(documentos).getByRole("link", { name: "Privacidad" })).toHaveAttribute("href", "/legal/privacidad");
+    expect(within(documentos).getByRole("link", { name: "Cookies" })).toHaveAttribute("href", "/legal/cookies");
     const indice = screen.getByRole("navigation", { name: "En esta página" });
     expect(within(indice).getByRole("link", { name: "¿Quién presta el servicio?" })).toHaveAttribute("href", "#quien");
   });
@@ -53,6 +59,24 @@ describe("DocumentoLegal", () => {
     expect(screen.getByText(/en hasta 3 partes/i)).toBeInTheDocument();
   });
 
+  it("los términos explican que los montos van en múltiplos de 10 céntimos, redondeados a favor del jugador", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
+
+    expect(screen.getByRole("heading", { name: "¿Por qué los montos terminan en 0?" })).toBeInTheDocument();
+    expect(screen.getByText(/ya no circulan monedas de 1 ni de 5 céntimos/i)).toHaveTextContent(/lo que pagas, hacia abajo; lo que se te devuelve, hacia arriba/);
+    expect(screen.getByText(/un turno que vale S\/ 83.33 cuesta S\/ 83.30/)).toBeInTheDocument();
+    expect(screen.getByText(/entregas S\/ 29.70 y los 5 céntimos quedan a tu favor/)).toBeInTheDocument();
+  });
+
+  it("la política de cancelaciones dice que lo devuelto se redondea a 10 céntimos a tu favor", () => {
+    const club = clubDePrueba();
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(club)} />);
+
+    expect(screen.getByText(/Si el porcentaje deja céntimos sueltos, se redondea hacia arriba a 10 céntimos/)).toHaveTextContent(
+      "el 50 % de un adelanto de S/ 41.70 es S/ 20.85 y recibes S/ 20.90",
+    );
+  });
+
   it("los términos explican el check-in y que recepción valida la cuenta con el documento", () => {
     render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null)} />);
 
@@ -70,7 +94,8 @@ describe("DocumentoLegal", () => {
   it("la privacidad dice que cada comprobante electrónico se envía a SUNAT y para qué se piden los datos de la factura", () => {
     render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
 
-    expect(screen.getByText(/se envía a SUNAT, como manda la ley de comprobantes de pago/)).toBeInTheDocument();
+    expect(screen.getByText(/Enviamos a SUNAT las boletas, facturas y notas de crédito/)).toHaveTextContent("se emite sin tu nombre ni tu documento");
+    expect(screen.getByText(/La nota de crédito conserva la identificación/)).toBeInTheDocument();
     expect(screen.getByText("Emitir la factura a nombre de la empresa.")).toBeInTheDocument();
   });
 
@@ -86,11 +111,12 @@ describe("DocumentoLegal", () => {
     const encargados = screen.getByRole("table", { name: "Quiénes tratan tus datos por encargo" });
     expect(encargados).toHaveTextContent("Culqi");
     expect(encargados).toHaveTextContent("Amazon Web Services");
+    expect(encargados).toHaveTextContent("las fotos de comprobantes de recepción");
     expect(encargados).toHaveTextContent("Amazon Simple Email Service");
     expect(encargados).toHaveTextContent("Estados Unidos");
     expect(encargados).toHaveTextContent("En el Perú y en el extranjero");
     expect(within(encargados).getByRole("link", { name: "política de privacidad de Culqi" })).toHaveAttribute("href", "https://culqi.com/static/files/proteccion_de_datos_personales.pdf");
-    expect(screen.getByText(/Los datos de tu tarjeta o de Yape los escribes directamente en la pasarela/)).toBeInTheDocument();
+    expect(screen.getByText(/En los pagos en línea, los datos de tu tarjeta o de Yape van directamente a la pasarela/)).toBeInTheDocument();
   });
 
   it("la privacidad dice que el DNI se busca en APIs Perú y que recepción valida la cuenta sin copiar el documento", () => {
@@ -120,5 +146,43 @@ describe("DocumentoLegal", () => {
 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("aún no se publica")).toBeInTheDocument();
+  });
+
+  it("los términos cubren varios turnos con el tope configurado, salida anticipada, llegada tarde y reserva sin cuenta", () => {
+    render(<DocumentoLegal titulo="Términos" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLosTerminos(null, 6)} />);
+
+    expect(screen.getByText(/hasta 6 turnos seguidos/i)).toBeInTheDocument();
+    expect(screen.getByText(/hasta 6 turnos sin pagar en total/i)).toBeInTheDocument();
+    expect(screen.getByText(/reservar y pagar sin crear una cuenta/i)).toBeInTheDocument();
+    expect(screen.getByText(/se propone una boleta sin documento hasta ese mismo importe/i)).toBeInTheDocument();
+    expect(screen.getByText(/solo al medio en línea con que pagaste/i)).toBeInTheDocument();
+    expect(screen.getByText(/el local puede volver a venderlos/i)).toBeInTheDocument();
+    expect(screen.getByText(/tolerancia llega hasta después del inicio del último turno/i)).toBeInTheDocument();
+  });
+
+  it("las cancelaciones explican la regla hora por hora con ejemplo en soles, quitar turnos, salida anticipada y reserva sin cuenta", () => {
+    render(<DocumentoLegal titulo="Cancelaciones" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLasCancelaciones(clubDePrueba())} />);
+
+    expect(screen.getByRole("heading", { name: "¿Cómo se calcula si reservé varios turnos seguidos?" })).toBeInTheDocument();
+    expect(screen.getByText(/hora por hora/i)).toBeInTheDocument();
+    expect(screen.getByText(/18:00 a 19:00 y de 19:00 a 20:00/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Puedo quitar los últimos turnos o irme antes?" })).toBeInTheDocument();
+    expect(screen.getByText(/el local puede volver a venderlos/i)).toBeInTheDocument();
+    expect(screen.getByText(/si reservaste sin cuenta, la devolución vuelve solo al medio en línea con que pagaste/i)).toBeInTheDocument();
+  });
+
+  it("la privacidad cubre los datos de reservas sin cuenta y las cookies incluyen reserva_invitada", () => {
+    render(<DocumentoLegal titulo="Privacidad" resumen="…" vigenteDesde="hoy" apartados={apartadosDeLaPrivacidad(clubDePrueba().local)} />);
+
+    expect(screen.getByText(/usamos los datos de contacto para gestionar tu reserva/i)).toBeInTheDocument();
+    expect(screen.getByText(/enlace privado de tu reserva/i)).toBeInTheDocument();
+
+    render(<DocumentoLegal titulo="Cookies" resumen="…" vigenteDesde="hoy" apartados={APARTADOS_DE_LAS_COOKIES} />);
+    expect(screen.getByText("reserva_invitada")).toBeInTheDocument();
+    expect(screen.getByText(/Hasta 365 días/i)).toBeInTheDocument();
+  });
+
+  it("todos los documentos legales comparten la misma fecha de vigencia", () => {
+    expect(new Set([VIGENCIA_DE_LOS_TERMINOS, VIGENCIA_DE_LAS_CANCELACIONES, VIGENCIA_DE_LA_PRIVACIDAD, VIGENCIA_DE_LAS_COOKIES])).toEqual(new Set(["11 de diciembre de 2026"]));
   });
 });

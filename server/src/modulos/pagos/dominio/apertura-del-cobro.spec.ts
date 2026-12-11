@@ -66,11 +66,40 @@ describe('Apertura del cobro', () => {
   it('cobra la parte pedida a la pasarela', () => {
     const apertura = abrir();
 
-    expect(apertura.tipo).toBe('COBRAR');
-    expect(apertura.tipo === 'COBRAR' && apertura.monto.enSoles()).toBe(
-      '30.00',
-    );
+    expect(apertura).toMatchObject({ tipo: 'COBRAR', monto: soles('30') });
   });
+
+  it('acepta una boleta sin documento por un cobro de exactamente S/ 700', () => {
+    const situacion = unaSituacion({
+      precio: soles('1300'),
+      adelanto: soles('700'),
+    });
+    const pedido = unPedido({ monto: '700', boletaSinDocumento: true });
+    expect(abrir(situacion, pedido)).toMatchObject({
+      boletaSinDocumento: true,
+    });
+  });
+
+  it.each([
+    { monto: '700.01', factura: undefined, mensaje: '700' },
+    {
+      monto: '30',
+      factura: { ruc: '20100066603', razonSocial: 'Empresa de prueba' },
+      mensaje: 'boleta o factura',
+    },
+  ])(
+    'rechaza la boleta sin documento si el importe excede el límite o se pidió factura ($mensaje)',
+    ({ monto, factura, mensaje }) => {
+      expect(
+        mensajeDe(() =>
+          abrir(
+            unaSituacion({ precio: soles('1300'), adelanto: soles(monto) }),
+            unPedido({ monto, boletaSinDocumento: true, factura }),
+          ),
+        ),
+      ).toMatchObject({ boletaSinDocumento: expect.stringContaining(mensaje) });
+    },
+  );
 
   it('usa primero el crédito y cobra solo lo que falta', () => {
     const apertura = abrir(

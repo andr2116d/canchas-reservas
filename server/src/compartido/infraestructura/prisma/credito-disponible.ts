@@ -12,6 +12,7 @@ export async function creditoDisponible(
 ): Promise<Monto> {
   const [{ disponible }] = await db.$queryRaw<{ disponible: Prisma.Decimal }[]>`
     SELECT (SELECT COALESCE(SUM(monto), 0) FROM credito_habilitado WHERE titular_id = ${titularId})
+      + (SELECT COALESCE(SUM(monto), 0) FROM credito_de_recorte WHERE titular_id = ${titularId})
       - (SELECT COALESCE(SUM(p.monto), 0) FROM pago p JOIN reserva r ON r.id = p.reserva_id
          WHERE r.titular_id = ${titularId} AND p.metodo = 'credito' AND r.estado <> 'expirada')
       AS disponible`;

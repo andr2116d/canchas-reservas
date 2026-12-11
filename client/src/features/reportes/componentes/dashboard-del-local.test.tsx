@@ -14,7 +14,7 @@ const dashboard: Dashboard = {
   totales: {
     "ingreso-cobrado": 9000, "ingreso-proyectado": 6000, "saldo-por-cobrar": 3000,
     "turnos-programados": 3, "turnos-expirados": 1, "horas-vendidas": 60,
-    "cancelados-cliente": 1, "cancelados-local": 2, "cargos-material": 1250,
+    "cancelados-cliente": 1, "cancelados-local": 2, "cargos-material": 1250, "redondeo-a-favor": 5,
   },
 };
 
@@ -23,7 +23,7 @@ describe("DashboardDelLocal", () => {
     render(<DashboardDelLocal dashboard={dashboard} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Administración");
     expect(screen.getByRole("link", { name: "Mes" })).toHaveAttribute("aria-current", "page");
-    expect(within(screen.getByRole("region", { name: "Dinero" })).getAllByRole("article")).toHaveLength(2);
+    expect(within(screen.getByRole("region", { name: "Dinero" })).getAllByRole("article")).toHaveLength(3);
     expect(within(screen.getByRole("region", { name: "Operación" })).getAllByRole("article")).toHaveLength(4);
 
     for (const { clave, titulo, descripcion } of INDICADORES) {
@@ -37,6 +37,13 @@ describe("DashboardDelLocal", () => {
     }
     expect(screen.getByRole("progressbar")).toHaveValue(100);
     expect(screen.getByText("150% de S/ 60.00 proyectado")).toBeInTheDocument();
+  });
+
+  it("muestra el redondeo a favor de clientes solo si lo hubo en el período", () => {
+    render(<DashboardDelLocal dashboard={{ ...dashboard, totales: { ...dashboard.totales, "redondeo-a-favor": 0 } }} />);
+
+    expect(screen.queryByRole("article", { name: "Redondeo a favor de clientes" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Dinero" })).getAllByRole("article")).toHaveLength(2);
   });
 
   it("conserva el mes al cerrar un detalle vacío", () => {

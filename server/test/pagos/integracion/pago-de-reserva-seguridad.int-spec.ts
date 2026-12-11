@@ -3,10 +3,12 @@ import type { TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { CUENTAS_DE_PAGO } from '../../../src/modulos/pagos/aplicacion/cuentas-de-pago.port';
+import { PASARELA_DE_PAGOS } from '../../../src/modulos/pagos/aplicacion/pasarela-de-pagos.port';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { unJugadorMas } from '../../reservas/fabricas/local-listo';
 import { escenarioDeCancelacion } from '../../reservas/fabricas/reserva-para-cancelar';
+import { PasarelaDePrueba } from '../dobles/pasarela-de-prueba';
 import { unaParte } from '../fabricas/parte-del-pago';
 
 describe('Pagar una reserva en línea: seguridad', () => {
@@ -83,9 +85,26 @@ describe('Pagar una reserva en línea: seguridad', () => {
       400,
     );
     expect(body.errores.monto).toBeDefined();
-    await pagar(unaParte({ monto: '-30' })).expect(400);
     await sinTocar();
   });
+
+  it.each(['YAPE', 'TARJETA', 'BILLETERA'])(
+    'con %s, un monto negativo, cero o mayor al saldo no llega a la pasarela',
+    async (medio) => {
+      const pasarela = new PasarelaDePrueba();
+      await levantar((constructor) =>
+        constructor.overrideProvider(PASARELA_DE_PAGOS).useValue(pasarela),
+      );
+
+      for (const monto of ['-0.25', '0.00', '30.01']) {
+        const { body } = await pagar(unaParte({ medio, monto })).expect(400);
+        expect(body.errores.monto).toBeDefined();
+      }
+      expect(pasarela.cobros).toEqual([]);
+      expect(pasarela.ordenes).toEqual([]);
+      await sinTocar();
+    },
+  );
 
   it('rechaza texto con caracteres de control o emojis partidos', async () => {
     await levantar();

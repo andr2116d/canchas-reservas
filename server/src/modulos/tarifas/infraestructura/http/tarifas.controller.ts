@@ -21,7 +21,7 @@ import {
   TurnosDelDiaUseCase,
 } from '../../aplicacion/turnos-del-dia.use-case';
 import {
-  DefinirTarifaDto,
+  GuardarTarifaDto,
   SimularTurnosDto,
   TurnosDelDiaDto,
 } from './tarifas.dto';
@@ -62,7 +62,7 @@ export class TarifasController {
   @RequerirPermiso('tarifas:gestionar')
   guardar(
     @Param('tipo') tipo: string,
-    @Body() datos: DefinirTarifaDto,
+    @Body() datos: GuardarTarifaDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.definir.ejecutar(tipo, datos, sesion.usuarioId);

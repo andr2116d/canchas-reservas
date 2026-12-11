@@ -26,6 +26,7 @@ import {
   hashDeDocumento,
 } from './usuario.mapper';
 import { rechazarDuplicado } from './rechazar-duplicado';
+import { bloquearAltaDeJugador, CON_ACCESO } from './cuentas-con-acceso';
 
 /** Repositorio de usuarios sobre PostgreSQL, con los datos personales cifrados. */
 @Injectable()
@@ -40,14 +41,18 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
     rol: RolUsuario,
   ): Promise<boolean> {
     const total = await this.prisma.usuario.count({
-      where: { documentoHash: hashDeDocumento(documento, this.cifrador), rol },
+      where: {
+        ...CON_ACCESO,
+        documentoHash: hashDeDocumento(documento, this.cifrador),
+        rol,
+      },
     });
     return total > 0;
   }
 
   async existeConCorreo(correo: Correo): Promise<boolean> {
     const total = await this.prisma.usuario.count({
-      where: { correoHash: hashDeCorreo(correo, this.cifrador) },
+      where: { ...CON_ACCESO, correoHash: hashDeCorreo(correo, this.cifrador) },
     });
     return total > 0;
   }
@@ -62,18 +67,23 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
     { sesion, aceptacion }: DatosDelAlta,
   ): Promise<number> {
     try {
-      const fila = await this.prisma.usuario.create({
-        data: {
-          ...aFilaNueva(usuario, this.cifrador),
-          versionLegalAceptada: aceptacion.version,
-          aceptacionLegalEn: aceptacion.fecha,
-          canalAceptacionLegal: aceptacion.canal,
-          sesiones: { create: sesion },
-          accesos: { create: { ocurridoEn: sesion.ultimaActividadEn } },
-        },
-        select: { id: true },
+      const datos = aFilaNueva(usuario, this.cifrador);
+      return await this.prisma.$transaction(async (tx) => {
+        if (datos.documentoHash)
+          await bloquearAltaDeJugador(tx, datos.documentoHash);
+        const fila = await tx.usuario.create({
+          data: {
+            ...datos,
+            versionLegalAceptada: aceptacion.version,
+            aceptacionLegalEn: aceptacion.fecha,
+            canalAceptacionLegal: aceptacion.canal,
+            sesiones: { create: sesion },
+            accesos: { create: { ocurridoEn: sesion.ultimaActividadEn } },
+          },
+          select: { id: true },
+        });
+        return fila.id;
       });
-      return fila.id;
     } catch (error) {
       // Otro registro con el mismo dato pudo guardarse entre la verificación y esta escritura.
       rechazarDuplicado(error);

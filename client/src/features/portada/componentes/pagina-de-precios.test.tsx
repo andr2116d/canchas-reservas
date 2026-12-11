@@ -30,20 +30,26 @@ describe("PaginaDePrecios", () => {
     expect(screen.getByRole("region", { name: "Turnos que cruzan a la noche" })).toHaveTextContent("la mitad de S/ 60.00 más la mitad de S/ 80.00 = S/ 70.00");
   });
 
-  it("dice cómo se cobra con el adelanto guardado y los topes de cada medio", () => {
-    render(<PaginaDePrecios club={clubDePrueba()} />);
+  it("dice cómo se cobra con el adelanto guardado, el tope de turnos seguidos y los topes de cada medio", () => {
+    render(<PaginaDePrecios club={clubDePrueba({ turnosPorReserva: 6 })} />);
 
     const cobro = screen.getByRole("region", { name: "Cómo se cobra" });
-    expect(cobro).toHaveTextContent("50 %del turno para separarlo, o pagas el total.");
+    expect(cobro).toHaveTextContent("50 %del turno o del total de tus turnos para separarlos, o pagas todo.");
+    expect(cobro).toHaveTextContent("Hasta 6 turnosseguidos en una misma reserva web, con un solo pago y adelanto.");
     expect(cobro).toHaveTextContent("S/ 2000por cobro con Yape");
+    expect(cobro).toHaveTextContent("Los montos van en múltiplos de 10 céntimos, redondeados a tu favor: lo que pagas, hacia abajo; lo que recibes, hacia arriba.");
+    expect(cobro).toHaveTextContent("boleta sin documento hasta S/ 700.00");
   });
 
-  it("al cancelar dice en soles lo que vuelve del adelanto de un turno real", () => {
+  it("al cancelar dice en soles lo que vuelve del adelanto de un turno real, la regla hora por hora y la reserva sin cuenta", () => {
     render(<PaginaDePrecios club={clubDePrueba()} />);
 
-    const tabla = within(screen.getByRole("region", { name: "Si cancelas" })).getByRole("table");
+    const siCancelas = screen.getByRole("region", { name: "Si cancelas" });
+    const tabla = within(siCancelas).getByRole("table");
     expect(within(tabla).getByRole("columnheader", { name: "Con S/ 40.00 de adelanto (fútbol 5 de noche)" })).toBeInTheDocument();
     expect(within(tabla).getAllByRole("row").map((fila) => fila.lastChild?.textContent)).toEqual(["Con S/ 40.00 de adelanto (fútbol 5 de noche)", "S/ 40.00", "S/ 0.00"]);
+    expect(siCancelas).toHaveTextContent(/Con varios turnos seguidos, cada hora se mide según cuánto falta para su propio inicio/i);
+    expect(siCancelas).toHaveTextContent(/si reservaste sin cuenta, vuelve solo al medio en línea con que pagaste/i);
   });
 
   it("sin material activo no muestra ese bloque", () => {

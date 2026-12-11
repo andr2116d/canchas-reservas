@@ -14,6 +14,7 @@ export const INDICADORES = [
   'ingreso-cobrado',
   'saldo-por-cobrar',
   'cargos-material',
+  'redondeo-a-favor',
 ] as const;
 
 export type Indicador = (typeof INDICADORES)[number];
@@ -32,12 +33,18 @@ export interface FuentesDelDashboard {
     pagado: number;
     motivo?: MotivoDeCancelacion;
   })[];
+  /** `centimos` es lo que cuenta para la reserva; `redondeo`, lo que no pasó por la caja. */
   pagos: {
     reserva: ReservaDelReporte;
     concepto: ConceptoDePago;
     centimos: number;
+    redondeo?: number;
   }[];
-  devoluciones: { reserva: ReservaDelReporte; centimos: number }[];
+  devoluciones: {
+    reserva: ReservaDelReporte;
+    centimos: number;
+    redondeo?: number;
+  }[];
 }
 
 const PROYECTADAS: readonly EstadoDeReserva[] = [
@@ -91,19 +98,23 @@ function aportarTurnos(
   }
 }
 
+/**
+ * Lo cobrado es el dinero que entró, menos el que salió. El redondeo en efectivo a favor del
+ * cliente (lo que no se cobró y lo que se entregó de más) va aparte.
+ */
 function aportarMovimientos(
   { pagos, devoluciones }: FuentesDelDashboard,
   aportar: Aportar,
 ) {
-  for (const { reserva, concepto, centimos } of pagos) {
-    if (concepto === 'MATERIAL') {
-      aportar('cargos-material', reserva, centimos);
-    } else {
-      aportar('ingreso-cobrado', reserva, centimos);
-    }
+  for (const { reserva, concepto, centimos, redondeo = 0 } of pagos) {
+    const indicador =
+      concepto === 'MATERIAL' ? 'cargos-material' : 'ingreso-cobrado';
+    aportar(indicador, reserva, centimos - redondeo);
+    if (redondeo > 0) aportar('redondeo-a-favor', reserva, redondeo);
   }
-  for (const { reserva, centimos } of devoluciones) {
-    aportar('ingreso-cobrado', reserva, -centimos);
+  for (const { reserva, centimos, redondeo = 0 } of devoluciones) {
+    aportar('ingreso-cobrado', reserva, -(centimos + redondeo));
+    if (redondeo > 0) aportar('redondeo-a-favor', reserva, redondeo);
   }
 }
 

@@ -6,6 +6,7 @@ import { abrirLaHora, cancha, diaLargo, elegirCancha, tuTurno } from "../../sopo
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { inicioDelTurno, momentoDelLocal, pedirSeparar, rutaDeConfirmacion, separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla, tieneVersiones } from "../../soporte/reglas-de-prueba";
 
 // Cambia la tarifa y la regla de cancelación del local: corre en orden, después de la disponibilidad.
 test.describe.configure({ mode: "serial" });
@@ -20,7 +21,8 @@ let balonId: number;
 
 const turno = (cancha: keyof CanchasDelLocal, desde: string, dia = fecha): TurnoDePrueba => ({ canchaId: canchas[cancha], fecha: dia, desde });
 const admin = () => administracion.request;
-const guardarComoAdmin = async (ruta: string, datos: object) => expect((await admin().put(ruta, { data: datos })).ok()).toBe(true);
+const guardarComoAdmin = async (ruta: string, datos: object) =>
+  expect((await (tieneVersiones(ruta) ? guardarRegla(admin(), ruta, datos) : admin().put(ruta, { data: datos }))).ok()).toBe(true);
 
 /** Un contexto nuevo con un jugador registrado y su sesión abierta. */
 async function unJugador(navegador: Browser) {
@@ -89,7 +91,7 @@ test("sin sesión, ingresar o crear la cuenta vuelve al mismo turno, y recargar 
   const nuevo = await (await browser.newContext()).newPage();
   await abrirLaHora(nuevo, fecha, "09:30");
   await elegirCancha(nuevo, "Disp Uno", "09:30");
-  await tuTurno(nuevo).getByRole("link", { name: "Crear cuenta" }).click();
+  await tuTurno(nuevo).getByRole("link", { name: "Crear cuenta", exact: true }).click();
   await expect(nuevo.getByRole("dialog", { name: "Crea tu cuenta de jugador" })).toBeVisible();
   await llenarRegistro(nuevo, unJugadorNuevo());
   await nuevo.getByRole("checkbox", { name: /acepto los términos/i }).check();

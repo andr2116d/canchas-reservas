@@ -43,6 +43,47 @@ describe('Detalle de una cancelación del jugador', () => {
     ]);
   });
 
+  it('con varias horas dice el rango que siguió cada una', () => {
+    const deDosHoras = cancelacion({
+      fin: '2026-11-28T21:00:00-05:00',
+      desdeHoras: 0,
+      porcentaje: 0,
+      porTurno: [
+        { inicio: '2026-11-28T19:00:00-05:00', desdeHoras: 0, porcentaje: 0 },
+        {
+          inicio: '2026-11-28T20:00:00-05:00',
+          desdeHoras: 24,
+          porcentaje: 100,
+        },
+      ],
+    });
+
+    expect(deDosHoras.detalle).toContainEqual({
+      campo: 'Regla aplicada',
+      antes: null,
+      despues:
+        'Versión 4 · hora por hora: 19:00 desde 0 h, 0 % · 20:00 desde 24 h, 100 %',
+    });
+  });
+
+  it('con una sola hora en el detalle por hora dice el rango como siempre', () => {
+    const deUnaHora = cancelacion({
+      porTurno: [
+        {
+          inicio: '2026-11-28T19:00:00-05:00',
+          desdeHoras: 24,
+          porcentaje: 100,
+        },
+      ],
+    });
+
+    expect(deUnaHora.detalle).toContainEqual({
+      campo: 'Regla aplicada',
+      antes: null,
+      despues: 'Versión 4 · desde 24 h, 100 %',
+    });
+  });
+
   it('nombra la compensación en dinero, o ninguna si no se devolvió nada', () => {
     const enDinero = cancelacion({
       devueltoEnDinero: '40.00',

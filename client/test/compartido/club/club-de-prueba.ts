@@ -30,6 +30,7 @@ export function clubDePrueba(cambios: Partial<ClubPublico> = {}): ClubPublico {
     },
     minutosParaPagar: 15,
     llegada: { minutosAntes: 30, minutosDespues: 15 },
+    turnosPorReserva: 4,
     ...cambios,
   };
 }

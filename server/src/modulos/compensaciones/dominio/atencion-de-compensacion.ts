@@ -22,7 +22,7 @@ export interface CompensacionPorAtender {
 
 /**
  * Una devolución en dinero se entrega en partes, con su método y, si es Yape o Plin, su número
- * de operación. No pasa lo pendiente ni se registra si ya se entregó todo.
+ * de operación. No pasa lo pendiente (en efectivo, sí su redondeo) ni se registra si ya se entregó todo.
  */
 export function decidirDevolucion(
   compensacion: CompensacionPorAtender,
@@ -36,12 +36,17 @@ export function decidirDevolucion(
   const pendiente = porEntregar(compensacion);
   if (pendiente.centimos === 0)
     throw new ConflictoError('La devolución ya se entregó completa.', {});
-  return validarCobro(solicitada, (monto) => {
-    if (monto.centimos === 0 || monto.centimos > pendiente.centimos)
-      throw new ValorInvalidoError(
-        `El importe debe ser de S/ 0.01 a S/ ${pendiente.enSoles()}.`,
-      );
-  });
+  return validarCobro(
+    solicitada,
+    (monto) => {
+      if (monto.centimos === 0 || monto.centimos > pendiente.centimos)
+        throw new ValorInvalidoError(
+          `El importe debe ser de S/ 0.01 a S/ ${pendiente.enSoles()}.`,
+        );
+    },
+    undefined,
+    { monto: pendiente, sentido: 'DEVOLUCION' },
+  );
 }
 
 /** El crédito se habilita una sola vez, y solo si la compensación es un crédito. */

@@ -48,19 +48,23 @@ function partesDelTurno(
   ].filter((parte) => parte.hasta > parte.desde);
 }
 
-/** Reparte el total redondeado entre las partes; la última absorbe los céntimos. */
+/** Reparte el total redondeado entre las partes; la última absorbe la diferencia. */
 function repartir(partes: Parte[], duracion: number): ValorDelTurno {
-  const exacto = (parte: Parte) =>
-    (parte.precio.centimos * (parte.hasta - parte.desde)) / duracion;
-  const total = Math.round(
-    partes.reduce((suma, parte) => suma + exacto(parte), 0),
+  // Céntimos por minutos, en enteros: dividir recién al final evita errores de coma flotante.
+  const ponderado = (parte: Parte) =>
+    parte.precio.centimos * (parte.hasta - parte.desde);
+  const cobrable = (centimosPorMinuto: number) =>
+    Monto.desdeCentimos(Math.floor(centimosPorMinuto / duracion)).haciaAbajo()
+      .centimos;
+  const total = cobrable(
+    partes.reduce((suma, parte) => suma + ponderado(parte), 0),
   );
   let acumulado = 0;
   const tramos = partes.map((parte, indice) => {
     const centimos =
       indice === partes.length - 1
         ? total - acumulado
-        : Math.round(exacto(parte));
+        : cobrable(ponderado(parte));
     acumulado += centimos;
     return {
       franja: parte.franja,
@@ -75,7 +79,7 @@ function repartir(partes: Parte[], duracion: number): ValorDelTurno {
 /**
  * Valor de un turno: cada parte vale la tarifa de su franja por la fracción
  * del turno completo que ocupa, así un turno corto se cobra en proporción. El
- * total se redondea a céntimos y el último tramo se ajusta para que el
+ * total va a 10 céntimos hacia abajo y el último tramo se ajusta para que el
  * desglose sume exactamente el total.
  */
 export function calcularValorDelTurno(

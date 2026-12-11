@@ -30,7 +30,7 @@ export function partesDelPlan(medios: readonly MedioEnLinea[], montos: Partial<R
   const ultimo = ordenados.at(-1);
   if (!ultimo) return [];
   const cubierto = previas.reduce((suma, { monto }) => suma + (reglaDeMonto(monto) ? 0 : aCentimos(monto)), 0);
-  return [...previas, { medio: ultimo, monto: enTexto(aCentimos(falta) - cubierto) }];
+  return [...previas, { medio: ultimo, monto: enTexto(Math.max(0, aCentimos(falta) - cubierto)) }];
 }
 
 function errorDeLaParte({ medio, monto }: ParteDelPlan, esLaUltima: boolean, limites: LimitesDelPlan): string | undefined {
@@ -40,7 +40,7 @@ function errorDeLaParte({ medio, monto }: ParteDelPlan, esLaUltima: boolean, lim
   if (medio === "YAPE" && aCentimos(monto) > aCentimos(limites.maximoConYape)) return `Con Yape se paga como máximo ${enSoles(limites.maximoConYape)} por vez.`;
   const { minimo, maximo } = limites.conQr;
   if (medio === "BILLETERA" && (aCentimos(monto) < aCentimos(minimo) || aCentimos(monto) > aCentimos(maximo)))
-    return `Con QR se paga desde ${enSoles(minimo)} hasta ${enSoles(maximo)}. Usa tarjeta o Yape para esta parte.`;
+    return `Con QR se paga desde ${enSoles(minimo)} hasta ${enSoles(maximo)}. Ajusta el reparto o quita el QR.`;
 }
 
 /** Los errores del plan con las mismas reglas del server, por medio; `medios` si la elección no sirve. */

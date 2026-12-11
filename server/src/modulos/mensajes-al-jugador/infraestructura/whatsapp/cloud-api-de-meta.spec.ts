@@ -62,6 +62,34 @@ describe('Cloud API de Meta', () => {
     });
   });
 
+  it('usa el código tanto en el texto como en el botón de la plantilla de autenticación', async () => {
+    const pedirHttp = responder({ messages: [{ id: 'wamid.HBgL' }] });
+
+    await new CloudApiDeMetaAdapter(CONFIGURACION, pedirHttp).enviar({
+      ...MENSAJE,
+      plantilla: 'codigo_vincular_reservas',
+      parametros: ['000123'],
+      ruta: '',
+      autenticacion: true,
+    });
+
+    expect(
+      JSON.parse(pedirHttp.mock.calls[0][1]?.body as string),
+    ).toMatchObject({
+      template: {
+        name: 'codigo_vincular_reservas',
+        components: [
+          { type: 'body', parameters: [{ type: 'text', text: '000123' }] },
+          {
+            type: 'button',
+            index: '0',
+            parameters: [{ type: 'text', text: '000123' }],
+          },
+        ],
+      },
+    });
+  });
+
   it('si Meta lo rechaza, lanza su mensaje con el código', async () => {
     const pedirHttp = responder(
       {

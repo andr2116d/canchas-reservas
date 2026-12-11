@@ -20,6 +20,7 @@ import {
 import { VerComprobantesUseCase } from './aplicacion/ver-comprobantes.use-case';
 import { DatosDelLocalEmisorAdapter } from './infraestructura/emisor/datos-del-local-emisor.adapter';
 import { ComprobantesController } from './infraestructura/http/comprobantes.controller';
+import { ComprobantesDeRecepcionController } from './infraestructura/http/comprobantes-de-recepcion.controller';
 import { representacionImpresa } from './infraestructura/pdf/representacion-impresa';
 import { PrismaComprobantesAdapter } from './infraestructura/persistencia/prisma-comprobantes.adapter';
 import { PrismaComprobantesDelTitularAdapter } from './infraestructura/persistencia/prisma-comprobantes-del-titular.adapter';
@@ -30,12 +31,14 @@ import { EmisionDeComprobantesTarea } from './infraestructura/tareas/emision-de-
 /** Una vuelta que no emite nada: sin certificado configurado, fuera de producción no hay comprobantes. */
 const SIN_COMPROBANTES = {
   ejecutar: () => Promise.resolve(0),
+  emitirDePago: () => Promise.resolve(false),
+  emitirDeDevolucion: () => Promise.resolve(false),
 } as unknown as EmitirComprobantesUseCase;
 
-/** Boletas, facturas y notas de crédito electrónicas de los cobros en línea, enviadas a SUNAT. */
+/** Boletas, facturas y notas de crédito electrónicas de los cobros en línea y en recepción. */
 @Module({
   imports: [SesionesModule, DatosDelLocalModule],
-  controllers: [ComprobantesController],
+  controllers: [ComprobantesController, ComprobantesDeRecepcionController],
   providers: [
     { provide: COMPROBANTES, useClass: PrismaComprobantesAdapter },
     {

@@ -42,15 +42,19 @@ describe("useMapaDelDia", () => {
   });
 
   it("vuelve a pedir la fecha que se mira cuando el server avisa un cambio", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { result } = renderHook(() => useMapaDelDia());
     await waitFor(() => expect(result.current.mapa).toBeDefined());
     act(() => result.current.elegirFecha("2026-11-26"));
     await waitFor(() => expect(result.current.mapa?.fecha).toBe("2026-11-26"));
     vi.mocked(consultarMapa).mockClear();
 
-    await act(async () => escucha().alCambiar());
+    await act(async () => {
+      escucha().alCambiar();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
 
-    await waitFor(() => expect(consultarMapa).toHaveBeenCalledWith("2026-11-26", expect.any(AbortSignal)));
+    expect(consultarMapa).toHaveBeenCalledWith("2026-11-26", expect.any(AbortSignal));
   });
 
   it("muchos avisos seguidos producen una consulta por segundo como máximo", async () => {

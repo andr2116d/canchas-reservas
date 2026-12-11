@@ -40,6 +40,17 @@
   color: var(--color-capitan);
 }
 
+.ficha-del-partido__turnos {
+  width: fit-content;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  background: rgb(220 235 123 / 0.18);
+  font-size: 0.76rem;
+  font-weight: 750;
+  color: var(--color-capitan);
+}
+
 .ficha-del-partido__cancha {
   margin-top: 0.2rem;
   font-size: 1.05rem;

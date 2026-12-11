@@ -54,7 +54,7 @@ describe('Simular turnos', () => {
       '50.00',
       '50.00',
       '50.00',
-      '83.33',
+      '83.30',
     ]);
     expect(lunes.sinTurno).toEqual({ desde: '20:00', hasta: '22:00' });
     expect(futbol7?.SABADO).toMatchObject({ inicioDeLaNoche: '17:00' });
@@ -72,7 +72,7 @@ describe('Simular turnos', () => {
       desde: '20:00',
       hasta: '22:00',
       corto: true,
-      total: '66.67',
+      total: '66.60',
     });
   });
 

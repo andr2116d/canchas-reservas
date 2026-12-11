@@ -54,7 +54,7 @@ describe('textoDelAnuncio', () => {
     );
   });
 
-  it('dice la llegada, el inicio, el aviso del final y el fin con las luces', () => {
+  it('dice la llegada, el inicio, el aviso del final y el fin', () => {
     expect(textoDelAnuncio('LLEGADA', datos)).toBe(
       'Valeria llegó para su turno en la Cancha 3.',
     );
@@ -65,7 +65,13 @@ describe('textoDelAnuncio', () => {
       'Faltan cinco minutos para que termine el turno en la Cancha 3.',
     );
     expect(textoDelAnuncio('FIN_DEL_TURNO', datos)).toBe(
-      'Terminó el turno de Valeria en la Cancha 3. Las luces de la cancha se apagarán.',
+      'Terminó el turno de Valeria en la Cancha 3.',
+    );
+  });
+
+  it('invita a pagar en recepción si hay un turno seguido disponible', () => {
+    expect(textoDelAnuncio('FIN_CERCANO', { ...datos, puedeContinuar: true })).toContain(
+      'Si desean seguir en esta cancha, acérquense a recepción para consultar y pagar el siguiente turno.',
     );
   });
 

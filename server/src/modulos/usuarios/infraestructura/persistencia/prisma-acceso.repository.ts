@@ -14,6 +14,7 @@ import type {
 } from '../../dominio/acceso.repository';
 import type { Correo } from '../../../../compartido/dominio/correo.value-object';
 import { hashDeCorreo } from './usuario.mapper';
+import { CON_ACCESO } from './cuentas-con-acceso';
 
 const CAMPOS_DE_ACCESO = {
   id: true,
@@ -35,8 +36,8 @@ export class PrismaAccesoRepository implements AccesoRepository {
   async buscarPorCorreo(
     correo: Correo,
   ): Promise<CredencialesGuardadas | undefined> {
-    const usuario = await this.prisma.usuario.findUnique({
-      where: { correoHash: hashDeCorreo(correo, this.cifrador) },
+    const usuario = await this.prisma.usuario.findFirst({
+      where: { ...CON_ACCESO, correoHash: hashDeCorreo(correo, this.cifrador) },
       select: CAMPOS_DE_ACCESO,
     });
     return aCredenciales(usuario);

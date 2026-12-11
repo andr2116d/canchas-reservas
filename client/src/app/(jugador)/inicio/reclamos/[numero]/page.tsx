@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ContenidoDelJugador } from "@/compartido/sitio/marco-del-jugador";
 import { EncabezadoDeSeccion } from "@/compartido/marco/encabezado-de-seccion";
 import { CargaDeContenido } from "@/compartido/ui/carga-de-contenido";
 import { TARJETA } from "@/compartido/ui/estilos";
@@ -22,7 +23,7 @@ async function HojaCargada({ parametros }: { parametros: Parametros }) {
 
 export default function PaginaDeMiReclamo({ params }: { params: Parametros }) {
   return (
-    <>
+    <ContenidoDelJugador>
       <EncabezadoDeSeccion
         titulo="Mi reclamo"
         descripcion="Su avance y la respuesta de La Previa."
@@ -31,6 +32,6 @@ export default function PaginaDeMiReclamo({ params }: { params: Parametros }) {
       <Suspense fallback={<CargaDeContenido texto="Cargando tu reclamo…" />}>
         <HojaCargada parametros={params} />
       </Suspense>
-    </>
+    </ContenidoDelJugador>
   );
 }

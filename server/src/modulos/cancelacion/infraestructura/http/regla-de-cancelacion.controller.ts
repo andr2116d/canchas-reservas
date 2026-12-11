@@ -8,7 +8,7 @@ import { ConsultarReglaDeCancelacionUseCase } from '../../aplicacion/consultar-r
 import { DefinirReglaDeCancelacionUseCase } from '../../aplicacion/definir-regla-de-cancelacion.use-case';
 import { SimularCancelacionUseCase } from '../../aplicacion/simular-cancelacion.use-case';
 import {
-  DefinirReglaDeCancelacionDto,
+  GuardarReglaDeCancelacionDto,
   SimularCancelacionDto,
 } from './regla-de-cancelacion.dto';
 
@@ -30,7 +30,7 @@ export class ReglaDeCancelacionController {
   @Put('regla')
   @RequerirPermiso('cancelacion:gestionar')
   guardar(
-    @Body() datos: DefinirReglaDeCancelacionDto,
+    @Body() datos: GuardarReglaDeCancelacionDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
     return this.definir.ejecutar(datos, sesion.usuarioId);

@@ -13,6 +13,7 @@ export function vistaDelPagoDePrueba(cambios: Partial<VistaDelPago> = {}): Vista
     cobrosAprobados: 0,
     maximoDeCobros: 3,
     maximoConYape: "2000.00",
+    boletaSinDocumentoHasta: "700.00",
     conQr: { minimo: "6.00", maximo: "500.00" },
     qrEnCurso: null,
     venceEn: "2026-11-27T15:15:00.000Z",

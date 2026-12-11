@@ -7,24 +7,32 @@ import {
   COLUMNAS_DEL_AUTOR,
   nombreDelAutor,
 } from '../../../../compartido/infraestructura/cifrado/nombre-del-autor';
+import { guardarSegunLaVigente } from '../../../../compartido/infraestructura/prisma/guardar-segun-la-vigente';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type { DatosDelLocal } from '../../dominio/datos-del-local';
 import type {
+  DecidirDatos,
   DatosDelLocalRepository,
   VersionDelLocal,
 } from '../../dominio/datos-del-local.repository';
 import { cifrarDatos, descifrarDatos } from './datos-del-local.mapper';
 
+/** Los datos por agregar y qué campos cambian respecto de la versión vigente. */
+interface DatosPorGuardar {
+  datos: DatosDelLocal;
+  camposCambiados: ReturnType<DatosDelLocal['camposQueCambian']>;
+}
+
 const CON_QUIEN_LO_GUARDO = {
   guardadoPor: { select: COLUMNAS_DEL_AUTOR },
 } as const satisfies Prisma.DatosDelLocalInclude;
 
-// El más reciente primero; el id desempata dos guardados en el mismo milisegundo.
-const MAS_RECIENTE_PRIMERO = [
-  { guardadoEn: 'desc' },
-  { id: 'desc' },
-] as const satisfies Prisma.DatosDelLocalOrderByWithRelationInput[];
+// Rige la última que se agregó: los guardados van de a uno y el id sigue ese orden, aunque
+// dos instancias del server tengan la hora un poco distinta.
+const LA_ULTIMA_PRIMERO = {
+  id: 'desc',
+} as const satisfies Prisma.DatosDelLocalOrderByWithRelationInput;
 
 type FilaDelLocal = Prisma.DatosDelLocalGetPayload<{
   include: typeof CON_QUIEN_LO_GUARDO;
@@ -40,7 +48,7 @@ export class PrismaDatosDelLocalRepository implements DatosDelLocalRepository {
 
   async vigente(): Promise<VersionDelLocal | undefined> {
     const fila = await this.prisma.datosDelLocal.findFirst({
-      orderBy: [...MAS_RECIENTE_PRIMERO],
+      orderBy: LA_ULTIMA_PRIMERO,
       include: CON_QUIEN_LO_GUARDO,
     });
     return fila ? this.aVersion(fila) : undefined;
@@ -54,33 +62,43 @@ export class PrismaDatosDelLocalRepository implements DatosDelLocalRepository {
     return fila ? this.aVersion(fila) : undefined;
   }
 
-  guardarSiCambia(
-    datos: DatosDelLocal,
-    guardadoPorId: number,
-    guardadoEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDelLocal }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un guardado a la vez: dos iguales al mismo tiempo no se duplican.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('datos_del_local'))::text`;
-      const fila = await tx.datosDelLocal.findFirst({
-        orderBy: [...MAS_RECIENTE_PRIMERO],
-        include: CON_QUIEN_LO_GUARDO,
-      });
-      const actual = fila ? this.aVersion(fila) : undefined;
-      const camposCambiados = datos.camposQueCambian(actual?.datos);
-      if (actual && camposCambiados.length === 0)
-        return { cambio: false, version: actual };
-      const creada = await tx.datosDelLocal.create({
-        data: {
-          ...cifrarDatos(this.cifrador, datos),
-          camposCambiados,
-          guardadoPorId,
-          guardadoEn,
-        },
-        include: CON_QUIEN_LO_GUARDO,
-      });
-      return { cambio: true, version: this.aVersion(creada) };
-    });
+  async guardarSegun(
+    decidir: DecidirDatos,
+    autor: { id: number; en: Date },
+  ): Promise<{ cambio: boolean; vigente: VersionDelLocal | undefined }> {
+    const { cambio, vigente } = await guardarSegunLaVigente(
+      this.prisma,
+      {
+        candado: 'datos_del_local',
+        ultima: (tx) =>
+          tx.datosDelLocal.findFirst({
+            orderBy: LA_ULTIMA_PRIMERO,
+            include: CON_QUIEN_LO_GUARDO,
+          }),
+        agregar: (tx, { datos, camposCambiados }: DatosPorGuardar) =>
+          tx.datosDelLocal.create({
+            data: {
+              ...cifrarDatos(this.cifrador, datos),
+              camposCambiados,
+              guardadoPorId: autor.id,
+              guardadoEn: autor.en,
+            },
+            include: CON_QUIEN_LO_GUARDO,
+          }),
+      },
+      (fila) => {
+        const actual = fila && this.aVersion(fila);
+        const datos = decidir(actual);
+        // Se anota qué cambió respecto de la versión vigente, leída en la misma transacción.
+        return (
+          datos && {
+            datos,
+            camposCambiados: datos.camposQueCambian(actual?.datos),
+          }
+        );
+      },
+    );
+    return { cambio, vigente: vigente && this.aVersion(vigente) };
   }
 
   private aVersion(fila: FilaDelLocal): VersionDelLocal {

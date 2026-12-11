@@ -184,21 +184,21 @@
     transform: scale(0.92);
   }
 
-  /* Reservar: el botón capitán, redondo y al centro, asoma sobre el vidrio. */
+  /* Reservar asoma sobre el vidrio con el mismo color que el botón de escritorio. */
   .barra-del-sitio li[data-reservar] .pestana-del-sitio__icono {
     margin-top: -1.45rem;
     padding: 0.95rem;
-    background: var(--color-capitan);
-    color: var(--color-tinta);
+    background: var(--color-tiza);
+    color: var(--color-cancha);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.55),
       0 10px 22px -8px rgb(8 31 25 / 0.75);
   }
 
-  /* Hundido, como arriba; sobre un fondo macizo porque asoma fuera del vidrio. */
   .barra-del-sitio li[data-reservar] [aria-current="page"] .pestana-del-sitio__icono {
-    background: linear-gradient(rgb(220 235 123 / 0.14), rgb(220 235 123 / 0.14)), var(--color-cancha);
-    color: var(--color-capitan);
+    background: var(--color-tiza);
+    color: var(--color-cancha);
+    box-shadow: inset 0 0 0 2px var(--color-botella), inset 0 3px 7px rgb(14 59 46 / 0.16);
   }
 }
 

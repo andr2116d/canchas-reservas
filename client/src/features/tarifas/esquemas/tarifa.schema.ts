@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { reglaDeMonto } from "@/compartido/formulario/regla-de-monto";
+import { reglaDeMontoCobrable } from "@/compartido/formulario/regla-de-monto";
 import {
   campoCon,
   type Regla,
@@ -12,8 +12,8 @@ const reglaDeDuracion: Regla = (valor) => {
 };
 
 export const esquemaDeTarifa = z.object({
-  precioDia: campoCon(reglaDeMonto),
-  precioNoche: campoCon(reglaDeMonto),
+  precioDia: campoCon(reglaDeMontoCobrable),
+  precioNoche: campoCon(reglaDeMontoCobrable),
   duracionDelTurno: campoCon(reglaDeDuracion),
   ofreceTurnoCorto: z.boolean(),
 });

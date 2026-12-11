@@ -5,6 +5,7 @@ import { fechaDeLima, prepararElLocal } from "./local-de-prueba";
 import { altaPorRecepcion, limpiarReservaDeRecepcion, reservarPorRecepcion } from "./recepcion-de-prueba";
 import { entrarComoRecepcion } from "./recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "./sesiones-de-prueba";
+import { guardarRegla } from "./reglas-de-prueba";
 
 export const MINUTO = 60_000;
 export const ruta = (codigo: string) => `/recepcion/reservas/${codigo}/finalizacion`;
@@ -47,13 +48,27 @@ function atajos(l: LocalDeFinalizacion) {
       l.creadas.push(codigo);
       const inicio = fin - 60 * MINUTO;
       const checkIn = Math.min(inicio, Date.now());
-      await enLaBase((db) => db.query(
-        `UPDATE reserva SET inicio = $2::timestamptz, fin = $3::timestamptz,
-          check_in_en = $4::timestamptz, check_in_por_id = $5, estado = $6::text::estado_de_reserva,
-          vence_en = CASE WHEN $6 = 'pendiente_de_pago' THEN now() + interval '15 minutes' END
-          WHERE codigo = $1`,
-        [codigo, new Date(inicio).toISOString(), new Date(fin).toISOString(), new Date(checkIn).toISOString(), l.autor.id, estado],
-      ));
+      await enLaBase(async (db) => {
+        await db.query("BEGIN");
+        try {
+          const { rows } = await db.query<{ id: number }>("SELECT id FROM reserva WHERE codigo = $1 FOR UPDATE", [codigo]);
+          await db.query(
+            `UPDATE reserva SET inicio = $2::timestamptz, fin = $3::timestamptz,
+              check_in_en = $4::timestamptz, check_in_por_id = $5, estado = $6::text::estado_de_reserva,
+              vence_en = CASE WHEN $6 = 'pendiente_de_pago' THEN now() + interval '15 minutes' END
+              WHERE id = $1`,
+            [rows[0].id, new Date(inicio).toISOString(), new Date(fin).toISOString(), new Date(checkIn).toISOString(), l.autor.id, estado],
+          );
+          await db.query(
+            "UPDATE turno_de_reserva SET inicio = $2::timestamptz, fin = $3::timestamptz WHERE reserva_id = $1",
+            [rows[0].id, new Date(inicio).toISOString(), new Date(fin).toISOString()],
+          );
+          await db.query("COMMIT");
+        } catch (error) {
+          await db.query("ROLLBACK");
+          throw error;
+        }
+      });
       return { codigo, inicio, fin, checkIn };
     },
     /** Presta un material y, si se pide, registra su devolución perdida con la decisión del cliente. */
@@ -85,9 +100,7 @@ export function usarLocalDeFinalizacion() {
     });
     expect(cancha.status(), await cancha.text()).toBe(201);
     l.canchaId = (await cancha.json())[0].id;
-    const regla = await l.administracion.request.put("/api/cancelacion/regla", {
-      data: { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] },
-    });
+    const regla = await guardarRegla(l.administracion.request, "/api/cancelacion/regla", { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] });
     expect(regla.status(), await regla.text()).toBe(200);
     l.recepcion = await browser.newContext();
     l.autor = await entrarComoRecepcion(await l.recepcion.newPage());

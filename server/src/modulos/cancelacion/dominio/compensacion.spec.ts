@@ -38,8 +38,35 @@ describe('calcularCompensacion', () => {
     expect(resultado).toMatchObject({
       porcentaje: 50,
       formas: ['DINERO'],
-      devolucionDelAnticipo: '22.63',
-      retenido: '22.62',
+      devolucionDelAnticipo: '22.70',
+      retenido: '22.55',
+    });
+  });
+
+  it('lo que se devuelve del anticipo va a 10 céntimos hacia arriba, a favor del cliente', () => {
+    const resultado = calcularCompensacion(regla, {
+      anticipo: soles('41.70'),
+      pagado: soles('41.70'),
+      minutosDeAnticipacion: 90,
+    });
+
+    expect(resultado).toMatchObject({
+      devolucionDelAnticipo: '20.90',
+      retenido: '20.80',
+      totalADevolver: '20.90',
+    });
+  });
+
+  it('al redondear hacia arriba nunca devuelve más del anticipo que se pagó', () => {
+    const resultado = calcularCompensacion(regla, {
+      anticipo: soles('41.67'),
+      pagado: soles('41.67'),
+      minutosDeAnticipacion: 150,
+    });
+
+    expect(resultado).toMatchObject({
+      devolucionDelAnticipo: '41.67',
+      retenido: '0.00',
     });
   });
 

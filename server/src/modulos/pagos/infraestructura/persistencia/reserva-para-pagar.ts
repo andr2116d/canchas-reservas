@@ -12,6 +12,7 @@ export const CAMPOS = {
   id: true,
   codigo: true,
   titularId: true,
+  solicitudInvitada: { select: { id: true } },
   estado: true,
   canal: true,
   precio: true,
@@ -30,6 +31,7 @@ export function aSituacion(
 ): SituacionDelPago {
   return {
     estado: fila.estado,
+    ...(fila.solicitudInvitada && { invitada: true }),
     canal: fila.canal,
     precio: aMonto(fila.precio),
     adelanto: aMonto(fila.adelanto),

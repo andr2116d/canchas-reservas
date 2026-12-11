@@ -24,7 +24,7 @@ const unCodigo = () => Array.from({ length: 6 }, () => LETRAS_DEL_CODIGO[Math.fl
 
 /** La regla de cancelación vigente; si nunca se guardó, guarda una que devuelve todo. */
 async function reglaVigente(cliente: Client, autorId: number): Promise<number> {
-  const vigente = await cliente.query<{ id: number }>("SELECT id FROM regla_de_cancelacion ORDER BY guardada_en DESC LIMIT 1");
+  const vigente = await cliente.query<{ id: number }>("SELECT id FROM regla_de_cancelacion ORDER BY id DESC LIMIT 1");
   if (vigente.rows[0]) return vigente.rows[0].id;
   const nueva = await cliente.query<{ id: number }>("INSERT INTO regla_de_cancelacion (guardada_por_id) VALUES ($1) RETURNING id", [autorId]);
   await cliente.query("INSERT INTO rango_de_cancelacion (regla_id, desde_horas, porcentaje, ofrece_credito) VALUES ($1, 0, 100, false)", [nueva.rows[0].id]);
@@ -40,20 +40,34 @@ export function guardarReserva(canchaId: number, fecha: string, hora: string, es
     const jugador = await cliente.query<{ id: number }>("SELECT id FROM usuario WHERE rol = 'jugador' ORDER BY id LIMIT 1");
     const titular = jugador.rows[0].id;
     const inicio = `${fecha}T${hora}:00-05:00`;
+    // Una sola sentencia: la reserva y su turno se guardan juntos, como exige la base.
     await cliente.query(
-      `INSERT INTO reserva (cancha_id, titular_id, creada_por_id, inicio, fin, estado, codigo, precio,
-         porcentaje_de_adelanto, adelanto, regla_de_cancelacion_id, canal, vence_en, actualizado_en)
-       VALUES ($1, $2, $2, $3::timestamptz, $3::timestamptz + interval '1 hour', $4::text::estado_de_reserva, $5, 60, 50,
-         30, $6, 'web', CASE WHEN $4::text = 'pendiente_de_pago' THEN $3::timestamptz END, now())
-       ON CONFLICT DO NOTHING`,
+      `WITH nueva AS (
+         INSERT INTO reserva (cancha_id, titular_id, creada_por_id, inicio, fin, estado, codigo, precio,
+           porcentaje_de_adelanto, adelanto, regla_de_cancelacion_id, canal, vence_en, actualizado_en)
+         VALUES ($1, $2, $2, $3::timestamptz, $3::timestamptz + interval '1 hour', $4::text::estado_de_reserva, $5, 60, 50,
+           30, $6, 'web', CASE WHEN $4::text = 'pendiente_de_pago' THEN $3::timestamptz END, now())
+         ON CONFLICT DO NOTHING
+         RETURNING id, inicio, fin, precio, adelanto)
+       INSERT INTO turno_de_reserva (reserva_id, inicio, fin, precio, adelanto)
+       SELECT id, inicio, fin, precio, adelanto FROM nueva`,
       [canchaId, titular, inicio, estado, unCodigo(), await reglaVigente(cliente, titular)],
     );
   });
 }
 
-/** Deja un tipo de cancha sin tarifa, como un local que aún no le puso precio. */
+/**
+ * Deja un tipo de cancha sin tarifa, como un local que aún no le puso precio. Las versiones de
+ * las tarifas no se borran: el candado de la base se apaga solo dentro de esta transacción.
+ */
 export function quitarTarifaDe(tipo: "futbol_5" | "futbol_7") {
-  return enLaBase((cliente) => cliente.query("DELETE FROM tarifa_de_cancha WHERE tipo_de_cancha = $1", [tipo]));
+  return enLaBase(async (cliente) => {
+    await cliente.query("BEGIN");
+    await cliente.query("ALTER TABLE tarifa_de_cancha DISABLE TRIGGER tarifa_de_cancha_solo_se_agregan");
+    await cliente.query("DELETE FROM tarifa_de_cancha WHERE tipo_de_cancha = $1", [tipo]);
+    await cliente.query("ALTER TABLE tarifa_de_cancha ENABLE TRIGGER tarifa_de_cancha_solo_se_agregan");
+    await cliente.query("COMMIT");
+  });
 }
 
 /** Hace vencer ya la retención de una reserva pendiente de pago, como si hubieran pasado sus 15 minutos. */
@@ -75,7 +89,7 @@ export function datosDeReserva(codigo: string) {
     }>(
       `SELECT r.estado, r.canal, r.creada_por_id = r.titular_id AS "creadaPorElTitular", r.precio::text AS precio,
          r.porcentaje_de_adelanto AS porcentaje, r.adelanto::text AS adelanto, r.regla_de_cancelacion_id AS "reglaId",
-         (SELECT id FROM regla_de_cancelacion ORDER BY guardada_en DESC LIMIT 1) AS "reglaVigenteId",
+         (SELECT id FROM regla_de_cancelacion ORDER BY id DESC LIMIT 1) AS "reglaVigenteId",
          round(extract(epoch FROM r.vence_en - r.creado_en) / 60)::int AS "minutosDeRetencion",
          coalesce(array_agg(a.nombre) FILTER (WHERE a.nombre IS NOT NULL), '{}') AS adicionales
        FROM reserva r LEFT JOIN adicional_pedido p ON p.reserva_id = r.id LEFT JOIN adicional a ON a.id = p.adicional_id

@@ -8,6 +8,7 @@ import { altaPorRecepcion, campo, datosDeCliente, reservarPorRecepcion } from ".
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 let recepcion: BrowserContext;
 let administracion: BrowserContext;
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   canchaId = await canchaDePrueba(administracion.request, cancha);
-  const regla = await administracion.request.put("/api/cancelacion/regla", { data: REGLA });
+  const regla = await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA);
   expect(regla.status(), await regla.text()).toBe(200);
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 13 : 12);
   recepcion = await browser.newContext();
@@ -148,4 +149,23 @@ test("administración busca al cliente por documento y cancela su reserva sin pa
   await vista.getByRole("tab", { name: /^Por devolver/ }).click();
   await expect(tarjeta(vista, codigo)).toHaveCount(0);
   await vista.close();
+});
+
+test("una reserva de dos horas dice al cancelar lo que pasa con cada hora", async () => {
+  const titular = (await altaPorRecepcion(recepcion.request, datosDeCliente())).cliente.id;
+  const respuesta = await recepcion.request.post("/api/recepcion/reservas", {
+    data: { canchaId, fecha, desde: "14:30", turnos: 2, precio: "120.00", adelanto: "60.00", titularId: titular, cobro: { monto: "60.00", metodo: "EFECTIVO" } },
+  });
+  expect(respuesta.status(), await respuesta.text()).toBe(201);
+  const { codigo } = (await respuesta.json()) as { codigo: string };
+  await pagina.goto(`/recepcion/reservas/${codigo}/cancelacion`);
+
+  await expect(pagina.getByText("El cliente pagó S/ 60.00. Cada hora sigue la regla según cuánto falta para su inicio:")).toBeVisible();
+  const horas = pagina.getByRole("list", { name: "Lo que pasa con cada hora" }).getByRole("listitem");
+  await expect(horas).toHaveCount(2);
+  await expect(horas.first()).toContainText(/^14:30 · faltan \d+ h( \d+ min)?: se devuelve el 100 %, S\/ 30\.00$/);
+  await expect(horas.last()).toContainText(/^15:30 · faltan \d+ h( \d+ min)?: se devuelve el 100 %, S\/ 30\.00$/);
+  await pagina.getByRole("radio", { name: /Todo en recepción/ }).check();
+  await pagina.getByRole("button", { name: "Confirmar cancelación" }).click();
+  await expect(avisoFlotante(pagina, "Reserva cancelada.")).toBeVisible();
 });

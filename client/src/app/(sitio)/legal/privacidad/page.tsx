@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Política de privacidad · La Previa
 /** La política nombra al responsable con los datos del local que guardó administración. */
 async function PoliticaDePrivacidad() {
   const { local } = await consultarElClub();
-  return <DocumentoLegal titulo="Política de privacidad" resumen="Qué datos pedimos, para qué, cómo los cuidamos y cómo ejerces tus derechos." vigenteDesde={VIGENCIA_DE_LA_PRIVACIDAD} apartados={apartadosDeLaPrivacidad(local)} />;
+  return <DocumentoLegal rutaActual="/legal/privacidad" titulo="Política de privacidad" resumen="Qué datos pedimos, para qué, cómo los cuidamos y cómo ejerces tus derechos." vigenteDesde={VIGENCIA_DE_LA_PRIVACIDAD} apartados={apartadosDeLaPrivacidad(local)} />;
 }
 
 export default function PaginaDePrivacidad() {

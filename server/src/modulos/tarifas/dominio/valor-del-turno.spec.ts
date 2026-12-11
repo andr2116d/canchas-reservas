@@ -39,13 +39,13 @@ describe('calcularValorDelTurno', () => {
     expect(calcular('19:00', '22:00').total.enSoles()).toBe('100.00');
   });
 
-  it('un turno que cruza a la noche se cobra proporcional a cada franja', () => {
+  it('un turno que cruza a la noche se cobra proporcional a cada franja, a 10 céntimos a favor del cliente', () => {
     const valor = calcular('17:00', '20:00');
 
-    expect(valor.total.enSoles()).toBe('83.33');
+    expect(valor.total.enSoles()).toBe('83.30');
     expect(valor.tramos).toEqual([
-      { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.67' },
-      { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.66' },
+      { franja: 'DIA', desde: '17:00', hasta: '18:00', monto: '16.60' },
+      { franja: 'NOCHE', desde: '18:00', hasta: '20:00', monto: '66.70' },
     ]);
   });
 
@@ -66,8 +66,14 @@ describe('calcularValorDelTurno', () => {
   });
 
   it('un turno corto se cobra en proporción a lo que dura', () => {
-    expect(calcular('20:00', '22:00').total.enSoles()).toBe('66.67');
+    expect(calcular('20:00', '22:00').total.enSoles()).toBe('66.60');
     expect(calcular('22:00', '24:00').tramos.at(-1)?.hasta).toBe('24:00');
+  });
+
+  it('una tarifa guardada con céntimos sueltos se cobra redondeada hacia abajo', () => {
+    const antigua = unaTarifa('40.55', '40.55', '1');
+
+    expect(calcular('10:00', '11:00', antigua).total.enSoles()).toBe('40.50');
   });
 
   it('día y noche pueden valer lo mismo', () => {

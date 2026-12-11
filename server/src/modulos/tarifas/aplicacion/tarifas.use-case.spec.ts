@@ -18,6 +18,7 @@ const FUTBOL_7 = {
   precioNoche: '100',
   duracionDelTurno: '3',
   ofreceTurnoCorto: false,
+  versionLeida: null,
 };
 
 function preparar() {
@@ -46,10 +47,10 @@ async function guardarHorario(horarios: EnMemoriaHorarioRepository) {
     ['LUNES', dia()],
     ['SABADO', dia('17:00')],
   ] as const);
-  await horarios.guardarSiCambia(
-    HorarioSemanal.crear('18:00', dias),
-    ADMINISTRADOR,
-    new Date(),
+  await horarios.guardarSegun(
+    () => HorarioSemanal.crear('18:00', dias),
+    { id: ADMINISTRADOR, en: new Date() },
+    [],
   );
 }
 
@@ -88,7 +89,7 @@ describe('Definir tarifas', () => {
     );
     const otra = await definir.ejecutar(
       'FUTBOL_7',
-      { ...FUTBOL_7, ofreceTurnoCorto: true },
+      { ...FUTBOL_7, ofreceTurnoCorto: true, versionLeida: 1 },
       ADMINISTRADOR,
     );
 
@@ -106,6 +107,30 @@ describe('Definir tarifas', () => {
     expect(tarifas.versiones).toHaveLength(2);
   });
 
+  it('pide precios en múltiplos de 10 céntimos, que se puedan cobrar en efectivo', async () => {
+    const { definir, tarifas } = preparar();
+
+    const error = await capturar(
+      definir.ejecutar(
+        'FUTBOL_5',
+        {
+          precioDia: '60.55',
+          precioNoche: '80.50',
+          duracionDelTurno: '1',
+          ofreceTurnoCorto: false,
+          versionLeida: null,
+        },
+        ADMINISTRADOR,
+      ),
+    );
+
+    expect((error as ReglaInvalidaError).errores).toEqual({
+      precioDia:
+        'Usa múltiplos de 10 céntimos, por ejemplo 60.50: se tiene que poder cobrar en efectivo.',
+    });
+    expect(tarifas.versiones).toHaveLength(0);
+  });
+
   it('reúne los errores de cada dato y no guarda nada', async () => {
     const { definir, tarifas } = preparar();
 
@@ -117,6 +142,7 @@ describe('Definir tarifas', () => {
           precioNoche: '-5',
           duracionDelTurno: '0',
           ofreceTurnoCorto: false,
+          versionLeida: null,
         },
         ADMINISTRADOR,
       ),
@@ -182,7 +208,7 @@ describe('Turnos del día', () => {
       '08:00-11:00 50.00',
       '11:00-14:00 50.00',
       '14:00-17:00 50.00',
-      '17:00-20:00 83.33',
+      '17:00-20:00 83.30',
     ]);
   });
 
@@ -204,7 +230,7 @@ describe('Turnos del día', () => {
       desde: '20:00',
       hasta: '22:00',
       corto: true,
-      total: '66.67',
+      total: '66.60',
     });
     expect(sabado.sinTurno).toBeUndefined();
   });

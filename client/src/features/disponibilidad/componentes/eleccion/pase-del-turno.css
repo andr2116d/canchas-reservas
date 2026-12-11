@@ -42,23 +42,30 @@
   padding: 0.75rem 1.35rem 1.35rem;
 }
 
-.pase-del-turno__vacio {
-  padding: 1.25rem 1.35rem;
+.pase-del-turno__acciones .acciones-del-turno__enlaces {
+  display: grid;
+}
+
+.pase-del-turno__acciones a {
+  min-height: 3rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
   font-size: 0.9rem;
-  color: var(--color-grava);
+  line-height: 1.2;
+  text-align: center;
 }
 
 /* En el celular: fija abajo, sobre la barra de pestañas, con la hora, la cancha, el precio y el botón. */
 @media (max-width: 1023px) {
-  .eleccion-del-turno {
-    padding-bottom: calc(11rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+  .eleccion-del-turno:has(.pase-del-turno) {
+    padding-bottom: calc(10rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
-  html:has(.pase-del-turno[data-elegido]) {
-    scroll-padding-bottom: calc(12rem + var(--alto-de-la-navegacion-de-abajo, 0px));
+  html:has(.pase-del-turno) {
+    scroll-padding-bottom: calc(11rem + var(--alto-de-la-navegacion-de-abajo, 0px));
   }
 
-  .pase-del-turno[data-elegido] {
+  .pase-del-turno {
     position: fixed;
     right: 0;
     bottom: calc(var(--alto-de-la-navegacion-de-abajo, env(safe-area-inset-bottom, 0px)) + 1.1rem);
@@ -67,10 +74,6 @@
     width: min(30rem, calc(100% - 1.5rem));
     margin-inline: auto;
     border-radius: 1.3rem;
-  }
-
-  .pase-del-turno:not([data-elegido]) {
-    display: none;
   }
 
   .pase-del-turno .ficha-del-partido {
@@ -90,6 +93,12 @@
 
   .pase-del-turno .ficha-del-partido__hora {
     font-size: 1.6rem;
+  }
+
+  .pase-del-turno .ficha-del-partido__turnos {
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.72rem;
   }
 
   .pase-del-turno .ficha-del-partido__cancha {
@@ -113,16 +122,11 @@
     padding: 0.5rem 1rem 0.85rem;
   }
 
-  /* El botón principal a todo el ancho; sin cuenta, «Crear cuenta» queda como enlace debajo. */
-  .pase-del-turno__acciones a {
-    width: 100%;
+  .pase-del-turno__acciones .acciones-del-turno__enlaces {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .pase-del-turno__acciones a + a {
-    min-height: 2.5rem;
-    border: 0;
-    background: none;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .pase-del-turno__acciones .acciones-del-turno__enlaces a {
+    font-size: 0.82rem;
   }
 }

@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  CIFRADOR,
+  type Cifrador,
+} from '../../../../compartido/aplicacion/cifrador.port';
 import { PrismaService } from '../../../../compartido/infraestructura/prisma/prisma.service';
 import type { Prisma } from '../../../../generated/prisma/client';
 import type {
@@ -12,6 +16,10 @@ import type {
 } from '../../aplicacion/entregar-material.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import type { SolicitudDeCobroDeMaterial } from '../../aplicacion/cobrar-material';
+import {
+  EmitirComprobantesUseCase,
+  intentarEmitirDePago,
+} from '../../../comprobantes/api-comprobantes';
 import { cobrarMaterialEnPrisma } from './cobrar-material-en-prisma';
 
 const SELECT_ENTREGAS = {
@@ -26,6 +34,7 @@ const SELECT_RESERVA = {
   codigo: true,
   estado: true,
   venceEn: true,
+  titular: { select: { numeroDocumentoCifrado: true } },
   adicionalesPedidos: { select: { adicionalId: true } },
   devolucionDeMaterial: {
     select: { total: true, estadoDelCargo: true, decisionDelCargo: true },
@@ -59,6 +68,7 @@ function aReservaParaEntrega(fila: FilaReserva): ReservaParaEntrega {
     pedidos: fila.adicionalesPedidos.map((p) => p.adicionalId),
     entregas: aEntregas(fila.materialesEntregados),
     tieneDevolucion: fila.devolucionDeMaterial !== null,
+    titularTieneDocumento: fila.titular.numeroDocumentoCifrado !== null,
   };
 }
 
@@ -138,10 +148,20 @@ async function guardarEntrega(
 
 @Injectable()
 export class PrismaMaterialDeReservaAdapter implements RegistroDeEntrega {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CIFRADOR) private readonly cifrador: Cifrador,
+    @Optional() private readonly comprobantes?: EmitirComprobantesUseCase,
+  ) {}
 
-  cobrar(solicitud: SolicitudDeCobroDeMaterial) {
-    return cobrarMaterialEnPrisma(this.prisma, solicitud);
+  async cobrar(solicitud: SolicitudDeCobroDeMaterial) {
+    const { cargo, pagoId } = await cobrarMaterialEnPrisma(
+      this.prisma,
+      this.cifrador,
+      solicitud,
+    );
+    await intentarEmitirDePago(this.comprobantes, pagoId);
+    return cargo;
   }
 
   devolver({ codigo, recepcionistaId, preparar }: SolicitudDeDevolucion) {

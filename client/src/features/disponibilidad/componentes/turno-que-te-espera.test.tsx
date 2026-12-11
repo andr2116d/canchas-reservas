@@ -52,4 +52,20 @@ describe("TurnoQueTeEspera", () => {
     expect(screen.getByText("Te fichamos.")).toBeInTheDocument();
     expect(consultarMapa).not.toHaveBeenCalled();
   });
+
+  it("con varios turnos seguidos muestra el rango completo, la cantidad y el precio total", async () => {
+    mostrar({ canchaId: 1, fecha: "2026-11-25", desde: "17:00", turnos: 2 });
+
+    const resumen = await screen.findByRole("region", { name: "Tu turno te espera" });
+    expect(resumen).toHaveTextContent("Cancha 1");
+    expect(resumen).toHaveTextContent("17:00–19:00");
+    expect(resumen).toHaveTextContent("2 turnos seguidos");
+    expect(resumen).toHaveTextContent("S/ 140.00 · separas con S/ 70.00");
+  });
+
+  it("si alguna de las horas del bloque ya no está libre, avisa antes de ingresar", async () => {
+    mostrar({ canchaId: 1, fecha: "2026-11-25", desde: "18:00", turnos: 2 });
+
+    expect(await screen.findByText("Alguno de esos turnos ya no está libre. Al entrar eliges otro.")).toBeInTheDocument();
+  });
 });

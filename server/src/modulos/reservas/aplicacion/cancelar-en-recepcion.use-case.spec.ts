@@ -26,6 +26,12 @@ function preparar() {
       adelanto: Monto.crear('40.00'),
       pagado: Monto.crear('40.00'),
       pagos: [],
+      turnos: [
+        {
+          inicio: new Date('2026-12-05T00:00:00Z'),
+          adelanto: Monto.crear('40.00'),
+        },
+      ],
       rangos: [
         { desdeHoras: 24, porcentaje: 100, ofreceCredito: true },
         { desdeHoras: 0, porcentaje: 0, ofreceCredito: false },

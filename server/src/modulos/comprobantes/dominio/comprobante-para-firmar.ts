@@ -27,7 +27,7 @@ export interface ComprobanteParaFirmar {
   fechaDeEmision: string;
   horaDeEmision: string;
   emisor: Emisor;
-  adquirente: Adquirente;
+  adquirente: Adquirente | null;
   descripcion: string;
   desglose: DesgloseDelIgv;
   nota: NotaDelComprobante | null;

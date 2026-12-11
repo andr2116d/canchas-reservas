@@ -44,8 +44,13 @@ describe('Horario de atención', () => {
   afterEach(() => app.close());
 
   const api = () => request(app.getHttpServer());
-  const definir = (datos: object = unaSemana()) =>
-    api().put('/api/horario').send(datos);
+  const definir = (
+    datos: object = unaSemana(),
+    versionLeida: number | null = null,
+  ) =>
+    api()
+      .put('/api/horario')
+      .send({ ...datos, versionLeida });
 
   it('el administrador define el horario y queda una versión con quién lo guardó', async () => {
     const { body } = await definir(
@@ -89,8 +94,13 @@ describe('Horario de atención', () => {
       inicioDeLaNochePorDefecto: '18:00',
     });
 
-    await definir().set('Cookie', administrador).expect(200);
-    await definir(unaSemana({ LUNES: { cierra: '23:00' } }))
+    const { body: primero } = await definir()
+      .set('Cookie', administrador)
+      .expect(200);
+    await definir(
+      unaSemana({ LUNES: { cierra: '23:00' } }),
+      primero.vigente.version as number,
+    )
       .set('Cookie', administrador)
       .expect(200);
     const { body } = await api()
@@ -99,7 +109,25 @@ describe('Horario de atención', () => {
       .expect(200);
 
     expect(body.vigente.dias[0].cierra).toBe('23:00');
+    expect(body.vigente.version).toEqual(expect.any(Number));
     expect(body.historial).toHaveLength(2);
+  });
+
+  it('no pisa el horario que otra persona guardó: responde 409 con su versión, para todo el formulario', async () => {
+    const { body: otro } = await definir()
+      .set('Cookie', administrador)
+      .expect(200);
+
+    const { body } = await definir(unaSemana({ LUNES: { cierra: '23:00' } }))
+      .set('Cookie', administrador)
+      .expect(409);
+
+    expect(body.mensaje).toBe(
+      'El horario cambió mientras se editaba: otra persona guardó uno nuevo. Revísalo y guarda otra vez.',
+    );
+    expect(body.errores).toEqual({});
+    expect(body.datos).toEqual({ version: otro.vigente.version });
+    expect(await prisma.horarioDeAtencion.count()).toBe(1);
   });
 
   it('rechaza un cierre igual o anterior a la apertura y no guarda nada', async () => {

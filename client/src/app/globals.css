@@ -12,6 +12,7 @@
 @import "../features/historial/componentes/historial.css";
 @import "../features/disponibilidad/componentes/disponibilidad.css";
 @import "../features/disponibilidad/componentes/eleccion/eleccion.css";
+@import "../features/disponibilidad/componentes/eleccion/selector-de-turnos.css";
 @import "../features/disponibilidad/componentes/eleccion/cinta-de-horas.css";
 @import "../features/disponibilidad/componentes/eleccion/zonas-del-local.css";
 @import "../compartido/reservas/pagina-de-la-reserva.css";
@@ -23,6 +24,7 @@
 @import "../features/reservas/componentes/reservas.css";
 @import "../features/reservas/componentes/confirmar-reserva.css";
 @import "../features/reservas/componentes/pago/pago.css";
+@import "../features/reservas/componentes/pago/barra-de-la-vaca.css";
 @import "../features/reservas/componentes/pago/tarjeta-animada.css";
 @import "../features/reservas/componentes/confirmada/confirmada.css";
 @import "../compartido/sitio/sitio.css";

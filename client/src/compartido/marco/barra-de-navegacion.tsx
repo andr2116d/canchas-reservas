@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
 import { CampanaDeAvisos } from "@/compartido/avisos/campana-de-avisos";
 import { MonogramaLaPrevia } from "@/compartido/ui/monograma-la-previa";
 import type { Rol } from "../sesion/destino-de-sesion";
@@ -55,6 +56,31 @@ function MarcaDelPanel({ rol, enlazada }: { rol?: Rol; enlazada: boolean }) {
 /** Con más secciones, la barra pasa a dos filas bajo 1120 px y deja solo íconos en una fila. */
 const MAXIMO_DE_SECCIONES_EN_UNA_FILA = 4;
 
+/** Reserva el alto real de la barra al navegar o saltar al contenido. */
+function useEspacioParaLaBarra() {
+  const referencia = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const barra = referencia.current;
+    if (!barra) return;
+
+    const estilo = document.documentElement.style;
+    const espacioAnterior = estilo.scrollPaddingTop;
+    const medir = () => {
+      const { height } = barra.getBoundingClientRect();
+      const margen = Number.parseFloat(getComputedStyle(barra).top) || 0;
+      estilo.scrollPaddingTop = `${Math.ceil(height + margen)}px`;
+    };
+    medir();
+    const cambios = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(medir);
+    cambios?.observe(barra);
+    return () => {
+      cambios?.disconnect();
+      estilo.scrollPaddingTop = espacioAnterior;
+    };
+  }, []);
+  return referencia;
+}
+
 interface BarraDeNavegacionProps {
   rol?: Rol;
   venceEn: string;
@@ -69,9 +95,10 @@ interface BarraDeNavegacionProps {
 export function BarraDeNavegacion({ rol, venceEn, conSecciones = true }: BarraDeNavegacionProps) {
   const { cerrar, cerrando, error } = useCerrarSesion();
   useVigenciaDeSesion(venceEn);
+  const barra = useEspacioParaLaBarra();
 
   return (
-    <header className="barra-de-vidrio group" data-muchas-secciones={rol && conSecciones && SECCIONES_DEL_PANEL[rol].length > MAXIMO_DE_SECCIONES_EN_UNA_FILA ? "" : undefined}>
+    <header ref={barra} className="barra-de-vidrio group" data-muchas-secciones={rol && conSecciones && SECCIONES_DEL_PANEL[rol].length > MAXIMO_DE_SECCIONES_EN_UNA_FILA ? "" : undefined}>
       <div className="barra-de-vidrio__fila">
         <div className="flex items-center gap-3">
           <MarcaDelPanel rol={rol} enlazada={conSecciones} />

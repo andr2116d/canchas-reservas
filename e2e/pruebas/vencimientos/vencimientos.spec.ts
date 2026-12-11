@@ -6,6 +6,7 @@ import { abrirLaHora, cancha } from "../../soporte/mapa-de-prueba";
 import { separarPorApi, type TurnoDePrueba } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Cambia el plazo para pagar, que es del local entero: corre en orden, después de las reservas.
 test.describe.configure({ mode: "serial" });
@@ -18,7 +19,7 @@ let fecha: string;
 let administracion: BrowserContext;
 
 const turno = (cancha: keyof CanchasDelLocal, desde: string, dia = fecha): TurnoDePrueba => ({ canchaId: canchas[cancha], fecha: dia, desde });
-const guardarPlazo = async (minutos: string) => expect((await administracion.request.put("/api/plazo-de-pago", { data: { minutos } })).ok()).toBe(true);
+const guardarPlazo = async (minutos: string) => expect((await guardarRegla(administracion.request, "/api/plazo-de-pago", { minutos })).ok()).toBe(true);
 const soloUnaVez = (isMobile: boolean) => test.skip(isMobile, "El plazo es del local: lo cambia un solo proyecto.");
 
 /** Un jugador nuevo, en su propio contexto, con una reserva separada en ese turno. */
@@ -40,7 +41,7 @@ test.beforeAll(async ({ browser }, informacion) => {
   fecha = fechaDeLima(informacion.project.name.includes("celular") ? 8 : 7);
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
 });
 
 test.afterAll(() => administracion.close());
@@ -57,7 +58,7 @@ test("administración define el plazo en minutos de 1 a 1440 y lo que no cumple 
     await tarjetaDelPlazo(pagina).getByRole("button", { name: "Guardar plazo" }).click();
     await expect(tarjetaDelPlazo(pagina).getByText("Usa un número entero de minutos, de 1 a 1440.")).toBeVisible();
   }
-  const rechazo = await administracion.request.put("/api/plazo-de-pago", { data: { minutos: "1441" } });
+  const rechazo = await guardarRegla(administracion.request, "/api/plazo-de-pago", { minutos: "1441" });
   expect(rechazo.status()).toBe(400);
   expect((await rechazo.json()).errores.minutos).toBe("Usa un número entero de minutos, de 1 a 1440.");
   await campo.fill("30");

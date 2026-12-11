@@ -27,6 +27,7 @@ describe("esquemaDeTarifa", () => {
     ["abc", "Ingresa el monto en soles, por ejemplo 50 o 49.90."],
     ["", "Ingresa el monto."],
     ["10.555", "Usa como máximo dos decimales."],
+    ["60.55", "Usa múltiplos de 10 céntimos, por ejemplo 60.50: se tiene que poder cobrar en efectivo."],
   ])("rechaza el monto «%s»", (monto, mensaje) => {
     expect(errores({ precioNoche: monto })).toEqual({ precioNoche: mensaje });
   });

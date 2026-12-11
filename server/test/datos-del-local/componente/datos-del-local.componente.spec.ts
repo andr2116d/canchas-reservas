@@ -11,12 +11,16 @@ describe('Componente de datos del local', () => {
   });
   afterEach(() => componente.app.close());
 
-  const definir = (datos: object, cookie = administrador) =>
+  const definir = (
+    datos: object,
+    cookie = administrador,
+    versionLeida: number | null = null,
+  ) =>
     componente
       .api()
       .put('/api/datos-del-local')
       .set('Cookie', cookie)
-      .send(datos);
+      .send({ ...datos, versionLeida });
 
   describe('acceso', () => {
     it.each([
@@ -65,6 +69,7 @@ describe('Componente de datos del local', () => {
         'horarioDeOficina',
         'razonSocial',
         'ruc',
+        'version',
       ]);
       expect(body.cambio).toBe(true);
     });

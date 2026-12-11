@@ -73,6 +73,7 @@ describe("PorDevolver", () => {
     expect(registrarDevolucion).toHaveBeenCalledWith("DNR234", { monto: "40.00", metodo: "EFECTIVO" });
     expect(await screen.findByRole("status")).toHaveTextContent("Devolución registrada.");
     expect(consultarPorDevolver).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "Ver comprobantes de la devolución" })).toBeVisible();
   });
 
   it("al volver a abrir la devolución propone lo que falta ahora, no lo de la vez anterior", async () => {

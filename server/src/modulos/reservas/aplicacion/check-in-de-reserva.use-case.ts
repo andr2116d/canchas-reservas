@@ -14,7 +14,7 @@ import {
 import {
   type Cobro,
   type CobroSolicitado,
-  validarCobro,
+  validarCobroPresencial,
 } from '../../../compartido/dominio/cobro';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
@@ -30,6 +30,7 @@ export const REGISTRO_DE_CHECK_IN = Symbol('REGISTRO_DE_CHECK_IN');
 export interface TitularDelCheckIn {
   id: number;
   identidadValidada: boolean;
+  tieneDocumento?: boolean;
 }
 
 export interface ReservaParaCheckIn {
@@ -38,6 +39,8 @@ export interface ReservaParaCheckIn {
   estado: EstadoDeReserva;
   inicio: Date;
   fin: Date;
+  /** Inicio del último turno de la reserva; con un solo turno coincide con `inicio`. */
+  inicioDelUltimoTurno?: Date;
   venceEn: Date | null;
   precio: Monto;
   pagado: Monto;
@@ -113,6 +116,7 @@ function preparar(reserva: ReservaParaCheckIn, ahora: Date): DetalleDelCheckIn {
   const { desde, hasta } = limitesDeLlegada(
     reserva.inicio,
     reserva.ventana ?? undefined,
+    reserva.inicioDelUltimoTurno,
   );
   if (ahora < desde)
     throw new ConflictoError(
@@ -167,19 +171,24 @@ export class CheckInDeReservaUseCase {
         if (detalle.tipo === 'ya-realizado') return detalle;
         if (detalle.saldo === '0.00') return undefined;
         const saldo = Monto.crear(detalle.saldo);
-        return validarCobro(datos, (monto) => {
-          if (monto.centimos < saldo.centimos) {
-            const falta = Monto.desdeCentimos(
-              saldo.centimos - monto.centimos,
-            ).enSoles();
-            throw new ValorInvalidoError(`Falta cobrar S/ ${falta}.`);
-          }
-          if (monto.centimos > saldo.centimos) {
-            throw new ValorInvalidoError(
-              `Corrige el monto. El saldo es S/ ${saldo.enSoles()}.`,
-            );
-          }
-        });
+        return validarCobroPresencial(
+          datos,
+          (monto) => {
+            if (monto.centimos < saldo.centimos) {
+              const falta = Monto.desdeCentimos(
+                saldo.centimos - monto.centimos,
+              ).enSoles();
+              throw new ValorInvalidoError(`Falta cobrar S/ ${falta}.`);
+            }
+            if (monto.centimos > saldo.centimos) {
+              throw new ValorInvalidoError(
+                `Corrige el monto. El saldo es S/ ${saldo.enSoles()}.`,
+              );
+            }
+          },
+          undefined,
+          { monto: saldo, sentido: 'COBRO' },
+        );
       },
     );
   }

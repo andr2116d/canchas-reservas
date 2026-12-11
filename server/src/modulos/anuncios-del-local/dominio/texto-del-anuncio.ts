@@ -12,6 +12,7 @@ export interface DatosDelAnuncio {
   inicio: Date;
   porPagar: boolean;
   ahora: Date;
+  puedeContinuar?: boolean;
 }
 
 const DIA_DE_LA_SEMANA = new Intl.DateTimeFormat('es-PE', {
@@ -59,7 +60,7 @@ function laCancha(nombre: string): string {
 /** La frase que dice el altavoz del local para cada anuncio. */
 export function textoDelAnuncio(
   tipo: TipoDeAnuncio,
-  { nombre, cancha, inicio, porPagar, ahora }: DatosDelAnuncio,
+  { nombre, cancha, inicio, porPagar, ahora, puedeContinuar }: DatosDelAnuncio,
 ): string {
   const enLaCancha = `en ${laCancha(cancha)}`;
   const cuando = `${cancha}, ${diaHablado(inicio, ahora)} ${horaHablada(inicio)}`;
@@ -73,8 +74,11 @@ export function textoDelAnuncio(
     case 'INICIO_DEL_TURNO':
       return `Empieza el turno de ${nombre} ${enLaCancha}. ¡Buen partido!`;
     case 'FIN_CERCANO':
-      return `Faltan cinco minutos para que termine el turno ${enLaCancha}.`;
+      return `Faltan cinco minutos para que termine el turno ${enLaCancha}.` +
+        (puedeContinuar
+          ? ' El siguiente turno está libre. Si desean seguir en esta cancha, acérquense a recepción para consultar y pagar el siguiente turno.'
+          : '');
     case 'FIN_DEL_TURNO':
-      return `Terminó el turno de ${nombre} ${enLaCancha}. Las luces de la cancha se apagarán.`;
+      return `Terminó el turno de ${nombre} ${enLaCancha}.`;
   }
 }

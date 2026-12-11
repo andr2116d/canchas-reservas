@@ -5,12 +5,14 @@ import { registrarPorApi, unJugadorNuevo } from "../../soporte/jugador-de-prueba
 import { type CanchasDelLocal, fechaDeLima, prepararElLocal } from "../../soporte/local-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Contra el sandbox de Culqi, con las llaves de prueba de server/.env y sin cobrar dinero:
 // E2E_CULQI=1 npx playwright test --project culqi
 test.skip(!process.env.E2E_CULQI, "Solo contra el sandbox de Culqi (E2E_CULQI=1 y --project culqi).");
-// En serie: un solo local preparado y un pedido a Culqi a la vez.
-test.describe.configure({ mode: "serial" });
+// Un proceso de pruebas comparte el local y ejecuta un pedido a Culqi a la vez; el tiempo alcanza
+// para volver a enviar si el sandbox no responde.
+test.describe.configure({ timeout: 120_000 });
 
 // Tarjetas y Yape de prueba que publica Culqi en su documentación.
 const APROBADA = { numero: "4111111111111111", vence: "0930", cvv: "123" };
@@ -20,6 +22,7 @@ const VERIFICADA_SIN_DESAFIO = { numero: "4456530000001005", vence: "0730", cvv:
 const VERIFICADA_CON_DESAFIO = { numero: "4456530000001096", vence: "0730", cvv: "111" };
 const NO_VERIFICADA = { numero: "4456530000001013", vence: "0730", cvv: "111" };
 const YAPE = { celular: "900000001", codigo: "123456" };
+const ES_CHECKOUT = process.env.CULQI_FORMULARIO_E2E !== "propio";
 const REGLA = { rangos: [{ desdeHoras: "24", porcentaje: "100", ofreceCredito: true }, { desdeHoras: "0", porcentaje: "0", ofreceCredito: false }] };
 
 let canchas: CanchasDelLocal;
@@ -31,9 +34,9 @@ test.beforeAll(async ({ browser }) => {
   canchas = await prepararElLocal(browser);
   const administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: REGLA })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", REGLA)).ok()).toBe(true);
   // La verificación del banco puede tardar: el turno se retiene 15 minutos.
-  expect((await administracion.request.put("/api/plazo-de-pago", { data: { minutos: "15" } })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/plazo-de-pago", { minutos: "15" })).ok()).toBe(true);
   await administracion.close();
 });
 
@@ -49,7 +52,7 @@ async function unaReservaPorPagar(navegador: Browser, desde: string) {
     if (/Content Security Policy/i.test(mensaje.text())) violaciones.push(mensaje.text());
   });
   await pagina.goto(`/inicio/mis-reservas/${codigo}`);
-  await expect(pagina.getByLabel(/^Número de la tarjeta/)).toBeVisible();
+  await expect(pagina.getByRole("radio", { name: /Adelanto/ })).toBeVisible();
   await pagina.getByRole("checkbox", { name: /Acepto la regla de cancelación de esta reserva/ }).check();
   return { contexto, pagina, violaciones };
 }
@@ -61,10 +64,52 @@ async function escribirTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
 }
 
 const pagarTodo = (pagina: Page) => pagina.getByRole("button", { name: /^Pagar S\/ / }).click();
+const MARCO_DE_CULQI = 'iframe[title="Formulario de pago de Culqi"]';
+const formulario = (pagina: Page) => pagina.frameLocator(MARCO_DE_CULQI);
+
+/**
+ * Envía el formulario de Culqi. Si su sandbox no crea el token (CCKT-408, o un bloqueo sin cabeceras
+ * CORS tras muchos pedidos con la misma tarjeta), muestra «Ups! Algo salió mal» sin cerrar el
+ * formulario: como haría quien paga, se acepta el aviso y se vuelve a enviar.
+ */
+async function enviarEnCulqi(pagina: Page, boton: RegExp) {
+  const marco = formulario(pagina);
+  for (let intento = 1; intento <= 3; intento++) {
+    await marco.getByRole("button", { name: boton }).click();
+    const resultado = await Promise.race([
+      pagina.locator(MARCO_DE_CULQI).waitFor({ state: "detached", timeout: 45_000 }).then(() => "enviado"),
+      marco.getByRole("heading", { name: "Ups! Algo salió mal" }).waitFor({ timeout: 45_000 }).then(() => "sin respuesta"),
+    ]).catch(() => "sin cambios");
+    if (resultado !== "sin respuesta") return;
+    await marco.getByRole("button", { name: "Aceptar" }).click();
+  }
+  throw new Error("El sandbox de Culqi no creó el token en tres intentos: revisa la consola de su marco.");
+}
 
 async function pagarConTarjeta(pagina: Page, tarjeta: typeof APROBADA) {
+  if (ES_CHECKOUT) {
+    await pagarTodo(pagina);
+    return pagarTarjetaEnCheckout(pagina, tarjeta);
+  }
   await escribirTarjeta(pagina, tarjeta);
   await pagarTodo(pagina);
+}
+
+async function pagarTarjetaEnCheckout(pagina: Page, tarjeta: typeof APROBADA) {
+  const marco = formulario(pagina);
+  await marco.getByPlaceholder("#### #### #### ####").pressSequentially(tarjeta.numero);
+  await marco.getByPlaceholder("MM/AA").pressSequentially(tarjeta.vence);
+  await marco.getByPlaceholder("CVV").pressSequentially(tarjeta.cvv);
+  await enviarEnCulqi(pagina, /^Pagar/);
+}
+
+async function pagarYapeEnCheckout(pagina: Page) {
+  const marco = formulario(pagina);
+  await marco.getByRole("button", { name: "Continuar" }).click();
+  await marco.getByPlaceholder("000 000 000").pressSequentially(YAPE.celular);
+  for (const [posicion, digito] of [...YAPE.codigo].entries())
+    await marco.getByPlaceholder("0", { exact: true }).nth(posicion).pressSequentially(digito);
+  await enviarEnCulqi(pagina, /Yapear/);
 }
 
 test("pagar el adelanto con una tarjeta aprobada confirma la reserva", async ({ browser }) => {
@@ -91,13 +136,20 @@ test("una tarjeta sin fondos da el motivo del banco y no cobra", async ({ browse
 
 test("el total con un solo botón: una parte con Yape y el resto con tarjeta", async ({ browser }) => {
   const { contexto, pagina, violaciones } = await unaReservaPorPagar(browser, "12:30");
-  await pagina.getByText(/^Total · /).click();
+  await pagina.getByRole("radio", { name: /^Total · / }).press("Space");
   await pagina.getByRole("checkbox", { name: "Yape" }).check({ force: true });
   await pagina.getByLabel("Con Yape").fill("10");
-  await pagina.getByLabel(/^Celular de tu Yape/).fill(YAPE.celular);
-  await pagina.getByLabel(/^Código de aprobación/).fill(YAPE.codigo);
-
-  await pagarConTarjeta(pagina, APROBADA);
+  if (ES_CHECKOUT) {
+    await pagarTodo(pagina);
+    await expect(pagina.getByText("Parte 1 de 2 · Yape · S/ 10.00")).toBeVisible();
+    await pagarYapeEnCheckout(pagina);
+    await expect(pagina.getByText("Parte 2 de 2 · Tarjeta · S/ 50.00")).toBeVisible({ timeout: 25_000 });
+    await pagarTarjetaEnCheckout(pagina, APROBADA);
+  } else {
+    await pagina.getByLabel(/^Celular de tu Yape/).fill(YAPE.celular);
+    await pagina.getByLabel(/^Código de aprobación/).fill(YAPE.codigo);
+    await pagarConTarjeta(pagina, APROBADA);
+  }
 
   await expect(avisoFlotante(pagina, "Pago recibido: tu reserva está confirmada.")).toBeVisible({ timeout: 60_000 });
   await expect(pagina.getByRole("region", { name: "Lo que pagas" })).toContainText("con Yape");
@@ -105,9 +157,35 @@ test("el total con un solo botón: una parte con Yape y el resto con tarjeta", a
   await contexto.close();
 });
 
+test("cerrar el formulario y recargar no registra ningún cobro", async ({ browser }, info) => {
+  test.skip(!ES_CHECKOUT, "El formulario propio no se abre ni se cierra por parte.");
+  const { contexto, pagina, violaciones } = await unaReservaPorPagar(browser, "09:30");
+  let cobros = 0;
+  pagina.on("request", (peticion) => {
+    if (peticion.method() === "POST" && /\/api\/reservas\/[^/]+\/pago$/.test(peticion.url())) cobros++;
+  });
+  await pagarTodo(pagina);
+  await expect(formulario(pagina).getByPlaceholder("#### #### #### ####")).toBeVisible();
+  await expect(formulario(pagina).getByRole("button", { name: "Pagar S/ 30.00", exact: true })).toBeVisible();
+  for (const ancho of [1280, 390, 360, 320]) {
+    await pagina.setViewportSize({ width: ancho, height: 800 });
+    expect(await pagina.locator("html").evaluate((raiz) => raiz.scrollWidth)).toBeLessThanOrEqual(ancho);
+    expect(await formulario(pagina).locator("html").evaluate((raiz) => raiz.scrollWidth <= raiz.clientWidth)).toBe(true);
+    expect(await formulario(pagina).locator("html").evaluate(() => window.innerHeight)).toBeGreaterThanOrEqual(420);
+    await pagina.getByRole("region", { name: "Pago con Culqi" }).screenshot({ path: info.outputPath(`checkout-${ancho}.png`) });
+  }
+  await pagina.getByRole("button", { name: "Cerrar formulario" }).click();
+  await expect(pagina.getByText(/^No se pagó la parte con tarjeta\./)).toBeVisible();
+  await pagina.reload();
+  await expect(pagina.getByRole("heading", { name: "Turno separado" })).toBeVisible();
+  expect(cobros).toBe(0);
+  expect(violaciones).toEqual([]);
+  await contexto.close();
+});
+
 test("tarjeta y QR: cobra la tarjeta y muestra el QR de Culqi, servido por nuestro server, para escanear", async ({ browser }) => {
   const { contexto, pagina, violaciones } = await unaReservaPorPagar(browser, "20:30");
-  await pagina.getByText(/^Total · /).click();
+  await pagina.getByRole("radio", { name: /^Total · / }).press("Space");
   await pagina.getByRole("checkbox", { name: "QR" }).check({ force: true });
   await pagina.getByLabel("Con tarjeta").fill("10");
 

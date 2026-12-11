@@ -8,6 +8,9 @@ export function PreguntasDeTuCuenta() {
       <Pregunta titulo="Olvidé mi contraseña">
         <p>Toca «Olvidé mi contraseña» al ingresar y te llega un enlace a tu correo. Sirve una sola vez y vence a los 30 minutos. Si ya no usas ese correo, acércate a recepción con tu documento.</p>
       </Pregunta>
+      <Pregunta titulo="¿Puedo pasar a mi cuenta una reserva hecha sin cuenta?">
+        <p>Sí. En «Mis reservas» puedes pedir vincular tus reservas anteriores hechas en recepción sin cuenta (comprobando tu documento). Si reservaste en la web sin cuenta, también puedes guardarla en «Mis reservas» desde tu enlace privado para consultarla cuando quieras.</p>
+      </Pregunta>
       <Pregunta titulo="¿Cómo cuidan mis datos?">
         <p>Tus datos personales se guardan cifrados, tu contraseña nunca se guarda tal cual y todo viaja por una conexión segura. <Link href="/legal/privacidad" className={ENLACE_DE_RESPUESTA}>Ver la política de privacidad</Link></p>
       </Pregunta>

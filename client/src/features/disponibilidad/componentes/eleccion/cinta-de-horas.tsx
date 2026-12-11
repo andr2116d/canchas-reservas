@@ -1,66 +1,77 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { enSoles } from "@/compartido/ui/textos-del-local";
 import { duraUnaHora } from "../../utilidades/duracion-del-turno";
-import type { HoraDelTipo } from "../../utilidades/turnos-por-hora";
+import { franjaDe, precioMasBajo } from "../../utilidades/franjas-del-dia";
+import type { BloqueDeHoras } from "../../utilidades/turnos-seguidos";
 
 interface CintaDeHorasProps {
-  horas: HoraDelTipo[];
+  horas: BloqueDeHoras[];
   elegida?: string;
   alElegir: (desde: string) => void;
 }
 
-const libresEnPalabras = ({ libres, total }: HoraDelTipo) =>
+const libresEnPalabras = ({ libres, total }: BloqueDeHoras) =>
   libres === 0 ? "sin canchas libres" : `${libres} de ${total} ${total === 1 ? "cancha libre" : "canchas libres"}`;
 
-/** Quedan pocas cuando está libre una de cada cinco o menos: ahí se dice cuántas. */
-const quedanPocas = ({ libres, total }: HoraDelTipo) => libres > 0 && libres <= Math.max(1, Math.ceil(total / 5));
+const FRANJAS = [{ tipo: "DIA", nombre: "De día" }, { tipo: "NOCHE", nombre: "De noche" }] as const;
 
-function notaDeLaHora(hora: HoraDelTipo): string {
-  if (hora.libres === 0) return "Llena";
-  return quedanPocas(hora) ? `Quedan ${hora.libres}` : `${hora.libres} libres`;
+function etiquetaDeHora(hora: BloqueDeHoras): string {
+  if (!hora.caben) return `${hora.desde} · no alcanza para ${hora.turnos} turnos seguidos hasta el cierre`;
+  return `${hora.desde} a ${hora.hasta} · ${enSoles(hora.precio)} · ${libresEnPalabras(hora)}${hora.franja === "MIXTA" ? " · termina de noche" : ""}`;
 }
 
-/** Cuando la cinta se desliza de lado (celular), deja la hora elegida al centro sin mover la página. */
-function useCentrarLaElegida(elegida?: string) {
-  const cinta = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const contenedor = cinta.current;
-    const hora = contenedor?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!contenedor || !hora || contenedor.scrollWidth <= contenedor.clientWidth) return;
-    contenedor.scrollLeft = hora.offsetLeft - (contenedor.clientWidth - hora.offsetWidth) / 2;
-  }, [elegida]);
-  return cinta;
-}
-
-/**
- * Las horas del día como una cinta de marcador: cada una se llena desde abajo según cuántas
- * canchas quedan libres, y la noche se ve más oscura. En el celular se desliza de lado.
- */
-export function CintaDeHoras({ horas, elegida, alElegir }: CintaDeHorasProps) {
-  const cinta = useCentrarLaElegida(elegida);
+function Hora({ hora, elegida, precioDeLaFranja, alElegir }: {
+  hora: BloqueDeHoras; elegida?: string; precioDeLaFranja: string; alElegir: CintaDeHorasProps["alElegir"];
+}) {
+  const disponible = hora.caben && hora.libres > 0;
+  const cruzaALaNoche = hora.caben && hora.franja === "MIXTA";
+  const mostrarFin = hora.caben && (!duraUnaHora(hora) || hora.turnos > 1);
   return (
-    <div ref={cinta} role="group" aria-label="Hora de inicio" className="cinta-de-horas">
-      {horas.map((hora) => (
-        <button
-          key={hora.desde}
-          type="button"
-          aria-pressed={hora.desde === elegida}
-          aria-label={`${hora.desde} a ${hora.hasta} · ${enSoles(hora.precio)} · ${libresEnPalabras(hora)}`}
-          disabled={hora.libres === 0}
-          onClick={() => alElegir(hora.desde)}
-          data-franja={hora.franja}
-          data-pocas={quedanPocas(hora) ? "" : undefined}
-          style={{ "--libres": hora.libres / Math.max(hora.total, 1) } as CSSProperties}
-          className="cinta-de-horas__hora"
-        >
-          <span aria-hidden="true" className="cinta-de-horas__nivel" />
-          <span className="cinta-de-horas__desde">{hora.desde}</span>
-          {!duraUnaHora(hora) && <span className="cinta-de-horas__hasta">a {hora.hasta}{hora.corto ? " · corto" : ""}</span>}
-          <span className="cinta-de-horas__nota">{notaDeLaHora(hora)}</span>
-        </button>
-      ))}
+    <button
+      type="button"
+      aria-pressed={hora.desde === elegida}
+      aria-label={etiquetaDeHora(hora)}
+      disabled={!disponible}
+      onClick={() => alElegir(hora.desde)}
+      style={{ "--libres": hora.libres / Math.max(hora.total, 1) } as CSSProperties}
+      className="cinta-de-horas__hora"
+    >
+      <strong className="cinta-de-horas__desde">{hora.desde}</strong>
+      {mostrarFin && <span>a {hora.hasta}{hora.corto ? " · corto" : ""}</span>}
+      {cruzaALaNoche && <span>Termina de noche</span>}
+      <span>{!hora.caben ? "No alcanza" : disponible ? `${hora.libres} ${hora.libres === 1 ? "libre" : "libres"}` : "Llena"}</span>
+      {hora.caben && hora.precio !== precioDeLaFranja && <span>{enSoles(hora.precio)}</span>}
+      <span aria-hidden="true" className="cinta-de-horas__nivel" />
+    </button>
+  );
+}
+
+/** Horas de inicio por franja, con la disponibilidad y el precio de cada turno o bloque. */
+export function CintaDeHoras({ horas, elegida, alElegir }: CintaDeHorasProps) {
+  const conRango = horas.some((hora) => hora.turnos > 1 || !duraUnaHora(hora));
+  return (
+    <div role="group" aria-label="Hora de inicio" className="cinta-de-horas">
+      {FRANJAS.map(({ tipo, nombre }) => {
+        const deLaFranja = horas.filter((hora) => franjaDe(hora) === tipo);
+        if (deLaFranja.length === 0) return null;
+        const conEspacio = deLaFranja.filter((hora) => hora.caben);
+        const referencia = conEspacio.length > 0 ? conEspacio : deLaFranja;
+        const precio = precioMasBajo(referencia);
+        const variable = referencia.some((hora) => hora.precio !== precio);
+        return (
+          <div role="group" aria-label={nombre} className="cinta-de-horas__franja" key={tipo}>
+            <div className="cinta-de-horas__encabezado">
+              <h3>{nombre}</h3>
+              {conEspacio.length > 0 && <span>{variable ? "Desde " : ""}{enSoles(precio)}</span>}
+            </div>
+            <div className={`cinta-de-horas__rejilla${conRango ? " cinta-de-horas__rejilla--bloque" : ""}`}>
+              {deLaFranja.map((hora) => <Hora key={hora.desde} hora={hora} elegida={elegida} precioDeLaFranja={precio} alElegir={alElegir} />)}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

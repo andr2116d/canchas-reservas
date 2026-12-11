@@ -1,120 +1,117 @@
-/* La cinta: cada hora se llena desde abajo según cuántas canchas quedan; la noche, más oscura. */
+/* Horarios agrupados con una escala de disponibilidad discreta bajo cada hora. */
 .cinta-de-horas {
   display: grid;
-  grid-auto-columns: 4.6rem;
-  grid-auto-flow: column;
-  gap: 0.4rem;
-  margin-inline: calc(-1 * max(1.25rem, env(safe-area-inset-left, 0px)));
-  padding: 0.25rem max(1.25rem, env(safe-area-inset-left, 0px)) 0.5rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
+  gap: 1.15rem;
 }
 
-@media (min-width: 768px) {
-  .cinta-de-horas {
-    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
-    grid-auto-flow: row;
-    margin-inline: 0;
-    padding-inline: 0;
-    overflow: visible;
-  }
+.cinta-de-horas__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.cinta-de-horas__encabezado h3 {
+  font-size: 0.93rem;
+  font-weight: 800;
+  color: var(--color-papel);
+}
+
+.cinta-de-horas__encabezado > span {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--color-tiza);
+}
+
+.cinta-de-horas__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.cinta-de-horas__rejilla--bloque {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
 }
 
 .cinta-de-horas__hora {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   gap: 0.15rem;
-  min-height: 5.25rem;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 1rem;
-  background: #164a3a;
-  scroll-snap-align: start;
+  min-height: 3.7rem;
+  border: 1px solid rgb(244 246 239 / 0.24);
+  border-radius: 0.65rem;
+  padding: 0.4rem 0.28rem;
+  background: var(--color-cancha-clara);
   color: var(--color-tiza);
-  transition: transform 150ms ease, border-color 150ms ease;
-}
-
-.cinta-de-horas__hora[data-franja="NOCHE"] {
-  border-color: rgb(220 235 123 / 0.22);
-  background: #0f3328;
-}
-
-.cinta-de-horas__nivel {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: -1;
-  height: calc(var(--libres) * 100%);
-  background: linear-gradient(180deg, rgb(47 138 102 / 0.75), rgb(31 107 79 / 0.55));
-  transition: height 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.cinta-de-horas__hora[data-pocas] .cinta-de-horas__nivel {
-  background: linear-gradient(180deg, rgb(240 180 76 / 0.75), rgb(168 107 0 / 0.5));
+  font-size: 0.74rem;
+  font-weight: 650;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .cinta-de-horas__desde {
   font-family: var(--font-titular);
-  font-size: 1.55rem;
-  font-weight: 900;
+  font-size: 1.35rem;
   line-height: 1;
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
-.cinta-de-horas__hasta,
-.cinta-de-horas__nota {
-  font-size: 0.7rem;
-  font-weight: 700;
+.cinta-de-horas__nivel {
+  width: min(100%, 2.5rem);
+  height: 2px;
+  margin-top: 0.2rem;
+  border-radius: 999px;
+  background: rgb(244 246 239 / 0.24);
 }
 
-.cinta-de-horas__hora[data-pocas] .cinta-de-horas__nota {
-  color: #ffd896;
+.cinta-de-horas__nivel::before {
+  display: block;
+  width: calc(var(--libres) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-capitan);
+  content: "";
 }
 
 .cinta-de-horas__hora[aria-pressed="true"] {
-  border-color: var(--color-capitan);
-  background: var(--color-capitan);
-  color: var(--color-tinta);
-  box-shadow: 0 0 24px rgb(220 235 123 / 0.45);
+  border-color: var(--color-papel);
+  background: var(--color-papel);
+  color: var(--color-cancha);
+  box-shadow: inset 0 0 0 1px var(--color-papel);
 }
 
 .cinta-de-horas__hora[aria-pressed="true"] .cinta-de-horas__nivel {
-  background: rgb(19 38 30 / 0.14);
+  background: var(--color-linea);
 }
 
-.cinta-de-horas__hora[aria-pressed="true"] .cinta-de-horas__nota {
-  color: var(--color-tinta);
+.cinta-de-horas__hora[aria-pressed="true"] .cinta-de-horas__nivel::before {
+  background: var(--color-botella);
 }
 
 .cinta-de-horas__hora:disabled {
   border-style: dashed;
   background: transparent;
-  color: rgb(244 246 239 / 0.4);
-  text-decoration: line-through;
+  color: rgb(244 246 239 / 0.72);
 }
 
 @media (hover: hover) {
   .cinta-de-horas__hora:hover:not(:disabled, [aria-pressed="true"]) {
-    border-color: rgb(220 235 123 / 0.6);
+    border-color: var(--color-capitan);
   }
 }
 
-.cinta-de-horas__hora:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
 .cinta-de-horas__hora:focus-visible {
-  outline: 3px solid var(--color-capitan);
+  outline: 2px solid var(--color-capitan);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cinta-de-horas__hora,
-  .cinta-de-horas__nivel {
+  .cinta-de-horas__hora {
     transition: none;
   }
 }

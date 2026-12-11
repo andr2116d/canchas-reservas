@@ -17,7 +17,13 @@ import type {
   ReservaParaAusencia,
 } from '../../aplicacion/ausencia-de-reserva.use-case';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
+import { esperarTurnoEnLaCancha } from './candado-de-la-cancha';
+import { inicioDelUltimoTurno, ULTIMO_TURNO } from './ultimo-turno';
 
 const CAMPOS = {
   id: true,
@@ -26,11 +32,13 @@ const CAMPOS = {
   estado: true,
   inicio: true,
   fin: true,
+  turnos: ULTIMO_TURNO,
   venceEn: true,
   ventanaDeLlegada: { select: { minutosAntes: true, minutosDespues: true } },
   cancha: { select: { nombre: true } },
   titular: { select: COLUMNAS_DEL_AUTOR },
   pagos: PAGOS_DEL_TURNO,
+  recortes: RECORTES_DE_LA_RESERVA,
   // La única ausencia sin corregir, si la hay.
   ausencias: {
     where: { corregidaEn: null },
@@ -92,6 +100,12 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
   ) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Al volver a confirmarse ocupa su turno otra vez: espera a las demás de su cancha.
+        const reserva = await tx.reserva.findUnique({
+          where: { codigo },
+          select: { canchaId: true },
+        });
+        if (reserva) await esperarTurnoEnLaCancha(tx, reserva.canchaId);
         const fila = await this.bloquear(tx, codigo);
         exigir(this.aReserva(fila));
         const [vigente] = fila.ausencias;
@@ -136,16 +150,19 @@ export class PrismaRegistroDeAusenciasAdapter implements RegistroDeAusencias {
     cancha,
     titular,
     pagos,
+    recortes,
     ventanaDeLlegada,
     ausencias,
+    turnos,
     ...resto
   }: Fila): ReservaParaAusencia {
     return {
       ...resto,
+      inicioDelUltimoTurno: inicioDelUltimoTurno(turnos, resto.inicio),
       ventana: ventanaDeLlegada,
       cancha: cancha.nombre,
       cliente: nombreDelAutor(this.cifrador, titular),
-      pagado: pagadoDeLasFilas(pagos),
+      pagado: pagadoAplicableDeLasFilas(pagos, recortes),
       ausenteDesde: ausencias[0]?.marcadaEn ?? null,
     };
   }

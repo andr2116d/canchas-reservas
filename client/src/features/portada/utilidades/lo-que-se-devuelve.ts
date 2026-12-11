@@ -1,10 +1,6 @@
 import type { TarifaDelClub } from "@/compartido/club/servicios/club";
 import { NOMBRE_DEL_TIPO } from "@/compartido/canchas/tipo-de-cancha";
-
-/** Lo que vuelve de un adelanto con ese porcentaje, redondeado a céntimos. */
-export function devolucionDelAdelanto(adelanto: string, porcentaje: number): string {
-  return (Math.round(Number(adelanto) * porcentaje) / 100).toFixed(2);
-}
+import { aCentimosExactos, enTextoDeSoles, haciaAbajo } from "@/compartido/dinero/redondeo";
 
 /** El adelanto con que se ejemplifica la cancelación: el de noche del primer tipo, si hay adelanto guardado. */
 export function adelantoDeEjemplo(tarifas: TarifaDelClub[]): { monto: string; turno: string } | undefined {
@@ -13,8 +9,9 @@ export function adelantoDeEjemplo(tarifas: TarifaDelClub[]): { monto: string; tu
   return { monto: tarifa.adelantoNoche, turno: `${NOMBRE_DEL_TIPO[tarifa.tipo].toLowerCase()} de noche` };
 }
 
-/** Un turno que pasa la mitad de día y la mitad de noche: cada mitad vale la mitad de su tarifa. */
+/** Un turno que pasa la mitad de día y la mitad de noche: cada mitad vale la mitad de su tarifa, a 10 céntimos hacia abajo. */
 export function turnoMitadYMitad(tarifa: TarifaDelClub): string {
-  return ((Math.round(Number(tarifa.precioDia) * 100) + Math.round(Number(tarifa.precioNoche) * 100)) / 200).toFixed(2);
+  const suma = aCentimosExactos(tarifa.precioDia) + aCentimosExactos(tarifa.precioNoche);
+  return enTextoDeSoles(haciaAbajo(Math.floor(suma / 2)));
 }
 

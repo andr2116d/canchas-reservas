@@ -146,6 +146,21 @@ describe('AusenciaDeReservaUseCase', () => {
     await expect(ausencia.marcar(CODIGO, 3)).rejects.toThrow('desde las 05:15');
   });
 
+  it('con varios turnos cuenta la tolerancia desde el inicio del último turno', async () => {
+    // Reloj en 05:00; reserva de 03:30 a 06:30 cuyo último turno empieza a las 05:30 (tolerancia hasta 05:45).
+    const { ausencia } = crear(
+      unaReserva({
+        inicio: A_LAS('03:30'),
+        fin: A_LAS('06:30'),
+        inicioDelUltimoTurno: A_LAS('05:30'),
+      }),
+    );
+
+    await expect(ausencia.marcar(CODIGO, 3)).rejects.toThrow(
+      'Se puede marcar como ausente desde las 05:45',
+    );
+  });
+
   it.each([
     'PENDIENTE_DE_VALIDACION',
     'EN_JUEGO',

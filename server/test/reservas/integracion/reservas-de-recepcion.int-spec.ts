@@ -3,12 +3,12 @@ import request from 'supertest';
 import { VERSION_LEGAL_DEL_REGISTRO } from '../../../src/modulos/usuarios/dominio/aceptacion-legal-registro';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import {
   iniciarSesion,
   sesionDeRecepcionista,
 } from '../../compartido/soporte/sesiones-de-prueba';
-import { unJugadorValido } from '../../usuarios/fabricas/datos-registro-jugador';
 import { MANANA, prepararElLocal, unJugadorMas } from '../fabricas/local-listo';
 
 describe('Reservar en recepción', () => {
@@ -37,18 +37,15 @@ describe('Reservar en recepción', () => {
     canchaId = local.canchas[0].id,
     cobro?: object,
   ) =>
-    api()
-      .post('/api/recepcion/reservas')
-      .set('Cookie', recepcion)
-      .send({
-        titularId,
-        canchaId,
-        fecha: MANANA(),
-        desde: '19:00',
-        precio: '80.00',
-        adelanto: '40.00',
-        cobro,
-      });
+    api().post('/api/recepcion/reservas').set('Cookie', recepcion).send({
+      titularId,
+      canchaId,
+      fecha: MANANA(),
+      desde: '19:00',
+      precio: '80.00',
+      adelanto: '40.00',
+      cobro,
+    });
 
   beforeEach(async () => {
     ({ app, prisma } = await crearAppDePrueba());
@@ -58,14 +55,17 @@ describe('Reservar en recepción', () => {
   });
   afterEach(() => app.close());
 
-  it('crea una sola cuenta de jugador sin acceso y guarda quién informó el aviso', async () => {
+  it('crea un solo cliente sin cuenta y guarda quién informó el aviso', async () => {
     const correo = 'ana.mostrador@example.test';
     const [a, b] = await Promise.all([
       alta({ correo }).expect(201),
       alta({ correo }).expect(201),
     ]);
     expect(a.body.cliente).toEqual(b.body.cliente);
-    expect([a.body.existente, b.body.existente]).toEqual(expect.arrayContaining([false, true]));
+    expect(a.body.cliente.tieneCuenta).toBe(false);
+    expect([a.body.existente, b.body.existente]).toEqual(
+      expect.arrayContaining([false, true]),
+    );
     const cuenta = await prisma.usuario.findUniqueOrThrow({
       where: { id: Number(a.body.cliente.id) },
     });
@@ -95,10 +95,6 @@ describe('Reservar en recepción', () => {
     ).expect(401);
     expect(rechazo.body).toEqual(inexistente.body);
     expect(rechazo.headers['set-cookie']).toBeUndefined();
-    await api()
-      .post('/api/jugadores')
-      .send(unJugadorValido({ numeroDocumento: cliente.numeroDocumento }))
-      .expect(409);
   });
 
   it('encuentra cuentas previas por celular y exige aviso y mayoría de edad al dar de alta', async () => {
@@ -118,6 +114,7 @@ describe('Reservar en recepción', () => {
         nombre: expect.any(String),
         tipoDocumento: 'DNI',
         numeroDocumento: '40000001',
+        tieneCuenta: true,
       },
     ]);
     const rechazo = await alta({
@@ -142,16 +139,26 @@ describe('Reservar en recepción', () => {
   it('registra un solo pago al disputar el turno y nunca deja una reserva tras una operación duplicada', async () => {
     const { body } = await alta().expect(201);
     const titular = Number(body.cliente.id);
-    const cobro = { monto: '45.00', metodo: 'YAPE', numeroOperacion: 'ABC125' };
+    const ev1 = await subirEvidenciaDePrueba(app, recepcion);
+    const ev2 = await subirEvidenciaDePrueba(app, recepcion);
+    const cobro = {
+      monto: '45.00',
+      metodo: 'YAPE',
+      numeroOperacion: '81254321',
+      evidenciaId: ev1.id,
+    };
     const respuestas = await Promise.all([
       reservar(titular, undefined, cobro),
       reservar(titular, undefined, cobro),
     ]);
-    expect(respuestas.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409]);
+    expect(respuestas.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
     const aceptada = respuestas.find((r) => r.status === 201)!;
     const otra = await reservar(titular, local.canchas[1].id, {
       ...cobro,
-      numeroOperacion: ' abc125 ',
+      numeroOperacion: ' 81254321 ',
+      evidenciaId: ev2.id,
     }).expect(409);
     expect(otra.body.errores.numeroOperacion).toContain(aceptada.body.codigo);
     const reserva = await prisma.reserva.findUniqueOrThrow({
@@ -167,7 +174,7 @@ describe('Reservar en recepción', () => {
         {
           concepto: 'ADELANTO',
           metodo: 'YAPE',
-          numeroOperacion: 'ABC125',
+          numeroOperacion: '81254321',
           registradoPorId: reserva.creadaPorId,
         },
       ],

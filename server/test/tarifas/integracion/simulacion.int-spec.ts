@@ -64,7 +64,7 @@ describe('Simulación de turnos', () => {
     expect(body.tipos.FUTBOL_7.LUNES.turnos[3]).toMatchObject({
       desde: '17:00',
       hasta: '20:00',
-      total: '83.33',
+      total: '83.30',
     });
     expect(body.tipos.FUTBOL_7.LUNES.sinTurno).toEqual({
       desde: '20:00',

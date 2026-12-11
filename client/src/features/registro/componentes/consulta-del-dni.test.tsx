@@ -110,12 +110,12 @@ describe("Registro · consulta del DNI", () => {
     mostrarRegistro();
 
     expect(screen.getByText("Tu cuenta se valida en el local.")).toBeVisible();
-    expect(screen.getByText(/la primera vez que vengas a jugar, muestra tu dni en recepción/i)).toBeVisible();
+    expect(screen.getByText(/muestra tu documento en recepción la primera vez que juegues/i)).toBeVisible();
   });
 
   it("los nombres bloqueados dicen que se llenan con el DNI", () => {
     mostrarRegistro();
 
-    expect(campo("Nombres")).toHaveAttribute("placeholder", "Se llenan con tu DNI");
+    expect(campo("Nombres")).toHaveAttribute("placeholder", "Del DNI");
   });
 });

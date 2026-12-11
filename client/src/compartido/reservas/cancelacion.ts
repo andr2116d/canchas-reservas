@@ -26,10 +26,24 @@ export interface LineaASuMedio {
   vuelveSolo: boolean;
 }
 
+/** Lo que pasa con un turno al cancelar: la regla según cuánto falta para su inicio. */
+export interface TurnoDeLaPrevision {
+  inicio: string;
+  minutosDeAnticipacion: number;
+  desdeHoras: number;
+  porcentaje: number;
+  /** Lo pagado de su parte del adelanto. */
+  anticipo: string;
+  devolucion: string;
+  retenido: string;
+}
+
 /** Lo que pasaría al cancelar ahora una reserva, con la regla que guardó y lo que se pagó. */
 export interface PrevisionDeCancelacion extends Omit<Compensacion, "formas"> {
   formas: FormaDeRecibir[];
   /** A los medios con que se pagó; null si ningún pago vuelve solo. */
   aSusMedios: LineaASuMedio[] | null;
   pagado: string;
+  /** Cada turno, del primero al último: la regla se aplica hora por hora. */
+  turnos: TurnoDeLaPrevision[];
 }

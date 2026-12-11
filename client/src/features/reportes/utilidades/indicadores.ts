@@ -14,9 +14,10 @@ export const INDICADORES = [
   { clave: "cancelados-local", titulo: "Cancelados por falla del local", descripcion: "Reservas canceladas por una falla del local.", unidad: "turnos" },
   { clave: "turnos-expirados", titulo: "Turnos expirados", descripcion: "Reservas que vencieron sin confirmarse.", unidad: "turnos" },
   { clave: "ingreso-proyectado", titulo: "Ingreso proyectado", descripcion: "Precios guardados de las reservas confirmadas, en juego y finalizadas.", unidad: "centimos" },
-  { clave: "ingreso-cobrado", titulo: "Ingreso cobrado", descripcion: "Adelantos y saldos cobrados menos devoluciones de dinero entregadas en el período.", unidad: "centimos" },
+  { clave: "ingreso-cobrado", titulo: "Ingreso cobrado", descripcion: "Dinero recibido por adelantos y saldos menos devoluciones entregadas en el período. El redondeo en efectivo va aparte.", unidad: "centimos" },
   { clave: "saldo-por-cobrar", titulo: "Saldo por cobrar", descripcion: "Saldo pendiente de los turnos confirmados, en juego o finalizados del período. Incluye pagos de cualquier fecha.", unidad: "centimos" },
   { clave: "cargos-material", titulo: "Cargos por material", descripcion: "Cobros por material perdido o roto registrados en el período.", unidad: "centimos" },
+  { clave: "redondeo-a-favor", titulo: "Redondeo a favor de clientes", descripcion: "Céntimos que no se cobraron o se entregaron de más en efectivo, porque no hay monedas de 1 ni de 5 céntimos.", unidad: "centimos" },
 ] as const;
 export type Indicador = (typeof INDICADORES)[number]["clave"];
 type Unidad = (typeof INDICADORES)[number]["unidad"];

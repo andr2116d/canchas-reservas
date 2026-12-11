@@ -53,14 +53,18 @@ export class ReservasDeRecepcionController {
 
   @Get('resumen')
   resumen(
-    @Query() { titularId, canchaId, fecha, desde }: ResumenDeRecepcionDto,
+    @Query()
+    { titularId, canchaId, fecha, desde, turnos }: ResumenDeRecepcionDto,
   ) {
     const id = leerId(canchaId);
     const titular = leerId(titularId);
     if (!id)
       throw new ReglaInvalidaError({ canchaId: 'Elige una cancha del mapa.' });
     if (!titular) throw new ReglaInvalidaError({ titularId: CLIENTE.message });
-    return this.resumir.desdeRecepcion({ canchaId: id, fecha, desde }, titular);
+    return this.resumir.desdeRecepcion(
+      { canchaId: id, fecha, desde, turnos: Number(turnos ?? 1) },
+      titular,
+    );
   }
 
   @Post()
@@ -68,6 +72,9 @@ export class ReservasDeRecepcionController {
     @Body() datos: ReservarEnRecepcionDto,
     @SesionDeLaSolicitud() sesion: SesionValida,
   ) {
-    return this.reservar.desdeRecepcion(datos, sesion.usuarioId);
+    return this.reservar.desdeRecepcion(
+      { ...datos, turnos: datos.turnos ?? 1 },
+      sesion.usuarioId,
+    );
   }
 }

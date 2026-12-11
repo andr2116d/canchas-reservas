@@ -13,8 +13,8 @@ interface EncabezadoDeLaReservaProps {
 export function EncabezadoDeLaReserva({ titulo, paso, volver }: EncabezadoDeLaReservaProps) {
   return (
     <header className="encabezado-de-la-reserva">
-      <div className="envoltura-del-sitio flex flex-col gap-4 pt-(--espacio-de-la-marca) pb-6 md:pt-28">
-        {volver && <Link href={volver.href} className="encabezado-de-la-reserva__volver">‹ {volver.texto}</Link>}
+      <div className="encabezado-de-la-reserva__contenido envoltura-del-sitio flex flex-col gap-4 pt-(--espacio-de-la-marca) pb-6 md:pt-28">
+        {volver && <Link href={volver.href} className="encabezado-de-la-reserva__volver"><span aria-hidden="true">‹</span> {volver.texto}</Link>}
         {paso && <PasosDeLaReserva paso={paso} />}
         <h1 className="font-titular text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.9] font-black text-balance text-papel">{titulo}</h1>
       </div>

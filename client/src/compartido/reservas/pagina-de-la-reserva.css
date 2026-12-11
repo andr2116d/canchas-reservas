@@ -2,11 +2,57 @@
  * Elegir el turno es oscuro entero; confirmar y pagar bajan a la tiza y las tarjetas montan sobre el borde. */
 .pagina-de-la-reserva {
   --alto-de-la-noche: 100%;
+  --fondo-de-la-reserva: #0b2a21;
   min-height: 80svh;
   background:
     radial-gradient(ellipse at 30% -10%, rgb(220 235 123 / 0.13), transparent 55%) top / 100% min(var(--alto-de-la-noche), 40rem) no-repeat,
-    linear-gradient(#0b2a21 var(--alto-de-la-noche), var(--color-tiza) var(--alto-de-la-noche));
+    linear-gradient(var(--fondo-de-la-reserva) var(--alto-de-la-noche), var(--color-tiza) var(--alto-de-la-noche));
   color: var(--color-tiza);
+}
+
+.pagina-de-la-reserva--entrada {
+  position: relative;
+  isolation: isolate;
+  background: var(--fondo-de-la-reserva);
+}
+
+.pagina-de-la-reserva--entrada > .fondo-del-partido {
+  bottom: auto;
+  height: clamp(23rem, 42vw, 36rem);
+}
+
+.pagina-de-la-reserva--entrada > .fondo-del-partido::after {
+  background:
+    linear-gradient(0deg, var(--fondo-de-la-reserva) 2%, transparent 84%),
+    linear-gradient(90deg, rgb(9 33 26 / 0.94), rgb(9 33 26 / 0.44) 82%);
+}
+
+.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
+  gap: 0.65rem;
+  padding-bottom: 1.15rem;
+}
+
+.pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido h1 {
+  font-size: clamp(2.6rem, 6vw, 4.25rem);
+}
+
+.pagina-de-la-reserva--entrada .pasos-de-la-reserva {
+  width: min(100%, 12rem);
+}
+
+@media (max-width: 359px) {
+  .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido h1 {
+    font-size: 2.2rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .pagina-de-la-reserva--entrada .encabezado-de-la-reserva__contenido {
+    flex-direction: row-reverse;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
 }
 
 .pagina-de-la-reserva--clara {
@@ -20,21 +66,17 @@
   }
 }
 
-/* Dentro de la cuenta del jugador, el paso ocupa todo el ancho y pone su propio espacio arriba. */
-.marco-del-jugador > .contenido-interno:has(> .pagina-de-la-reserva) {
-  width: 100%;
-  padding: 0;
-}
-
 .encabezado-de-la-reserva__volver {
   width: fit-content;
   min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
+  gap: 0.4rem;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--color-capitan);
 }
+
 
 .encabezado-de-la-reserva__volver:hover {
   text-decoration: underline;

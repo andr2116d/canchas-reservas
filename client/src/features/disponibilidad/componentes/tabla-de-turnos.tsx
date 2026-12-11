@@ -12,7 +12,7 @@ interface TablaDeTurnosProps {
   duracionDelTurnoHoras: number;
   /** La hora del server: los turnos que ya empezaron se pliegan arriba. */
   ahora: string;
-  elegido?: Omit<TurnoElegido, "tipo">;
+  elegido?: Omit<TurnoElegido, "tipo"> & { horas?: string[] };
   alElegir: (turno: TurnoDelMapa, cancha: CanchaDelMapa) => void;
 }
 
@@ -29,18 +29,30 @@ function CabeceraDelTurno({ turno }: { turno: TurnoDelMapa }) {
   );
 }
 
+function posicionEnBloque(elegido: TablaDeTurnosProps["elegido"], canchaId: number, desde: string) {
+  if (!elegido || elegido.canchaId !== canchaId) return { seleccionado: false, bloque: undefined };
+  const horas = elegido.horas?.length ? elegido.horas : [elegido.desde];
+  const indice = horas.indexOf(desde);
+  if (indice < 0) return { seleccionado: false, bloque: undefined };
+  if (horas.length === 1) return { seleccionado: true, bloque: undefined };
+  const bloque = indice === 0 ? "inicio" : indice === horas.length - 1 ? "fin" : "medio";
+  return { seleccionado: true, bloque };
+}
+
 function CeldasDelTurno({ turno, canchas, elegido, alElegir }: Pick<TablaDeTurnosProps, "canchas" | "elegido" | "alElegir"> & { turno: TurnoDelMapa }) {
   return canchas.map((cancha) => {
     const estado = turno.canchas.find((c) => c.canchaId === cancha.id)?.estado ?? "OCUPADO";
     const texto = TEXTO_DEL_ESTADO[estado];
     const descripcion = `${cancha.nombre}, de ${turno.desde} a ${turno.hasta}: ${texto.toLowerCase()}`;
+    const { seleccionado, bloque } = posicionEnBloque(elegido, cancha.id, turno.desde);
     return (
       <td key={cancha.id} className="p-1">
         {estado === "DISPONIBLE" ? (
           <button
             type="button"
             data-estado={estado}
-            aria-pressed={elegido?.canchaId === cancha.id && elegido.desde === turno.desde}
+            data-bloque={bloque}
+            aria-pressed={seleccionado}
             aria-label={`${descripcion}, ${enSoles(turno.precio)}`}
             onClick={() => alElegir(turno, cancha)}
             className="celda-del-turno"

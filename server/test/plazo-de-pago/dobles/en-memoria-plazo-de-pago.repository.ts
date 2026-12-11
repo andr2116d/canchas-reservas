@@ -1,5 +1,5 @@
-import type { MinutosParaPagar } from '../../../src/modulos/plazo-de-pago/dominio/minutos-para-pagar.value-object';
 import type {
+  DecidirPlazo,
   PlazoDePagoRepository,
   VersionDelPlazo,
 } from '../../../src/modulos/plazo-de-pago/dominio/plazo-de-pago.repository';
@@ -16,20 +16,17 @@ export class EnMemoriaPlazoDePagoRepository implements PlazoDePagoRepository {
     return Promise.resolve([...this.versiones].reverse());
   }
 
-  async guardarSiCambia(
-    minutos: MinutosParaPagar,
-    guardadoPorId: number,
-    guardadoEn: Date,
-  ): Promise<{ cambio: boolean; version: VersionDelPlazo }> {
+  async guardarSegun(decidir: DecidirPlazo, autor: { id: number; en: Date }) {
     const actual = await this.vigente();
-    if (actual?.minutos.igualA(minutos))
-      return { cambio: false, version: actual };
+    const minutos = decidir(actual);
+    if (!minutos) return { cambio: false, vigente: actual };
     const version = {
+      id: this.versiones.length + 1,
       minutos,
-      guardadoEn,
-      guardadoPor: `Administración ${guardadoPorId}`,
+      guardadoEn: autor.en,
+      guardadoPor: `Administración ${autor.id}`,
     };
     this.versiones.push(version);
-    return { cambio: true, version };
+    return { cambio: true, vigente: version };
   }
 }

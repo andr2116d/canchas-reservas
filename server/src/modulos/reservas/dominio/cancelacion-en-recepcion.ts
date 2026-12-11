@@ -1,6 +1,10 @@
 import { ReglaInvalidaError } from '../../../compartido/dominio/dominio.error';
 import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
+  type CompensacionDelTurno,
+  repartirLoPagado,
+} from '../../cancelacion/api-cancelacion';
+import {
   type ConfirmacionDeCancelacion,
   conLosMedios,
   type DecisionDeCancelacion,
@@ -34,6 +38,7 @@ function preverPorFalla(
   const pagado = reserva.pagado;
   const delAdelanto = Math.min(reserva.adelanto.centimos, pagado.centimos);
   const soles = (centimos: number) => Monto.desdeCentimos(centimos).enSoles();
+  const turnos = devolverCadaTurno(reserva, ahora);
   const compensacion = {
     desdeHoras: 0,
     porcentaje: 100,
@@ -42,11 +47,31 @@ function preverPorFalla(
     excedente: soles(pagado.centimos - delAdelanto),
     retenido: '0.00',
     totalADevolver: pagado.enSoles(),
+    minutosDeAnticipacion: turnos[0].minutosDeAnticipacion,
+    turnos,
   };
-  const minutos = Math.floor(
-    (reserva.inicio.getTime() - ahora.getTime()) / MS_POR_MINUTO,
-  );
-  return conLosMedios(compensacion, reserva, Math.max(0, minutos));
+  return conLosMedios(compensacion, reserva);
+}
+
+/** Cada turno devuelve entero lo pagado de su parte del adelanto; uno ya empezado cuenta 0 minutos. */
+function devolverCadaTurno(
+  reserva: ReservaParaCancelar,
+  ahora: Date,
+): CompensacionDelTurno[] {
+  const anticipos = repartirLoPagado(reserva.turnos, reserva.pagado);
+  const soles = (centimos: number) => Monto.desdeCentimos(centimos).enSoles();
+  return reserva.turnos.map(({ inicio }, i) => ({
+    inicio,
+    minutosDeAnticipacion: Math.max(
+      0,
+      Math.floor((inicio.getTime() - ahora.getTime()) / MS_POR_MINUTO),
+    ),
+    desdeHoras: 0,
+    porcentaje: 100,
+    anticipo: soles(anticipos[i]),
+    devolucion: soles(anticipos[i]),
+    retenido: '0.00',
+  }));
 }
 
 /** Lo que pasaría al cancelar ahora desde recepción con ese motivo. */

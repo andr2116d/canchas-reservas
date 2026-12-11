@@ -3,6 +3,8 @@ import { ValorInvalidoError } from './valor-invalido.error';
 // Soles con hasta dos decimales; se acepta punto o coma.
 const FORMATO = /^(\d+)(?:[.,](\d+))?$/;
 const MAXIMO_EN_CENTIMOS = 9_999_999;
+// La moneda más chica en circulación es la de 10 céntimos (BCRP retiró las de 1 y 5).
+export const MONEDA_MAS_CHICA = 10;
 
 /** Monto en soles, con IGV incluido, guardado en céntimos para no perder precisión. */
 export class Monto {
@@ -33,9 +35,31 @@ export class Monto {
     return new Monto(centimos);
   }
 
+  /** Un precio que se cobra también en efectivo: va en múltiplos de 10 céntimos. */
+  static crearCobrable(texto: string): Monto {
+    const monto = Monto.crear(texto);
+    if (monto.centimos % MONEDA_MAS_CHICA !== 0) {
+      throw new ValorInvalidoError(
+        `Usa múltiplos de 10 céntimos, por ejemplo ${monto.haciaAbajo().enSoles()}: se tiene que poder cobrar en efectivo.`,
+      );
+    }
+    return monto;
+  }
+
   /** Reconstruye un monto guardado o calculado. */
   static desdeCentimos(centimos: number): Monto {
     return new Monto(centimos);
+  }
+
+  /** A 10 céntimos hacia abajo: así se redondea lo que se cobra, a favor del cliente. */
+  haciaAbajo(): Monto {
+    return new Monto(this.centimos - (this.centimos % MONEDA_MAS_CHICA));
+  }
+
+  /** A 10 céntimos hacia arriba: así se redondea lo que se devuelve, a favor del cliente. */
+  haciaArriba(): Monto {
+    const resto = this.centimos % MONEDA_MAS_CHICA;
+    return resto === 0 ? this : new Monto(this.centimos + MONEDA_MAS_CHICA - resto);
   }
 
   /** Soles con dos decimales, como «49.90». */

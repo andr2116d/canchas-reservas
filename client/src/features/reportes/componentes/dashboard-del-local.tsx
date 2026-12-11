@@ -15,6 +15,7 @@ const ICONOS: Record<Indicador, string> = {
   "turnos-expirados": "M7 3h10 M7 21h10 M8 3v4l4 5 4-5V3 M8 21v-4l4-5 4 5v4",
   "cancelados-cliente": "M10 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M3 20v-2a4 4 0 0 1 4-4h4 M15 14l5 5 M20 14l-5 5",
   "cancelados-local": "M12 3l10 17H2z M12 9v4 M12 16h.01",
+  "redondeo-a-favor": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v10 M9 9h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h5",
 };
 
 const COLORES: Partial<Record<Indicador, string>> = {
@@ -27,7 +28,7 @@ const COLORES: Partial<Record<Indicador, string>> = {
 
 const PRINCIPALES = ["ingreso-cobrado", "saldo-por-cobrar", "turnos-programados"] as const;
 const GRUPOS = [
-  { titulo: "Dinero", claves: ["ingreso-proyectado", "cargos-material"], columnas: "xl:grid-cols-1" },
+  { titulo: "Dinero", claves: ["ingreso-proyectado", "cargos-material", "redondeo-a-favor"], columnas: "xl:grid-cols-1" },
   { titulo: "Operación", claves: ["horas-vendidas", "turnos-expirados", "cancelados-cliente", "cancelados-local"], columnas: "" },
 ] as const;
 
@@ -96,8 +97,10 @@ export function DashboardDelLocal({ dashboard }: { dashboard: Dashboard }) {
   const { periodo, desde, detalle } = dashboard;
   const mes = periodo === "mes" ? desde.slice(0, 7) : undefined;
   const indicadorActivo = INDICADORES.find(({ clave }) => clave === detalle?.indicador);
+  // El redondeo en efectivo es raro: su tarjeta aparece solo si lo hubo en el período.
+  const visibles = (claves: readonly Indicador[]) => claves.filter((clave) => clave !== "redondeo-a-favor" || dashboard.totales[clave] > 0);
   const tarjetas = (claves: readonly Indicador[], grande = false) =>
-    claves.map((clave) => <TarjetaDeIndicador key={clave} clave={clave} dashboard={dashboard} grande={grande} />);
+    visibles(claves).map((clave) => <TarjetaDeIndicador key={clave} clave={clave} dashboard={dashboard} grande={grande} />);
 
   return (
     <section id="dashboard" aria-labelledby="titulo-dashboard" className="scroll-mt-6 space-y-4">

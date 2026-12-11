@@ -18,6 +18,8 @@ import { FormularioDeHorario } from "@/features/horario/componentes/formulario-d
 import { TarifasDelLocal } from "@/features/tarifas/componentes/tarifas-del-local";
 import { TurnosDelDia } from "@/features/tarifas/componentes/turnos-del-dia";
 import { consultarTarifas } from "@/features/tarifas/servicios/tarifas.servidor";
+import { AjusteDelTope } from "@/features/tope-de-turnos/componentes/ajuste-del-tope";
+import { consultarTope } from "@/features/tope-de-turnos/servicios/tope-de-turnos.servidor";
 import { AjusteDeLaVentana } from "@/features/ventana-de-llegada/componentes/ajuste-de-la-ventana";
 import { consultarVentanaDeLlegada } from "@/features/ventana-de-llegada/servicios/ventana-de-llegada.servidor";
 
@@ -25,14 +27,17 @@ export const metadata: Metadata = { title: "Reglas de reserva · La Previa" };
 
 /** Horario, tarifas y cancelación en pestañas; al costado, la vista previa de la pestaña elegida. */
 async function ReglasDeReserva() {
-  const [horario, { tarifas }, regla, adelanto, ventana, plazo] = await Promise.all([
+  const [horario, { tarifas }, regla, adelanto, ventana, plazo, tope] = await Promise.all([
     consultarHorario(),
     consultarTarifas(),
     consultarRegla(),
     consultarAdelanto(),
     consultarVentanaDeLlegada(),
     consultarPlazo(),
+    consultarTope(),
   ]);
+  // Cuánto dura un turno en cada tipo con tarifa, para decir el tope en horas.
+  const tipos = tarifas.flatMap(({ tipo, vigente }) => (vigente ? [{ tipo, horas: vigente.duracionDelTurnoHoras }] : []));
   return (
     <ProveedorDelBorrador>
       <ProveedorDeLaRegla>
@@ -42,6 +47,7 @@ async function ReglasDeReserva() {
               <div className="flex flex-col gap-6">
                 <FormularioDeHorario consultado={horario} />
                 <AjusteDeLaVentana consultada={ventana} />
+                <AjusteDelTope consultado={tope} tipos={tipos} />
               </div>
             </PanelDePestana>
             <PanelDePestana pestana="tarifas">

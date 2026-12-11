@@ -24,4 +24,12 @@ describe("FichaDelPartido", () => {
 
     expect(screen.getByText("Solo luz natural")).toBeInTheDocument();
   });
+
+  it("indica cuántos turnos seguidos son solo cuando hay más de uno", () => {
+    const { rerender } = render(<FichaDelPartido {...turno} turnos={1} />);
+    expect(screen.queryByText(/turnos seguidos/)).not.toBeInTheDocument();
+
+    rerender(<FichaDelPartido {...turno} hasta="21:00" turnos={2} />);
+    expect(screen.getByText("2 turnos seguidos")).toBeInTheDocument();
+  });
 });

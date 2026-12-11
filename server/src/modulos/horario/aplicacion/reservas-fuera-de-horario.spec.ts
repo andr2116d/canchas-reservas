@@ -6,14 +6,24 @@ import {
 } from '../../../../test/horario/dobles/reservas-por-jugar-de-prueba';
 import { DIAS_DE_LA_SEMANA } from '../dominio/dia-de-la-semana';
 import { ReservasFueraDeHorarioError } from '../dominio/reservas-fuera-de-horario.error';
-import type { DatosDelHorario } from './construir-horario';
-import { DefinirHorarioUseCase } from './definir-horario.use-case';
+import { HorarioCambioMientrasSeEditabaError } from '../dominio/guardado-del-horario';
+import {
+  DefinirHorarioUseCase,
+  type PedidoDelHorario,
+} from './definir-horario.use-case';
 
 const ADMINISTRADOR = 9;
 
-/** Todos los días de 08:00 a 22:00, salvo lo que se cambie. El 28 de noviembre de 2026 es sábado. */
-function unaSemana(sabado: object = {}): DatosDelHorario {
+/**
+ * Todos los días de 08:00 a 22:00, salvo lo que se cambie, editado sobre la primera versión.
+ * El 28 de noviembre de 2026 es sábado.
+ */
+function unaSemana(
+  sabado: object = {},
+  versionLeida: number | null = 1,
+): PedidoDelHorario {
   return {
+    versionLeida,
     inicioDeLaNoche: '18:00',
     dias: DIAS_DE_LA_SEMANA.map((dia) => ({
       dia,
@@ -33,7 +43,7 @@ async function preparar() {
     reservas,
     new RelojDePrueba(),
   );
-  await definir.ejecutar(unaSemana(), ADMINISTRADOR);
+  await definir.ejecutar(unaSemana({}, null), ADMINISTRADOR);
   return { horarios, reservas, definir };
 }
 
@@ -65,6 +75,20 @@ describe('Cambiar el horario con reservas por jugar', () => {
       },
     });
     expect(horarios.versiones).toHaveLength(1);
+  });
+
+  it('si otra persona cambió el horario, avisa eso antes de pedir confirmar reservas fuera', async () => {
+    const { definir, reservas, horarios } = await preparar();
+    await definir.ejecutar(unaSemana({ cierra: '23:00' }), ADMINISTRADOR);
+    reservas.reservas.push(unaReservaPorJugar());
+
+    const rechazo = definir.ejecutar(
+      unaSemana({ cierra: '19:00' }),
+      ADMINISTRADOR,
+    );
+
+    await expect(rechazo).rejects.toThrow(HorarioCambioMientrasSeEditabaError);
+    expect(horarios.versiones).toHaveLength(2);
   });
 
   it('un día que pasa a cerrado deja fuera sus reservas', async () => {

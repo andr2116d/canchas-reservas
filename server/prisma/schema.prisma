@@ -32,6 +32,10 @@ enum EstadoUsuario {
 }
 
 model Usuario {
+  reservasInvitadasVinculadas SolicitudDeReservaInvitada[]
+  vinculacionSolicitada VinculacionDeReservas? @relation("CuentaQueVincula")
+  vinculacionDeInvitado VinculacionDeReservas? @relation("InvitadoVinculado")
+  vinculacionesAutorizadas VinculacionDeReservas[] @relation("RecepcionQueVincula")
   id                              Int                         @id @default(autoincrement())
   nombresCifrado                  String                      @map("nombres_cifrado")
   apellidosCifrado                String                      @map("apellidos_cifrado")
@@ -41,7 +45,7 @@ model Usuario {
   numeroDocumentoCifrado          String?                     @map("numero_documento_cifrado")
   documentoHash                   String?                     @map("documento_hash")
   correoCifrado                   String?                     @map("correo_cifrado")
-  correoHash                      String?                     @unique @map("correo_hash")
+  correoHash                      String?                     @map("correo_hash")
   celularCifrado                  String?                     @map("celular_cifrado")
   celularHash                     String?                     @map("celular_hash")
   contrasenaHash                  String?                     @map("contrasena_hash")
@@ -81,10 +85,13 @@ model Usuario {
   cambiosDeAdicionales            CambioDeAdicional[]
   adelantosGuardados              AdelantoMinimo[]
   plazosDePagoGuardados           PlazoDePago[]
+  topesDeTurnosGuardados          TopeDeTurnos[]
   datosDelLocalGuardados          DatosDelLocal[]
   reservasComoTitular             Reserva[]                   @relation("ReservasComoTitular")
   reservasCreadas                 Reserva[]                   @relation("ReservasCreadas")
-  pagosRegistrados                Pago[]
+  pagosRegistrados                Pago[]                      @relation("PagosRegistrados")
+  pagosVerificados                Pago[]                      @relation("PagosVerificados")
+  evidenciasSubidas               EvidenciaDePago[]           @relation("EvidenciasSubidas")
   ventanasDeLlegadaGuardadas      VentanaDeLlegada[]
   checkInsRegistrados             Reserva[]                   @relation("CheckInsRegistrados")
   finalizacionesRegistradas       Reserva[]                   @relation("FinalizacionesRegistradas")
@@ -97,6 +104,10 @@ model Usuario {
   devolucionesEntregadas          DevolucionEntregada[]       @relation("DevolucionesEntregadas")
   creditosHabilitados             CreditoHabilitado[]         @relation("CreditosHabilitados")
   creditosAFavor                  CreditoHabilitado[]         @relation("CreditosAFavor")
+  recortesDeReserva               RecorteDeReserva[]          @relation("RecortesDeReserva")
+  devolucionesDeRecorteEntregadas DevolucionDeRecorte[]       @relation("DevolucionesDeRecorteEntregadas")
+  creditosDeRecorteHabilitados    CreditoDeRecorte[]          @relation("CreditosDeRecorteHabilitados")
+  creditosDeRecorteAFavor         CreditoDeRecorte[]          @relation("CreditosDeRecorteAFavor")
   ausenciasCorregidas             AusenciaDeReserva[]         @relation("AusenciasCorregidas")
   reubicacionesHechas             ReubicacionDeReserva[]      @relation("ReubicacionesHechas")
   hojasDeReclamacion              HojaDeReclamacion[]
@@ -108,7 +119,7 @@ model Usuario {
   cierresDeCaja                   CierreDeCaja[]
   reaperturasDeCaja               ReaperturaDeCaja[]
 
-  @@unique([documentoHash, rol])
+  @@index([documentoHash, rol])
   @@index([rol, celularHash])
   @@map("usuario")
 }
@@ -472,6 +483,19 @@ model PlazoDePago {
   @@map("plazo_de_pago")
 }
 
+/// Cuántos turnos seguidos puede tener una reserva hecha en la web. Cada guardado es una versión.
+model TopeDeTurnos {
+  id            Int      @id @default(autoincrement())
+  /// Entero de 1 a 24: en un día no caben más turnos de una hora.
+  turnos        Int      @db.SmallInt
+  guardadoPorId Int      @map("guardado_por_id")
+  guardadoEn    DateTime @default(now()) @map("guardado_en") @db.Timestamptz(3)
+  guardadoPor   Usuario  @relation(fields: [guardadoPorId], references: [id])
+
+  @@index([guardadoEn])
+  @@map("tope_de_turnos")
+}
+
 /// Los 11 distritos de la provincia de Trujillo, donde está el local.
 enum DistritoDeTrujillo {
   TRUJILLO             @map("trujillo")
@@ -541,6 +565,7 @@ enum CanalDeReserva {
 
 /// Un turno de una cancha separado por un titular. Dos reservas de la misma cancha no se pisan.
 model Reserva {
+  solicitudInvitada      SolicitudDeReservaInvitada?
   id                     Int                         @id @default(autoincrement())
   canchaId               Int                         @map("cancha_id")
   titularId              Int                         @map("titular_id")
@@ -587,6 +612,8 @@ model Reserva {
   intentosDePago         IntentoDePago[]
   ausencias              AusenciaDeReserva[]
   reubicaciones          ReubicacionDeReserva[]
+  turnos                 TurnoDeReserva[]
+  recortes               RecorteDeReserva[]
   cancelacion            CancelacionDeReserva?
   comprobantes           Comprobante[]
 
@@ -594,6 +621,26 @@ model Reserva {
   @@index([inicio])
   @@index([titularId, estado])
   @@map("reserva")
+}
+
+/// Los turnos seguidos de una reserva, con el precio y la parte del adelanto de cada uno al
+/// crearla: un cambio de tarifa no los altera. Suman el precio y el adelanto de la reserva.
+model TurnoDeReserva {
+  id          Int                 @id @default(autoincrement())
+  reservaId   Int                 @map("reserva_id")
+  inicio      DateTime            @db.Timestamptz(3)
+  fin         DateTime            @db.Timestamptz(3)
+  /// Precio final de este turno con IGV.
+  precio      Decimal             @db.Decimal(10, 2)
+  /// La parte del adelanto que le toca, en proporción a su precio.
+  adelanto    Decimal             @db.Decimal(10, 2)
+  /// Cuándo se liberó este turno sin empezar al finalizar antes sin devolución.
+  liberadoEn  DateTime?           @map("liberado_en") @db.Timestamptz(3)
+  reserva     Reserva             @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  cancelacion CancelacionDeTurno?
+
+  @@unique([reservaId, inicio])
+  @@map("turno_de_reserva")
 }
 
 enum MetodoDePago {
@@ -629,6 +676,7 @@ enum ObjetivoDelPago {
 enum MotivoDeDevolucionEnLinea {
   VENCIMIENTO @map("vencimiento")
   CANCELACION @map("cancelacion")
+  RECORTE     @map("recorte")
 
   @@map("motivo_de_devolucion_en_linea")
 }
@@ -671,6 +719,9 @@ model IntentoDePago {
   codigoDeOrden             String?               @unique @map("codigo_de_orden")
   /// Con QR: la dirección de la imagen del QR que da la pasarela; se sirve a través del server.
   qr                        String?
+  /// La elección del cobro se conserva hasta emitir su boleta.
+  documentoDeBoletaCifrado  String?               @map("documento_de_boleta_cifrado")
+  boletaSinDocumento        Boolean               @default(false) @map("boleta_sin_documento")
   /// Si se pidió factura: el RUC, la razón social y la dirección fiscal de la empresa, cifrados.
   facturaRucCifrado         String?               @map("factura_ruc_cifrado")
   facturaRazonSocialCifrada String?               @map("factura_razon_social_cifrada")
@@ -699,34 +750,96 @@ model DevolucionEnLinea {
   codigoDeDevolucion String?                   @unique @map("codigo_de_devolucion")
   creadaEn           DateTime                  @default(now()) @map("creada_en") @db.Timestamptz(3)
   resueltaEn         DateTime?                 @map("resuelta_en") @db.Timestamptz(3)
+  /// El recorte que originó esta devolución, solo cuando `motivo` es `RECORTE`.
+  recorteId          Int?                      @map("recorte_id")
   intentoDePago      IntentoDePago             @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  recorte            RecorteDeReserva?         @relation(fields: [recorteId], references: [id], onDelete: Restrict)
   notaDeCredito      Comprobante?
 
-  @@unique([intentoDePagoId, motivo])
+  @@unique([intentoDePagoId, motivo, recorteId])
   @@index([estado])
+  @@index([recorteId])
   @@map("devolucion_en_linea")
 }
 
+enum EstadoDeVerificacionDePago {
+  PENDIENTE  @map("pendiente")
+  VERIFICADO @map("verificado")
+  OBSERVADO  @map("observado")
+
+  @@map("estado_de_verificacion_de_pago")
+}
+
 model Pago {
-  asignacionDeCaja PagoEnCierreDeCaja?
-  id               Int                 @id @default(autoincrement())
-  reservaId        Int                 @map("reserva_id")
-  concepto         ConceptoDePago
-  monto            Decimal             @db.Decimal(14, 2)
-  metodo           MetodoDePago
-  numeroOperacion  String?             @unique @map("numero_operacion")
-  registradoPorId  Int                 @map("registrado_por_id")
-  registradoEn     DateTime            @map("registrado_en") @db.Timestamptz(3)
-  reserva          Reserva             @relation(fields: [reservaId], references: [id])
-  registradoPor    Usuario             @relation(fields: [registradoPorId], references: [id])
+  asignacionDeCaja          PagoEnCierreDeCaja?
+  id                        Int                         @id @default(autoincrement())
+  reservaId                 Int                         @map("reserva_id")
+  concepto                  ConceptoDePago
+  monto                     Decimal                     @db.Decimal(14, 2)
+  /// En efectivo, lo que se perdonó al cobrar a 10 céntimos hacia abajo: se recibió `monto - redondeo`.
+  redondeo                  Decimal                     @default(0) @db.Decimal(14, 2)
+  metodo                    MetodoDePago
+  numeroOperacion           String?                     @unique @map("numero_operacion")
+  registradoPorId           Int                         @map("registrado_por_id")
+  registradoEn              DateTime                    @map("registrado_en") @db.Timestamptz(3)
+  reserva                   Reserva                     @relation(fields: [reservaId], references: [id])
+  registradoPor             Usuario                     @relation("PagosRegistrados", fields: [registradoPorId], references: [id])
   /// El cobro en línea que lo originó; vacío si se cobró en el local.
-  intentoDePagoId  Int?                @map("intento_de_pago_id")
-  intentoDePago    IntentoDePago?      @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  intentoDePagoId           Int?                        @map("intento_de_pago_id")
+  intentoDePago             IntentoDePago?              @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  /// Elección de comprobante para cobros presenciales en recepción.
+  emitirComprobante         Boolean                     @default(false) @map("emitir_comprobante")
+  boletaSinDocumento        Boolean                     @default(false) @map("boleta_sin_documento")
+  documentoDeBoletaCifrado  String?                     @map("documento_de_boleta_cifrado")
+  facturaRucCifrado         String?                     @map("factura_ruc_cifrado")
+  facturaRazonSocialCifrada String?                     @map("factura_razon_social_cifrada")
+  facturaDireccionCifrada   String?                     @map("factura_direccion_cifrada")
+  /// Conciliación administrativa para cobros presenciales con billetera digital (Yape o Plin).
+  estadoDeVerificacion      EstadoDeVerificacionDePago? @map("estado_de_verificacion")
+  verificadoPorId           Int?                        @map("verificado_por_id")
+  verificadoPor             Usuario?                    @relation("PagosVerificados", fields: [verificadoPorId], references: [id], onDelete: Restrict)
+  verificadoEn              DateTime?                   @map("verificado_en") @db.Timestamptz(3)
+  observacionDeVerificacion String?                     @map("observacion_de_verificacion")
+  evidencia                 EvidenciaDePago?
+  comprobante               Comprobante?
+  ampliacion                AmpliacionDeReserva?
 
   @@index([reservaId])
   @@index([intentoDePagoId])
   @@index([registradoPorId, registradoEn])
+  @@index([estadoDeVerificacion, registradoEn])
   @@map("pago")
+}
+
+/// El tramo añadido por un cobro en recepción. Conserva las horas aun si luego se recorta.
+model AmpliacionDeReserva {
+  pagoId Int      @id @map("pago_id")
+  inicio DateTime @db.Timestamptz(3)
+  fin    DateTime @db.Timestamptz(3)
+  cancha String
+  pago   Pago     @relation(fields: [pagoId], references: [id], onDelete: Restrict)
+
+  @@map("ampliacion_de_reserva")
+}
+
+/// Captura fotográfica de un cobro presencial con billetera digital, almacenada cifrada en S3.
+model EvidenciaDePago {
+  id            Int       @id @default(autoincrement())
+  subidaPorId   Int       @map("subida_por_id")
+  pagoId        Int?      @unique @map("pago_id")
+  claveS3       String    @unique @map("clave_s3")
+  mime          String
+  tamanoBytes   Int       @map("tamano_bytes")
+  archivoSha256 String    @map("archivo_sha256")
+  creadaEn      DateTime  @default(now()) @map("creada_en") @db.Timestamptz(3)
+  expiraEn      DateTime  @map("expira_en") @db.Timestamptz(3)
+  asociadaEn    DateTime? @map("asociada_en") @db.Timestamptz(3)
+  subidaPor     Usuario   @relation("EvidenciasSubidas", fields: [subidaPorId], references: [id], onDelete: Restrict)
+  pago          Pago?     @relation(fields: [pagoId], references: [id], onDelete: Restrict)
+
+  @@index([archivoSha256])
+  @@index([subidaPorId, creadaEn])
+  @@map("evidencia_de_pago")
 }
 
 /// Cada entrega de dinero de una compensación: sale de la caja de quien la hizo y no pasa lo pendiente.
@@ -735,12 +848,15 @@ model DevolucionEntregada {
   id               Int                       @id @default(autoincrement())
   reservaId        Int                       @map("reserva_id")
   monto            Decimal                   @db.Decimal(14, 2)
+  /// En efectivo, lo que se dio de más al devolver a 10 céntimos hacia arriba: salió `monto + redondeo`.
+  redondeo         Decimal                   @default(0) @db.Decimal(14, 2)
   metodo           MetodoDePago
   numeroOperacion  String?                   @unique @map("numero_operacion")
   entregadaPorId   Int                       @map("entregada_por_id")
   entregadaEn      DateTime                  @map("entregada_en") @db.Timestamptz(3)
   cancelacion      CancelacionDeReserva      @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
   entregadaPor     Usuario                   @relation("DevolucionesEntregadas", fields: [entregadaPorId], references: [id])
+  notasDeCredito   Comprobante[]
 
   @@index([reservaId])
   @@index([entregadaPorId, entregadaEn])
@@ -770,9 +886,10 @@ model CierreDeCaja {
   efectivoContado  Decimal                    @map("efectivo_contado") @db.Decimal(7, 2)
   observacion      String?                    @db.VarChar(300)
   titular          Usuario                    @relation(fields: [titularId], references: [id], onDelete: Restrict)
-  pagos            PagoEnCierreDeCaja[]
-  devoluciones     DevolucionEnCierreDeCaja[]
-  reaperturas      ReaperturaDeCaja[]
+  pagos                 PagoEnCierreDeCaja[]
+  devoluciones          DevolucionEnCierreDeCaja[]
+  devolucionesDeRecorte DevolucionDeRecorteEnCierreDeCaja[]
+  reaperturas           ReaperturaDeCaja[]
 
   @@index([titularId, id])
   @@index([cerradoEn, id])
@@ -797,6 +914,100 @@ model DevolucionEnCierreDeCaja {
 
   @@index([cierreId])
   @@map("devolucion_en_cierre_de_caja")
+}
+
+/// Cada vez que recepción quita los últimos turnos sin empezar de una reserva a pedido del cliente.
+model RecorteDeReserva {
+  id                      Int                   @id @default(autoincrement())
+  reservaId               Int                   @map("reserva_id")
+  recortadaPorId          Int                   @map("recortada_por_id")
+  recortadaEn             DateTime              @map("recortada_en") @db.Timestamptz(3)
+  finAnterior             DateTime              @map("fin_anterior") @db.Timestamptz(3)
+  finNuevo                DateTime              @map("fin_nuevo") @db.Timestamptz(3)
+  precioAnterior          Decimal               @map("precio_anterior") @db.Decimal(10, 2)
+  precioNuevo             Decimal               @map("precio_nuevo") @db.Decimal(10, 2)
+  adelantoAnterior        Decimal               @map("adelanto_anterior") @db.Decimal(10, 2)
+  adelantoNuevo           Decimal               @map("adelanto_nuevo") @db.Decimal(10, 2)
+  pagadoAntes             Decimal               @map("pagado_antes") @db.Decimal(14, 2)
+  retenido                Decimal               @db.Decimal(14, 2)
+  devolucionEnDinero      Decimal               @default(0) @map("devolucion_en_dinero") @db.Decimal(14, 2)
+  devolucionEnCredito     Decimal               @default(0) @map("devolucion_en_credito") @db.Decimal(14, 2)
+  devolucionPorLaPasarela Decimal               @default(0) @map("devolucion_por_la_pasarela") @db.Decimal(14, 2)
+  reserva                 Reserva               @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  recortadaPor            Usuario               @relation("RecortesDeReserva", fields: [recortadaPorId], references: [id])
+  turnos                  TurnoRecortado[]
+  devoluciones            DevolucionDeRecorte[]
+  devolucionesEnLinea     DevolucionEnLinea[]
+  credito                 CreditoDeRecorte?
+
+  @@index([reservaId, recortadaEn])
+  @@map("recorte_de_reserva")
+}
+
+/// Cada turno quitado en un recorte, con su anticipación, rango aplicado y reparto de su adelanto.
+model TurnoRecortado {
+  id                    Int              @id @default(autoincrement())
+  recorteId             Int              @map("recorte_id")
+  inicio                DateTime         @db.Timestamptz(3)
+  fin                   DateTime         @db.Timestamptz(3)
+  precio                Decimal          @db.Decimal(10, 2)
+  adelanto              Decimal          @db.Decimal(10, 2)
+  minutosDeAnticipacion Int              @map("minutos_de_anticipacion")
+  desdeHoras            Int              @map("desde_horas") @db.SmallInt
+  porcentaje            Int              @db.SmallInt
+  anticipo              Decimal          @db.Decimal(14, 2)
+  devuelto              Decimal          @db.Decimal(14, 2)
+  retenido              Decimal          @db.Decimal(14, 2)
+  recorte               RecorteDeReserva @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+
+  @@unique([recorteId, inicio])
+  @@map("turno_recortado")
+}
+
+/// Cada entrega de dinero por un recorte de turnos: sale de la caja de quien la entregó.
+model DevolucionDeRecorte {
+  id               Int                                @id @default(autoincrement())
+  recorteId        Int                                @map("recorte_id")
+  monto            Decimal                            @db.Decimal(14, 2)
+  /// En efectivo, lo que se dio de más al devolver a 10 céntimos hacia arriba: salió `monto + redondeo`.
+  redondeo         Decimal                            @default(0) @db.Decimal(14, 2)
+  metodo           MetodoDePago
+  numeroOperacion  String?                            @unique @map("numero_operacion")
+  entregadaPorId   Int                                @map("entregada_por_id")
+  entregadaEn      DateTime                           @map("entregada_en") @db.Timestamptz(3)
+  recorte          RecorteDeReserva                   @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+  entregadaPor     Usuario                            @relation("DevolucionesDeRecorteEntregadas", fields: [entregadaPorId], references: [id])
+  asignacionDeCaja DevolucionDeRecorteEnCierreDeCaja?
+  notasDeCredito   Comprobante[]
+
+  @@index([recorteId])
+  @@index([entregadaPorId, entregadaEn])
+  @@map("devolucion_de_recorte")
+}
+
+model DevolucionDeRecorteEnCierreDeCaja {
+  devolucionId Int                 @id @map("devolucion_id")
+  cierreId     Int                 @map("cierre_id")
+  devolucion   DevolucionDeRecorte @relation(fields: [devolucionId], references: [id], onDelete: Restrict)
+  cierre       CierreDeCaja        @relation(fields: [cierreId], references: [id], onDelete: Restrict)
+
+  @@index([cierreId])
+  @@map("devolucion_de_recorte_en_cierre_de_caja")
+}
+
+/// El crédito habilitado a favor del titular por un recorte de turnos: no vence.
+model CreditoDeRecorte {
+  recorteId       Int              @id @map("recorte_id")
+  titularId       Int              @map("titular_id")
+  monto           Decimal          @db.Decimal(14, 2)
+  habilitadoPorId Int              @map("habilitado_por_id")
+  habilitadoEn    DateTime         @map("habilitado_en") @db.Timestamptz(3)
+  recorte         RecorteDeReserva @relation(fields: [recorteId], references: [id], onDelete: Restrict)
+  titular         Usuario          @relation("CreditosDeRecorteAFavor", fields: [titularId], references: [id])
+  habilitadoPor   Usuario          @relation("CreditosDeRecorteHabilitados", fields: [habilitadoPorId], references: [id])
+
+  @@index([titularId])
+  @@map("credito_de_recorte")
 }
 
 model ReaperturaDeCaja {
@@ -855,9 +1066,32 @@ model CancelacionDeReserva {
   devoluciones            DevolucionEntregada[]
   credito                 CreditoHabilitado?
   canceladaPor            Usuario               @relation("CancelacionesHechas", fields: [canceladaPorId], references: [id])
+  /// Lo que devolvió y retuvo cada turno, con la anticipación que tenía.
+  turnos                  CancelacionDeTurno[]
 
   @@index([canceladaPorId])
   @@map("cancelacion_de_reserva")
+}
+
+/// Cada turno de una reserva cancelada sigue la regla según cuánto faltaba para su inicio. La base
+/// exige que haya uno por turno y que sumen lo pagado del adelanto y lo retenido de la cancelación.
+model CancelacionDeTurno {
+  turnoDeReservaId      Int                  @id @map("turno_de_reserva_id")
+  reservaId             Int                  @map("reserva_id")
+  /// Desde la confirmación hasta el inicio de este turno.
+  minutosDeAnticipacion Int                  @map("minutos_de_anticipacion")
+  /// El rango de la regla que le tocó.
+  desdeHoras            Int                  @map("desde_horas") @db.SmallInt
+  porcentaje            Int                  @db.SmallInt
+  /// Lo pagado de la parte del adelanto de este turno.
+  anticipo              Decimal              @db.Decimal(14, 2)
+  devuelto              Decimal              @db.Decimal(14, 2)
+  retenido              Decimal              @db.Decimal(14, 2)
+  turno                 TurnoDeReserva       @relation(fields: [turnoDeReservaId], references: [id], onDelete: Restrict)
+  cancelacion           CancelacionDeReserva @relation(fields: [reservaId], references: [reservaId], onDelete: Restrict)
+
+  @@index([reservaId])
+  @@map("cancelacion_de_turno")
 }
 
 /// Cada vez que el personal marcó que el titular no llegó, y su corrección si fue un error.
@@ -1245,21 +1479,24 @@ model Comprobante {
   serie                      String
   numero                     Int
   reservaId                  Int                 @map("reserva_id")
-  /// La boleta o factura de este cobro.
-  intentoDePagoId            Int?                @map("intento_de_pago_id")
-  /// La nota de crédito de esta devolución, y el comprobante que modifica.
-  devolucionEnLineaId        Int?                @unique @map("devolucion_en_linea_id")
-  referenciaId               Int?                @map("referencia_id")
+  /// La boleta o factura de este cobro (en línea o en recepción).
+  intentoDePagoId            Int?                 @map("intento_de_pago_id")
+  pagoId                     Int?                 @unique @map("pago_id")
+  /// La nota de crédito de esta devolución (en línea o presencial), y el comprobante que modifica.
+  devolucionEnLineaId        Int?                 @unique @map("devolucion_en_linea_id")
+  devolucionEntregadaId      Int?                 @map("devolucion_entregada_id")
+  devolucionDeRecorteId      Int?                 @map("devolucion_de_recorte_id")
+  referenciaId               Int?                 @map("referencia_id")
   /// Catálogo 09 de SUNAT: 01 anulación de la operación, 09 disminución en el valor.
   motivoDeLaNota             String?             @map("motivo_de_la_nota")
   fechaDeEmision             DateTime            @map("fecha_de_emision") @db.Date
   emitidoEn                  DateTime            @map("emitido_en") @db.Timestamptz(3)
   /// La versión de los datos del local (el emisor) con que se emitió.
   datosDelLocalId            Int                 @map("datos_del_local_id")
-  /// Catálogo 06 de SUNAT: 1 DNI, 4 carné de extranjería, 6 RUC.
-  adquirenteTipoDeDocumento  String              @map("adquirente_tipo_de_documento")
-  adquirenteNumeroCifrado    String              @map("adquirente_numero_cifrado")
-  adquirenteNombreCifrado    String              @map("adquirente_nombre_cifrado")
+  /// Catálogo 06 de SUNAT: 1 DNI, 4 carné de extranjería, 6 RUC. Nulo en comprobantes sin documento.
+  adquirenteTipoDeDocumento  String?             @map("adquirente_tipo_de_documento")
+  adquirenteNumeroCifrado    String?             @map("adquirente_numero_cifrado")
+  adquirenteNombreCifrado    String?             @map("adquirente_nombre_cifrado")
   adquirenteDireccionCifrada String?             @map("adquirente_direccion_cifrada")
   descripcion                String
   valorDeVenta               Decimal             @map("valor_de_venta") @db.Decimal(14, 2)
@@ -1274,14 +1511,19 @@ model Comprobante {
   cdrCifrado                 String?             @map("cdr_cifrado")
   intentos                   Int                 @default(0)
   ultimoIntentoEn            DateTime?           @map("ultimo_intento_en") @db.Timestamptz(3)
-  reserva                    Reserva             @relation(fields: [reservaId], references: [id], onDelete: Restrict)
-  intentoDePago              IntentoDePago?      @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
-  devolucionEnLinea          DevolucionEnLinea?  @relation(fields: [devolucionEnLineaId], references: [id], onDelete: Restrict)
+  reserva                    Reserva              @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  intentoDePago              IntentoDePago?       @relation(fields: [intentoDePagoId], references: [id], onDelete: Restrict)
+  pago                       Pago?                @relation(fields: [pagoId], references: [id], onDelete: Restrict)
+  devolucionEnLinea          DevolucionEnLinea?   @relation(fields: [devolucionEnLineaId], references: [id], onDelete: Restrict)
+  devolucionEntregada        DevolucionEntregada? @relation(fields: [devolucionEntregadaId], references: [id], onDelete: Restrict)
+  devolucionDeRecorte        DevolucionDeRecorte? @relation(fields: [devolucionDeRecorteId], references: [id], onDelete: Restrict)
   referencia                 Comprobante?        @relation("NotasDelComprobante", fields: [referenciaId], references: [id], onDelete: Restrict)
   notas                      Comprobante[]       @relation("NotasDelComprobante")
   datosDelLocal              DatosDelLocal       @relation(fields: [datosDelLocalId], references: [id], onDelete: Restrict)
 
   @@unique([tipo, serie, numero])
+  @@unique([devolucionEntregadaId, referenciaId], map: "comprobante_entregada_referencia_key")
+  @@unique([devolucionDeRecorteId, referenciaId], map: "comprobante_recorte_referencia_key")
   @@index([reservaId])
   @@index([estado])
   @@map("comprobante")
@@ -1370,4 +1612,53 @@ model SesionDeWhatsapp {
   actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz(3)
 
   @@map("sesion_de_whatsapp")
+}
+
+/// Prueba de titularidad para consultar las reservas anteriores de una ficha sin cuenta.
+model VinculacionDeReservas {
+  cuentaId             Int       @id @map("cuenta_id")
+  invitadoId           Int?      @unique @map("invitado_id")
+  autorizadaPorId      Int?      @map("autorizada_por_id")
+  claveDeRecepcionHash String?   @unique @map("clave_de_recepcion_hash")
+  pedidoVenceEn        DateTime? @map("pedido_vence_en") @db.Timestamptz(3)
+  autorizadaEn         DateTime? @map("autorizada_en") @db.Timestamptz(3)
+  vinculadaEn          DateTime? @map("vinculada_en") @db.Timestamptz(3)
+  celularConfirmado    String?   @map("celular_confirmado")
+  correoConfirmado     String?   @map("correo_confirmado")
+  codigoHash           String?   @map("codigo_hash")
+  canalDelCodigo       String?   @map("canal_del_codigo")
+  codigoVenceEn        DateTime? @map("codigo_vence_en") @db.Timestamptz(3)
+  intentos             Int       @default(0) @db.SmallInt
+  envios               Int       @default(0) @db.SmallInt
+  ultimoEnvioEn        DateTime? @map("ultimo_envio_en") @db.Timestamptz(3)
+  creadoEn             DateTime  @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn        DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  cuenta               Usuario   @relation("CuentaQueVincula", fields: [cuentaId], references: [id], onDelete: Restrict)
+  invitado             Usuario?  @relation("InvitadoVinculado", fields: [invitadoId], references: [id], onDelete: Restrict)
+  autorizadaPor        Usuario?  @relation("RecepcionQueVincula", fields: [autorizadaPorId], references: [id], onDelete: Restrict)
+
+  @@map("vinculacion_de_reservas")
+}
+
+/// Verificación de correo y clave acotada a una sola reserva separada sin cuenta.
+model SolicitudDeReservaInvitada {
+  id                String    @id @db.Uuid
+  correoCifrado     String    @map("correo_cifrado")
+  correoHash        String    @map("correo_hash")
+  codigoHash        String    @map("codigo_hash")
+  intentos          Int       @default(0) @db.SmallInt
+  creadaEn          DateTime  @map("creada_en") @db.Timestamptz(3)
+  venceEn           DateTime  @map("vence_en") @db.Timestamptz(3)
+  accesoHash        String?   @unique @map("acceso_hash")
+  reservaId         Int?      @unique @map("reserva_id")
+  cuentaVinculadaId Int?      @map("cuenta_vinculada_id")
+  vinculadaEn       DateTime? @map("vinculada_en") @db.Timestamptz(3)
+
+  reserva         Reserva? @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  cuentaVinculada Usuario? @relation(fields: [cuentaVinculadaId], references: [id], onDelete: Restrict)
+
+  @@index([correoHash, creadaEn])
+  @@index([cuentaVinculadaId])
+  @@index([venceEn])
+  @@map("solicitud_de_reserva_invitada")
 }

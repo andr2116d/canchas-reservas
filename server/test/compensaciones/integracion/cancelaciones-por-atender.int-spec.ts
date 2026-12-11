@@ -6,6 +6,8 @@ import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeRecepcionista } from '../../compartido/soporte/sesiones-de-prueba';
 import { unJugadorValido } from '../../usuarios/fabricas/datos-registro-jugador';
 import { escenarioDeCancelacion } from '../../reservas/fabricas/reserva-para-cancelar';
+import { guardarReserva } from '../../reservas/fabricas/reserva-de-prueba';
+import { VERSION_LEGAL_DEL_REGISTRO } from '../../../src/modulos/usuarios/dominio/aceptacion-legal-registro';
 
 const HORA = 3_600_000;
 
@@ -114,6 +116,64 @@ describe('Cancelaciones por atender', () => {
     expect(porCelular.body.clientes[0].cliente.numeroDocumento).toBe(
       numeroDocumento,
     );
+  });
+
+  it('con la ficha sin cuenta y la cuenta web del mismo documento, trae las dos con sus propias reservas', async () => {
+    const documento = '83417356';
+    const ficha = await api()
+      .post('/api/recepcion/clientes')
+      .set('Cookie', recepcion)
+      .send({
+        nombres: 'Ana',
+        apellidos: 'Ramos Vega',
+        tipoDocumento: 'DNI',
+        numeroDocumento: documento,
+        fechaNacimiento: '1993-05-14',
+        celular: '921345678',
+        versionDelAviso: VERSION_LEGAL_DEL_REGISTRO,
+      })
+      .expect(201);
+    await api()
+      .post('/api/jugadores')
+      .send(
+        unJugadorValido({
+          numeroDocumento: documento,
+          correo: 'ana.ramos@example.test',
+        }),
+      )
+      .expect(201);
+    const cuentaWeb = await prisma.usuario.findFirstOrThrow({
+      where: { rol: 'JUGADOR', contrasenaHash: { not: null } },
+      orderBy: { id: 'desc' },
+    });
+    const reservaEn = (horas: number, titularId: number) =>
+      guardarReserva(prisma, {
+        canchaId: e.local.canchas[0].id,
+        inicio: new Date(Date.now() + horas * HORA).toISOString(),
+        titularId,
+      });
+    const enRecepcion = await reservaEn(30, Number(ficha.body.cliente.id));
+    const web = await reservaEn(32, cuentaWeb.id);
+
+    const { body } = await api()
+      .post('/api/compensaciones/clientes')
+      .set('Cookie', recepcion)
+      .send({ tipoDocumento: 'DNI', numeroDocumento: documento })
+      .expect(200);
+
+    const codigos = (tieneCuenta: boolean) =>
+      (
+        body.clientes as {
+          cliente: { tieneCuenta: boolean };
+          proximas: { codigo: string }[];
+        }[]
+      )
+        .filter(({ cliente }) => cliente.tieneCuenta === tieneCuenta)
+        .map(({ proximas }) => proximas.map(({ codigo }) => codigo));
+    expect(body.clientes).toHaveLength(2);
+    expect(codigos(true)).toEqual([[web.codigo]]);
+    expect(codigos(false)).toEqual([[enRecepcion.codigo]]);
+    expect(JSON.stringify(body)).not.toMatch(/"id"/);
   });
 
   it('una búsqueda con documento y celular a la vez, o sin datos, responde 400 con su motivo', async () => {

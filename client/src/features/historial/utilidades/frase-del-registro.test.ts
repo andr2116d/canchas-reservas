@@ -23,6 +23,8 @@ describe("fraseDelRegistro", () => {
     { categoria: "RESERVAS", accion: "EXPIRACION", sujeto: "Reserva 7K3Q9X", verbo: "dio por vencida la", destacado: "Reserva 7K3Q9X" },
     { categoria: "PLAZO_DE_PAGO", accion: "ALTA", sujeto: "Plazo para pagar el adelanto", verbo: "definió el plazo para pagar el adelanto", destacado: null },
     { categoria: "PLAZO_DE_PAGO", accion: "EDICION", sujeto: "Plazo para pagar el adelanto", verbo: "cambió el plazo para pagar el adelanto", destacado: null },
+    { categoria: "TOPE_DE_TURNOS", accion: "ALTA", sujeto: "Turnos seguidos por reserva", verbo: "definió los turnos seguidos por reserva", destacado: null },
+    { categoria: "TOPE_DE_TURNOS", accion: "EDICION", sujeto: "Turnos seguidos por reserva", verbo: "cambió los turnos seguidos por reserva", destacado: null },
     { categoria: "VENTANA_DE_LLEGADA", accion: "ALTA", sujeto: "Ventana de check-in", verbo: "definió la ventana de check-in", destacado: null },
     { categoria: "VENTANA_DE_LLEGADA", accion: "EDICION", sujeto: "Ventana de check-in", verbo: "cambió la ventana de check-in", destacado: null },
     { categoria: "DATOS_DEL_LOCAL", accion: "ALTA", sujeto: "Datos del local", verbo: "registró los datos del local", destacado: null },

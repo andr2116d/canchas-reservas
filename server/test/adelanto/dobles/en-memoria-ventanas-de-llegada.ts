@@ -1,11 +1,8 @@
 import type {
+  DecidirVentana,
   VentanasDeLlegada,
   VersionDeVentana,
 } from '../../../src/modulos/adelanto/dominio/ventanas-de-llegada.repository';
-import {
-  type VentanaDeLlegada,
-  VENTANA_INICIAL,
-} from '../../../src/modulos/adelanto/dominio/ventana-de-llegada';
 
 /** Versiones de la ventana de llegada en memoria para probar el caso de uso sin base de datos. */
 export class EnMemoriaVentanasDeLlegada implements VentanasDeLlegada {
@@ -15,22 +12,26 @@ export class EnMemoriaVentanasDeLlegada implements VentanasDeLlegada {
     return Promise.resolve([...this.versiones].reverse());
   }
 
-  guardar(
-    ventana: VentanaDeLlegada,
-    guardadoPorId: number,
-    guardadoEn: Date,
+  guardarSegun(
+    decidir: DecidirVentana,
+    autor: { id: number; en: Date },
   ): Promise<boolean> {
-    const anterior = this.versiones.at(-1) ?? VENTANA_INICIAL;
-    if (
-      anterior.minutosAntes === ventana.minutosAntes &&
-      anterior.minutosDespues === ventana.minutosDespues
-    ) {
-      return Promise.resolve(false);
-    }
+    const ultima = this.versiones.at(-1);
+    const ventana = decidir(
+      ultima && {
+        id: ultima.version,
+        ventana: {
+          minutosAntes: ultima.minutosAntes,
+          minutosDespues: ultima.minutosDespues,
+        },
+      },
+    );
+    if (!ventana) return Promise.resolve(false);
     this.versiones.push({
       ...ventana,
-      guardadaEn: guardadoEn,
-      guardadaPor: `Administración ${guardadoPorId}`,
+      version: this.versiones.length + 1,
+      guardadaEn: autor.en,
+      guardadaPor: `Administración ${autor.id}`,
     });
     return Promise.resolve(true);
   }

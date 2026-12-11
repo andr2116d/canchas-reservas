@@ -7,6 +7,7 @@ import { abrirLaHora, cancha } from "../../soporte/mapa-de-prueba";
 import { separarPorApi } from "../../soporte/reserva-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
 import { avisoFlotante } from "../../soporte/aviso-flotante";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Cambia el horario del local: corre al final de todo y en orden.
 test.describe.configure({ mode: "serial" });
@@ -25,7 +26,7 @@ const fecha = fechaDeLima(9);
 
 const horario = (pagina: Page) => pagina.getByRole("region", { name: "Horario de atención" });
 const avisoDeReservasFuera = (pagina: Page) => horario(pagina).getByRole("region", { name: /fuera del nuevo horario$/ });
-const guardarHorario = async (datos: object) => expect((await administracion.request.put("/api/horario", { data: { ...datos, confirmar: true } })).ok()).toBe(true);
+const guardarHorario = async (datos: object) => expect((await guardarRegla(administracion.request, "/api/horario", { ...datos, confirmar: true })).ok()).toBe(true);
 
 async function cerrarALas22(pagina: Page) {
   await pagina.goto("/administracion/reglas-de-reserva");
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   administracion = await browser.newContext();
   await entrarComoAdministrador(await administracion.newPage());
   const regla = { rangos: [{ desdeHoras: "0", porcentaje: "100", ofreceCredito: false }] };
-  expect((await administracion.request.put("/api/cancelacion/regla", { data: regla })).ok()).toBe(true);
+  expect((await guardarRegla(administracion.request, "/api/cancelacion/regla", regla)).ok()).toBe(true);
   const jugador = await browser.newContext();
   await registrarPorApi(jugador.request);
   codigo = await separarPorApi(jugador.request, { canchaId: canchas["Disp Uno"], fecha, desde: "22:30" });

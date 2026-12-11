@@ -7,6 +7,7 @@ import { leerLimiteGeneral } from './compartido/infraestructura/configuracion/co
 import { CompartidoModule } from './compartido/compartido.module';
 import { AdelantoModule } from './modulos/adelanto/adelanto.module';
 import { PlazoDePagoModule } from './modulos/plazo-de-pago/plazo-de-pago.module';
+import { TopeDeTurnosModule } from './modulos/tope-de-turnos/tope-de-turnos.module';
 import { DatosDelLocalModule } from './modulos/datos-del-local/api-datos-del-local';
 import { CancelacionModule } from './modulos/cancelacion/cancelacion.module';
 import { AdicionalesModule } from './modulos/adicionales/adicionales.module';
@@ -26,8 +27,10 @@ import { SaludModule } from './modulos/salud/salud.module';
 import { CompensacionesModule } from './modulos/compensaciones/compensaciones.module';
 import { PagosModule } from './modulos/pagos/pagos.module';
 import { ComprobantesModule } from './modulos/comprobantes/comprobantes.module';
+import { EvidenciasDePagoModule } from './modulos/evidencias-de-pago/evidencias-de-pago.module';
 import { MensajesAlJugadorModule } from './modulos/mensajes-al-jugador/mensajes-al-jugador.module';
 import { TarifasModule } from './modulos/tarifas/tarifas.module';
+import { VinculacionDeReservasModule } from './modulos/vinculacion-de-reservas/vinculacion-de-reservas.module';
 import { UsuariosModule } from './modulos/usuarios/usuarios.module';
 
 // Límite general por IP; las rutas sensibles fijan uno más estricto.
@@ -52,11 +55,13 @@ const LIMITE_DIARIO = {
     CompartidoModule,
     CorreoModule,
     UsuariosModule,
+    VinculacionDeReservasModule,
     HorarioModule,
     TarifasModule,
     CancelacionModule,
     AdelantoModule,
     PlazoDePagoModule,
+    TopeDeTurnosModule,
     DatosDelLocalModule,
     CanchasModule,
     CajaModule,
@@ -71,6 +76,7 @@ const LIMITE_DIARIO = {
     CompensacionesModule,
     PagosModule,
     ComprobantesModule,
+    EvidenciasDePagoModule,
     MensajesAlJugadorModule,
     AnunciosDelLocalModule,
     SaludModule,

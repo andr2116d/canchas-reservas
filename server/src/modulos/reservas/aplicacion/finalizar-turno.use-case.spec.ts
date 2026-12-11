@@ -52,6 +52,7 @@ describe('FinalizarTurnoUseCase', () => {
         autor: RECEPCIONISTA,
         finReal: AHORA,
         finalizadaEn: AHORA,
+        turnosLiberados: [],
       },
     ]);
   });

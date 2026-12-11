@@ -13,14 +13,19 @@ import { type DatosDeBusqueda, esquemaDeBusqueda } from "../../esquemas/recepcio
 import { buscarReservasDelCliente } from "../../servicios/cancelaciones.api";
 import type { ClienteConReservas } from "../../servicios/cancelaciones";
 import type { PanelDelPersonal } from "../../utilidades/cancelacion-en-recepcion";
+import { tipoDeFicha } from "../../utilidades/ficha-del-cliente";
 import { NOMBRE_PARA_EL_JUGADOR } from "../../utilidades/textos-de-mis-reservas";
 import { CamposDeBusquedaDeCliente } from "../campos-de-busqueda-de-cliente";
 
 function ReservasDelCliente({ encontrado, panel }: { encontrado: ClienteConReservas; panel: PanelDelPersonal }) {
   const { cliente, proximas } = encontrado;
+  const ficha = tipoDeFicha(cliente.tieneCuenta);
   return (
-    <section aria-label={cliente.nombre} className="flex flex-col gap-2 rounded-2xl border border-white/80 bg-papel/90 p-4 shadow-sm">
-      <p className="font-bold text-tinta">{`${cliente.nombre} · ${cliente.tipoDocumento} ${cliente.numeroDocumento}`}</p>
+    <section aria-label={`${cliente.nombre} · ${ficha}`} className="flex flex-col gap-2 rounded-2xl border border-white/80 bg-papel/90 p-4 shadow-sm">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-bold text-tinta">{`${cliente.nombre} · ${cliente.tipoDocumento} ${cliente.numeroDocumento}`}</span>
+        <span className="text-xs text-grava">{ficha}</span>
+      </p>
       {proximas.length === 0 ? (
         <p className="text-sm text-grava">No tiene reservas por jugar.</p>
       ) : (
@@ -60,7 +65,7 @@ export function BuscarReservasDelCliente({ panel }: { panel: PanelDelPersonal })
         </form>
       </FormProvider>
       {encontrados?.length === 0 && <p role="status" className="text-grava">No se encontraron clientes.</p>}
-      {encontrados?.map((encontrado) => <ReservasDelCliente key={`${encontrado.cliente.tipoDocumento}-${encontrado.cliente.numeroDocumento}`} encontrado={encontrado} panel={panel} />)}
+      {encontrados?.map((encontrado) => <ReservasDelCliente key={`${encontrado.cliente.tipoDocumento}-${encontrado.cliente.numeroDocumento}-${tipoDeFicha(encontrado.cliente.tieneCuenta)}`} encontrado={encontrado} panel={panel} />)}
     </div>
   );
 }

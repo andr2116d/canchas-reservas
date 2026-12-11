@@ -6,11 +6,14 @@ export interface VistaDeTarifa {
   precioNoche: string;
   duracionDelTurnoHoras: number;
   ofreceTurnoCorto: boolean;
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadaEn: Date;
   guardadaPor: string;
 }
 
 export function aVista({
+  id,
   tarifa,
   guardadaEn,
   guardadaPor,
@@ -20,6 +23,7 @@ export function aVista({
     precioNoche: tarifa.precioNoche.enSoles(),
     duracionDelTurnoHoras: tarifa.duracion.horas,
     ofreceTurnoCorto: tarifa.ofreceTurnoCorto,
+    version: id,
     guardadaEn,
     guardadaPor,
   };

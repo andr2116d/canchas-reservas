@@ -173,3 +173,66 @@
   font-weight: 800;
   color: var(--color-cancha);
 }
+
+/* Detalle hora por hora al pie de la ficha cuando la reserva junta varios turnos. */
+.detalle-de-turnos {
+  border-top: 1px solid var(--color-linea);
+  padding: 1rem 1.35rem 1.2rem;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+.detalle-de-turnos__titulo {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-grava);
+}
+
+.detalle-de-turnos__lista {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.detalle-de-turnos__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--color-tiza);
+  font-size: 0.9rem;
+}
+
+.detalle-de-turnos__montos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.15rem 0.75rem;
+}
+
+.detalle-de-turnos__montos strong {
+  color: var(--color-cancha);
+}
+
+.detalle-de-turnos__montos span {
+  font-size: 0.8rem;
+  color: var(--color-grava);
+}
+
+/* Enlaces directos a otras canchas libres cuando alguna hora del bloque se ocupó. */
+.otras-canchas-libres {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.otras-canchas-libres__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -2,6 +2,7 @@ import type { Reloj } from '../../../compartido/aplicacion/reloj.port';
 import { esCodigoDeReserva } from '../../../compartido/dominio/codigo-de-reserva';
 import {
   decidirCierre,
+  type OpcionesDeCierre,
   type RevisionDelCierre,
   revisarCierre,
 } from '../dominio/finalizacion-del-turno';
@@ -23,11 +24,15 @@ export class FinalizarTurnoUseCase {
     return revisarCierre(reserva, this.reloj.ahora());
   }
 
-  registrar(codigo: string, autor: number, horaManual?: string) {
+  registrar(
+    codigo: string,
+    autor: number,
+    opciones?: string | OpcionesDeCierre,
+  ) {
     if (!esCodigoDeReserva(codigo))
       return Promise.reject(new ReservaNoEncontradaError());
     return this.registro.registrar(codigo, autor, (reserva) =>
-      decidirCierre(reserva, this.reloj.ahora(), horaManual),
+      decidirCierre(reserva, this.reloj.ahora(), opciones),
     );
   }
 }

@@ -19,11 +19,17 @@ import type {
 } from '../../dominio/cancelacion-del-jugador';
 import { ReservaNoEncontradaError } from '../../../../compartido/dominio/reserva-no-encontrada.error';
 import { aMonto } from '../../../../compartido/infraestructura/prisma/monto-de-la-base';
-import { pagadoDeLasFilas, PAGOS_DEL_TURNO } from './pagos-del-turno';
+import {
+  pagadoAplicableDeLasFilas,
+  PAGOS_DEL_TURNO,
+  pagosDisponiblesParaPasarela,
+  RECORTES_DE_LA_RESERVA,
+} from './pagos-del-turno';
 
 const CAMPOS = {
   id: true,
   titularId: true,
+  solicitudInvitada: { select: { id: true } },
   estado: true,
   inicio: true,
   venceEn: true,
@@ -38,8 +44,18 @@ const CAMPOS = {
   // El material se cobra aparte y no se devuelve al cancelar.
   pagos: {
     ...PAGOS_DEL_TURNO,
-    select: { ...PAGOS_DEL_TURNO.select, metodo: true, intentoDePagoId: true },
+    select: {
+      ...PAGOS_DEL_TURNO.select,
+      metodo: true,
+      intentoDePagoId: true,
+      intentoDePago: { select: { devoluciones: { select: { monto: true } } } },
+    },
     orderBy: { id: 'asc' },
+  },
+  recortes: RECORTES_DE_LA_RESERVA,
+  turnos: {
+    select: { id: true, inicio: true, adelanto: true },
+    orderBy: { inicio: 'asc' },
   },
 } satisfies Prisma.ReservaSelect;
 
@@ -129,8 +145,9 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
         where: { id: fila.id, estado: fila.estado },
         data: { estado: 'CANCELADA', venceEn: null },
       });
+      // La base exige al cerrar la transacción el detalle de cada turno, que cuadre con el total.
       await tx.cancelacionDeReserva.create({
-        data: aFila(fila.id, quien.canceladaPorId, quien.canceladaEn, decision),
+        data: aFila(fila, quien, decision),
       });
       // Se guardan antes de pedirlas: la tarea de devoluciones las pide a la pasarela.
       await tx.devolucionEnLinea.createMany({
@@ -149,28 +166,31 @@ export class PrismaRegistroDeCancelacionesAdapter implements RegistroDeCancelaci
 
 function aReserva(fila: Fila): ReservaParaCancelar {
   return {
+    ...(fila.solicitudInvitada && { invitada: true }),
     estado: fila.estado,
     inicio: fila.inicio,
     venceEn: fila.venceEn,
     adelanto: aMonto(fila.adelanto),
-    pagado: pagadoDeLasFilas(fila.pagos),
-    pagos: fila.pagos.map(({ metodo, monto, intentoDePagoId }) => ({
-      medio: metodo,
-      monto: aMonto(monto),
-      intentoId: intentoDePagoId,
-    })),
+    pagado: pagadoAplicableDeLasFilas(fila.pagos, fila.recortes),
+    pagos: pagosDisponiblesParaPasarela(fila.pagos),
     rangos: fila.reglaDeCancelacion.rangos,
+    turnos: fila.turnos.map(({ inicio, adelanto }) => ({
+      inicio,
+      adelanto: aMonto(adelanto),
+    })),
   };
 }
 
 function aFila(
-  reservaId: number,
-  canceladaPorId: number,
-  canceladaEn: Date,
+  fila: Pick<Fila, 'id' | 'turnos'>,
+  {
+    canceladaPorId,
+    canceladaEn,
+  }: { canceladaPorId: number; canceladaEn: Date },
   decision: DecisionDeCancelacion,
 ): Prisma.CancelacionDeReservaUncheckedCreateInput {
   return {
-    reservaId,
+    reservaId: fila.id,
     canceladaPorId,
     canceladaEn,
     minutosDeAnticipacion: decision.minutosDeAnticipacion,
@@ -183,5 +203,30 @@ function aFila(
     retenido: decision.retenido.enSoles(),
     motivo: decision.motivo,
     descripcion: decision.descripcion,
+    turnos: { create: aTurnosCancelados(fila.turnos, decision.turnos) },
   };
+}
+
+/** Lo decidido de cada turno, unido a su fila por su inicio. */
+function aTurnosCancelados(
+  filas: Fila['turnos'],
+  turnos: DecisionDeCancelacion['turnos'],
+): Prisma.CancelacionDeTurnoUncheckedCreateWithoutCancelacionInput[] {
+  const idDelTurno = new Map(
+    filas.map(({ id, inicio }) => [inicio.getTime(), id]),
+  );
+  return turnos.map((turno) => {
+    const turnoDeReservaId = idDelTurno.get(turno.inicio.getTime());
+    if (turnoDeReservaId === undefined)
+      throw new Error('La cancelación trae un turno que la reserva no tiene.');
+    return {
+      turnoDeReservaId,
+      minutosDeAnticipacion: turno.minutosDeAnticipacion,
+      desdeHoras: turno.desdeHoras,
+      porcentaje: turno.porcentaje,
+      anticipo: turno.anticipo.enSoles(),
+      devuelto: turno.devuelto.enSoles(),
+      retenido: turno.retenido.enSoles(),
+    };
+  });
 }

@@ -99,7 +99,7 @@ describe('Compensaciones', () => {
 
   it('no deja devolver más de lo pendiente ni repetir un número de operación', async () => {
     const demas = await devolver(e.enDinero, {
-      monto: '30.01',
+      monto: '30.10',
       metodo: 'EFECTIVO',
     }).expect(400);
     await devolver(e.enDinero, {
@@ -118,6 +118,38 @@ describe('Compensaciones', () => {
     );
     expect(repetido.body.errores.numeroOperacion).toBe(
       'El número de operación ya se usó en otra devolución.',
+    );
+  });
+
+  it('lo pendiente con céntimos sueltos se entrega en efectivo a 10 céntimos hacia arriba y guarda el redondeo', async () => {
+    const reserva = await e.reservaEn(80);
+    await e.pagar(reserva.id, '30.00');
+    await e.pagar(reserva.id, '7.75', 'SALDO');
+    await api()
+      .post(`/api/reservas/${reserva.codigo}/cancelacion`)
+      .set('Cookie', e.jugador)
+      .send({ forma: 'DINERO', totalADevolver: '37.75' })
+      .expect(200);
+
+    const exacto = await devolver(reserva.codigo, {
+      monto: '37.75',
+      metodo: 'EFECTIVO',
+    }).expect(400);
+    await devolver(reserva.codigo, {
+      monto: '37.80',
+      metodo: 'EFECTIVO',
+    }).expect(200);
+
+    expect(exacto.body.errores.monto).toBe(
+      'En efectivo se devuelven S/ 37.80: no hay monedas de 1 ni de 5 céntimos.',
+    );
+    const entregada = await prisma.devolucionEntregada.findFirstOrThrow({
+      where: { reservaId: reserva.id },
+    });
+    expect(entregada.monto.toFixed(2)).toBe('37.75');
+    expect(entregada.redondeo.toFixed(2)).toBe('0.05');
+    expect((await pendientes()).map(({ codigo }) => codigo)).not.toContain(
+      reserva.codigo,
     );
   });
 

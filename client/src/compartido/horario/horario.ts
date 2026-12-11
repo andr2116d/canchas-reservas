@@ -24,6 +24,8 @@ export interface VistaDelDia {
 export interface VistaDeHorario {
   inicioDeLaNoche: string;
   dias: VistaDelDia[];
+  /** La versión sobre la que se edita el siguiente guardado. */
+  version: number;
   guardadoEn: string;
   guardadoPor: string;
 }

@@ -11,8 +11,8 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
   RequerirPermiso,
-  SesionDeLaSolicitud,
-  type SesionValida,
+  PermitirTitularInvitado,
+  TitularDeLaReserva,
 } from '../../../sesiones/api-sesiones';
 import { ImagenDelQrUseCase } from '../../aplicacion/imagen-del-qr.use-case';
 import { VerificarQrUseCase } from '../../aplicacion/verificar-qr.use-case';
@@ -31,12 +31,13 @@ export class PagoConQrController {
 
   /** La imagen del QR, servida desde el server: la web no abre su CSP a la pasarela. */
   @Get()
+  @PermitirTitularInvitado()
   async qr(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<StreamableFile> {
-    const imagen = await this.imagenDelQr.ejecutar(sesion.usuarioId, codigo);
+    const imagen = await this.imagenDelQr.ejecutar(titularId, codigo);
     respuesta.set({
       'Cache-Control': 'no-store',
       'Content-Security-Policy': "default-src 'none'",
@@ -45,12 +46,13 @@ export class PagoConQrController {
   }
 
   @Post('verificacion')
+  @PermitirTitularInvitado()
   @HttpCode(200)
   @Throttle(LIMITE_DE_VERIFICACIONES)
   verificar(
     @Param('codigo') codigo: string,
-    @SesionDeLaSolicitud() sesion: SesionValida,
+    @TitularDeLaReserva() titularId: number,
   ) {
-    return this.verificarQr.deLaReserva(sesion.usuarioId, codigo);
+    return this.verificarQr.deLaReserva(titularId, codigo);
   }
 }

@@ -43,6 +43,10 @@ export interface VersionDelPlazo {
   minutos: number;
 }
 
+export interface VersionDelTope {
+  turnos: number;
+}
+
 /** El detalle de una versión: la anterior (nula en la primera) y la guardada. */
 export interface Versiones<T> {
   antes: T | null;
@@ -171,6 +175,22 @@ export function detalleDelPlazo({
 }: Versiones<VersionDelPlazo>): LineaDeDetalle[] {
   return lineasQueCambian(
     [['Minutos para pagar', (p) => `${p.minutos} min`]],
+    antes,
+    despues,
+  );
+}
+
+export function detalleDelTope({
+  antes,
+  despues,
+}: Versiones<VersionDelTope>): LineaDeDetalle[] {
+  return lineasQueCambian(
+    [
+      [
+        'Turnos seguidos',
+        (t) => (t.turnos === 1 ? '1 turno' : `${t.turnos} turnos`),
+      ],
+    ],
     antes,
     despues,
   );

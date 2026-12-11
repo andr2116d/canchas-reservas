@@ -24,7 +24,10 @@ describe('Seguridad de los datos del local', () => {
 
   const api = () => request(app.getHttpServer());
   const definir = (datos: object, cookie = administrador) =>
-    api().put('/api/datos-del-local').set('Cookie', cookie).send(datos);
+    api()
+      .put('/api/datos-del-local')
+      .set('Cookie', cookie)
+      .send({ versionLeida: null, ...datos });
 
   it('sin sesión responde 401', async () => {
     await api().get('/api/datos-del-local').expect(401);

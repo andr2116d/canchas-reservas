@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { atenderRechazo } from "@/compartido/formulario/marcar-errores-del-server";
 import { useAjustarDocumentoAlCambiarTipo } from "@/compartido/formulario/use-ajustar-documento";
+import { avisarPrimerIngreso } from "@/compartido/sesion/aviso-de-primer-ingreso";
 import { PANELES } from "@/compartido/sesion/destino-de-sesion";
 import { destinoConTurno, turnoDeLaDireccion } from "@/compartido/sesion/turno-elegido";
 import { type DatosRegistro, esquemaDeRegistro } from "../esquemas/registro.schema";
@@ -59,6 +60,7 @@ export function useRegistrarJugador(dominioCorporativo: string) {
       setErrorGeneral(undefined);
       const resultado = await registrarJugador(datos);
       if (resultado.tipo === "registrado") {
+        avisarPrimerIngreso();
         router.replace(destinoConTurno(PANELES.JUGADOR, turnoDeLaDireccion()));
         return;
       }

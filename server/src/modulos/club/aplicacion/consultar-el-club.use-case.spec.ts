@@ -2,6 +2,7 @@ import { prepararElClub as preparar } from '../../../../test/club/fabricas/club-
 import { unosDatosDelLocal } from '../../../../test/datos-del-local/fabricas/datos-del-local-validos';
 import { PorcentajeDeAdelanto } from '../../adelanto/api-adelanto';
 import { MinutosParaPagar } from '../../plazo-de-pago/api-plazo-de-pago';
+import { TopeDeTurnos } from '../../tope-de-turnos/api-tope-de-turnos';
 import { ReglaDeCancelacion } from '../../cancelacion/api-cancelacion';
 import { construirHorario } from '../../horario/api-horario';
 import { construirTarifa } from '../../tarifas/api-tarifas';
@@ -18,6 +19,7 @@ function unaTarifa(
 ) {
   return {
     ...GUARDADA,
+    id: 1,
     tarifa: construirTarifa('FUTBOL_7', {
       precioDia: '120',
       precioNoche: '150',
@@ -32,6 +34,7 @@ function unaTarifa(
 function unHorario(apertura: { lunes: string; sabado: string }) {
   return {
     ...GUARDADO,
+    id: 1,
     horario: construirHorario({
       inicioDeLaNoche: '18:00',
       dias: [
@@ -51,7 +54,7 @@ function unHorario(apertura: { lunes: string; sabado: string }) {
 }
 
 describe('Consultar lo que se muestra del club', () => {
-  it('sin nada guardado no inventa precios, horario, adelanto ni regla; el plazo y la llegada son los que rigen por defecto', async () => {
+  it('sin nada guardado no inventa precios, horario, adelanto ni regla; el plazo, la llegada y el tope son los que rigen por defecto', async () => {
     const { consultar } = preparar();
 
     await expect(consultar.ejecutar()).resolves.toEqual({
@@ -64,20 +67,34 @@ describe('Consultar lo que se muestra del club', () => {
       local: null,
       minutosParaPagar: 15,
       llegada: { minutosAntes: 30, minutosDespues: 15 },
+      turnosPorReserva: 4,
     });
+  });
+
+  it('da el tope de turnos seguidos que guardó administración', async () => {
+    const { consultar, topes } = preparar();
+    await topes.guardarSegun(() => TopeDeTurnos.restaurar(6), {
+      id: 1,
+      en: new Date(0),
+    });
+
+    expect((await consultar.ejecutar()).turnosPorReserva).toBe(6);
   });
 
   it('da el plazo para pagar y la ventana de llegada que guardó administración', async () => {
     const { consultar, plazos, ventanas } = preparar();
     plazos.versiones.push({
       ...GUARDADO,
+      id: 1,
       minutos: MinutosParaPagar.restaurar(20),
     });
-    await ventanas.guardar(
-      { minutosAntes: 20, minutosDespues: 10 },
-      1,
-      new Date(0),
-    );
+    ventanas.versiones.push({
+      minutosAntes: 20,
+      minutosDespues: 10,
+      version: 1,
+      guardadaEn: new Date(0),
+      guardadaPor: 'Valeria León',
+    });
 
     const club = await consultar.ejecutar();
 
@@ -113,6 +130,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, tarifas } = preparar();
     tarifas.versiones.push({
       ...GUARDADA,
+      id: 1,
       tarifa: construirTarifa('FUTBOL_7', {
         precioDia: '120',
         precioNoche: '150',
@@ -136,20 +154,21 @@ describe('Consultar lo que se muestra del club', () => {
     ]);
   });
 
-  it('da el adelanto de un turno de día y de uno de noche, redondeado a céntimos', async () => {
+  it('da el adelanto de un turno de día y de uno de noche, a 10 céntimos hacia abajo', async () => {
     const { consultar, tarifas, adelantos } = preparar();
     tarifas.versiones.push(
       unaTarifa({ precioDia: '80', precioNoche: '95.50' }),
     );
     adelantos.versiones.push({
       ...GUARDADO,
+      id: 1,
       porcentaje: PorcentajeDeAdelanto.crear('33'),
     });
 
     const [tarifa] = (await consultar.ejecutar()).tarifas;
 
     expect(tarifa.adelantoDia).toBe('26.40');
-    expect(tarifa.adelantoNoche).toBe('31.52');
+    expect(tarifa.adelantoNoche).toBe('31.50');
   });
 
   it('dice que la tarifa cruza la noche si algún turno del horario empieza de día y termina de noche', async () => {
@@ -176,6 +195,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, horarios } = preparar();
     horarios.versiones.push({
       ...GUARDADO,
+      id: 1,
       horario: construirHorario({
         inicioDeLaNoche: '18:00',
         dias: [
@@ -218,6 +238,7 @@ describe('Consultar lo que se muestra del club', () => {
     const { consultar, adelantos, reglas } = preparar();
     adelantos.versiones.push({
       ...GUARDADO,
+      id: 1,
       porcentaje: PorcentajeDeAdelanto.crear('50'),
     });
     reglas.versiones.push({
@@ -240,7 +261,10 @@ describe('Consultar lo que se muestra del club', () => {
 
   it('muestra los datos del local vigentes, con la dirección completa y sin su versión', async () => {
     const { consultar, definirLocal } = preparar();
-    await definirLocal.ejecutar(unosDatosDelLocal({ fijo: '044123456' }), 9);
+    await definirLocal.ejecutar(
+      { ...unosDatosDelLocal({ fijo: '044123456' }), versionLeida: null },
+      9,
+    );
 
     expect((await consultar.ejecutar()).local).toEqual({
       razonSocial: 'Inversiones La Previa S.A.C.',

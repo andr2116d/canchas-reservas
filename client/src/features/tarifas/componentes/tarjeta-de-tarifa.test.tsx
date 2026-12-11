@@ -20,6 +20,7 @@ const VIGENTE = {
   precioNoche: "100.00",
   duracionDelTurnoHoras: 3,
   ofreceTurnoCorto: false,
+  version: 4,
   guardadaEn: "2026-11-23T01:30:00.000Z",
   guardadaPor: "Valeria León",
 };
@@ -114,7 +115,7 @@ describe("TarjetaDeTarifa", () => {
   });
 
   it("guarda con la opción del turno corto y avisa que las reservas ya hechas no cambian", async () => {
-    vi.mocked(guardarTarifa).mockResolvedValue({ tipo: "guardada", cambio: true });
+    vi.mocked(guardarTarifa).mockResolvedValue({ tipo: "guardado", cambio: true, version: 5 });
     const usuario = userEvent.setup();
     mostrar();
 
@@ -123,18 +124,54 @@ describe("TarjetaDeTarifa", () => {
     await usuario.click(screen.getByRole("radio", { name: /Se ofrece como turno corto/ }));
     await usuario.click(screen.getByRole("button", { name: "Guardar tarifa de fútbol 7" }));
 
-    expect(guardarTarifa).toHaveBeenCalledWith("FUTBOL_7", {
-      precioDia: "50.00",
-      precioNoche: "120",
-      duracionDelTurno: "3",
-      ofreceTurnoCorto: true,
-    });
+    expect(guardarTarifa).toHaveBeenCalledWith(
+      "FUTBOL_7",
+      {
+        precioDia: "50.00",
+        precioNoche: "120",
+        duracionDelTurno: "3",
+        ofreceTurnoCorto: true,
+      },
+      4,
+    );
     expect(await screen.findByRole("status")).toHaveTextContent("Tarifa guardada. Rige para las reservas nuevas; las ya hechas mantienen su precio.");
     await waitFor(() => expect(navegar.refresh).toHaveBeenCalled());
   });
 
+  it("si otra persona cambió la tarifa, lo dice para todo el formulario, conserva lo escrito y reintenta sobre la versión nueva", async () => {
+    const conflicto = "La tarifa de fútbol 7 cambió mientras se editaba: ahora es de S/ 55.00 de día y S/ 100.00 de noche, con turnos de 3 h. Revísala y guarda otra vez.";
+    vi.mocked(guardarTarifa)
+      .mockResolvedValueOnce({ tipo: "cambio-mientras-se-editaba", version: 6, mensaje: conflicto, errores: {} })
+      .mockResolvedValueOnce({ tipo: "guardado", cambio: true, version: 7 });
+    const usuario = userEvent.setup();
+    mostrar();
+
+    await usuario.clear(screen.getByLabelText(/^Precio de noche/));
+    await usuario.type(screen.getByLabelText(/^Precio de noche/), "120");
+    await usuario.click(screen.getByRole("button", { name: "Guardar tarifa de fútbol 7" }));
+    expect(await screen.findByText(conflicto)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Precio de noche/)).toHaveValue("120");
+    await usuario.click(screen.getByRole("button", { name: "Guardar tarifa de fútbol 7" }));
+
+    expect(vi.mocked(guardarTarifa).mock.lastCall?.[2]).toBe(6);
+  });
+
+  it("sin tarifa guardada, la primera se guarda sobre la versión vacía", async () => {
+    vi.mocked(guardarTarifa).mockResolvedValue({ tipo: "guardado", cambio: true, version: 1 });
+    const usuario = userEvent.setup();
+    mostrar({ vigente: undefined, historial: [] });
+
+    await usuario.type(screen.getByLabelText(/^Precio de día/), "50");
+    await usuario.type(screen.getByLabelText(/^Precio de noche/), "80");
+    await usuario.click(within(duracion()).getByRole("button", { name: "Una hora más" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar tarifa de fútbol 7" }));
+
+    await waitFor(() => expect(guardarTarifa).toHaveBeenCalled());
+    expect(vi.mocked(guardarTarifa).mock.lastCall?.[2]).toBeNull();
+  });
+
   it("avisa cuando no había nada que cambiar", async () => {
-    vi.mocked(guardarTarifa).mockResolvedValue({ tipo: "guardada", cambio: false });
+    vi.mocked(guardarTarifa).mockResolvedValue({ tipo: "guardado", cambio: false, version: 4 });
     mostrar();
 
     await userEvent.click(screen.getByRole("button", { name: "Guardar tarifa de fútbol 7" }));

@@ -2,6 +2,7 @@ import { Monto } from '../../../compartido/dominio/monto.value-object';
 import {
   adquirenteDelCobro,
   contenidoDelQr,
+  descripcionDelMaterial,
   descripcionDelTurno,
   motivoDeLaNota,
   nombreDelArchivo,
@@ -42,8 +43,15 @@ describe('Comprobante', () => {
             numero: '001234567',
           },
           null,
-        ).adquirente.tipoDeDocumento,
+        ).adquirente?.tipoDeDocumento,
       ).toBe('4');
+    });
+
+    it('la boleta sin documento omite el adquirente aunque exista una cuenta', () => {
+      expect(adquirenteDelCobro(TITULAR, null, true)).toEqual({
+        tipo: 'BOLETA',
+        adquirente: null,
+      });
     });
 
     it('con factura es a la empresa, con su RUC, razón social y dirección', () => {
@@ -97,6 +105,24 @@ describe('Comprobante', () => {
     );
   });
 
+  it('el QR de una boleta sin documento conserva vacíos ambos campos del adquirente', () => {
+    expect(
+      contenidoDelQr({
+        emisorRuc: '10609940463',
+        tipo: 'BOLETA',
+        serie: 'B001',
+        numero: 12,
+        igv: Monto.crear('4.58'),
+        total: Monto.crear('30'),
+        fechaDeEmision: '2026-12-04',
+        adquirente: null,
+        valorResumen: 'aGFzaA==',
+      })
+        .split('|')
+        .slice(7, 10),
+    ).toEqual(['', '', 'aGFzaA==']);
+  });
+
   it('describe el turno con su cancha, fecha y horas en Lima y qué parte se paga', () => {
     const texto = descripcionDelTurno({
       cancha: 'Cancha 1',
@@ -116,5 +142,19 @@ describe('Comprobante', () => {
         conceptos: ['ADELANTO', 'SALDO'],
       }),
     ).toMatch(/\(adelanto y saldo\)$/);
+  });
+
+  it('describe el cobro de material con los artículos y limita a 250 caracteres', () => {
+    expect(descripcionDelMaterial(['Balón (1)', 'Conos (2)'], 'LP-ABC123')).toBe(
+      'Reposición de material deportivo: Balón (1), Conos (2) (reserva LP-ABC123)',
+    );
+    expect(descripcionDelMaterial([], 'LP-ABC123')).toBe(
+      'Reposición de material deportivo (reserva LP-ABC123)',
+    );
+    const larga = descripcionDelMaterial(
+      Array.from({ length: 20 }, (_, i) => `Artículo largo número ${i}`),
+      'LP-ABC123',
+    );
+    expect(larga.length).toBeLessThanOrEqual(250);
   });
 });

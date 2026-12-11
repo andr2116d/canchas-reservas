@@ -37,12 +37,12 @@ function motorFalso() {
   return falso;
 }
 
-async function mostrar() {
+async function mostrar(conSesionDeJugador = false) {
   vi.mocked(consultarMapa).mockResolvedValue({ tipo: "consultado", mapa: mapaDePrueba() });
   const resultado = render(
     <ProveedorDelPartido>
       <ArmaTuPartido />
-      <PlanoDelLocal canchas={CANCHAS} encabezado={<h2>El local, desde arriba.</h2>} />
+      <PlanoDelLocal canchas={CANCHAS} encabezado={<h2>El local, desde arriba.</h2>} conSesionDeJugador={conSesionDeJugador} />
     </ProveedorDelPartido>,
   );
   await screen.findByText("mañana a las 17:00");
@@ -138,7 +138,7 @@ describe("PlanoDelLocal", () => {
     expect(tarjeta).toHaveTextContent("Te sugerimos");
     expect(tarjeta).toHaveTextContent("Fútbol 5 con luz, techada, mañana 25 de 17:00 a 18:00.");
     expect(tarjeta).toHaveTextContent("S/ 60.00separas con S/ 30.00");
-    expect(within(tarjeta).getByRole("link", { name: "Reservar Cancha 1" })).toHaveAttribute("href", "/reservar?fecha=2026-11-25&tipo=FUTBOL_5&desde=17%3A00&cancha=1");
+    expect(within(tarjeta).getByRole("link", { name: "Reservar Cancha 1" })).toHaveAttribute("href", "/iniciar-sesion?cancha=1&fecha=2026-11-25&desde=17%3A00");
     expect(falso.ultimo()?.elegida).toBe(1);
   });
 
@@ -149,6 +149,16 @@ describe("PlanoDelLocal", () => {
 
     expect(screen.getByText("A las 19:00 no quedan canchas de fútbol 5 libres. Toca una para ver cuándo se libera.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Reservar Cancha/ })).not.toBeInTheDocument();
+  });
+
+  it("con sesión de jugador, lleva directo a revisar la cancha y la hora de la tarjeta", async () => {
+    await mostrar(true);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Hora siguiente" }));
+
+    const tarjeta = screen.getByRole("article", { name: "Cancha 1" });
+    expect(within(tarjeta).getByRole("link", { name: "Reservar Cancha 1" })).toHaveAttribute(
+      "href", "/inicio/reservar/confirmar?cancha=1&fecha=2026-11-25&desde=18%3A00",
+    );
   });
 
   it("la leyenda dice solo los estados que hay a esa hora, con cuántas", async () => {

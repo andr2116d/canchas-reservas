@@ -18,20 +18,17 @@ export function PasoDelContacto({ errorGeneral, alVolver }: { errorGeneral?: str
   const { formState } = useFormContext<DatosRegistro>();
 
   return (
-    <section className="flex flex-col gap-4">
-      <EncabezadoDelPaso paso={2} titulo="Contacto y acceso" explicacion="Entras con tu correo. Al celular te avisamos de tus reservas." />
-      <div className="grid gap-4 sm:grid-cols-2">
+    <section className="flex flex-col gap-2.5 sm:gap-3">
+      <EncabezadoDelPaso paso={2} titulo="Contacto y acceso" explicacion="Usa tu correo para ingresar." />
+      <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
         <CampoDeTexto nombre="celular" etiqueta="Celular" type="tel" inputMode="numeric" autoComplete="tel-national" filtrarEntrada={filtrarCelular} />
         <CampoDeTexto nombre="correo" etiqueta="Correo" type="email" autoComplete="email" spellCheck={false} maxLength={LARGOS.correo} />
       </div>
       <CampoContrasena />
-      <div className="mt-2 flex flex-col gap-1">
-        <h2 className="font-titular text-2xl leading-tight font-extrabold text-tinta">Firma tu ficha</h2>
-        <p className="text-sm text-grava">Lee lo importante y acepta para crear tu cuenta.</p>
-      </div>
+      <h2 className="font-titular text-xl leading-tight font-extrabold text-tinta sm:text-2xl">Firma tu ficha</h2>
       <AceptacionLegalDelRegistro />
       <ErrorGeneral mensaje={errorGeneral} />
-      <div className="mt-2 flex gap-3">
+      <div className="flex gap-3">
         <button type="button" onClick={alVolver} className={BOTON_SECUNDARIO}>
           Atrás
         </button>
@@ -39,7 +36,7 @@ export function PasoDelContacto({ errorGeneral, alVolver }: { errorGeneral?: str
           <TextoDeEnvio enviando={formState.isSubmitting} texto="Crear mi cuenta" textoAlEnviar="Creando tu cuenta…" />
         </button>
       </div>
-      <p className="flex items-center justify-center gap-2 text-sm text-grava">
+      <p className="flex items-center justify-center gap-2 text-xs text-grava">
         <TrazoDelRegistro nombre="candado" className="size-4" />
         Guardamos tus datos personales cifrados.
       </p>

@@ -18,7 +18,9 @@ export class BaileysDeWhatsappAdapter implements EnviadorDeWhatsapp {
   ) {}
 
   async enviar(mensaje: WhatsappPorEnviar): Promise<{ codigo: string }> {
-    const texto = textoDelWhatsapp(mensaje, this.urlPublica);
+    const texto = mensaje.autenticacion
+      ? `El código de La Previa es ${mensaje.parametros[0]}. Vence en 10 minutos. No lo compartas.`
+      : textoDelWhatsapp(mensaje, this.urlPublica);
     return { codigo: await this.conexion.enviarTexto(mensaje.para, texto) };
   }
 }

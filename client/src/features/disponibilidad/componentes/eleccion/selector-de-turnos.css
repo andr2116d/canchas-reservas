@@ -1,0 +1,135 @@
+/* Selector de duración en vidrio oscuro: cápsula con botones hasta 6 turnos o contador compacto. */
+.selector-de-turnos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 1.1rem;
+  padding: 0.25rem;
+  background: rgb(0 0 0 / 0.23);
+}
+
+.selector-de-turnos__opcion,
+.selector-de-turnos__paso {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-tiza);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.selector-de-turnos__opcion strong {
+  line-height: 1.1;
+}
+
+.selector-de-turnos__opcion span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.selector-de-turnos__opcion[aria-pressed="true"] {
+  background: var(--color-papel);
+  color: var(--color-cancha);
+}
+
+.selector-de-turnos__opcion:disabled,
+.selector-de-turnos__paso:disabled {
+  opacity: 0.38;
+}
+
+@media (hover: hover) {
+  .selector-de-turnos__opcion:hover:not(:disabled, [aria-pressed="true"]),
+  .selector-de-turnos__paso:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.13);
+  }
+}
+
+.selector-de-turnos__opcion:focus-visible,
+.selector-de-turnos__paso:focus-visible {
+  outline: 3px solid var(--color-capitan);
+  outline-offset: 2px;
+}
+
+.selector-de-turnos--contador {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.selector-de-turnos__paso {
+  min-width: 2.75rem;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.selector-de-turnos__valor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 6rem;
+  padding-inline: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-papel);
+  text-align: center;
+}
+
+.selector-de-turnos__valor strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.selector-de-turnos__valor span {
+  font-size: 0.7rem;
+  color: var(--color-tiza);
+  opacity: 0.78;
+}
+
+/* En la barra de canchas: compacto, alineado con el botón de volver y el horario. */
+.selector-de-turnos--compacto {
+  border: 1px solid rgb(244 246 239 / 0.22);
+  border-radius: 0.9rem;
+  padding: 0.2rem;
+  background: var(--color-cancha);
+}
+
+.selector-de-turnos--compacto .selector-de-turnos__opcion,
+.selector-de-turnos--compacto .selector-de-turnos__paso {
+  min-width: 2.55rem;
+  min-height: 2.35rem;
+  border-radius: 0.68rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+@media (min-width: 768px) {
+  .eleccion-del-turno__retorno .selector-de-turnos {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .controles-de-la-eleccion .selector-de-turnos:not(.selector-de-turnos--contador) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr));
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selector-de-turnos__opcion,
+  .selector-de-turnos__paso {
+    transition: none;
+  }
+}

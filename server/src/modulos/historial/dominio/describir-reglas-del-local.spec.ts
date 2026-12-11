@@ -186,3 +186,21 @@ describe('describirRegistro de las reglas del local', () => {
     });
   });
 });
+
+describe('describirRegistro del tope de turnos', () => {
+  it('se nombra como el tope y compara los turnos de antes y después', () => {
+    expect(
+      describirRegistro({
+        categoria: 'TOPE_DE_TURNOS',
+        accion: 'EDICION',
+        sujeto: null,
+        detalle: { antes: { turnos: 4 }, despues: { turnos: 1 } },
+      }),
+    ).toEqual({
+      sujeto: 'Turnos seguidos por reserva',
+      detalle: [
+        { campo: 'Turnos seguidos', antes: '4 turnos', despues: '1 turno' },
+      ],
+    });
+  });
+});

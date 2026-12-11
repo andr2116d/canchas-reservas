@@ -9,6 +9,7 @@ interface MaterialDevuelto {
   precioPorUnidad: Monto;
 }
 
+/** Lo que se cobra por el material perdido o roto, línea por línea y en total. */
 export function calcularCargoPorMaterial(
   material: readonly MaterialDevuelto[],
 ) {
@@ -33,9 +34,10 @@ export function calcularCargoPorMaterial(
       return {
         unidadesConCargo,
         precioPorUnidad,
+        // Un precio guardado con céntimos sueltos se cobra a 10 céntimos hacia abajo.
         subtotal: Monto.desdeCentimos(
           unidadesConCargo * precioPorUnidad.centimos,
-        ),
+        ).haciaAbajo(),
       };
     },
   );

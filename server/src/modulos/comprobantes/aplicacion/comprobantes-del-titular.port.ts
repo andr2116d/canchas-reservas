@@ -24,7 +24,7 @@ export interface ComprobanteDeLaReserva {
 export interface ComprobanteParaImprimir extends ComprobanteDeLaReserva {
   fechaDeEmision: string;
   datosDelLocalId: number;
-  adquirente: Adquirente;
+  adquirente: Adquirente | null;
   descripcion: string;
   valorDeVenta: Monto;
   igv: Monto;
@@ -38,14 +38,19 @@ export interface ComprobanteParaImprimir extends ComprobanteDeLaReserva {
   } | null;
 }
 
-/** Los comprobantes de una reserva, solo para su titular. Ajena o inexistente: 404. */
+/** Los comprobantes de una reserva: por titular (web) o por código (recepción/administración). */
 export interface ComprobantesDelTitular {
   deLaReserva(
     titularId: number,
     codigo: string,
   ): Promise<ComprobanteDeLaReserva[]>;
+  deLaReservaPorCodigo(codigo: string): Promise<ComprobanteDeLaReserva[]>;
   paraImprimir(
     titularId: number,
+    codigo: string,
+    id: number,
+  ): Promise<ComprobanteParaImprimir>;
+  paraImprimirPorCodigo(
     codigo: string,
     id: number,
   ): Promise<ComprobanteParaImprimir>;

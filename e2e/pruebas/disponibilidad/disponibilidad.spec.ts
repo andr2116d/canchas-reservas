@@ -37,15 +37,24 @@ test.beforeAll(async ({ browser }) => {
 
 /** Abre «Reservar» mañana a esa hora. */
 const abrirManana = (pagina: Page, desde: string) => abrirLaHora(pagina, MANANA, desde);
+const cambiarHorario = (pagina: Page) => pagina.getByRole("button", { name: "Cambiar horario" });
 
 test("cualquiera, sin iniciar sesión, elige una fecha y ve las canchas activas con los turnos del día", async ({ page }) => {
-  await abrirManana(page, "19:30");
+  await page.goto(`/reservar?fecha=${MANANA}&tipo=FUTBOL_5`);
+  await expect(horaDeInicio(page, "22:30")).toBeVisible();
+  await expect(horaDeInicio(page, "00:30")).toBeVisible();
+  await expect(tuTurno(page)).toHaveCount(0);
+  await horaDeInicio(page, "19:30").click();
 
   await expect(cancha(page, "Disp Uno", "19:30")).toHaveAccessibleName("Disp Uno, libre");
   await expect(cancha(page, "Disp Dos", "19:30")).toHaveAccessibleName("Disp Dos, sin luz");
-  // Todas las horas del día van en la misma cinta, de día y de noche.
-  await expect(horaDeInicio(page, "22:30")).toBeVisible();
-  await expect(horaDeInicio(page, "00:30")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Elige la cancha" })).toBeFocused();
+  await expect(horaDeInicio(page, "19:30")).toHaveCount(0);
+  await cambiarHorario(page).click();
+  await expect(horaDeInicio(page, "19:30")).toHaveAttribute("aria-pressed", "true");
+  await horaDeInicio(page, "12:30").click();
+  await expect(canchasALaHora(page, "12:30")).toBeVisible();
+  await expect(tuTurno(page)).toContainText("12:30–13:30");
 });
 
 test("cada turno se ve libre, pendiente, ocupado o en mantenimiento, sin decir de quién ni por qué", async ({ page }) => {
@@ -59,7 +68,9 @@ test("cada turno se ve libre, pendiente, ocupado o en mantenimiento, sin decir d
 test("cada turno libre muestra su precio y el adelanto mínimo", async ({ page }) => {
   await abrirManana(page, "19:30");
 
+  await cambiarHorario(page).click();
   await expect(horaDeInicio(page, "19:30")).toHaveAccessibleName(/· S\/ 80\.00 ·/);
+  await horaDeInicio(page, "19:30").click();
   await elegirCancha(page, "Disp Uno", "19:30");
   await expect(tuTurno(page)).toContainText("S/ 80.00 precio final, con IGV");
   await expect(tuTurno(page)).toContainText("Separas con S/ 40.00");
@@ -69,12 +80,14 @@ test("no muestra canchas desactivadas ni turnos fuera del horario", async ({ pag
   await abrirManana(page, "08:30");
 
   await expect(canchasALaHora(page, "08:30").getByRole("button", { name: /^Disp Apagada/ })).toHaveCount(0);
+  await cambiarHorario(page).click();
+  await expect(horaDeInicio(page, "08:30")).toBeVisible();
   await expect(horaDeInicio(page, "00:00")).toHaveCount(0);
   await expect(horaDeInicio(page, "23:30")).toHaveCount(0);
 });
 
 test("un tipo de cancha sin tarifa no deja elegir sus turnos y dice por qué", async ({ page }) => {
-  await abrirManana(page, "08:30");
+  await page.goto(`/reservar?fecha=${MANANA}&tipo=FUTBOL_5`);
 
   await page.getByRole("button", { name: /^Fútbol 7,/ }).click();
 
@@ -82,8 +95,11 @@ test("un tipo de cancha sin tarifa no deja elegir sus turnos y dice por qué", a
 });
 
 test("no deja elegir turnos que ya empezaron ni fechas anteriores a hoy", async ({ page }) => {
-  const minutosEnLima = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "numeric", hourCycle: "h23" }).format(new Date())) * 60;
+  const [hora, minuto] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date()).split(":").map(Number);
+  const minutosEnLima = hora * 60 + minuto;
   test.skip(minutosEnLima < 60, "Antes de la 1:00 todavía no empezó ningún turno del día.");
+  test.skip(minutosEnLima >= 22 * 60 + 30, "Desde las 22:30 ya empezaron todos los turnos del día y no quedan horas.");
   await page.goto("/reservar");
 
   await expect(page.getByText(/^Ya (empezó 1 turno|empezaron \d+ turnos) de hoy\.$/)).toBeVisible({ timeout: 15_000 });
@@ -122,7 +138,13 @@ test("en el celular se ve y se usa sin salirse de la pantalla", async ({ page, i
   expect(ancho).toBeLessThanOrEqual(visible);
   await elegirCancha(page, "Disp Uno", "12:30");
   await expect(tuTurno(page)).toBeInViewport();
-  await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toBeInViewport();
+  const ingresar = tuTurno(page).getByRole("link", { name: "Ingresar para reservar" });
+  const crear = tuTurno(page).getByRole("link", { name: "Crear cuenta", exact: true });
+  await expect(ingresar).toBeInViewport();
+  await expect(crear).toBeInViewport();
+  const [primario, secundario] = await Promise.all([ingresar.boundingBox(), crear.boundingBox()]);
+  expect(primario?.y).toBe(secundario?.y);
+  expect(primario?.height).toBe(secundario?.height);
 });
 
 test("el jugador ve los turnos dentro de la misma web, con su cuenta en la barra", async ({ page }) => {
@@ -138,7 +160,72 @@ test("el jugador ve los turnos dentro de la misma web, con su cuenta en la barra
   await expect(tuTurno(page).getByRole("link", { name: "Ingresar para reservar" })).toHaveCount(0);
 });
 
-test("el panel de la foto y el plano del local se mueven juntos y una cancha libre se reserva desde su tarjeta", async ({ page }) => {
+/** Usa la hora de la página principal y comprueba la selección que muestra el paso 1. */
+async function pasarDesdeArmaTuPartido(pagina: Page, fecha: string, desde: string) {
+  const panel = pagina.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(fecha) }).click();
+  await panel.getByRole("button", { name: /^De día/ }).click();
+  await panel.getByRole("button", { name: new RegExp(`^${desde}, \\d+ libres?$`) }).click();
+  await panel.getByRole("link", { name: "Elegir cancha" }).click();
+
+  await expect(pagina).toHaveURL(new RegExp(`/reservar\\?fecha=${fecha}&tipo=FUTBOL_5&desde=${encodeURIComponent(desde)}`));
+  await expect(canchasALaHora(pagina, desde)).toBeVisible();
+  await expect(cambiarHorario(pagina)).toBeVisible();
+  await expect(horaDeInicio(pagina, desde)).toHaveCount(0);
+}
+
+async function cambiarLaHora(pagina: Page, fecha: string, anterior: string, nueva: string) {
+  await cambiarHorario(pagina).click();
+  await expect(pagina.getByRole("group", { name: "Fecha" }).getByRole("button", { name: diaLargo(fecha) })).toHaveAttribute("aria-pressed", "true");
+  await expect(horaDeInicio(pagina, anterior)).toHaveAttribute("aria-pressed", "true");
+  await horaDeInicio(pagina, nueva).click();
+  await expect(canchasALaHora(pagina, nueva)).toBeVisible();
+}
+
+test("Arma tu partido conserva el día y la hora al volver a una página de reservas ya visitada", async ({ page }) => {
+  await page.goto("/");
+  await pasarDesdeArmaTuPartido(page, MANANA, "11:30");
+  await cambiarLaHora(page, MANANA, "11:30", "13:30");
+  const inicio = page.getByRole("banner").getByRole("link", { name: /La Previa/ }).first();
+
+  await inicio.click();
+  await pasarDesdeArmaTuPartido(page, fechaDeLima(2), "12:30");
+  await cambiarLaHora(page, fechaDeLima(2), "12:30", "14:30");
+  await inicio.click();
+  await pasarDesdeArmaTuPartido(page, fechaDeLima(2), "12:30");
+});
+
+test("Arma tu partido espera los horarios del nuevo día antes de dejar avanzar", async ({ page }) => {
+  const nuevoDia = fechaDeLima(2);
+  const dejarPasar = Promise.withResolvers<void>();
+  await page.route(`**/api/disponibilidad?fecha=${nuevoDia}`, async (ruta) => {
+    await dejarPasar.promise;
+    await ruta.continue();
+  });
+  try {
+    await page.goto("/");
+    const panel = page.getByRole("form", { name: "Arma tu partido" });
+    const dias = panel.getByRole("group", { name: "Día" });
+    await dias.getByRole("button", { name: diaLargo(MANANA) }).click();
+    await panel.getByRole("button", { name: /^De día/ }).click();
+    const hora = panel.getByRole("button", { name: /^11:30, \d+ libres?$/ });
+    await expect(hora).toBeEnabled();
+
+    const dia = dias.getByRole("button", { name: diaLargo(nuevoDia) });
+    await dia.click();
+    await expect(dia).toHaveAttribute("aria-pressed", "true");
+    await expect(hora).toBeDisabled();
+    await expect(panel.getByRole("link", { name: "Elegir cancha" })).toHaveCount(0);
+  } finally {
+    dejarPasar.resolve();
+  }
+  await pasarDesdeArmaTuPartido(page, nuevoDia, "11:30");
+});
+
+test("sin sesión, la tarjeta abre el ingreso sobre la página principal y lleva al mismo turno al entrar", async ({ page, browser }) => {
+  const contexto = await browser.newContext();
+  const jugador = await registrarPorApi(contexto.request);
+  await contexto.close();
   await page.goto("/");
   const panel = page.getByRole("form", { name: "Arma tu partido" });
   await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
@@ -150,8 +237,39 @@ test("el panel de la foto y el plano del local se mueven juntos y una cancha lib
   await plano.getByRole("button", { name: "Disp Uno: libre a las 20:30" }).click();
   await page.getByRole("article", { name: "Disp Uno" }).getByRole("link", { name: "Reservar Disp Uno" }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/reservar\\?fecha=${MANANA}&tipo=FUTBOL_5&desde=20%3A30&cancha=\\d+`));
-  await expect(tuTurno(page)).toContainText("Disp Uno");
+  const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
+  await expect(ventana).toBeVisible();
+  await expect(page.getByRole("heading", { name: "El local, desde arriba." })).toBeAttached();
+  await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
+  await ventana.getByLabel("Correo").fill(jugador.correo);
+  await ventana.getByLabel("Contraseña", { exact: true }).fill(jugador.contrasena);
+  await ventana.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("button", { name: "Separar Disp Uno · 20:30–21:30" })).toBeVisible({ timeout: 20_000 });
+});
+
+test("con sesión, la tarjeta abre el paso 2 y volver deja la misma cancha libre y elegida", async ({ page, browser }) => {
+  await registrarPorApi(page.request);
+  await page.goto("/");
+  const panel = page.getByRole("form", { name: "Arma tu partido" });
+  await panel.getByRole("group", { name: "Día" }).getByRole("button", { name: diaLargo(MANANA) }).click();
+  await panel.getByRole("button", { name: /^De día/ }).click();
+  await panel.getByRole("button", { name: /^11:30, \d+ libres?$/ }).click();
+  await page.getByRole("button", { name: "Disp Dos, solo de día: libre a las 11:30" }).click();
+  await page.getByRole("article", { name: "Disp Dos" }).getByRole("link", { name: "Reservar Disp Dos" }).click();
+
+  await expect(page.getByRole("heading", { name: "Tu pase al partido" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Separar Disp Dos · 11:30–12:30" })).toBeVisible();
+  const visitante = await browser.newPage();
+  await abrirManana(visitante, "11:30");
+  await expect(cancha(visitante, "Disp Dos", "11:30")).toHaveAccessibleName("Disp Dos, libre");
+  await visitante.close();
+
+  await page.getByRole("link", { name: /Cambiar turno/ }).click();
+  await expect(page).toHaveURL(`/reservar?fecha=${MANANA}&tipo=FUTBOL_5&desde=11%3A30&cancha=${canchas["Disp Dos"]}`);
+  await expect(cancha(page, "Disp Dos", "11:30")).toHaveAttribute("aria-pressed", "true");
+  await expect(tuTurno(page).getByRole("link", { name: "Reservar Disp Dos · 11:30–12:30" })).toBeVisible();
+  await cambiarLaHora(page, MANANA, "11:30", "11:30");
+  await expect(cancha(page, "Disp Dos", "11:30")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("las flechas del plano cambian la hora también en el panel", async ({ page }) => {

@@ -4,6 +4,7 @@ import { RELOJ } from '../../../src/compartido/aplicacion/reloj.port';
 import { sumarAFecha } from '../../../src/compartido/dominio/momento-en-lima';
 import type { PrismaService } from '../../../src/compartido/infraestructura/prisma/prisma.service';
 import { crearAppDePrueba } from '../../compartido/soporte/crear-app-de-prueba';
+import { subirEvidenciaDePrueba } from '../../compartido/soporte/evidencia-de-prueba';
 import { limpiarTablas } from '../../compartido/soporte/limpiar-tablas';
 import { sesionDeRecepcionista } from '../../compartido/soporte/sesiones-de-prueba';
 import { enLima } from '../fabricas/local-de-reservas';
@@ -19,24 +20,17 @@ describe('Check-in de reserva', () => {
   let titularId: number;
 
   const api = () => request(app.getHttpServer());
+  const nuevaEvidencia = async () => (await subirEvidenciaDePrueba(app, recepcion)).id;
   const cobrar = (codigo: string, pago: object = {}, cookie = recepcion) =>
-    api()
-      .post(`/api/recepcion/reservas/${codigo}/check-in`)
-      .set('Cookie', cookie)
-      .send(pago);
+    api().post(`/api/recepcion/reservas/${codigo}/check-in`).set('Cookie', cookie).send(pago);
   const consultar = (codigo: string) =>
-    api()
-      .get(`/api/recepcion/reservas/${codigo}/check-in`)
-      .set('Cookie', recepcion);
+    api().get(`/api/recepcion/reservas/${codigo}/check-in`).set('Cookie', recepcion);
   const regla = (datos: object, cookie = local.administrador) =>
-    api().put('/api/ventana-de-llegada').set('Cookie', cookie).send(datos);
+    api().put('/api/ventana-de-llegada').set('Cookie', cookie).send({ ...datos, versionLeida: null });
   const agenda = (cookie = recepcion) =>
     api().get('/api/agenda').set('Cookie', cookie).query({ fecha }).expect(200);
   const fila = (codigo: string) =>
-    prisma.reserva.findUniqueOrThrow({
-      where: { codigo },
-      include: { pagos: true },
-    });
+    prisma.reserva.findUniqueOrThrow({ where: { codigo }, include: { pagos: true } });
   const ahora = (hora: string) => {
     momento = enLima(fecha, hora);
   };
@@ -123,6 +117,7 @@ describe('Check-in de reserva', () => {
     expect(antes.body.titular).toEqual({
       id: titularId,
       identidadValidada: false,
+      tieneDocumento: true,
     });
     expect(despues.body).toMatchObject({
       tipo: 'ya-realizado',
@@ -151,11 +146,12 @@ describe('Check-in de reserva', () => {
     );
   });
 
-  it('cobra el saldo exacto sobre el precio guardado y deja un registro importante', async () => {
+  it('cobra el saldo sobre el precio guardado y deja un registro importante', async () => {
     const codigo = await reservar({
       monto: '50.25',
       metodo: 'PLIN',
-      numeroOperacion: 'A9817',
+      numeroOperacion: 'PLIN9817',
+      evidenciaId: await nuevaEvidencia(),
     });
     await local.guardar('put', '/api/tarifas/FUTBOL_5', {
       precioDia: '65',
@@ -169,15 +165,12 @@ describe('Check-in de reserva', () => {
       pagado: '50.25',
       saldo: '29.75',
     });
-    expect(
-      (await cobrar(codigo, { metodo: 'EFECTIVO', monto: '0' }).expect(400))
-        .body.errores.monto,
-    ).toContain('29.75');
-    expect(
-      (await cobrar(codigo, { metodo: 'EFECTIVO', monto: '60' }).expect(400))
-        .body.errores.monto,
-    ).toContain('Corrige');
-    await cobrar(codigo, { metodo: 'EFECTIVO', monto: '29.75' }).expect(200);
+    const rechazo = async (monto: string) =>
+      (await cobrar(codigo, { metodo: 'EFECTIVO', monto }).expect(400)).body
+        .errores.monto as string;
+    expect(await rechazo('0')).toContain('29.75');
+    expect(await rechazo('60')).toContain('Corrige');
+    await cobrar(codigo, { metodo: 'EFECTIVO', monto: '29.70' }).expect(200);
     const guardada = await fila(codigo);
     const saldo = guardada.pagos.find((pago) => pago.concepto === 'SALDO');
     expect(guardada).toMatchObject({
@@ -190,7 +183,9 @@ describe('Check-in de reserva', () => {
       numeroOperacion: null,
       registradoEn: guardada.checkInEn,
     });
+    // Cuenta el saldo completo; en la caja entraron 29.70 y 5 céntimos son redondeo a favor.
     expect(saldo?.monto.toFixed(2)).toBe('29.75');
+    expect(saldo?.redondeo.toFixed(2)).toBe('0.05');
     const historial = await api()
       .get('/api/historial')
       .set('Cookie', local.administrador)
@@ -205,19 +200,19 @@ describe('Check-in de reserva', () => {
     const pagada = await reservar({
       monto: '80.00',
       metodo: 'YAPE',
-      numeroOperacion: 'PAGADO100',
+      numeroOperacion: '10020030',
+      evidenciaId: await nuevaEvidencia(),
     });
     const otra = await reservar(undefined, local.canchas[1].id);
     ahora('18:40');
     await cobrar(pagada).expect(200);
-    expect((await fila(pagada)).pagos.map(({ concepto }) => concepto)).toEqual([
-      'ADELANTO',
-    ]);
+    expect((await fila(pagada)).pagos.map(({ concepto }) => concepto)).toEqual(['ADELANTO']);
     await cobrar(otra, { monto: '40.00', metodo: 'PLIN' }).expect(400);
     await cobrar(otra, {
       monto: '40.00',
       metodo: 'PLIN',
-      numeroOperacion: 'pagado100',
+      numeroOperacion: '10020030',
+      evidenciaId: await nuevaEvidencia(),
     }).expect(409);
     expect(await fila(otra)).toMatchObject({
       estado: 'CONFIRMADA',
@@ -233,7 +228,8 @@ describe('Check-in de reserva', () => {
     const pago = {
       monto: '40.00',
       metodo: 'PLIN',
-      numeroOperacion: 'SALDO150',
+      numeroOperacion: 'SALDO1500',
+      evidenciaId: await nuevaEvidencia(),
     };
     const [a, b] = await Promise.all([
       cobrar(codigo, pago).expect(200),

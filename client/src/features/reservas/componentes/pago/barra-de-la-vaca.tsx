@@ -10,11 +10,11 @@ import { NOMBRE_DEL_MEDIO } from "./nombre-del-medio";
  */
 export function BarraDeLaVaca({ partes, falta }: { partes: ParteDelPlan[]; falta: string }) {
   const total = aCentimos(falta);
-  if (total <= 0 || partes.length === 0) return null;
+  if (total <= 0) return null;
   return (
     <div aria-hidden="true" className="barra-de-la-vaca">
       {partes.map(({ medio, monto }) => {
-        const parte = Math.max(0, Math.min(total, aCentimos(monto) || 0));
+        const parte = aCentimos(monto);
         const nombre = NOMBRE_DEL_MEDIO[medio];
         return (
           <span key={medio} data-medio={medio} style={{ "--parte": parte / total } as CSSProperties}>

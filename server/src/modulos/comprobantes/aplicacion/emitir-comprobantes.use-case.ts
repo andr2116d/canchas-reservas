@@ -18,6 +18,7 @@ import type {
   ComprobanteNuevo,
   Comprobantes,
   DevolucionSinNota,
+  OrigenDeDevolucionPresencial,
   RespuestaGuardada,
 } from './comprobantes.port';
 import type {
@@ -85,6 +86,34 @@ export class EmitirComprobantesUseCase {
     return cobros.length + devoluciones.length;
   }
 
+  /** Firma al instante el comprobante de un cobro presencial para poder imprimirlo de inmediato. */
+  async emitirDePago(pagoId: number): Promise<boolean> {
+    const emisor = await this.d.emisor.vigente();
+    if (!emisor) return false;
+    const cobro =
+      await this.d.comprobantes.pagoPresencialSinComprobante(pagoId);
+    if (!cobro) return false;
+    await this.emitirDelCobro(cobro, emisor);
+    return true;
+  }
+
+  /** Firma al instante la nota de crédito de una devolución presencial. */
+  async emitirDeDevolucion(
+    origen: OrigenDeDevolucionPresencial,
+  ): Promise<boolean> {
+    const emisor = await this.d.emisor.vigente();
+    if (!emisor) return false;
+    let emitidas = 0;
+    while (emitidas < POR_VUELTA) {
+      const devolucion =
+        await this.d.comprobantes.devolucionPresencialSinNota(origen);
+      if (!devolucion) break;
+      await this.emitirNota(devolucion, emisor);
+      emitidas++;
+    }
+    return emitidas > 0;
+  }
+
   private momento() {
     const ahora = this.d.reloj.ahora();
     const segundos = String(ahora.getUTCSeconds()).padStart(2, '0');
@@ -129,23 +158,27 @@ export class EmitirComprobantesUseCase {
     const { tipo, adquirente } = adquirenteDelCobro(
       cobro.titular,
       cobro.factura,
+      cobro.boletaSinDocumento,
     );
     const nuevo = {
       tipo,
       serie: serieDe(tipo),
       reservaId: cobro.reservaId,
       intentoDePagoId: cobro.intentoId,
+      pagoId: cobro.pagoId ?? null,
       devolucionEnLineaId: null,
+      devolucionEntregadaId: null,
+      devolucionDeRecorteId: null,
       referenciaId: null,
       motivoDeLaNota: null,
       adquirente,
-      descripcion: descripcionDelTurno(cobro),
+      descripcion: cobro.descripcionPropia ?? descripcionDelTurno(cobro),
       desglose: desglosarIgv(cobro.monto),
     };
     return this.emitir(nuevo, emisor, null);
   }
 
-  private emitirNota(
+  private async emitirNota(
     devolucion: DevolucionSinNota,
     emisor: Emisor & { version: number },
   ) {
@@ -156,7 +189,10 @@ export class EmitirComprobantesUseCase {
       serie: serieDe('NOTA_DE_CREDITO', modifica.tipo),
       reservaId: devolucion.reservaId,
       intentoDePagoId: null,
+      pagoId: null,
       devolucionEnLineaId: devolucion.devolucionId,
+      devolucionEntregadaId: devolucion.devolucionEntregadaId ?? null,
+      devolucionDeRecorteId: devolucion.devolucionDeRecorteId ?? null,
       referenciaId: modifica.id,
       motivoDeLaNota: motivo,
       adquirente: modifica.adquirente,
@@ -170,9 +206,14 @@ export class EmitirComprobantesUseCase {
         numero: modifica.numero,
       },
       motivo,
-      sustento: SUSTENTO,
+      sustento: devolucion.sustento ?? SUSTENTO,
     };
-    return this.emitir(nuevo, emisor, nota);
+    const version = modifica.datosDelLocalId ?? emisor.version;
+    const original =
+      version === emisor.version
+        ? emisor
+        : await this.d.emisor.deLaVersion(version);
+    if (original) await this.emitir(nuevo, { ...original, version }, nota);
   }
 
   private async enviarPendientes(): Promise<void> {

@@ -2,6 +2,7 @@
 
 import type { ChangeEvent, ClipboardEvent, InputHTMLAttributes, ReactNode } from "react";
 import { useFormContext, type UseFormRegisterReturn } from "react-hook-form";
+import { EntradaDeContrasena } from "./entrada-de-contrasena";
 import { EtiquetaDeCampo } from "./etiqueta-de-campo";
 
 export interface CampoDeTextoProps
@@ -124,6 +125,7 @@ export function CampoDeTexto({
   const idAyuda = `${id}-ayuda`;
   const idError = `${id}-error`;
   const descripcion = [ayuda && idAyuda, error && idError].filter(Boolean).join(" ");
+  const Entrada = entrada.type === "password" ? EntradaDeContrasena : "input";
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -132,7 +134,7 @@ export function CampoDeTexto({
       </EtiquetaDeCampo>
       <div className="relative">
         {prefijo && <TextoFijo texto={prefijo} lado="inicio" destacado={destacado} />}
-        <input
+        <Entrada
           id={id}
           required={!opcional}
           aria-invalid={Boolean(error)}

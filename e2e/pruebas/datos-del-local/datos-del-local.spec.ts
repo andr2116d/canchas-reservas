@@ -4,6 +4,7 @@ import { registrarPorApi } from "../../soporte/jugador-de-prueba";
 import { registrarHojaPorApi } from "../../soporte/libro-de-prueba";
 import { entrarComoRecepcion } from "../../soporte/recepcionistas-de-prueba";
 import { entrarComoAdministrador } from "../../soporte/sesiones-de-prueba";
+import { guardarRegla } from "../../soporte/reglas-de-prueba";
 
 // Los datos del local son uno para todo el local y sus versiones no se borran: se alterna entre
 // dos variantes para provocar un cambio y se asegura la vigente con un guardado idempotente.
@@ -21,7 +22,7 @@ const VARIANTE_B = { ...VARIANTE_A, razonSocial: "La Previa E.I.R.L.", ruc: "104
 const DIRECCION_COMPLETA = "Av. América Sur 1234, Víctor Larco Herrera, Trujillo, La Libertad";
 
 async function guardarPorApi(pagina: Page, datos: object) {
-  const respuesta = await pagina.request.put("/api/datos-del-local", { data: datos });
+  const respuesta = await guardarRegla(pagina.request, "/api/datos-del-local", datos);
   expect(respuesta.status()).toBe(200);
 }
 

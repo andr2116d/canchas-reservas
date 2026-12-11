@@ -8,6 +8,7 @@ export function resumenDePrueba(cambios: Partial<ResumenDeReserva> = {}): Resume
     desde: "19:00",
     hasta: "20:00",
     inicio: "2026-11-29T00:00:00.000Z",
+    turnos: [{ desde: "19:00", hasta: "20:00", precio: "80.00", adelanto: "40.00" }],
     precio: "80.00",
     adelanto: "40.00",
     porcentajeDeAdelanto: 50,

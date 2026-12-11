@@ -35,18 +35,19 @@ export class VerComprobantesUseCase {
     }));
   }
 
-  async descargar(
-    titularId: number,
-    codigo: string,
-    id: number,
+  async deLaReservaParaPersonal(codigo: string) {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    const lista = await this.comprobantes.deLaReservaPorCodigo(codigo);
+    return lista.map(({ total, ...comprobante }) => ({
+      ...comprobante,
+      total: total.enSoles(),
+    }));
+  }
+
+  private async construirArchivo(
+    comprobante: Awaited<ReturnType<ComprobantesDelTitular['paraImprimir']>>,
     formato: 'pdf' | 'xml',
   ): Promise<ArchivoDelComprobante> {
-    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
-    const comprobante = await this.comprobantes.paraImprimir(
-      titularId,
-      codigo,
-      id,
-    );
     const emisor = await this.emisor.deLaVersion(comprobante.datosDelLocalId);
     if (!emisor) throw new NoEncontradoError('Este comprobante no existe.');
     const nombre = nombreDelArchivo(
@@ -66,5 +67,33 @@ export class VerComprobantesUseCase {
       tipo: 'application/pdf',
       contenido: await this.imprimir(comprobante, emisor, this.entorno),
     };
+  }
+
+  async descargar(
+    titularId: number,
+    codigo: string,
+    id: number,
+    formato: 'pdf' | 'xml',
+  ): Promise<ArchivoDelComprobante> {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    const comprobante = await this.comprobantes.paraImprimir(
+      titularId,
+      codigo,
+      id,
+    );
+    return this.construirArchivo(comprobante, formato);
+  }
+
+  async descargarParaPersonal(
+    codigo: string,
+    id: number,
+    formato: 'pdf' | 'xml',
+  ): Promise<ArchivoDelComprobante> {
+    if (!esCodigoDeReserva(codigo)) throw new ReservaNoEncontradaError();
+    const comprobante = await this.comprobantes.paraImprimirPorCodigo(
+      codigo,
+      id,
+    );
+    return this.construirArchivo(comprobante, formato);
   }
 }

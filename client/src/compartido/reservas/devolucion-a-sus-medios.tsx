@@ -1,6 +1,6 @@
 import { enSoles } from "@/compartido/ui/textos-del-local";
-import type { FormaDeDevolucion, LineaASuMedio, PrevisionDeCancelacion } from "./cancelacion";
-import { formasDelResto, quedaUnResto } from "./eleccion-de-devolucion";
+import type { FormaDeDevolucion, LineaASuMedio } from "./cancelacion";
+import { formasDelResto, type OpcionesDeMedios, quedaUnResto } from "./eleccion-de-devolucion";
 
 export type Voz = "jugador" | "personal";
 
@@ -37,13 +37,13 @@ export function LineasASusMedios({ lineas }: { lineas: LineaASuMedio[] }) {
 }
 
 /** Lo pagado con QR se nombra siempre, porque nunca vuelve al QR. */
-function loQueNoVuelve(prevision: PrevisionDeCancelacion): string {
+function loQueNoVuelve(prevision: OpcionesDeMedios): string {
   const conQr = (prevision.aSusMedios ?? []).some(({ medio, vuelveSolo }) => medio === "BILLETERA" && !vuelveSolo);
   return conQr ? "lo pagado con QR" : "lo que no vuelve solo";
 }
 
 interface RestoProps {
-  prevision: PrevisionDeCancelacion;
+  prevision: OpcionesDeMedios;
   restoEn?: FormaDeDevolucion;
   alElegir: (restoEn: FormaDeDevolucion) => void;
   voz: Voz;

@@ -22,8 +22,33 @@ describe('crearPasarelaDePagos', () => {
     expect(pasarela.credenciales).toEqual({
       llavePublica: 'pk_test_publica',
       rsa: { id: 'rsa-front', llavePublica: 'PEM' },
+      formulario: 'PROPIO',
     });
     expect(JSON.stringify(pasarela.credenciales)).not.toContain('sk_test');
+  });
+
+  it('permite seleccionar checkout custom desde el entorno', () => {
+    const pasarela = crearPasarelaDePagos({
+      PASARELA_DE_PAGOS: 'culqi',
+      CULQI_LLAVE_PUBLICA: 'pk_test_publica',
+      CULQI_LLAVE_PRIVADA: 'sk_test_privada',
+      CULQI_FORMULARIO: 'checkout-custom',
+    });
+
+    expect(pasarela.credenciales).toEqual({
+      llavePublica: 'pk_test_publica',
+      rsa: null,
+      formulario: 'CHECKOUT_CUSTOM',
+    });
+  });
+
+  it('rechaza un formulario desconocido con Culqi', () => {
+    expect(() => crearPasarelaDePagos({
+      PASARELA_DE_PAGOS: 'culqi',
+      CULQI_LLAVE_PUBLICA: 'pk_test_publica',
+      CULQI_LLAVE_PRIVADA: 'sk_test_privada',
+      CULQI_FORMULARIO: 'otro',
+    })).toThrow('CULQI_FORMULARIO admite «propio» o «checkout-custom».');
   });
 
   it('con Culqi y sin sus llaves no arranca', () => {
