@@ -17,7 +17,7 @@ export function AceptacionLegalDelRegistro() {
     <div className="text-sm">
       <div className="overflow-hidden rounded-2xl border border-linea bg-papel">
         <DocumentosDelRegistro />
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-linea px-4 py-3 text-tinta">
+        <label className="flex min-h-12 cursor-pointer items-start gap-3 border-t border-linea px-4 py-3 text-tinta">
           <input
             type="checkbox"
             name={name}
@@ -28,10 +28,10 @@ export function AceptacionLegalDelRegistro() {
             required
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "aceptacion-legal-error" : undefined}
-            className="size-5 shrink-0 accent-botella focus-visible:outline-2 focus-visible:outline-botella"
+            className="mt-0.5 size-5 shrink-0 accent-botella focus-visible:outline-2 focus-visible:outline-botella"
           />
           <span>
-            Acepto los términos y condiciones y la política de privacidad.
+            Acepto los términos y condiciones, la política de privacidad y recibir avisos de mis reservas de La Previa por correo y WhatsApp (puedo apagar WhatsApp en Mi cuenta).
             <span aria-hidden="true" className="ml-0.5 text-error">*</span>
           </span>
         </label>

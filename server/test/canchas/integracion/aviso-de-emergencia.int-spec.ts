@@ -56,10 +56,6 @@ describe('Aviso por emergencia en cancha', () => {
     });
 
   it('avisa por campana, correo y WhatsApp sin exponer el motivo interno del mantenimiento', async () => {
-    await prisma.usuario.update({
-      where: { id: escenario.titularId },
-      data: { avisosPorWhatsappDesde: new Date() },
-    });
     const { fecha, reserva: promesaReserva } = crearReservaEnDosDias();
     const reserva = await promesaReserva;
 
@@ -108,7 +104,12 @@ describe('Aviso por emergencia en cancha', () => {
     expect(parametros).not.toContain(MOTIVO_INTERNO);
   });
 
-  it('sin permiso de WhatsApp solo manda correo y campana', async () => {
+  it('si el jugador apagó WhatsApp solo manda correo y campana', async () => {
+    await api()
+      .put('/api/cuenta/avisos-por-whatsapp')
+      .set('Cookie', escenario.jugador)
+      .send({ acepta: false })
+      .expect(204);
     const { fecha, reserva: promesaReserva } = crearReservaEnDosDias();
     const reserva = await promesaReserva;
 
