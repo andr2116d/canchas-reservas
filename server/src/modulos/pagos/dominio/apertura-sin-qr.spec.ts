@@ -9,7 +9,7 @@ import {
 const soles = (texto: string) => Monto.crear(texto);
 const cero = Monto.desdeCentimos(0);
 const AHORA = new Date('2026-12-10T15:00:00Z');
-const VERSION = '2026-12-11';
+const VERSION = '2026-12-11-2';
 
 const unaSituacion = (
   cambios: Partial<SituacionDelPago> = {},

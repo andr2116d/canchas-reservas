@@ -70,7 +70,7 @@ test("confirmar y pagar sin QR ofrece solo tarjeta y Yape en hasta 2 partes y re
       monto: "30",
       token: "",
       aceptaCondiciones: true,
-      versionDeCondiciones: "2026-12-11",
+      versionDeCondiciones: "2026-12-11-2",
     },
   });
   expect(rechazoQr.status()).toBe(400);
