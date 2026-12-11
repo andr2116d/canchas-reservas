@@ -17,7 +17,7 @@ test.beforeAll(async ({ browser }) => {
 async function abrirDesdeTuTurno(pagina: Page, enlace: "Ingresar para reservar" | "Crear cuenta") {
   await abrirLaHora(pagina, MANANA, HORA);
   await elegirCancha(pagina, "Disp Uno", HORA);
-  await tuTurno(pagina).getByRole("link", { name: enlace }).click();
+  await tuTurno(pagina).getByRole("link", { name: enlace, exact: true }).click();
 }
 
 test("«Ingresar para reservar» abre la ventana sobre la página y Escape vuelve al turno", async ({ page }) => {
@@ -117,15 +117,16 @@ test("el formulario se centra dentro de la ventana de ingreso cuando hay altura 
   await abrirDesdeTuTurno(page, "Ingresar para reservar");
   const ventana = page.getByRole("dialog", { name: "Inicia sesión" });
   await expect(ventana.getByRole("region", { name: "Tu turno te espera" })).toContainText("Disp Uno");
-  const [tarjeta, titulo, registro] = await Promise.all([
+  // Con un turno elegido, lo último de la ventana es «Continuar sin crear cuenta».
+  const [tarjeta, titulo, ultimo] = await Promise.all([
     ventana.boundingBox(),
     ventana.getByRole("heading", { name: "Inicia sesión" }).boundingBox(),
-    ventana.getByRole("link", { name: "Crea tu cuenta de jugador" }).boundingBox(),
+    ventana.getByRole("link", { name: "Continuar sin crear cuenta" }).boundingBox(),
   ]);
 
   expect(Math.abs(tarjeta!.y * 2 + tarjeta!.height - 850)).toBeLessThanOrEqual(1);
   const aireArriba = titulo!.y - tarjeta!.y;
-  const aireAbajo = tarjeta!.y + tarjeta!.height - registro!.y - registro!.height;
+  const aireAbajo = tarjeta!.y + tarjeta!.height - ultimo!.y - ultimo!.height;
   expect(Math.abs(aireArriba - aireAbajo)).toBeLessThanOrEqual(10);
 });
 
