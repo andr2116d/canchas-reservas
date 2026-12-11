@@ -14,9 +14,34 @@ const PERSONAS: Record<string, object> = {
   },
 };
 
+/** Empresas y personas con RUC que el servidor falso conoce, como las da APIs Perú. */
+const EMPRESAS: Record<string, object> = {
+  '20131312955': {
+    ruc: '20131312955',
+    razonSocial: 'DEPORTES DEL NORTE S.A.C.',
+    estado: 'ACTIVO',
+    condicion: 'HABIDO',
+    direccion: 'AV. LARCO 450, TRUJILLO',
+  },
+  '10609940463': {
+    ruc: '10609940463',
+    razonSocial: 'VARGAS VILLANUEVA JOHEL ANDREE',
+    estado: 'ACTIVO',
+    condicion: 'HABIDO',
+    direccion: null,
+  },
+  '20100047218': {
+    ruc: '20100047218',
+    razonSocial: 'EMPRESA CERRADA S.A.C.',
+    estado: 'BAJA DEFINITIVA',
+    condicion: 'NO HABIDO',
+    direccion: 'JR. PIZARRO 123',
+  },
+};
+
 /**
- * Servidor HTTP que responde como APIs Perú (`GET /api/v1/dni/:numero?token=`), para probar el
- * adaptador real sin salir a internet. `caido` hace que responda 500.
+ * Servidor HTTP que responde como APIs Perú (`GET /api/v1/dni/:numero` y `/ruc/:numero`),
+ * para probar los adaptadores reales sin salir a internet. `caido` hace que responda 500.
  */
 export class ApisPeruDePrueba {
   caido = false;
@@ -24,8 +49,10 @@ export class ApisPeruDePrueba {
   private readonly servidor: Server = createServer((pedido, respuesta) => {
     const url = new URL(pedido.url ?? '', 'http://localhost');
     this.pedidos.push(url.pathname);
-    const dni = /^\/api\/v1\/dni\/(\d+)$/.exec(url.pathname)?.[1] ?? '';
-    const [estado, cuerpo] = this.responder(dni, url.searchParams.get('token'));
+    const [estado, cuerpo] = this.responder(
+      url.pathname,
+      url.searchParams.get('token'),
+    );
     respuesta.writeHead(estado, { 'Content-Type': 'application/json' });
     respuesta.end(JSON.stringify(cuerpo));
   });
@@ -40,16 +67,22 @@ export class ApisPeruDePrueba {
     return new Promise((listo) => this.servidor.close(() => listo()));
   }
 
-  private responder(dni: string, token: string | null): [number, object] {
+  private responder(ruta: string, token: string | null): [number, object] {
     if (this.caido) return [500, { message: 'Error' }];
     if (token !== TOKEN_DE_PRUEBA) return [401, { message: 'Token inválido.' }];
-    const persona = PERSONAS[dni];
-    if (!persona)
-      return [
-        200,
-        { success: false, message: 'No se encontraron resultados.' },
-      ];
-    return [200, persona];
+    const dni = /^\/api\/v1\/dni\/(\d+)$/.exec(ruta)?.[1];
+    if (dni) {
+      return PERSONAS[dni]
+        ? [200, PERSONAS[dni]]
+        : [200, { success: false, message: 'No se encontraron resultados.' }];
+    }
+    const ruc = /^\/api\/v1\/ruc\/(\d+)$/.exec(ruta)?.[1];
+    if (ruc) {
+      return EMPRESAS[ruc]
+        ? [200, EMPRESAS[ruc]]
+        : [200, { success: false, message: 'No se encontraron resultados.' }];
+    }
+    return [404, { message: 'No existe.' }];
   }
 }
 

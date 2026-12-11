@@ -36,6 +36,7 @@ const PERMISOS_POR_ROL = {
     'reservas:reubicar',
     'reservas:cancelar-en-recepcion',
     'compensaciones:atender',
+    'comprobantes:consultar-ruc',
   ],
   RECEPCIONISTA: [
     'panel:recepcion',
@@ -50,6 +51,7 @@ const PERMISOS_POR_ROL = {
     'reservas:marcar-ausente',
     'reservas:cancelar-en-recepcion',
     'compensaciones:atender',
+    'comprobantes:consultar-ruc',
   ],
   JUGADOR: [
     'panel:jugador',
@@ -57,6 +59,7 @@ const PERMISOS_POR_ROL = {
     'tarifas:calcular',
     'reservas:separar',
     'avisos:whatsapp',
+    'comprobantes:consultar-ruc',
   ],
 } as const satisfies Record<RolUsuario, readonly string[]>;
 
